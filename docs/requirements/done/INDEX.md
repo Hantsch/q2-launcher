@@ -397,3 +397,4 @@ second roadmap.
 - 329 — The S38 integrated-player findings are closed · S39 · exported loop control, Play after context loss, identity-pinned game data, flow cap seam, test gaps; engine:verify not run (no Docker)
 - 294 — The engine exposes commands and a state struct to JS · S39 · q2l_* bridge patch 0011, host rAF tick and bridge smoke written; engine build and smoke not run (no Docker)
 - 292 — One player API for both playback modes · S39 · transport-independent player contract with validated commands/events, capability sets and view reducer; checkLine now shared
+- 295 — Engine-mode playback runs behind the player API · S39 · engine-mode DemoPlayer adapter maps commands and playback pushes onto the player API; not yet wired into the UI

@@ -1,7 +1,7 @@
 ---
 id: 295
 title: Engine-mode playback runs behind the player API
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -44,28 +44,28 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `send({ kind: 'seek', target: { kind: 'absolute', ms: 65400 } })` in a running
+- [x] **AC1** — `send({ kind: 'seek', target: { kind: 'absolute', ms: 65400 } })` in a running
       engine session calls `playbackTimeline({ kind: 'seekTo', seconds: 65 })` (ms rounded to s).
-- [ ] **AC2** — `send({ kind: 'pause' })` sends no `togglePause` when the last
+- [x] **AC2** — `send({ kind: 'pause' })` sends no `togglePause` when the last
       `playback.position` reported `paused: true`. It sends exactly one when it reported
       `paused: false`.
-- [ ] **AC3** — A pushed `playback.position { positionMs: 12000, durationMs: 90000, paused: false }`
+- [x] **AC3** — A pushed `playback.position { positionMs: 12000, durationMs: 90000, paused: false }`
       becomes the event `{ kind: 'position', positionMs: 12000, durationMs: 90000 }`.
-- [ ] **AC4** — A change of the pushed pause state additionally emits `{ kind: 'paused', … }`.
-- [ ] **AC5** — `playback.state` `finished` emits `finished`.
-- [ ] **AC6** — `playback.state` `ended` emits `ended`, and no event follows it.
-- [ ] **AC7** — For a Q2PRO session the capabilities are `step: false` and `export: false`;
+- [x] **AC4** — A change of the pushed pause state additionally emits `{ kind: 'paused', … }`.
+- [x] **AC5** — `playback.state` `finished` emits `finished`.
+- [x] **AC6** — `playback.state` `ended` emits `ended`, and no event follows it.
+- [x] **AC7** — For a Q2PRO session the capabilities are `step: false` and `export: false`;
       `seek`, `speed`, `volume` and `hud` are true; `formats` is `['dm2', 'mvd2']`.
-- [ ] **AC8** — For an R1Q2 session (`controlsUnavailable` set), `seek`, `speed`, `volume` and
+- [x] **AC8** — For an R1Q2 session (`controlsUnavailable` set), `seek`, `speed`, `volume` and
       `hud` are false.
-- [ ] **AC9** — `send({ kind: 'step', frames: 1 })` returns
+- [x] **AC9** — `send({ kind: 'step', frames: 1 })` returns
       `fail('replays.player.unavailable.stepEngineMode')` and sends nothing over IPC.
-- [ ] **AC10** — `npx vitest run src/renderer/src/modules/replays/native` passes, with one test
+- [x] **AC10** — `npx vitest run src/renderer/src/modules/replays/native` passes, with one test
       each for AC1–AC9.
-- [ ] **AC11** — The existing engine-mode flows `replays-timeline` and `replays-play-r1q2` stay
+- [x] **AC11** — The existing engine-mode flows `replays-timeline` and `replays-play-r1q2` stay
       green.
-- [ ] **AC12** — No file under `src/main/` changes (`git diff --stat -- src/main` is empty).
-- [ ] **AC13** — The new i18n keys (`replays.player.unavailable.stepEngineMode`, …) are in
+- [x] **AC12** — No file under `src/main/` changes (`git diff --stat -- src/main` is empty).
+- [x] **AC13** — The new i18n keys (`replays.player.unavailable.stepEngineMode`, …) are in
       `src/renderer/src/modules/replays/locale/en.json`.
 
 ## Open Questions
@@ -143,7 +143,7 @@ Context:
 
 ## Deliverables
 
-- **D1 — Native `DemoPlayer` adapter for engine mode, with its tests.** Files:
+- [x] **D1 — Native `DemoPlayer` adapter for engine mode, with its tests.** Files:
   `src/renderer/src/modules/replays/native/native-player.ts` (new),
   `src/renderer/src/modules/replays/native/native-player.test.ts` (new),
   `src/renderer/src/modules/replays/locale/en.json`, the snapshot of
@@ -270,3 +270,18 @@ Context:
   an early percent seek and an invalid command, and resolves each returned key in `locale/en.json`.
 
 ## Done
+
+Added `createNativePlayer` (`native/native-player.ts`): the engine-mode `DemoPlayer` that maps player commands onto the existing playback handlers and the playback pushes onto `PlayerEvent`s. It is not wired into the UI yet ([[297]]); no `src/main` change.
+
+Change type: refactor
+Commit message: `295: native DemoPlayer adapter — engine-mode commands/events behind the player API, 3 i18n keys`
+
+Verification (narrow gate): build, typecheck, lint green; `npx vitest run --changed HEAD` 164 files / 1487 tests green; `npx vitest run src/renderer/src/modules/replays/native` 19 tests green (re-run by the fix agent after review); `ui:flow -- replays-timeline` and `-- replays-play-r1q2` green; `git diff --stat HEAD -- src/main` empty. Review 1: PASS; findings (circular AC7 assertion, missing AC8 ready assert, untested seek/pause-dedupe/speed/dispatch decisions) fixed with 6 added tests, tests re-run green. Full regression gate pending (sprint). Docker checks: none needed/not run.
+AC → test: AC1–AC9 and AC13 → the named tests in `native-player.test.ts`, passed; AC10 → native dir run; AC11 → both flows; AC12 → empty diff. No manual residue.
+
+Decisions:
+- `native-player.test.ts` uses `vi.mock('../client')` stubs only so the module imports under vitest (client.ts touches `window`); the injected fake client is what is driven.
+- `unavailable.stepEngineMode` already existed (292, wording "Frame steps are only available in integrated mode."); only `error.notImplemented`, `error.invalidCommand`, `error.notSeekableYet` were added.
+- `emit` drops all events after `ended` (also covers a late IPC rejection); `setHud` is refused with `notImplemented` for any `hud` value once the capability gate passes.
+
+tiers: D 1 / hard 0 · review default · cycles 1 · agents 5

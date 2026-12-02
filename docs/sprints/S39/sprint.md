@@ -21,7 +21,7 @@ file; in engine mode export is disabled and says why.
 - [x] 329 — The S38 integrated-player findings are closed
 - [x] 294 — The engine exposes commands and state to JS
 - [x] 292 — One player API for both playback modes
-- [ ] 295 — Engine-mode playback runs behind the player API
+- [x] 295 — Engine-mode playback runs behind the player API
 - [ ] 296 — Integrated playback runs behind the player API
 - [ ] 293 — Integrated playback has sound
 - [ ] 297 — The timeline steers both modes

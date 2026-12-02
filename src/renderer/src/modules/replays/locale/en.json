@@ -190,6 +190,11 @@
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
         "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO.",
         "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO."
+      },
+      "error": {
+        "notImplemented": "This is not available in the player yet.",
+        "invalidCommand": "The player cannot carry out this command.",
+        "notSeekableYet": "The demo has not reported its position yet — try again in a moment."
       }
     },
     "playback": {

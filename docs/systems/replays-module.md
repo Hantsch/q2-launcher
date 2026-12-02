@@ -59,6 +59,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   `_q2l_frame` once per animation frame (`engine-module.ts`); `fake-engine.ts` stands in for
   the WASM build in flows (`Q2L_UI_ENGINE_DIR`); `integrated-session.ts` runs one Play (prepare, manifest from `/engine-data/<token>/<index>`
   into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring.
+- `native/native-player.ts` — the engine-mode `DemoPlayer` (story 295): maps player commands onto the existing playback handlers and the playback events onto `PlayerEvent`s; not yet wired into the UI
 - `components/DemoStatsPanel.tsx` — the detail's OpenTDM accuracy table (one row per item, totals below), rendered from `row.stats` alone and absent when the row has none.
 - `components/DemoPlayersPanel.tsx` — players by side — two teams side by side, otherwise stacked; side colours from `--color-side-1/2`; `components/DemoStage.tsx`, `components/DemoTimeline.tsx` (takes the
   session's `demo` and `onRowPatched` for comments), `cinema/CinemaOverlay.tsx`, `playback-store.ts`, `playback-mode-store.ts`, `components/PlaybackModeSwitch.tsx`, `useDemoPlay.ts` — playback. `beginSession(..., { startAtS })` keeps `pendingSeekS`; the first position sample sends one `seekTo`. Also `ReplaysSettingsSection.tsx`, `NameTemplatesList.tsx`, `client.ts`, `locale/en.json`.

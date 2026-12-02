@@ -60,3 +60,13 @@
 - 2026-12-02 10:54 · 292 · verify 2 · started
 - 2026-12-02 10:54 · 292 · verify 2 · done
 - 2026-12-02 10:54 · 292 · story · done
+- 2026-12-02 10:54 · 295 · build · started
+- 2026-12-02 10:55 · 295 · D1 native DemoPlayer adapter · started
+- 2026-12-02 10:58 · 295 · D1 native DemoPlayer adapter · done
+- 2026-12-02 10:58 · 295 · verify · started
+- 2026-12-02 11:02 · 295 · verify · done
+- 2026-12-02 11:02 · 295 · review 1 · started
+- 2026-12-02 11:03 · 295 · review 1 · done
+- 2026-12-02 11:03 · 295 · D2 review-fix tests · started
+- 2026-12-02 11:04 · 295 · D2 review-fix tests · done
+- 2026-12-02 11:04 · 295 · story · done
