@@ -109,6 +109,18 @@ export default async function replaysPlaybackMode({ page, step, shot }) {
   if (!((await locked.textContent()) ?? '').includes('Stop the demo to switch'))
     throw new Error('replays-playback-mode: the locked text is missing')
   await shot('locked-while-playing')
+
+  step('the Settings switch is locked while a demo plays')
+  await page.getByTestId('nav-settings').click({ timeout: TIMEOUT_MS })
+  const settingsLocked = page.getByTestId('replays-settings-playback-mode-locked')
+  await settingsLocked.scrollIntoViewIfNeeded({ timeout: TIMEOUT_MS })
+  await settingsLocked.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if (!(await settingsIntegrated.isDisabled()))
+    throw new Error('replays-playback-mode: the Settings switch must be disabled while playing')
+  if (!(await page.getByTestId('replays-settings-playback-mode-engine').isDisabled()))
+    throw new Error('replays-playback-mode: the Settings engine button must be disabled too')
+  await page.getByTestId('nav-replays').click({ timeout: TIMEOUT_MS })
+  await timeline.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await timeline.waitFor({ state: 'detached', timeout: 10_000 })
   await poll(

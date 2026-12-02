@@ -2951,6 +2951,7 @@
         "contextLost": "The 3D view was lost. Press Play to restart.",
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
+        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
         "loadFailed": "The demo could not be loaded into the launcher.",
         "superseded": "Another playback was prepared in the meantime. Try again."
       },

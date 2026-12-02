@@ -3,11 +3,11 @@ From: Q2 Launcher <engine@q2launcher.invalid>
 Date: Thu, 1 Jan 2026 00:00:00 +0000
 Subject: [PATCH 9/9] web: integrated canvas host, keys, size and exports
 
-The engine draws into the launcher's #q2l-engine-canvas, takes keys only from it and never requests pointer lock or sizes the canvas itself. The host resizes the canvas and calls q2l_resize; ccall, pauseMainLoop and resumeMainLoop are exported.
+The engine draws into the launcher's #q2l-engine-canvas, takes keys only from it and never uses pointer lock or sizes the canvas itself. The host resizes the canvas and calls q2l_resize; ccall and the emscripten main-loop pause/resume functions are exported.
 ---
  meson.build                 |  4 ++--
- src/unix/video/emscripten.c | 30 +++++++++++++++++-------------
- 2 files changed, 14 insertions(+), 15 deletions(-)
+ src/unix/video/emscripten.c | 42 +++++++++++++-----------------------------
+ 2 files changed, 14 insertions(+), 32 deletions(-)
 
 diff --git a/meson.build b/meson.build
 index a8c345a..c08e3fe 100644
@@ -19,8 +19,8 @@ index a8c345a..c08e3fe 100644
      '-sMAXIMUM_MEMORY=2GB',
 -    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free',
 -    '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,HEAPU8,HEAP16',
-+    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize',
-+    '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,pauseMainLoop,resumeMainLoop,HEAPU8,HEAP16',
++    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop',
++    '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,HEAPU8,HEAP16',
      '--profiling-funcs',
    ]
  
@@ -42,7 +42,15 @@ index 717cb52..a55ccd3 100644
  
  static struct {
      EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context;
-@@ -75,10 +77,6 @@ static bool canvas_resized_cb(int type, const void *reserved, void *data)
+@@ -38,7 +40,6 @@ static struct {
+     struct {
+         bool initialized;
+         bool grabbed;
+-        bool pointerlocked;
+         int x;
+         int y;
+     } mouse;
+@@ -75,10 +76,6 @@ static bool canvas_resized_cb(int type, const void *reserved, void *data)
  
  static bool window_resized_cb(int type, const EmscriptenUiEvent *event, void *data)
  {
@@ -53,7 +61,7 @@ index 717cb52..a55ccd3 100644
      mode_changed();
      return false;
  }
-@@ -151,9 +149,6 @@ static bool mousedown_cb(int type, const EmscriptenMouseEvent *event, void *data
+@@ -151,9 +148,6 @@ static bool mousedown_cb(int type, const EmscriptenMouseEvent *event, void *data
      if (event->button >= q_countof(keys))
          return false;
  
@@ -63,7 +71,27 @@ index 717cb52..a55ccd3 100644
      Key_Event(keys[event->button], type == EMSCRIPTEN_EVENT_MOUSEDOWN, event->timestamp);
      return true;
  }
-@@ -243,8 +238,8 @@ static bool init(void)
+@@ -190,19 +184,10 @@ static bool mousewheel_cb(int type, const EmscriptenWheelEvent *event, void *dat
+     return true;
+ }
+ 
+-static bool pointerlock_change_cb(int type, const EmscriptenPointerlockChangeEvent *event, void *data)
+-{
+-    htm.mouse.pointerlocked = event->isActive;
+-    htm.mouse.x = 0;
+-    htm.mouse.y = 0;
+-    return false;
+-}
+-
+ static bool focus_cb(int type, const EmscriptenFocusEvent *event, void *data)
+ {
+     if (type == EMSCRIPTEN_EVENT_BLUR) {
+         Key_ClearStates();
+-        htm.mouse.pointerlocked = false;
+         htm.mouse.x = htm.mouse.y = 0;
+         CL_Activate(ACT_RESTORED);
+     } else {
+@@ -243,10 +228,9 @@ static bool init(void)
          return false;
      }
  
@@ -72,18 +100,38 @@ index 717cb52..a55ccd3 100644
 +    emscripten_set_keydown_callback          (TARGET, NULL, true, keydown_cb);
 +    emscripten_set_keyup_callback            (TARGET, NULL, true, keydown_cb);
      emscripten_set_resize_callback           (EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, true, window_resized_cb);
-     emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, true, pointerlock_change_cb);
+-    emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, true, pointerlock_change_cb);
      emscripten_set_focus_callback            (EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, true, focus_cb);
-@@ -308,14 +303,18 @@ static void grab_mouse(bool grab)
+     emscripten_set_blur_callback             (EMSCRIPTEN_EVENT_TARGET_WINDOW, NULL, true, focus_cb);
+     emscripten_set_mousedown_callback        (TARGET, NULL, true, mousedown_cb);
+@@ -279,7 +263,7 @@ static void swap_interval(int val)
+ 
+ static bool get_mouse_motion(int *dx, int *dy)
+ {
+-    if (!htm.mouse.grabbed || !htm.mouse.pointerlocked)
++    if (!htm.mouse.grabbed)
+         return false;
+ 
+     *dx = htm.mouse.x;
+@@ -291,9 +275,6 @@ static bool get_mouse_motion(int *dx, int *dy)
+ 
+ static void shutdown_mouse(void)
+ {
+-    if (htm.mouse.pointerlocked)
+-        emscripten_exit_pointerlock();
+-
+     memset(&htm.mouse, 0, sizeof(htm.mouse));
+ }
+ 
+@@ -308,14 +289,15 @@ static void grab_mouse(bool grab)
      if (!htm.mouse.initialized)
          return;
  
 -    if (grab)
 -        emscripten_request_pointerlock(TARGET, false);
 -    else
-+    if (!grab)
-         emscripten_exit_pointerlock();
- 
+-        emscripten_exit_pointerlock();
+-
      htm.mouse.grabbed = grab;
  }
  

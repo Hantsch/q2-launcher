@@ -73,6 +73,7 @@ export type UiHarnessVar =
   | 'Q2L_UI_CINEMA_DISPLAY'
   | 'Q2L_UI_UNLOCK_PUBLIC_KEY'
   | 'Q2L_UI_ENGINE_DIR'
+  | 'Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES'
 
 /**
  * The harness gate, resolved once at boot (`AppContext.harness`). `enabled`/`offscreen` are frozen
@@ -405,4 +406,16 @@ export function uiHarnessGeoAddresses(harness: UiHarness): Map<string, string> {
     if (Number(port) >= 1 && Number(port) <= 65535) overrides.set(`127.0.0.1:${Number(port)}`, ip)
   }
   return overrides
+}
+
+/** Lets a flow exercise the integrated-playback size refusal with megabytes instead of a gibibyte. */
+export const UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV =
+  'Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES' satisfies UiHarnessVar
+
+/** The overridden integrated-data cap in bytes; `undefined` (production cap) unless the gate is open and the value is a positive integer. */
+export function uiHarnessIntegratedDataLimit(harness: UiHarness): number | undefined {
+  const raw = harness.read(UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV)?.trim()
+  if (raw === undefined || !/^\d+$/.test(raw)) return undefined
+  const bytes = Number(raw)
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined
 }

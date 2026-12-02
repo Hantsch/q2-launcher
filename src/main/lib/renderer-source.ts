@@ -186,13 +186,22 @@ export function resolveEngineRoot(harness: UiHarness, shippedRoot: string): stri
 /** Path prefix the integrated demo session's game data is served under (story 289). */
 export const ENGINE_DATA_PATH_PREFIX = '/engine-data/'
 
+/**
+ * A file the session has already opened and verified. The route streams from it and never
+ * re-opens anything by path: a path opened after the check could be swapped in between (story 329).
+ */
+export interface EngineDataFile {
+  stream: () => ReadableStream<Uint8Array>
+  close: () => Promise<void>
+}
+
 export type EngineDataEntry =
-  { kind: 'file'; path: string; size: number } | { kind: 'bytes'; bytes: Uint8Array; size: number }
+  | { kind: 'file'; file: EngineDataFile; size: number }
+  | { kind: 'bytes'; bytes: Uint8Array; size: number }
 
 /** What the engine-data route asks main for; the route never sees a path from the request. */
 export interface EngineDataSource {
   resolve: (token: string, index: number) => Promise<EngineDataEntry | null>
-  openFile: (path: string) => ReadableStream<Uint8Array>
 }
 
 const ENGINE_DATA_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -333,9 +342,10 @@ export function createRendererProtocolHandler(
     }
     let stream: ReadableStream<Uint8Array>
     try {
-      stream = engineData.openFile(entry.path)
+      stream = entry.file.stream()
     } catch {
-      // The file vanished or is unreadable after resolve; answer 404 like any missing entry.
+      // An unreadable handle is a 404 like any missing entry; the handle must not leak.
+      void entry.file.close().catch(() => undefined)
       return notFound()
     }
     return new Response(stream, { status: 200, headers })

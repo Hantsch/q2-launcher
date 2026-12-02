@@ -56,6 +56,10 @@ const baseline = () => {
   return (firstHash ??= sha(WASM))
 }
 
+// Output of check 1's clean build; the export checks read it so they need no second build.
+let cleanBuildOut
+const buildOut = () => (cleanBuildOut ??= mustBuild().out)
+
 function todayStamps() {
   const d = new Date()
   const mon = d.toLocaleString('en-US', { month: 'short' })
@@ -110,7 +114,7 @@ const checks = [
     () => {
       rmSync(join(ROOT, '.engine-build'), { recursive: true, force: true })
       clearArtefacts()
-      mustBuild()
+      cleanBuildOut = mustBuild().out
       expect(existsSync(JS) && existsSync(WASM), 'q2pro.js or q2pro.wasm missing after build')
       firstHash = sha(WASM)
     },
@@ -212,6 +216,28 @@ const checks = [
         .split(/\r?\n/)
         .filter((l) => /resources\/engine\/|\.engine-build/.test(l))
       expect(hits.length === 0, `build output shows in git status: ${hits.join('; ')}`)
+    },
+  ],
+  [
+    'the build output has no warning about an invalid exported function or runtime method',
+    () => {
+      const bad = buildOut()
+        .split(/\r?\n/)
+        .filter((l) => /warning:.*(EXPORTED_RUNTIME_METHODS|EXPORTED_FUNCTIONS)/i.test(l))
+      expect(bad.length === 0, `emcc warns about an export entry: ${bad.join('; ')}`)
+    },
+  ],
+  [
+    'the built module exposes the emscripten main-loop pause and resume exports',
+    () => {
+      if (!existsSync(JS)) mustBuild()
+      const js = readFileSync(JS, 'utf8')
+      for (const name of ['_emscripten_pause_main_loop', '_emscripten_resume_main_loop']) {
+        const exposed = new RegExp(
+          String.raw`Module\[['"]${name}['"]\]|export\b[^\n]*\b${name}\b|\b${name}\s*=\s*Module`,
+        ).test(js)
+        expect(exposed, `q2pro.js does not expose ${name}`)
+      }
     },
   ],
 ]

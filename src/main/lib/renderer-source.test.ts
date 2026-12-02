@@ -529,29 +529,37 @@ describe('createRendererProtocolHandler engine-data route', () => {
   const TOKEN = '0b9d2f4e-6a1c-4d3e-8f5a-7c2b1e9d0a43'
   const url = (rest: string): string => `q2launcher://app${ENGINE_DATA_PATH_PREFIX}${rest}`
 
+  /** A verified file handle as the session hands it over: a stream and a close, never a path. */
+  function verifiedFile(content: string) {
+    return {
+      stream: vi.fn(
+        () =>
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(content))
+              controller.close()
+            },
+          }),
+      ),
+      close: vi.fn(async () => undefined),
+    }
+  }
+
   function build(entry: EngineDataEntry | null, withSource = true) {
     const resolve = vi.fn(async () => entry)
-    const openFile = vi.fn(
-      () =>
-        new ReadableStream<Uint8Array>({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode('FILEDATA'))
-            controller.close()
-          },
-        }),
-    )
-    const engineData: EngineDataSource = { resolve, openFile }
+    const engineData: EngineDataSource = { resolve }
     const handler = createRendererProtocolHandler({
       root: ROOT,
       csp: PRODUCTION_CSP,
       readFile: fakeFileSystem({}),
       ...(withSource ? { engineData } : {}),
     })
-    return { handler, resolve, openFile }
+    return { handler, resolve }
   }
 
-  it('an engine-data request with a live token and index streams the file with its length', async () => {
-    const { handler, resolve, openFile } = build({ kind: 'file', path: 'C:/q2/pak0.pak', size: 8 })
+  it('engine data streams from the verified handle', async () => {
+    const file = verifiedFile('FILEDATA')
+    const { handler, resolve } = build({ kind: 'file', file, size: 8 })
     const response = await handler(new Request(url(`${TOKEN}/3`)))
     expect(response.status).toBe(200)
     expect(response.headers.get('Content-Type')).toBe('application/octet-stream')
@@ -560,11 +568,13 @@ describe('createRendererProtocolHandler engine-data route', () => {
     expect(response.headers.get('Content-Security-Policy')).toBe(PRODUCTION_CSP)
     expect(await response.text()).toBe('FILEDATA')
     expect(resolve).toHaveBeenCalledWith(TOKEN, 3)
-    expect(openFile).toHaveBeenCalledWith('C:/q2/pak0.pak')
+    expect(file.stream).toHaveBeenCalledTimes(1)
+    // The stream owns the handle from here on; the route closes it only when it cannot stream.
+    expect(file.close).not.toHaveBeenCalled()
   })
 
   it('an in-memory entry is served as its bytes', async () => {
-    const { handler, openFile } = build({
+    const { handler } = build({
       kind: 'bytes',
       bytes: new TextEncoder().encode('MEM'),
       size: 3,
@@ -574,7 +584,6 @@ describe('createRendererProtocolHandler engine-data route', () => {
     expect(response.headers.get('Content-Length')).toBe('3')
     expect(response.headers.get('Content-Security-Policy')).toBe(PRODUCTION_CSP)
     expect(await response.text()).toBe('MEM')
-    expect(openFile).not.toHaveBeenCalled()
   })
 
   it('a malformed, traversing or encoded engine-data path is a 404 before the source is asked', async () => {
@@ -605,7 +614,7 @@ describe('createRendererProtocolHandler engine-data route', () => {
     expect(resolve).not.toHaveBeenCalled()
   })
 
-  it('a source whose resolve or openFile throws is a 404', async () => {
+  it('a source whose resolve throws or whose handle cannot stream is a 404, and the handle is closed', async () => {
     const make = (engineData: EngineDataSource) =>
       createRendererProtocolHandler({
         root: ROOT,
@@ -617,17 +626,16 @@ describe('createRendererProtocolHandler engine-data route', () => {
       resolve: async () => {
         throw new Error('boom')
       },
-      openFile: () => new ReadableStream<Uint8Array>(),
     })
     expect((await resolving(new Request(url(`${TOKEN}/1`)))).status).toBe(404)
 
-    const opening = make({
-      resolve: async () => ({ kind: 'file', path: 'C:/q2/pak0.pak', size: 8 }),
-      openFile: () => {
-        throw new Error('gone')
-      },
+    const file = verifiedFile('')
+    file.stream.mockImplementation(() => {
+      throw new Error('gone')
     })
+    const opening = make({ resolve: async () => ({ kind: 'file', file, size: 8 }) })
     expect((await opening(new Request(url(`${TOKEN}/1`)))).status).toBe(404)
+    expect(file.close).toHaveBeenCalledTimes(1)
   })
 
   it('an unknown token and a handler without an engine-data source are both 404', async () => {

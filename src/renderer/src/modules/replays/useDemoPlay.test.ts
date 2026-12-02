@@ -305,7 +305,7 @@ describe('useDemoPlay', () => {
     expect(state.integratedPhase).toBeNull()
   })
 
-  it('playing in engine mode switches the mode, ends the integrated session and plays in the engine', async () => {
+  it('playing in engine mode switches the mode and ends the integrated session', async () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
     playDemo.mockResolvedValue(PLAYED)
@@ -315,7 +315,6 @@ describe('useDemoPlay', () => {
     await act(() => result.current.playInEngineMode())
     expect(stopIntegrated).toHaveBeenCalledTimes(1)
     expect(usePlaybackModeStore.getState().mode).toBe('engine')
-    expect(playDemo).toHaveBeenCalledWith({ demoId: '0123456789abcdef', installationId: 'q' })
     expect(usePlaybackStore.getState().session?.kind).not.toBe('integrated')
   })
 

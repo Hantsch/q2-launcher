@@ -10,6 +10,8 @@ import {
   UI_HARNESS_DETECTED_RUNNERS_ENV,
   UI_HARNESS_ENV,
   UI_HARNESS_GEO_ADDRESSES_ENV,
+  UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV,
+  uiHarnessIntegratedDataLimit,
   UI_HARNESS_LAN_TARGETS_ENV,
   UI_HARNESS_PICK_FOLDER_ENV,
   parseHarnessBaseUrl,
@@ -310,5 +312,24 @@ describe('resolveUiHarness', () => {
     expect(Object.isFrozen(harness)).toBe(true)
 
     expect(resolveUiHarness({ [UI_HARNESS_ENV]: '1', Q2L_UI_VISIBLE: '1' }).offscreen).toBe(false)
+  })
+})
+
+describe('uiHarnessIntegratedDataLimit', () => {
+  const read = (value: string | undefined, gate = true) =>
+    uiHarnessIntegratedDataLimit(
+      resolveUiHarness({
+        ...(gate ? { [UI_HARNESS_ENV]: '1' } : {}),
+        ...(value === undefined ? {} : { [UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV]: value }),
+      }),
+    )
+
+  it('the integrated data cap override is read only under the UI harness', () => {
+    expect(read('8388608')).toBe(8388608)
+    expect(read('8388608', false)).toBeUndefined()
+    expect(read(undefined)).toBeUndefined()
+    expect(read('0')).toBeUndefined()
+    expect(read('-5')).toBeUndefined()
+    expect(read('12abc')).toBeUndefined()
   })
 })

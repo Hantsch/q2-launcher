@@ -18,7 +18,7 @@ file; in engine mode export is disabled and says why.
 
 <!-- S38 findings first, then concept increments 3 (292–297) and 4 (298–303). -->
 
-- [ ] 329 — The S38 integrated-player findings are closed
+- [x] 329 — The S38 integrated-player findings are closed
 - [ ] 294 — The engine exposes commands and state to JS
 - [ ] 292 — One player API for both playback modes
 - [ ] 295 — Engine-mode playback runs behind the player API
@@ -28,8 +28,8 @@ file; in engine mode export is disabled and says why.
 - [ ] 298 — The engine ships optimized within budgets
 - [ ] 300 — The engine renders frame by frame in step mode
 - [ ] 301 — Exports render at their own resolution
-- [ ] 302 — Video encoding picks the best encoder
 - [ ] 299 — Exports stream to a picked file
+- [ ] 302 — Video encoding picks the best encoder
 - [ ] 303 — I export a demo range as video
 
 ## Notes

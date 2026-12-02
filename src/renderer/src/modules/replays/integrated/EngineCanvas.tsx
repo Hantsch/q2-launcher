@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { usePlaybackStore } from '../playback-store'
 import { engineLoader, type EngineLoader } from './engine-loader'
 import type { EngineHost } from './engine-module'
+import { engineLost } from './integrated-session'
 
 export interface EngineCanvasProps {
   loader?: EngineLoader
@@ -17,6 +19,20 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState<'lost' | 'failed' | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const phase = usePlaybackStore((s) => s.integratedPhase)
+
+  // The lost text stays until a Play starts loading after the loss. A loss while still loading
+  // waits for the phase to leave 'loading' first: the in-flight play still drives the old module.
+  const lostDuringLoading = useRef(false)
+  useEffect(() => {
+    if (problem !== 'lost') return
+    if (phase !== 'loading') lostDuringLoading.current = false
+    else if (!lostDuringLoading.current) {
+      setProblem(null)
+      setAttempt((n) => n + 1)
+    }
+  }, [problem, phase])
 
   useEffect(() => {
     const container = containerRef.current
@@ -58,6 +74,8 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
         old.pauseLoop()
       }
       loader.discard()
+      lostDuringLoading.current = usePlaybackStore.getState().integratedPhase === 'loading'
+      engineLost()
       setProblem('lost')
     }
 
@@ -87,7 +105,7 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       old.disconnect()
       old.canvas.remove()
     }
-  }, [loader])
+  }, [loader, attempt])
 
   return (
     <div className="relative h-full w-full">

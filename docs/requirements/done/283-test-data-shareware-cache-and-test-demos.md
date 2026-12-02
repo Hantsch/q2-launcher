@@ -43,7 +43,7 @@ described in the README.
       in under 2 s.
 - [x] **AC4** — `Q2L_ENGINE_DATA` pointing inside the repo folder is refused.
 - [x] **AC5** — `tests/engine/demos/` holds `move-fire.dm2` (20–40 s on a shareware map such as
-      `base1`, movement and weapon fire) and `move-fire.dm2.gz` (gzip of the same file);
+      `demo1`, movement and weapon fire) and `move-fire.dm2.gz` (gzip of the same file);
       `pause-section.dm2` is optional.
 - [x] **AC6** — `tests/engine/demos/README.md` names the recording commands, map, length and the
       frames with weapon fire.
@@ -162,20 +162,20 @@ Order: D1 → D2 (D2 needs the cache). Nothing touches `src/`; no IPC, no render
       Precondition: `npm run engine:data` (D1) has filled the cache; it prints the cache path. - Record — never synthesize with `src/shared/demos/dm2-writer.ts`/`dm2-frames-writer.ts`:
       native `C:\Games\Q2Pro\q2pro.exe` with `+set basedir <cache>` (the game library comes from
       the native install, e.g. Q2PRO's `libdir` cvar or a temp copy outside the repo — never
-      copy game data into the repo), `+map base1`, `+exec` of the committed cfg. The cfg waits
+      copy game data into the repo), `+map demo1`, `+exec` of the committed cfg. The cfg waits
       for the level to load, runs `record move-fire` (protocol 34, no `-e`), drives movement and
       fire with `+forward`/`-forward`, `+left`/`+right`, `+attack`/`-attack` and `wait`, records
       20–40 s, then `stop` and `quit`. Pitfalls known on this machine: synthetic keystrokes never
       reach Q2PRO (scripted input only); Q2PRO's logfile is buffered, so end via `quit`/WM_CLOSE,
       never kill. Copy the recorded file from Q2PRO's demos dir into `tests/engine/demos/`, then
-      `gzip -9 -k` it (or an equivalent node `zlib` level 9) for `move-fire.dm2.gz`. - `README.md`: the exact command line and cfg used, map `base1`, length in seconds and demo
+      `gzip -9 -k` it (or an equivalent node `zlib` level 9) for `move-fire.dm2.gz`. - `README.md`: the exact command line and cfg used, map `demo1`, length in seconds and demo
       frames, the `+attack` windows as demo-frame ranges (10 Hz, marked approximate ±2 frames),
       that the data is the shareware `pak0.pak` from `npm run engine:data` and that no game data
       is committed, and the manual check (watch once in native Q2PRO). - `vitest.config.ts`: add `'tests/**/*.test.ts'` to `test.include`. `tsconfig.node.json`:
       add `"tests/**/*.ts"` to `include`. - Test `tests/engine/demos/test-demos.test.ts` (repo files only, no network; `node:fs` +
       `node:zlib` `gunzipSync`): for every `*.dm2` and `*.dm2.gz` in the folder, "each test demo
       names its map and protocol" (`parseDemoHeader` from `@shared/demos/demo-header` → `ok`,
-      `format: 'dm2'`, `map === 'base1'`, `protocol === 34`); "the gz demo is the same recording"
+      `format: 'dm2'`, `map === 'demo1'`, `protocol === 34`); "the gz demo is the same recording"
       (gunzipped bytes equal `move-fire.dm2`); "move-fire runs 20 to 40 seconds"
       (`createDm2FrameCounter` from `@shared/demos/dm2-frames` → `durationMs` in
       [20 000, 40 000]).

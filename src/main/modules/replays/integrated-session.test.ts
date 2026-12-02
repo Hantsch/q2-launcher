@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, realpath, stat, writeFile } from 'node:fs/promises'
+import { mkdir, open, realpath, rename, stat, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { replaysIntegratedPrepareSchema, type DiscoveredDemo } from '@shared/modules/replays'
@@ -7,7 +7,11 @@ import { installTempDir } from '../../../test-support/temp-dir'
 import { unwrapOk } from '../../../test-support/outcome'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import { demo, installation } from './demo-play.test-helpers'
-import { createIntegratedSession, type IntegratedManifest } from './integrated-session'
+import {
+  createIntegratedSession,
+  type IntegratedManifest,
+  type IntegratedSession,
+} from './integrated-session'
 
 const realBinary = resolveExtractorPath({ isPackaged: false })
 const tempDir = installTempDir('q2-launcher-integrated-')
@@ -72,7 +76,8 @@ interface SessionSetup {
 function session(setup: SessionSetup) {
   const fs = {
     realpath: vi.fn((p: string) => realpath(p)),
-    stat: vi.fn((p: string) => stat(p)),
+    stat: vi.fn((p: string) => stat(p, { bigint: true })),
+    open: vi.fn((p: string) => open(p, 'r')),
   }
   let tokens = 0
   const demos = setup.demos ?? [CTF_DEMO]
@@ -95,6 +100,19 @@ function session(setup: SessionSetup) {
   })
   return { s, fs }
 }
+
+/** Resolves an index and reads what it serves, so no opened handle outlives the test. */
+async function served(s: IntegratedSession, token: string, index: number): Promise<string | null> {
+  const resolved = await s.resolve(token, index)
+  if (resolved === null) return null
+  if (resolved.kind === 'bytes') return Buffer.from(resolved.bytes).toString()
+  return new Response(resolved.file.stream()).text()
+}
+
+const OUTSIDE = (dir: string) => ({
+  ok: false,
+  error: { key: 'replays.integrated.error.gameDirOutside', params: { dir } },
+})
 
 function indexOf(manifest: IntegratedManifest, vpath: string): number {
   const entry = manifest.files.find((f) => f.vpath === vpath)
@@ -142,30 +160,57 @@ describe('preparing an integrated session', () => {
       ok: false,
       error: { key: 'replays.integrated.error.dataTooLarge', params: { sizeMb: 3 } },
     })
-    expect(await s.resolve('tok-1', 0)).toBeNull()
+    expect(await served(s, 'tok-1', 0)).toBeNull()
   })
 
   it('a write dir file wins a vpath collision over the installation', async () => {
     const { root, home } = await fixture()
-    const shadow = await put(join(home, '.q2pro', 'ctf', 'maps', 'q2ctf1.bsp'), 'shadowing-map')
+    await put(join(home, '.q2pro', 'ctf', 'maps', 'q2ctf1.bsp'), 'shadowing-map')
     const { s } = session({ root, home, platform: 'linux' })
     const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     expect(manifest.files.map((f) => f.vpath)).toEqual(CTF_VPATHS)
-    expect(await s.resolve(manifest.token, indexOf(manifest, 'ctf/maps/q2ctf1.bsp'))).toEqual({
-      kind: 'file',
-      path: await realpath(shadow),
-      size: 'shadowing-map'.length,
-    })
+    expect(await served(s, manifest.token, indexOf(manifest, 'ctf/maps/q2ctf1.bsp'))).toBe(
+      'shadowing-map',
+    )
   })
 
-  it('a file whose realpath is outside its root is left out', async () => {
+  it('a file whose realpath is outside its root refuses the prepare', async () => {
     const { root } = await fixture()
     const { s, fs } = session({ root })
     fs.realpath.mockImplementation(async (p: string) =>
       p.endsWith('WALL.wal') ? join(root, '..', 'elsewhere', 'WALL.wal') : realpath(p),
     )
-    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
-    expect(manifest.files.map((f) => f.vpath)).not.toContain('ctf/textures/e1u1/wall.wal')
+    expect(await s.prepare('d1', 'q2')).toEqual(OUTSIDE('Ctf'))
+  })
+
+  it('a junctioned baseq2 is refused as outside the installation', async () => {
+    const { root } = await fixture()
+    const outsideBase = join(root, '..', 'outside-baseq2')
+    await rename(join(root, 'BaseQ2'), outsideBase)
+    await symlink(outsideBase, join(root, 'BaseQ2'), 'junction')
+    expect(await session({ root }).s.prepare('d1', 'q2')).toEqual(OUTSIDE('BaseQ2'))
+  })
+
+  it('a junctioned mod folder is refused, not served empty', async () => {
+    const { root, demoPath } = await fixture()
+    const outsideMod = join(root, '..', 'outside-mod')
+    await put(join(outsideMod, 'readme.txt'))
+    await symlink(outsideMod, join(root, 'LinkedMod'), 'junction')
+    await put(join(root, 'EmptyMod', 'readme.txt'))
+    const modDemo = (gameDir: string) =>
+      demo({
+        id: 'd1',
+        fileName: 'match.dm2',
+        gameDir,
+        source: { kind: 'installation', installationId: 'q2', installationName: 'Q2', gameDir },
+      })
+    const files = { d1: { absolutePath: demoPath, archiveEntry: null } }
+
+    const linked = session({ root, demos: [modDemo('linkedmod')], files }).s
+    expect(await linked.prepare('d1', 'q2')).toEqual(OUTSIDE('LinkedMod'))
+    // A real mod folder with nothing collectible is a legitimate asset-less mod.
+    const empty = session({ root, demos: [modDemo('emptymod')], files }).s
+    expect((await empty.prepare('d1', 'q2')).ok).toBe(true)
   })
 
   it('an mvd2 demo or an installation that is not the active one is refused', async () => {
@@ -217,11 +262,8 @@ describe('resolving a manifest index', () => {
 
       const g = unwrapOk<IntegratedManifest>(await s.prepare('g1', 'q2'))
       expect(g.demo.vpath).toBe('ctf/demos/_launcher/g1.dm2.gz')
-      expect(await s.resolve(g.token, g.demo.index)).toEqual({
-        kind: 'file',
-        path: await realpath(gzPath),
-        size: 'gz-bytes'.length,
-      })
+      expect(await served(s, g.token, g.demo.index)).toBe('gz-bytes')
+      expect(g.demo.size).toBe('gz-bytes'.length)
     },
   )
 
@@ -231,6 +273,7 @@ describe('resolving a manifest index', () => {
     const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     fs.realpath.mockClear()
     fs.stat.mockClear()
+    fs.open.mockClear()
 
     expect(await s.resolve('unknown', 0)).toBeNull()
     expect(await s.resolve(manifest.token, -1)).toBeNull()
@@ -240,35 +283,72 @@ describe('resolving a manifest index', () => {
     expect(await s.resolve(manifest.token, 0)).toBeNull()
     expect(fs.realpath).not.toHaveBeenCalled()
     expect(fs.stat).not.toHaveBeenCalled()
+    expect(fs.open).not.toHaveBeenCalled()
   })
 
-  it('a file whose realpath changed after prepare resolves to nothing', async () => {
+  it('a file whose parent folder was swapped after prepare is not served', async () => {
     const { root } = await fixture()
+    const outside = join(root, '..', 'outside-maps')
+    // Same name and size as the pinned map, in a folder outside the installation.
+    await put(join(outside, 'Q2CTF1.BSP'), 'bad-map')
     const { s, fs } = session({ root })
     const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
-    const index = indexOf(manifest, 'ctf/pak0.pak')
-    expect(await s.resolve(manifest.token, index)).toEqual({
-      kind: 'file',
-      path: join(root, 'Ctf', 'PAK0.PAK'),
-      size: 'ctf-pak'.length,
+    // The swap lands after anything checked by path and before the open: the maps folder moves
+    // away and a junction to the outside folder takes its place, under the pinned realpath.
+    fs.open.mockImplementationOnce(async (p: string) => {
+      await rename(join(root, 'Ctf', 'Maps'), join(root, 'Ctf', 'Maps-moved'))
+      await symlink(outside, join(root, 'Ctf', 'Maps'), 'junction')
+      return open(p, 'r')
     })
+    expect(await served(s, manifest.token, indexOf(manifest, 'ctf/maps/q2ctf1.bsp'))).toBeNull()
+    expect(fs.open).toHaveBeenCalledTimes(1)
+  })
 
-    // A swapped link: the manifest path now leads somewhere else.
-    fs.realpath.mockResolvedValue(join(root, '..', 'elsewhere', 'PAK0.PAK'))
-    expect(await s.resolve(manifest.token, index)).toBeNull()
+  it('a swapped file of the same size is not served', async () => {
+    const { root } = await fixture()
+    const { s } = session({ root })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    const replacement = await put(join(root, 'Ctf', 'swap.tmp'), 'bad-pak')
+    await rename(replacement, join(root, 'Ctf', 'PAK0.PAK'))
+    expect(await served(s, manifest.token, indexOf(manifest, 'ctf/pak0.pak'))).toBeNull()
+  })
+
+  it('a swap after the handle was verified does not change the bytes served', async () => {
+    const { root } = await fixture()
+    const outside = join(root, '..', 'outside-maps')
+    await put(join(outside, 'Q2CTF1.BSP'), 'bad-map')
+    const { s } = session({ root })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    const resolved = await s.resolve(manifest.token, indexOf(manifest, 'ctf/maps/q2ctf1.bsp'))
+    if (resolved?.kind !== 'file') throw new Error('the map did not resolve to a file')
+    const maps = join(root, 'Ctf', 'Maps')
+    try {
+      // The swap lands between the identity check and the first read.
+      try {
+        await rename(maps, join(root, 'Ctf', 'Maps-moved'))
+        await symlink(outside, maps, 'junction')
+      } catch {
+        // Windows refuses to move a folder holding an open file: swap the file itself instead.
+        await rename(join(maps, 'Q2CTF1.BSP'), join(maps, 'moved.bsp'))
+        await put(join(maps, 'Q2CTF1.BSP'), 'bad-map')
+      }
+      expect(await new Response(resolved.file.stream()).text()).toBe('ctf-map')
+    } finally {
+      await resolved.file.close().catch(() => undefined)
+    }
   })
 
   it('resolve opens the realpath pinned at prepare, not the manifest path', async () => {
     const { root } = await fixture()
     const manifestPath = join(root, 'Ctf', 'PAK0.PAK')
-    const target = await put(join(root, 'Ctf', 'linked-target.bin'), 'ctf-pak')
+    const target = await put(join(root, 'Ctf', 'linked-target.bin'), 'linked-target')
     const { s, fs } = session({ root })
     // The manifest path is a link to a different file inside the root, consistently.
     fs.realpath.mockImplementation(async (p: string) => (p === manifestPath ? target : realpath(p)))
     const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
-    const resolved = await s.resolve(manifest.token, indexOf(manifest, 'ctf/pak0.pak'))
-    expect(resolved).toEqual({ kind: 'file', path: target, size: 'ctf-pak'.length })
-    expect(resolved).not.toMatchObject({ path: manifestPath })
+    expect(await served(s, manifest.token, indexOf(manifest, 'ctf/pak0.pak'))).toBe('linked-target')
+    expect(fs.open).toHaveBeenCalledWith(target)
+    expect(fs.open).not.toHaveBeenCalledWith(manifestPath)
   })
 
   it('a release while resolve is checking the file resolves to nothing', async () => {
@@ -279,9 +359,9 @@ describe('resolving a manifest index', () => {
     const gate = new Promise<void>((resolve) => {
       openGate = resolve
     })
-    fs.realpath.mockImplementation(async (p: string) => {
+    fs.open.mockImplementation(async (p: string) => {
       await gate
-      return realpath(p)
+      return open(p, 'r')
     })
     const pending = s.resolve(manifest.token, indexOf(manifest, 'ctf/pak0.pak'))
     s.release(manifest.token)
@@ -294,7 +374,7 @@ describe('resolving a manifest index', () => {
     const { s } = session({ root })
     const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     await writeFile(join(root, 'Ctf', 'PAK0.PAK'), 'a longer pak than before')
-    expect(await s.resolve(manifest.token, indexOf(manifest, 'ctf/pak0.pak'))).toBeNull()
+    expect(await served(s, manifest.token, indexOf(manifest, 'ctf/pak0.pak'))).toBeNull()
   })
 })
 
@@ -304,14 +384,14 @@ describe('the session token', () => {
     const { s } = session({ root })
     const first = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     expect(s.release('someone-else')).toEqual({ ok: true, value: undefined })
-    expect(await s.resolve(first.token, 0)).not.toBeNull()
+    expect(await served(s, first.token, 0)).not.toBeNull()
     s.release(first.token)
-    expect(await s.resolve(first.token, 0)).toBeNull()
+    expect(await served(s, first.token, 0)).toBeNull()
 
     const second = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     const third = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
-    expect(await s.resolve(second.token, 0)).toBeNull()
-    expect(await s.resolve(third.token, 0)).not.toBeNull()
+    expect(await served(s, second.token, 0)).toBeNull()
+    expect(await served(s, third.token, 0)).not.toBeNull()
   })
 
   it('a prepare that finishes after a later one never installs its token', async () => {
@@ -334,7 +414,7 @@ describe('the session token', () => {
     openGate()
     const late = await slow
     expect(late.ok).toBe(false)
-    expect(await s.resolve(fast.token, 0)).not.toBeNull()
+    expect(await served(s, fast.token, 0)).not.toBeNull()
   })
 
   it('a refused prepare leaves no token behind', async () => {
@@ -342,7 +422,7 @@ describe('the session token', () => {
     const { s } = session({ root })
     const first = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     expect((await s.prepare('missing', 'q2')).ok).toBe(false)
-    expect(await s.resolve(first.token, 0)).toBeNull()
+    expect(await served(s, first.token, 0)).toBeNull()
   })
 })
 

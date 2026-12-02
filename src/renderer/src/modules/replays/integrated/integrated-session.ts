@@ -97,6 +97,18 @@ export async function stopIntegrated(): Promise<void> {
   if (token) await releaseQuietly(token)
 }
 
+/**
+ * The instance's GL context is gone and the loader discarded it: nothing may call into it again.
+ * The session stays current so the next Play ends it and releases its token. (story 329)
+ */
+export function engineLost(): void {
+  const session = current
+  if (!session) return
+  if (session.frame !== null) cancelAnimationFrame(session.frame)
+  session.frame = null
+  session.module = null
+}
+
 async function fetchFile(token: string, index: number): Promise<Uint8Array> {
   const response = await fetch(`/engine-data/${token}/${index}`)
   if (!response.ok) throw new Error(`engine data ${index}: HTTP ${response.status}`)

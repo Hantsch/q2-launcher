@@ -2,9 +2,21 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '../../../i18n'
+import { mockClient } from '../../../test-support/mock-client'
+import { usePlaybackStore } from '../playback-store'
 import { EngineCanvas } from './EngineCanvas'
+import { engineLost } from './integrated-session'
 import type { EngineLoader } from './engine-loader'
 import type { EngineHost, RawEngineModule } from './engine-module'
+
+vi.mock('../client', (importOriginal) =>
+  mockClient<typeof import('../client')>(importOriginal, {
+    integratedPrepare: vi.fn(),
+    integratedRelease: vi.fn(),
+  }),
+)
+
+vi.mock('./integrated-session', () => ({ engineLost: vi.fn() }))
 
 let frames: Map<number, FrameRequestCallback>
 let nextFrame: number
@@ -42,6 +54,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  vi.mocked(engineLost).mockClear()
   frames = new Map()
   nextFrame = 1
   cssSize = { width: 400.3, height: 300.2 }
@@ -56,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  usePlaybackStore.setState({ integratedPhase: null })
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -138,5 +152,54 @@ describe('EngineCanvas', () => {
     expect(screen.getByRole('status').textContent).toBe(
       'The 3D view was lost. Press Play to restart.',
     )
+  })
+
+  function loseContext(host: EngineHost): void {
+    act(() => {
+      host.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    })
+  }
+
+  const LOST = 'The 3D view was lost. Press Play to restart.'
+
+  it('a context loss tells the integrated session and keeps the lost text', async () => {
+    const { host, loader, finishLoad } = fakeLoader()
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    loseContext(host)
+
+    expect(engineLost).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status').textContent).toBe(LOST)
+  })
+
+  it('after a loss the next Play clears the lost text and attaches a fresh instance', async () => {
+    const { host, loader, finishLoad } = fakeLoader()
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    loseContext(host)
+    expect(loader.load).toHaveBeenCalledTimes(1)
+
+    act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(loader.load).toHaveBeenCalledTimes(2)
+  })
+
+  it('a loss during loading keeps the lost text until the next Play', async () => {
+    const { host, loader, finishLoad } = fakeLoader()
+    act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    loseContext(host)
+
+    expect(screen.getByRole('status').textContent).toBe(LOST)
+    expect(loader.load).toHaveBeenCalledTimes(1)
+
+    act(() => usePlaybackStore.setState({ integratedPhase: 'playing' }))
+    expect(screen.getByRole('status').textContent).toBe(LOST)
+    act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(loader.load).toHaveBeenCalledTimes(2)
   })
 })

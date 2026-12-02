@@ -171,12 +171,12 @@ const factory: EngineFactory = (args) => {
       stat: (path) => ({ size: counters.files[path] ?? 0 }),
     },
     _q2l_demo_eof: () => demoEof,
-    pauseMainLoop: () => {
+    _emscripten_pause_main_loop: () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
       counters.loopRunning = false
     },
-    resumeMainLoop: () => {
+    _emscripten_resume_main_loop: () => {
       if (frame === null) frame = requestAnimationFrame(tick)
       counters.loopRunning = true
     },

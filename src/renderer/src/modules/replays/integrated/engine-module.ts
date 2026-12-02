@@ -1,8 +1,8 @@
 /** The slice of the Emscripten module the host drives. */
 export interface RawEngineModule {
   _q2l_resize: () => void
-  pauseMainLoop: () => void
-  resumeMainLoop: () => void
+  _emscripten_pause_main_loop: () => void
+  _emscripten_resume_main_loop: () => void
   ccall: (name: string, returnType: null, argTypes: string[], args: unknown[]) => unknown
   /** Starts the engine; the build has INVOKE_RUN=0, so nothing runs until the host calls this. */
   callMain: (args: string[]) => void
@@ -46,8 +46,8 @@ export function adaptEngineModule(raw: RawEngineModule, canvas: HTMLCanvasElemen
     canvas,
     module: raw,
     resize: () => raw._q2l_resize(),
-    pauseLoop: () => raw.pauseMainLoop(),
-    resumeLoop: () => raw.resumeMainLoop(),
+    pauseLoop: () => raw._emscripten_pause_main_loop(),
+    resumeLoop: () => raw._emscripten_resume_main_loop(),
     disconnect: () => {
       raw.ccall('q2l_console', null, ['string'], ['disconnect\n'])
     },

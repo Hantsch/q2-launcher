@@ -927,6 +927,9 @@ Four things about it are worth knowing before changing it:
   native OS dialog (`src/main/ipc/installations.ts`) — a `path.delimiter`-joined list walked one
   entry per call with the last entry repeating, because this flow picks twice. It is needed at all
   because the wizard's target step has no typeable field (`PathPicker`'s input is `readOnly`).
+  `Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES` replaces the integrated-playback game-data cap
+  (`uiHarnessIntegratedDataLimit()`, `src/main/lib/ui-harness.ts`), so the size-refusal flow pads
+  megabytes instead of a gibibyte; the production constant is untouched.
 - **AC2's Program Files verdict is exercised by naming a real Program Files path, not by faking the
   variable.** Story 074's refine expected the latter ("point the child process's `ProgramFiles` at a
   fixture dir"); on Windows that is impossible — `ProgramFiles`, `ProgramFiles(x86)` and

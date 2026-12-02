@@ -169,6 +169,7 @@
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
         "loadFailed": "The demo could not be loaded into the launcher.",
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
+        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
         "superseded": "Another playback was prepared in the meantime. Try again."
       }
     },

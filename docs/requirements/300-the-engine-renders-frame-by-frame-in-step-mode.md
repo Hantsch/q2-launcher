@@ -1,7 +1,7 @@
 ---
 id: 300
 title: The engine renders frame by frame in a step mode
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -69,12 +69,181 @@ Context:
 
 ## Decisions (Sprint)
 
+- **AC3 runs two captures in one engine instance**, each `seek(abs start)` + `q2l_capture_begin(seed)`,
+  because exporting twice in one session is the case that must reproduce; `q2l_capture_begin` clears
+  transient client effects (particles, temp entities) if the start seek leaves them behind.
+- **`q2l_capture_begin(seed, width, height)` keeps the §9.3 signature; `0, 0` keeps the canvas
+  size**, because sizing the buffer is [[301]]'s scope and this story must not pre-empt it.
+- **`position_ms` and `frame_seq` come from [[294]]'s `q2l_state_t`, refreshed at the end of
+  `q2l_step` exactly as after `q2l_frame`**, because a counter fed by the step's own `ms` or call
+  count would make AC1/AC2 true by construction.
+- **Capture forces `cl_async 1`, `r_maxfps 0`, `cl_flares 0` and `cls.active = ACT_ACTIVATED`, and
+  `q2l_step` sets `com_eventTime = com_localTime` while capturing**, because spike 285 names exactly
+  these as the sources of skipped refreshes and timing-dependent pictures; `s_mixahead` and the DMA
+  capture switch stay with [[305]] (audio is out of scope).
+- **The remaining client `Sys_Milliseconds` readers (loading-plaque timeout, `timedemo`,
+  `host_speeds`, `SCR_TimeRefresh`) are not rerouted; concept §8.2 lists them**, because none changes
+  a demo picture during an export and patching them only adds engine risk.
+- **The throttle channel is the core channel `window:exportThrottle`, handled in
+  `src/main/ipc/window.ts`**, because module-bus handlers get no `event.sender` and the window
+  handlers already act on the sender's window; [[299]] does not add a second one.
+- **"Restore" means the value held before activation**, remembered per `webContents`, so a harness
+  window that runs with throttling off stays off.
+- **`EngineCapture.begin` turns throttling off and `end` turns it back on in a `finally`; `end` is
+  idempotent**, so the `ExportController` ([[303]]) covers cancel by calling `end` in its own
+  `finally`.
+- **While a capture runs every `PlayerCommand` is refused with `busyExporting`, not only seek and
+  speed**, because any command would change the captured picture or real-time state; `dispose()`
+  ends a running capture first.
+- **AC10's UI trigger (the export dialog) arrives with [[303]]**; here it is proven at adapter level
+  with the fake engine, which is the real code path below the dialog.
+- **AC1–AC3 run in the spike harness (local engine lane, needs Docker and `engine:data`)**, as the
+  story prescribes until [[304]]; the negative engine behaviours (no clock read in `q2l_step`, cvars
+  restored) are additionally pinned by a patch-content test in `npm test`, mirroring
+  `scripts/engine/integrated-host-patch.test.mjs`.
+- **AC9 is manual residue**: it needs a real GPU and a wall-clock comparison, which no blocking lane
+  may hold (`/test-gates`); the harness gets a `--minimised` switch so the residue is one command.
+- **The patch takes the next free number in `engine/patches/` at build time** (after [[294]] and
+  [[298]]), and the spike exports `q2l_seed` and `q2l_frames_rendered` stay, because the harness
+  and [[304]] use them.
+
 ## Plan
+
+1. **Cadence (shared, pure).** `stepCadence(fps, frameCount)` in `src/shared/replays/` — the
+   integer-ms table of concept §8.2.
+2. **Engine patch.** One new patch in `engine/patches/`: `q2l_step` reshaped to the story's
+   constraint order and refreshing `q2l_state_t`; `q2l_capture_begin/end` force and restore the
+   capture cvars and `cls.active`, reseed, clear transient effects; exports added. A patch-content
+   test pins the negative behaviours. Concept §8.2/§10.1 updated where findings differ.
+3. **Harness.** `spikes/285-deterministic-step/` drives the production capture exports on [[294]]'s
+   loop-less engine: `--frames N` (two captures in one instance, every frame hashed), a 60-step
+   60 fps cadence check (AC1/AC2), and `--minimised` for the AC9 residue.
+4. **Main.** Contract-first `window:exportThrottle { active }` → `setBackgroundThrottling`, restoring
+   the prior value; helper tested with a fake `webContents`.
+5. **Renderer.** `EngineCapture` (`begin`, `step(ms) → { frameSeq }`, `end`) in
+   `modules/replays/integrated/`, wired into [[296]]'s integrated player: rAF loop stopped while
+   capturing, restarted paused after; commands refused with `busyExporting`; throttle on/off.
+   Replays systems doc updated.
+
+Order: D1 and D4 are independent; D2 → D3; D5 after D1, D2 (export names) and D4.
 
 ## Deliverables
 
+- **D1 — Step cadence.** New `src/shared/replays/step-cadence.ts` exporting
+  `stepCadence(fps: number, frameCount: number): number[]` where entry i is
+  `Math.round((i+1)·1000/fps) − Math.round(i·1000/fps)`. Pure (no node/DOM), like the other files in
+  `src/shared/replays/`. Tests in `src/shared/replays/step-cadence.test.ts`: for fps 24, 25, 30, 50,
+  60 over `10·fps` frames the sum is exactly 10 000; every entry deviates from `1000/fps` by ≤ 1 ms.
+  Acceptance: both tests green.
+
+- **D2 — Engine capture patch.** New `engine/patches/00NN-web-capture-step-mode.patch` (NN = next
+  free number when built; generate it like the existing series, applied by
+  `scripts/engine/build.mjs`). Its header comment states the purpose (deterministic, one-picture-per-
+  step capture for video export). Content, on top of patches 0007 (`src/unix/q2l_step.c`) and
+  [[294]]'s bridge/state patch:
+  - `q2l_step(int ms)` runs, in order: `setjmp(com_abortframe)`, `com_localTime += ms` (and
+    `com_localTime2` as today), while capturing `com_eventTime = com_localTime`, `SV_Frame(ms)`,
+    `CL_Frame(ms)`, then the same `q2l_state_t` refresh [[294]] does after `q2l_frame`. It never
+    calls `NET_Sleep` or `Sys_Milliseconds`. `position_ms`/`frame_seq` keep their [[294]] sources
+    (`cl.time`, the refresh counter) — never a counter fed by `ms` or by calls.
+  - `q2l_capture_begin(int seed, int width, int height)`: saves then forces `cl_async 1`,
+    `r_maxfps 0`, `cl_flares 0` and `cls.active = ACT_ACTIVATED` (the `CL_Activate` path, so blur no
+    longer drops to `SYNC_SLEEP_60`); `Q_srand(seed)`; clears transient client effects (particles,
+    temp entities) if a backward seek left them; `width/height` of `0, 0` keep the canvas size
+    (sizing is story 301). `q2l_capture_end()` restores every saved cvar and the activation state.
+  - Adds `_q2l_capture_begin`, `_q2l_capture_end` to `EXPORTED_FUNCTIONS`; `q2l_seed`,
+    `q2l_frames_rendered` stay.
+  - Updates `docs/concepts/integrated-demo-player.md` §8.2/§10.1 where this differs (forced
+    `cl_flares`, `com_eventTime`, the client clock readers left alone and why, `0,0` size).
+  - Test `scripts/engine/capture-step-patch.test.mjs` (mirror the line-filter style of
+    `scripts/engine/integrated-host-patch.test.mjs`): "the step never reads the host clock" (no
+    added `Sys_Milliseconds`/`NET_Sleep` in `q2l_step`), "capture restores every cvar it forces"
+    (each forced cvar has a matching restore in `q2l_capture_end`), "the patch states its purpose".
+  Acceptance: `npm run engine:build` succeeds; the test is green; D3's harness run is the
+  behavioural proof.
+
+- **D3 — Capture harness.** Adapt `spikes/285-deterministic-step/` (`harness.mjs`, `main.mjs`,
+  `app/boot.js`, `README.md`) to [[294]]'s loop-less engine (no `pauseMainLoop`; reach the start via
+  `q2l_play_demo` + `q2l_seek(1, startMs)` and wait until `seeking` is 0, read state through
+  `q2l_state()`), and to the production exports:
+  - `--frames N`: in ONE engine instance, `--runs` captures (`q2l_capture_begin(seed, 0, 0)`, N
+    steps of the 30 fps cadence, `gl.readPixels` + SHA-256 of every frame in the step's task,
+    `q2l_capture_end`), then prints `hashes equal: <equal>/<N>` and exits non-zero unless all equal.
+  - A cadence check run every time: after `q2l_capture_begin(1, 0, 0)`, 60 steps of
+    `stepCadence(60, 60)` (inline the formula; the spike may not import `src/`), prints the
+    `position_ms` and `frame_seq` deltas and fails unless they are exactly 1000 and 60.
+  - `--minimised`: minimises the window, times 120 steps, restores, times 120 more, prints both and
+    the ratio (no pass/fail — AC9 is manual residue).
+  Acceptance: `npm run engine:data && node spikes/285-deterministic-step/harness.mjs --frames 120
+  --runs 2` prints `hashes equal: 120/120`, the position delta 1000 and frame_seq delta 60, exit 0.
+
+- **D4 — Throttle channel.** Contract-first: `window:exportThrottle` with payload
+  `{ active: boolean }` in `src/shared/ipc.ts`, zod schema `windowExportThrottleSchema` in
+  `src/shared/ipc-schemas.ts` (mirror `windowMinimizeSchema`), handler in `src/main/ipc/window.ts`
+  that passes `event.sender` to a new helper `src/main/lib/export-throttle.ts`:
+  `setExportThrottle(contents, active)` — on `true` remembers the current throttling value per
+  `webContents` (WeakMap) and calls `setBackgroundThrottling(false)`; on `false` restores the
+  remembered value (default `true`) and forgets it; repeated calls are idempotent. Test
+  `src/main/lib/export-throttle.test.ts` with a fake `webContents`: "an export turns throttling off
+  and restores it at its end", "a window that ran unthrottled stays unthrottled after the export",
+  "ending twice restores once". Update any IPC coverage/allowlist test the new channel trips.
+  Acceptance: tests, `npm run typecheck`, `npm run lint` green.
+
+- **D5 — `EngineCapture` in the integrated player.** New
+  `src/renderer/src/modules/replays/integrated/engine-capture.ts`: interface `EngineCapture
+  { begin(seed, width, height): Promise<void>; step(ms): { frameSeq }; end(): Promise<void> }` for the
+  `ExportController` only — not part of `DemoPlayer`. Created by [[296]]'s
+  `integrated/integrated-player.ts` (e.g. `player.capture()`), which: on `begin` pauses, stops its rAF
+  loop, invokes `window:exportThrottle { active: true }` (through the renderer's typed invoke, as
+  `modules/replays/client.ts` does), calls `q2l_capture_begin`; `step` calls `q2l_step(ms)` and
+  returns `frame_seq` from the state reader; `end` calls `q2l_capture_end` and, in a `finally`,
+  invokes `{ active: false }`, restarts the rAF loop and leaves the player paused; `end` is
+  idempotent. While capturing, `send()` refuses every `PlayerCommand` with
+  `fail('replays.player.error.busyExporting')`; `dispose()` ends a running capture first. Extend
+  `integrated/fake-engine.ts` with `q2l_step`/`q2l_capture_begin`/`q2l_capture_end` (step bumps
+  `frame_seq`) and `integrated/engine-module.ts`'s typed exports. Add the key to
+  `src/renderer/src/modules/replays/locale/en.json`. Add a "capture (step mode)" paragraph to
+  `docs/systems/replays-module.md`. Tests in `integrated/engine-capture.test.ts` with the fake
+  engine and an injected rAF scheduler (no real timers): "the real-time loop does not tick while a
+  capture runs", "after the capture ends the real-time loop runs again, paused", "player commands
+  are refused while a capture runs", "ending a capture turns throttling back on even when the
+  engine throws". Acceptance: `npx vitest run src/renderer/src/modules/replays/integrated` and
+  `npx vitest run src/architecture.test.ts` green.
+
 ## Model Hints
 
+- D2 → deliverable-hard: the patch changes `q2l_step` and the activation/cvar state that [[294]]'s
+  real-time `q2l_frame` path shares, so a missed restore in `q2l_capture_end` or a `longjmp` out of
+  a half-forced state silently breaks normal integrated playback after an export.
+- D1, D3, D4, D5 → default.
+
+Review: → story-review-hard — `position_ms`/`frame_seq` fed from the step's own `ms` sum or call
+count (instead of `cl.time` and the refresh counter), or a harness that hashes two fresh engine
+instances or sampled frames, makes AC1–AC3 green and reads plausibly in a default review.
+
 ## Acceptance Tests
+
+- AC1 → engine lane (local) `node spikes/285-deterministic-step/harness.mjs --frames 120 --runs 2`
+  › cadence check "position_ms grows by exactly 1000 over 60 steps at 60 fps" (D3, on D2).
+- AC2 → same run › cadence check "frame_seq grows by exactly 60 over 60 steps" (D3, on D2).
+- AC3 → same run › "hashes equal: 120/120" (D3, on D2).
+- AC4 → unit `src/shared/replays/step-cadence.test.ts` › "every cadence sums to exactly 10 000 ms
+  over 10 s" (D1).
+- AC5 → unit `src/shared/replays/step-cadence.test.ts` › "no step deviates from 1000/fps by more
+  than 1 ms" (D1).
+- AC6 → unit `src/renderer/src/modules/replays/integrated/engine-capture.test.ts` › "the real-time
+  loop does not tick while a capture runs" (D5).
+- AC7 → unit `src/renderer/src/modules/replays/integrated/engine-capture.test.ts` › "after the
+  capture ends the real-time loop runs again, paused" (D5).
+- AC8 → unit `src/main/lib/export-throttle.test.ts` › "an export turns throttling off and restores
+  it at its end" (D4); the cancel path → unit `engine-capture.test.ts` › "ending a capture turns
+  throttling back on even when the engine throws" (D5).
+- AC9 → manual residue: needs a real GPU and a wall-clock comparison of a minimised against a
+  visible window, which no blocking lane may hold; run
+  `node spikes/285-deterministic-step/harness.mjs --renderer=gpu --minimised` (D3).
+- AC10 → unit `src/renderer/src/modules/replays/integrated/engine-capture.test.ts` › "player
+  commands are refused while a capture runs" (D5).
+- AC11 → unit `scripts/engine/capture-step-patch.test.mjs` › "the patch states its purpose" (D2);
+  the concept §8.2 update is checked by the review against the D2 diff.
 
 ## Done

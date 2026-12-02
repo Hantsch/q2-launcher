@@ -1,6 +1,4 @@
-import { createReadStream } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { Readable } from 'node:stream'
 import { join } from 'node:path'
 import { BrowserWindow, app, protocol, screen, session } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
@@ -275,7 +273,6 @@ function serveRendererFromScheme(): void {
       engineData: {
         resolve: (token, index) =>
           context?.engineData.resolve(token, index) ?? Promise.resolve(null),
-        openFile: (path) => Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>,
       },
     }),
   )

@@ -1,20 +1,29 @@
 import { randomUUID as nodeRandomUUID } from 'node:crypto'
-import type { Dirent } from 'node:fs'
-import { readdir, realpath as nodeRealpath, stat as nodeStat } from 'node:fs/promises'
-import { join } from 'node:path'
+import type { BigIntStats, Dirent } from 'node:fs'
+import {
+  open as nodeOpen,
+  readdir,
+  realpath as nodeRealpath,
+  stat as nodeStat,
+  type FileHandle,
+} from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import { Readable } from 'node:stream'
 import type { DiscoveredDemo } from '@shared/modules/replays'
 import { DEMO_BASE_GAME_DIR, demoGameDir } from '@shared/replays/demo-play'
 import { fail, ok, type Installation, type Outcome } from '@shared/types'
 import { isInside, listDir } from '../../lib/fs-utils'
+import type { EngineDataEntry, EngineDataFile } from '../../lib/renderer-source'
 import { SAFE_FILE_NAME, WRONG_INSTALLATION } from './demo-play'
 import { LAUNCHER_DIR_NAME, readDemoEntry, stagedFileName } from './demo-staging'
 import { effectiveWriteDirs, type DiscoverContext } from './discovery'
 
 /**
  * The integrated player's session: main decides which files of the active installation
- * the in-app engine may read, pins each one's realpath and size, and hands the renderer only an
- * opaque token plus `{ index, vpath, size }` rows. Every later read names a token and an index -
- * never a path - and is re-checked against what was pinned here. (story 289)
+ * the in-app engine may read, pins each one's realpath and file identity, and hands the renderer
+ * only an opaque token plus `{ index, vpath, size }` rows. Every later read names a token and an
+ * index - never a path - and is served from a handle whose identity matches what was pinned here.
+ * (story 289)
  */
 
 export const INTEGRATED_DATA_LIMIT_BYTES = 1024 ** 3
@@ -25,6 +34,7 @@ const GAME_DIR_MISSING = 'replays.play.error.gameDirMissing'
 const UNSAFE_NAME = 'replays.play.unavailable.unsafeName'
 const MVD2 = 'replays.player.unavailable.mvd2Integrated'
 const DATA_TOO_LARGE = 'replays.integrated.error.dataTooLarge'
+const GAME_DIR_OUTSIDE = 'replays.integrated.error.gameDirOutside'
 /** A later prepare started while this one ran; only the latest may hold the session. */
 const SUPERSEDED = 'replays.integrated.error.superseded'
 
@@ -43,7 +53,9 @@ const PACK_FILE = /^pak.*\.pak$|\.pkz$/i
 /** The slice of `node:fs/promises` the session reads through - a seam for tests. */
 export interface IntegratedSessionFs {
   realpath: (path: string) => Promise<string>
-  stat: (path: string) => Promise<{ size: number; isFile(): boolean }>
+  /** A bigint stat: `dev` and `ino` beyond 2^53 must compare exactly. */
+  stat: (path: string) => Promise<BigIntStats>
+  open: (path: string) => Promise<FileHandle>
 }
 
 export interface IntegratedSessionDeps {
@@ -77,8 +89,7 @@ export interface IntegratedManifest {
   demo: IntegratedManifestEntry
 }
 
-export type IntegratedResolved =
-  { kind: 'file'; path: string; size: number } | { kind: 'bytes'; bytes: Uint8Array; size: number }
+export type IntegratedResolved = EngineDataEntry
 
 export interface IntegratedSession {
   prepare: (demoId: string, installationId: string) => Promise<Outcome<IntegratedManifest>>
@@ -86,9 +97,15 @@ export interface IntegratedSession {
   resolve: (token: string, index: number) => Promise<IntegratedResolved | null>
 }
 
+/** What a pinned file must still be when it is opened to be served. */
+interface FileIdentity {
+  dev: bigint
+  ino: bigint
+}
+
 /** Main-only: what one manifest index is served from. */
 type PinnedSource =
-  | { kind: 'file'; path: string; realPath: string; size: number }
+  | { kind: 'file'; realPath: string; identity: FileIdentity; size: number }
   | { kind: 'bytes'; bytes: Uint8Array; size: number }
 
 type PinnedFile = Extract<PinnedSource, { kind: 'file' }>
@@ -97,6 +114,34 @@ interface LocatedRoot {
   realRoot: string
   baseDir: string | null
   gameDir: string | null
+  /** Name of a game dir here whose realpath leaves `realRoot`, if any. */
+  linkedOut: string | null
+}
+
+function pinFile(realPath: string, info: BigIntStats): PinnedFile {
+  return {
+    kind: 'file',
+    realPath,
+    identity: { dev: info.dev, ino: info.ino },
+    size: Number(info.size),
+  }
+}
+
+function isPinnedFile(pinned: PinnedFile, now: BigIntStats): boolean {
+  return (
+    now.isFile() &&
+    now.dev === pinned.identity.dev &&
+    now.ino === pinned.identity.ino &&
+    Number(now.size) === pinned.size
+  )
+}
+
+function streamFrom(handle: FileHandle): EngineDataFile {
+  return {
+    // autoClose: the handle closes when the stream ends, errors or is cancelled.
+    stream: () => Readable.toWeb(handle.createReadStream()) as ReadableStream<Uint8Array>,
+    close: () => handle.close(),
+  }
 }
 
 const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
@@ -122,7 +167,11 @@ async function walk(dir: string, rel: string[]): Promise<{ path: string; rel: st
 }
 
 export function createIntegratedSession(deps: IntegratedSessionDeps): IntegratedSession {
-  const fs: IntegratedSessionFs = deps.fs ?? { realpath: nodeRealpath, stat: nodeStat }
+  const fs: IntegratedSessionFs = deps.fs ?? {
+    realpath: nodeRealpath,
+    stat: (path) => nodeStat(path, { bigint: true }),
+    open: (path) => nodeOpen(path, 'r'),
+  }
   const randomUUID = deps.randomUUID ?? nodeRandomUUID
   const limitBytes = deps.limitBytes ?? INTEGRATED_DATA_LIMIT_BYTES
 
@@ -144,27 +193,47 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       const name = listing.byLowerName.get(key)
       return name !== undefined && listing.dirs.includes(name) ? join(root, name) : null
     }
-    return { realRoot, baseDir: child(DEMO_BASE_GAME_DIR), gameDir: child(gameKey) }
+    const baseDir = child(DEMO_BASE_GAME_DIR)
+    const gameDir = child(gameKey)
+    let linkedOut: string | null = null
+    for (const dir of [baseDir, gameDir]) {
+      if (dir === null || linkedOut !== null) continue
+      try {
+        if (!isInside(realRoot, await fs.realpath(dir))) linkedOut = basename(dir)
+      } catch {
+        // vanished since the listing - it contributes nothing either way
+      }
+    }
+    return { realRoot, baseDir, gameDir, linkedOut }
   }
 
+  /**
+   * Pins the game data of one root into `found`; returns the name of a game dir holding a file
+   * that links outside the root. Such a file refuses the prepare rather than being left out:
+   * playing on without it would be a silently incomplete game. (story 329)
+   */
   async function collect(
     root: LocatedRoot,
     gameKey: string,
     found: Map<string, PinnedFile>,
-  ): Promise<void> {
-    const add = async (vpath: string, path: string): Promise<void> => {
-      if (found.has(vpath)) return
+  ): Promise<string | null> {
+    let linkedOut: string | null = null
+    const add = async (dir: string, vpath: string, path: string): Promise<void> => {
+      if (found.has(vpath) || linkedOut !== null) return
       let realPath: string
-      let info: { size: number; isFile(): boolean }
+      let info: BigIntStats
       try {
         realPath = await fs.realpath(path)
+        if (!isInside(root.realRoot, realPath)) {
+          linkedOut = basename(dir)
+          return
+        }
         info = await fs.stat(realPath)
       } catch {
         // gone or unreadable since the listing - not served
         return
       }
-      if (!info.isFile() || !isInside(root.realRoot, realPath)) return
-      found.set(vpath, { kind: 'file', path, realPath, size: info.size })
+      if (info.isFile()) found.set(vpath, pinFile(realPath, info))
     }
 
     const packDirs: [string | null, string][] = [[root.baseDir, DEMO_BASE_GAME_DIR]]
@@ -172,24 +241,26 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     for (const [dir, prefix] of packDirs) {
       if (dir === null) continue
       const names = (await listDir(dir)).files.filter((name) => PACK_FILE.test(name)).sort(byName)
-      for (const name of names) await add(`${prefix}/${name.toLowerCase()}`, join(dir, name))
+      for (const name of names) await add(dir, `${prefix}/${name.toLowerCase()}`, join(dir, name))
     }
 
-    if (root.gameDir === null) return
+    const gameDir = root.gameDir
+    if (gameDir === null) return linkedOut
     let entries: Dirent[]
     try {
-      entries = await readdir(root.gameDir, { withFileTypes: true })
+      entries = await readdir(gameDir, { withFileTypes: true })
     } catch {
       // the game dir vanished since it was located
-      return
+      return linkedOut
     }
     entries.sort((a, b) => byName(a.name, b.name))
     for (const entry of entries) {
       if (!entry.isDirectory() || !ASSET_FOLDERS.has(entry.name.toLowerCase())) continue
-      for (const file of await walk(join(root.gameDir, entry.name), [entry.name])) {
-        await add(`${gameKey}/${file.rel.join('/').toLowerCase()}`, file.path)
+      for (const file of await walk(join(gameDir, entry.name), [entry.name])) {
+        await add(gameDir, `${gameKey}/${file.rel.join('/').toLowerCase()}`, file.path)
       }
     }
+    return linkedOut
   }
 
   async function pinDemo(
@@ -215,7 +286,7 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       const realPath = await fs.realpath(file.absolutePath)
       const info = await fs.stat(realPath)
       if (!info.isFile()) return fail(FILE_MISSING)
-      return ok({ kind: 'file', path: file.absolutePath, realPath, size: info.size })
+      return ok(pinFile(realPath, info))
     } catch {
       // ENOENT: the demo file is gone
       return fail(FILE_MISSING)
@@ -258,12 +329,19 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       return fail(GAME_DIR_MISSING, { mod: DEMO_BASE_GAME_DIR })
     }
     if (!roots.some((r) => r.gameDir !== null)) return fail(GAME_DIR_MISSING, { mod: gameDir })
+    // A linked-out game dir is refused even when it would hold nothing: served empty, it would
+    // look like a working mod with no data. (story 329)
+    const linked = roots.find((r) => r.linkedOut !== null)?.linkedOut
+    if (linked) return fail(GAME_DIR_OUTSIDE, { dir: linked })
 
     const demoSource = await pinDemo(file, context)
     if (!demoSource.ok) return demoSource
 
     const found = new Map<string, PinnedFile>()
-    for (const root of roots) await collect(root, gameKey, found)
+    for (const root of roots) {
+      const linkedOut = await collect(root, gameKey, found)
+      if (linkedOut !== null) return fail(GAME_DIR_OUTSIDE, { dir: linkedOut })
+    }
     const files = [...found.entries()]
       .sort(([a], [b]) => byName(a, b))
       .map(([vpath, source]) => ({ vpath, source }))
@@ -312,19 +390,28 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       if (!Number.isInteger(index) || index < 0 || index >= session.sources.length) return null
       const source = session.sources[index]
       if (source.kind === 'bytes') return { kind: 'bytes', bytes: source.bytes, size: source.size }
+      // Open, then check the identity of what was opened, then serve from that same handle. A check
+      // by path leaves a window before the open in which a file or a parent folder can be swapped -
+      // a swapped parent makes the pinned realpath itself lead elsewhere. (story 329)
+      let handle: FileHandle
       try {
-        if ((await fs.realpath(source.path)) !== source.realPath) return null
-        const info = await fs.stat(source.realPath)
-        if (!info.isFile() || info.size !== source.size) return null
+        handle = await fs.open(source.realPath)
       } catch {
         // gone since prepare
         return null
       }
+      let verified = false
+      try {
+        verified = isPinnedFile(source, await handle.stat({ bigint: true }))
+      } catch {
+        // an unreadable handle is not served
+      }
       // Released or replaced while the checks ran.
-      if (active !== session) return null
-      // The pinned realpath, never `source.path`: a link swapped after this check cannot redirect
-      // the read.
-      return { kind: 'file', path: source.realPath, size: source.size }
+      if (!verified || active !== session) {
+        await handle.close().catch(() => undefined)
+        return null
+      }
+      return { kind: 'file', file: streamFrom(handle), size: source.size }
     },
   }
 }

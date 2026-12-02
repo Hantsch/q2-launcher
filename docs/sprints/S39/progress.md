@@ -1,0 +1,30 @@
+- 2026-12-02 09:00 · refine · 329 294 292 295 296 293 297 298 300 301 302 299 303 · started
+- 2026-12-02 09:07 · refine · 329 294 292 295 296 293 297 298 300 301 302 299 303 · done
+- 2026-12-02 09:07 · 329 · build · started
+- 2026-12-02 09:07 · 329 · D1 engine patches · started
+- 2026-12-02 09:13 · 329 · D1 engine patches · done
+- 2026-12-02 09:13 · 329 · D2 renderer calls exported loop fns · started
+- 2026-12-02 09:16 · 329 · D2 renderer calls exported loop fns · done
+- 2026-12-02 09:16 · 329 · D3 Play after context loss · started
+- 2026-12-02 09:18 · 329 · D3 Play after context loss · done
+- 2026-12-02 09:18 · 329 · D4 main game-data pin (hard) · started
+- 2026-12-02 09:26 · 329 · D4 main game-data pin (hard) · done
+- 2026-12-02 09:26 · 329 · D5 flow seam · started
+- 2026-12-02 09:29 · 329 · D5 flow seam · done
+- 2026-12-02 09:29 · 329 · D6 test support + data script · started
+- 2026-12-02 09:32 · 329 · D6 test support + data script · done
+- 2026-12-02 09:32 · 329 · D7 story-287 test gaps · started
+- 2026-12-02 09:35 · 329 · D7 story-287 test gaps · done (flow blocked by stale local engine build, handled in verify)
+- 2026-12-02 09:38 · 329 · verify · started
+- 2026-12-02 09:46 · 329 · verify · done
+- 2026-12-02 09:46 · 329 · review 1 · started
+- 2026-12-02 09:50 · 329 · review 1 · done (FAIL: 6 findings, fixing)
+- 2026-12-02 09:50 · 329 · fix 1 · started
+- 2026-12-02 09:53 · 329 · fix 1 · done
+- 2026-12-02 09:53 · 329 · verify 2 · started
+- 2026-12-02 09:56 · 329 · verify 2 · done
+- 2026-12-02 09:56 · 329 · review 2 (hard) · started
+- 2026-12-02 10:03 · 329 · review 2 (hard) · done (PASS; 1 test gap to close)
+- 2026-12-02 10:03 · 329 · fix 2 · started
+- 2026-12-02 10:04 · 329 · fix 2 · done
+- 2026-12-02 10:04 · 329 · story · done

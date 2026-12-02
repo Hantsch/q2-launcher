@@ -11,7 +11,7 @@ import {
   type ExtraFoldersResult,
 } from '@shared/modules/replays'
 import { EMPTY_DEMO_LIST_FILTER, normalizeDemoListFilter } from '@shared/replays/list-filter'
-import type { UiHarness } from '../../lib/ui-harness'
+import { uiHarnessIntegratedDataLimit, type UiHarness } from '../../lib/ui-harness'
 import { defineModule } from '../define-module'
 import type { MainModule } from '../types'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
@@ -484,6 +484,7 @@ export const replaysModule: MainModule = {
       installations: () => app.installations.list(),
       activeInstallationId: () => app.state.settings().activeInstallationId,
       discoveryContext,
+      limitBytes: uiHarnessIntegratedDataLimit(app.harness),
     })
     app.engineData.provide((token, index) => integratedSession.resolve(token, index))
 

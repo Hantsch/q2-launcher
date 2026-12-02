@@ -3,14 +3,14 @@ From: Q2 Launcher <engine@q2launcher.invalid>
 Date: Thu, 1 Jan 2026 00:00:00 +0000
 Subject: [PATCH 8/8] web: snddma_web driver and host-pulled audio exports
 
-The mixer paints S16LE stereo into a ring that the launcher pulls with q2l_audio_take. In real time the host reports its play position with q2l_audio_consumed; with q2l_audio_capture on, q2l_step paints exactly the stepped msec of frames, forces the client active and mixes after CL_Frame, so each step paints its own frames. DMA_Update sums the paint-to time in integers so it stays exact past 2^24 frames.
+The mixer paints S16LE stereo into a ring that the launcher pulls with q2l_audio_take. In real time the host reports its play position with q2l_audio_consumed; with q2l_audio_capture on, q2l_step paints exactly the stepped msec of frames, forces the client active and mixes after CL_Frame, so each step paints its own frames. On the web build DMA_Update sums the paint-to time in integers so it stays exact past 2^24 frames.
 ---
  inc/client/sound/dma.h |   7 ++
  meson.build            |   5 +-
  src/client/sound/dma.c |  14 +++-
  src/unix/q2l_step.c    |   9 +++
  src/unix/sound/web.c   | 216 +++++++++++++++++++++++++++++++++++++++++++++++++
- 5 files changed, 249 insertions(+), 2 deletions(-)
+ 5 files changed, 250 insertions(+), 1 deletion(-)
 
 diff --git a/inc/client/sound/dma.h b/inc/client/sound/dma.h
 index af36a54..685481f 100644
@@ -75,16 +75,17 @@ index 229710f..5edb4f7 100644
  #endif
      NULL
  };
-@@ -845,7 +852,12 @@ static void DMA_Update(void)
+@@ -845,7 +852,14 @@ static void DMA_Update(void)
      sec = Cvar_ClampValue(s_mixahead, 0, 1);
      if (!cls.active)
          sec = max(sec, 0.125f);
--    endtime = soundtime + sec * dma.speed;
++#ifdef __EMSCRIPTEN__
 +    // Integer sum: as a float, soundtime past 2^24 frames would round, and the
 +    // paint-to time would no longer advance by exactly the play position.
 +    endtime = soundtime + (int)(sec * dma.speed);
-+#ifdef __EMSCRIPTEN__
 +    endtime = snddma_web_paint_to(endtime);
++#else
+     endtime = soundtime + sec * dma.speed;
 +#endif
  
      // mix to an even submission block size

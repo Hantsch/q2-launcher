@@ -65,4 +65,28 @@ describe('PlaybackModeSwitch', () => {
     expect((screen.getByTestId('mode-integrated') as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByTestId('mode-locked').textContent).toBe('Stop the demo to switch')
   })
+
+  it('is disabled while the mode is being saved', async () => {
+    readPlaybackMode.mockResolvedValue({ ok: true, value: 'engine' })
+    render(<PlaybackModeSwitch testIdPrefix="mode" />)
+    act(() => usePlaybackModeStore.setState({ busy: true }))
+    expect((screen.getByTestId('mode-engine') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('mode-integrated') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByTestId('mode-locked')).toBeNull()
+  })
+
+  it('shows a failed save as an alert', async () => {
+    readPlaybackMode.mockResolvedValue({ ok: true, value: 'engine' })
+    render(<PlaybackModeSwitch testIdPrefix="mode" />)
+    setPlaybackMode.mockResolvedValue({
+      ok: false,
+      error: { key: 'replays.player.mode.lockedWhilePlaying' },
+    })
+    await waitFor(() => expect(readPlaybackMode).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByTestId('mode-integrated'))
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('Stop the demo to switch'),
+    )
+  })
 })

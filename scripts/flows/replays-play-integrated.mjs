@@ -8,7 +8,8 @@
 // `replays-timeline-state`, `replays-timeline-stop`, `replays-stage-reason`,
 // `replays-stage-play-engine`, `replays-playback-mode-<mode>`, `actionbar-play[data-action="view"]`.
 import { existsSync, readFileSync } from 'node:fs'
-import { open, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, open, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   REPLAYS_INTEGRATED_GZ_DEMO,
@@ -23,13 +24,25 @@ import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/repl
 export const variant = REPLAYS_INTEGRATED_VARIANT
 
 let zipped = false
+
+// The size refusal is exercised with a megabyte cap, never by writing a gibibyte.
+const DATA_CAP_BYTES = 8 * 1024 ** 2
+
+async function treeBytes(dir) {
+  let total = 0
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    total += entry.isDirectory() ? await treeBytes(path) : (await stat(path)).size
+  }
+  return total
+}
 let installRoot = ''
 
 export async function setup() {
   const fixture = writeReplaysIntegratedPlayFixture()
   zipped = fixture.zipped
   installRoot = fixture.installRoot
-  return { env: fixture.env }
+  return { env: { ...fixture.env, Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES: String(DATA_CAP_BYTES) } }
 }
 
 const fail = makeFail('replays-play-integrated')
@@ -183,11 +196,55 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await stop()
   if (launchCount(logPath) !== launchesBefore) fail('integrated play must not launch a client')
 
+  step('a junctioned mod folder is refused with visible text')
+  const ctfDir = join(installRoot, 'ctf')
+  const ctfAside = join(installRoot, 'ctf.aside')
+  const outside = await mkdtemp(join(tmpdir(), 'q2l-junction-'))
+  let swapped = false
+  try {
+    await cp(ctfDir, outside, { recursive: true })
+    await rename(ctfDir, ctfAside)
+    swapped = true
+    await symlink(outside, ctfDir, 'junction')
+    await page.getByTestId('replays-crumb').first().click({ timeout: TIMEOUT_MS })
+    await openFolder(page, 'ctf')
+    await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
+    await playSelected()
+    const junctionReason = page.getByTestId('replays-stage-reason')
+    await junctionReason.waitFor({ state: 'visible', timeout: 15_000 })
+    const junctionText = (await junctionReason.textContent()) ?? ''
+    if (
+      !junctionText.includes("can't use ctf") ||
+      !junctionText.includes('outside the installation') ||
+      !junctionText.includes('engine mode')
+    )
+      fail(`the junction refusal text is not visible: ${JSON.stringify(junctionText)}`)
+    await page
+      .getByTestId('replays-stage-play-engine')
+      .waitFor({ state: 'visible', timeout: 15_000 })
+    await shot('integrated-junction-refused')
+    await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
+    await junctionReason.waitFor({ state: 'detached', timeout: 10_000 })
+  } finally {
+    if (swapped) {
+      await rm(ctfDir, { recursive: true, force: true })
+      await rename(ctfAside, ctfDir)
+    }
+    await rm(outside, { recursive: true, force: true })
+  }
+
   step('a demo whose game data is too large says so and offers engine mode')
+  const dataBytes = (await treeBytes(join(installRoot, 'baseq2'))) + (await treeBytes(ctfDir))
+  if (dataBytes * 2 > DATA_CAP_BYTES)
+    fail(
+      `the fixture data (${dataBytes} B) leaves too little margin under the ${DATA_CAP_BYTES} B cap`,
+    )
+  const padBytes = DATA_CAP_BYTES + 1024 ** 2
+  const capMb = Math.ceil(padBytes / 1024 ** 2)
   const pak = join(installRoot, 'baseq2', 'pak1.pak')
   await writeFile(pak, 'x')
   const handle = await open(pak, 'r+')
-  await handle.truncate(1024 ** 3 + 1024 ** 2)
+  await handle.truncate(padBytes)
   await handle.close()
   await page.getByTestId('replays-crumb').first().click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'ctf')
@@ -197,8 +254,8 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await reason.waitFor({ state: 'visible', timeout: 15_000 })
   const reasonText = (await reason.textContent()) ?? ''
   const sizeMb = Number(/(\d+)\s*MB/.exec(reasonText)?.[1])
-  if (!reasonText.includes('integrated playback') || !(sizeMb >= 1025))
-    fail(`the reason must name the game data size (>= 1025 MB): ${JSON.stringify(reasonText)}`)
+  if (!reasonText.includes('integrated playback') || !(sizeMb >= capMb && sizeMb <= capMb + 1))
+    fail(`the reason must name the game data size (${capMb} MB): ${JSON.stringify(reasonText)}`)
   await shot('integrated-too-large')
   const before = launchCount(logPath)
   await page.getByTestId('replays-stage-play-engine').click({ timeout: TIMEOUT_MS })

@@ -150,4 +150,12 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   if (!((await lost.textContent()) ?? '').includes('The 3D view was lost. Press Play to restart.'))
     fail(`unexpected lost text ${JSON.stringify(await lost.textContent())}`)
   await shot('integrated-context-lost')
+  if ((await counters(page)).loopRunning) fail('the lost instance must not keep its loop running')
+
+  step('Play after a lost context restarts without Stop')
+  await play.click({ timeout: TIMEOUT_MS })
+  await lost.waitFor({ state: 'detached', timeout: 15_000 })
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  await expectPainted(page, 'after Play on a lost context')
+  if (!(await counters(page)).loopRunning) fail('the engine loop must run after the restart')
 }

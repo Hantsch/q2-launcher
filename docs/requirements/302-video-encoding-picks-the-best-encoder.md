@@ -1,7 +1,7 @@
 ---
 id: 302
 title: Video encoding picks the best available encoder
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -71,17 +71,180 @@ Context:
 
 ## Open Questions
 
-1. Fast start: keep `fastStart: false` as the default, or use `'fragmented'` so a crashed export
-   still leaves a readable file?
+1. ~~Fast start: keep `fastStart: false` as the default, or use `'fragmented'` so a crashed export
+   still leaves a readable file?~~ answered → Decisions (Sprint)
 
 ## Decisions (Sprint)
 
+- Fast start: `fastStart: false` stays the default, `'fragmented'` is only a controller option —
+  a crashed or cancelled export must leave no file at all ([[299]] deletes the `.part`), so
+  abort-readability buys nothing and costs player compatibility.
+- Build order: D4 needs [[299]]'s `export.open/write/finish/abort` and `Q2L_UI_SAVE_FILE`, so 299
+  is built before 302 — the story declares that dependency and the sprint orders by dependency;
+  D1–D3 take the sink as an injected port and do not need 299.
+- Flow trigger without UI: the flow starts the export through a harness hook
+  `window.__q2lExportVideo` that exists only when the fixture engine announced itself, mirroring
+  `__q2lEngineConsole` in `integrated/engine-loader.ts` — the dialog is [[303]], and production
+  exposes nothing.
+- `mediabunny` goes into `devDependencies`, pinned exactly to `1.65.0` — renderer libraries are
+  bundled by Vite like `react`/`zustand`, and 1.65.0 is the version spike 282 measured (a newer
+  exact version only if 1.65.0 carries an advisory).
+- Bitrate: `exportBitrate(w, h, fps)` scales 16 Mbit/s linearly by pixel rate from 1080p60 —
+  fixed per the story, one formula until presets ([[308]]).
+- Probe/cross-check: a profile counts only when `isConfigSupported` says yes; if Mediabunny's
+  `canEncodeVideo` then disagrees, the result is `unavailable` with the same `noH264` key —
+  Mediabunny would refuse the encode anyway, and AC3 defines one reason key.
+- `StreamTarget` runs `chunked: true` with `chunkSize` 2 MiB — about one IPC per second at
+  16 Mbit/s and far below 299's 64 MiB cap.
+- Timestamps (AC7) are checked in presentation order (sorted packet timestamps, strictly
+  increasing, each `i/30` within 0.5 ms) — H.264 B-frames legitimately reorder decode order.
+- Flow size 1280×720 at 30 fps — a real encoder path at a fraction of 1080p's encode time.
+- The flow joins neither smoke nor the pr-ui core-journey set — it is a new, real-WebCodecs flow
+  whose stability on the CI runner is unproven; it runs in `--affected`, the sprint gate and
+  release prep.
+- Range, pre-roll, progress and cancel stay in [[303]]; 302's controller exports N frames from the
+  current position.
+- No CHANGELOG line — nothing is user-visible until [[303]] ships the dialog with its own line.
+
 ## Plan
+
+Build order: after [[300]], [[301]] and [[299]]. All renderer code lives in
+`src/renderer/src/modules/replays/export/`.
+
+1. **D1** — pin `mediabunny`; pure `encoder-choice.ts` (codec strings, `hardwareAccelerationFor`,
+   `chooseVideoEncoder`, `exportBitrate`) and thin `encoder-probe.ts`; the `noH264` locale key.
+2. **D2** — `sink-stream.ts`: a `WritableStream` over an injected positioned writer, at most four
+   writes in flight, errors surfacing on the next write/close.
+3. **D3** — `export-controller.ts`: open sink → `Output(Mp4OutputFormat{fastStart:false},
+   StreamTarget(sink))` → per frame `step` + same-task `VideoFrame` → `await add` → close →
+   `finalize` → `finish`; any failure cancels the output and aborts the sink; capture always
+   ended. Concept §10.5 and `docs/systems/replays-module.md` updated.
+4. **D4** — fake engine draws frame number + colour bars per step; harness hook
+   `__q2lExportVideo`; flow `replays-integrated-export` reads the MP4 back with Mediabunny `Input`;
+   flow registered in `areas.json`.
 
 ## Deliverables
 
+- **D1 — Encoder choice and probe.** Add `mediabunny` to `devDependencies` at exactly `1.65.0`
+  (no caret; `package.json`, `package-lock.json`); run `npm audit --omit=dev --audit-level=moderate`
+  and `npm audit --audit-level=moderate` before and after and record both in `## Done` (no new
+  finding; if 1.65.0 has one, take the newest exact version without). New
+  `src/renderer/src/modules/replays/export/encoder-choice.ts` (pure, no DOM):
+  - `AVC_PROFILES = [{ profile: 'high', codec: 'avc1.640028' }, { 'main', 'avc1.4d0028' },
+    { 'baseline', 'avc1.42e028' }]` in that order;
+  - `hardwareAccelerationFor(platform: string)` → `'prefer-software'` on `'linux'`, else
+    `'no-preference'` (Electron #55456);
+  - `type EncoderProbe = { profiles: Record<'high'|'main'|'baseline', boolean>; mediabunny: boolean }`;
+  - `chooseVideoEncoder(probe, platform)` → `{ tier: 'webcodecs', codec: 'avc', profile,
+    codecString, hardwareAcceleration }` for the first supported profile when `mediabunny` is
+    true, else `{ tier: 'unavailable', reasonKey: 'replays.export.unavailable.noH264' }`;
+  - `exportBitrate(w, h, fps)` = `round(16_000_000 · w·h·fps / (1920·1080·60))`.
+  New `export/encoder-probe.ts`: `probeVideoEncoder({ width, height, fps, platform })` calls
+  `VideoEncoder.isConfigSupported({ codec, width, height, framerate: fps, bitrate:
+  exportBitrate(…), hardwareAcceleration: hardwareAccelerationFor(platform) })` per profile and
+  Mediabunny `canEncodeVideo('avc', { width, height, bitrate, hardwareAcceleration })` (check the
+  pinned `.d.ts` for the exact option names), returning an `EncoderProbe`; `VideoEncoder` and
+  `canEncodeVideo` are injectable for the test. Add `replays.export.unavailable.noH264` ("This
+  system has no H.264 video encoder.") to `src/renderer/src/modules/replays/locale/en.json`.
+  Tests: `export/encoder-choice.test.ts` (table-driven over platforms × probe combinations) and
+  `export/encoder-probe.test.ts` (a fake `isConfigSupported` records each config: the export's
+  width, height, fps and the platform's acceleration reach every call).
+- **D2 — Sink stream.** New `src/renderer/src/modules/replays/export/sink-stream.ts`:
+  `createSinkStream(write: (position: number, bytes: Uint8Array) => Promise<Outcome<void>>,
+  maxInFlight = 4): WritableStream<{ type: 'write'; data: Uint8Array; position: number }>` (the
+  chunk shape Mediabunny's `StreamTarget` yields; `Outcome` from the repo's shared outcome type).
+  A `WritableStream` awaits each sink `write` before the next, so the sink's `write` must start
+  the call, add it to an in-flight set, and await only when the set holds `maxInFlight`; `close`
+  awaits all; the first failed `Outcome` or rejection errors the stream on the next `write`/`close`
+  with its i18n key. Copy `data` if Mediabunny may reuse the buffer (check the pinned docs). Test
+  `export/sink-stream.test.ts` with a fake writer holding deferred promises.
+- **D3 — Export controller.** New `src/renderer/src/modules/replays/export/export-controller.ts`:
+  `runVideoExport(deps, opts): Promise<Outcome<{ frames: number }>>`, `opts = { width, height,
+  fps, frames, seed, suggestedName, demoId, fastStart?: false | 'fragmented' }` (default `false`),
+  `deps = { capture: EngineCapture (story 300), canvas, sink: { open, write, finish, abort }
+  (the shapes of 299's `export.*` client calls), probe: () => Promise<EncoderProbe>, platform,
+  createFrame(canvas, { timestamp, duration }) (default `new VideoFrame`), mediabunny: { Output,
+  Mp4OutputFormat, StreamTarget, VideoSampleSource, VideoSample } }` (injectable for the test).
+  Order: probe → `chooseVideoEncoder` (unavailable → `fail(reasonKey)`, nothing opened) →
+  `sink.open` (cancelled → `fail('replays.export.cancelled')`) → `Output({ format: new
+  Mp4OutputFormat({ fastStart }), target: new StreamTarget(createSinkStream(…), { chunked: true,
+  chunkSize: 2 MiB }) })` → `VideoSampleSource({ codec: 'avc', bitrate: exportBitrate(…),
+  hardwareAcceleration, fullCodecString: codecString })` → `output.start()` →
+  `capture.begin(seed, width, height)` → per frame `i` with `ms_i` from 300's
+  `stepCadence(fps, frames)` (`src/shared/replays/`): `capture.step(ms_i)`, then in the same
+  synchronous block `createFrame(canvas, { timestamp: round(i·1e6/fps), duration })` wrapped in a
+  `VideoSample`, then `await source.add(sample)`, then `sample.close()` and frame `close()` in a
+  `finally` → `output.finalize()` → `sink.finish`. Any failure: `output.cancel()`, `sink.abort`,
+  `fail(key)`. `capture.end()` runs in a `finally` on every path. Test
+  `export/export-controller.test.ts` with a fake capture, fake Mediabunny (deferred `add`), fake
+  sink and a counting frame factory. Docs: concept `docs/concepts/integrated-demo-player.md` §10.5
+  "MP4 layout" gets the reason for `fastStart: false` (decision above); `docs/systems/replays-module.md`
+  Map lists the `export/` files and `## External inputs` gets "Third-party: `mediabunny` 1.65.0
+  (MPL-2.0, https://github.com/Vanilagy/mediabunny) — for the third-party list (story 317)", plus
+  the docs-lane test `scripts/third-party.docs.test.mjs` (run by `npm run check:docs`): reads the
+  exact `mediabunny` version from `package.json` and asserts that line names it and `MPL-2.0`.
+- **D4 — Fake engine pattern, harness hook, flow.** In
+  `src/renderer/src/modules/replays/integrated/fake-engine.ts` (standalone, no runtime imports):
+  the capture entry points 300 defined (`q2l_capture_begin(seed, w, h)` sizes the canvas to w×h,
+  `q2l_step(ms)`, `q2l_capture_end`; add them in that shape if 300 did not) paint per step three
+  colour bars plus the step's frame number as 16 scissored black/white blocks (bit `k` = block
+  `k`), deterministic, no game data; extend `fake-engine.test.ts` with "each step paints its frame
+  number". New `export/export-harness.ts`: `installExportHarness(host)` sets
+  `window.__q2lExportVideo(opts) → Outcome` running `runVideoExport` with the real Mediabunny, the
+  host's `EngineCapture`, the replays client's `export*` calls and
+  `useLauncher.getState().appInfo?.platform`; called from `integrated/engine-loader.ts` next to the
+  `__q2lEngineConsole` hook, only when `'__q2lFakeEngine' in globalThis`. New flow
+  `scripts/flows/replays-integrated-export.mjs` (mirror `replays-integrated-canvas.mjs` for setup
+  and `playDemo`): setup env adds `Q2L_UI_SAVE_FILE` = `<fixture root under .ui-verify>/export.mp4`;
+  steps: play the CTF demo integrated → `page.evaluate(__q2lExportVideo({ width: 1280, height: 720,
+  fps: 30, frames: 90, … }))` is ok → the file exists → read it in Node with Mediabunny `Input` +
+  `BufferSource` + `EncodedPacketSink` (as `spikes/282-webcodecs-matrix/verify-sample.mjs`): 90
+  video packets; `computeDuration()` 3.0 s ± 1/30 s; sorted packet timestamps strictly increasing,
+  each `i/30` ± 0.5 ms; top-level box order has `mdat` before `moov`. Register the flow in
+  `scripts/flows/areas.json` area `replays-integrated` (`flows`) and add
+  `src/renderer/src/modules/replays/export/**` to its `paths`; no smoke tier.
+
 ## Model Hints
 
+- D3 → deliverable-hard: the same-task `VideoFrame`, the `await add` backpressure and the
+  cancel/abort/`capture.end` cleanup across 299's sink and 300's capture are invisible in the flow
+  (the fake engine keeps `preserveDrawingBuffer: true`, so an `await` between step and frame still
+  produces pictures there) and only the unit fakes catch them.
+
+Review: → default
+
 ## Acceptance Tests
+
+- AC1 → unit `src/renderer/src/modules/replays/export/encoder-choice.test.ts` › "picks Main when
+  High is unsupported and Main is supported" (D1)
+- AC2 → unit `src/renderer/src/modules/replays/export/encoder-choice.test.ts` › "linux always
+  prefers software encoding" (table over every probe combination) (D1)
+- AC3 → unit `src/renderer/src/modules/replays/export/encoder-choice.test.ts` › "no supported
+  H.264 profile makes export unavailable with a reason" (D1)
+- AC4 → e2e `scripts/flows/replays-integrated-export.mjs` › flow `replays-integrated-export`,
+  step "exporting 90 frames writes an MP4" (D4; also proves D1's probe and D2/D3 on real WebCodecs)
+- AC5 → e2e flow `replays-integrated-export` › step "the MP4 has 90 video packets" (D4)
+- AC6 → e2e flow `replays-integrated-export` › step "the MP4 lasts 3.0 s within one frame" (D4)
+- AC7 → e2e flow `replays-integrated-export` › step "presentation timestamps rise strictly at
+  i/30" (D4)
+- AC8 → unit `src/renderer/src/modules/replays/export/export-controller.test.ts` › "no further
+  step while add is pending" (D3)
+- AC9 → unit `src/renderer/src/modules/replays/export/sink-stream.test.ts` › "never more than four
+  writes in flight" (D2)
+- AC10 → unit `src/renderer/src/modules/replays/export/export-controller.test.ts` › "each frame is
+  taken in the same task as its step" (D3)
+- AC11 → unit `src/renderer/src/modules/replays/export/export-controller.test.ts` › "every frame
+  is closed after add, none open at the end" (D3)
+- AC12 → unit `export-controller.test.ts` › "the default output is not fast-start" (D3) + e2e flow
+  `replays-integrated-export` › step "moov follows mdat" (D4); the concept reason is D3's doc edit,
+  checked by review.
+- AC13 → command `npm audit --omit=dev --audit-level=moderate` before/after, recorded in `## Done`
+  (D1); pr-unit's `npm audit --audit-level=high` keeps guarding it.
+- AC14 → unit `scripts/flow-select.test.mjs` › "every flow is selectable by some file" (D4)
+- AC15 → docs lane `scripts/third-party.docs.test.mjs` › "the export's pinned dependency is listed
+  with its version and licence in the replays system doc" (D3; guards a version bump that forgets
+  the list, until 317's manifest replaces it)
+- Manual residue (from the story, not an AC): export a 30-s demo with the real engine and open the
+  MP4 in VLC and the Windows player — picture quality and artefacts need a human eye and a real GPU.
 
 ## Done

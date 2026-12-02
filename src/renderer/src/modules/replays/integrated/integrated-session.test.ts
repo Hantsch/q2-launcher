@@ -10,6 +10,7 @@ import { adaptEngineModule, type RawEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters } from './fake-engine'
 import {
   SESSION_CVARS,
+  engineLost,
   playIntegrated,
   stopIntegrated,
   type IntegratedHooks,
@@ -256,6 +257,18 @@ describe('integrated session end and stop', () => {
     })
     await expect(stopIntegrated()).resolves.toBeUndefined()
     expect(release).toHaveBeenCalledWith('token-a')
+  })
+
+  it('Play after a lost engine releases the dead session and starts again', async () => {
+    await playThrough(manifest())
+    const disconnects = counters().disconnects
+    engineLost()
+    expect(frames.size).toBe(0)
+    release.mockClear()
+    const h = await playThrough(manifest({ token: 'token-b' }))
+    expect(release).toHaveBeenCalledWith('token-a')
+    expect(counters().disconnects).toBe(disconnects + 1)
+    expect(h.onPlaying).toHaveBeenCalledTimes(1)
   })
 
   it('a stop while loading fetches nothing after the release and never starts the demo', async () => {
