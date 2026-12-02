@@ -20,6 +20,8 @@ export interface FakeEngineCounters {
   audioConsumed: number
   /** Every bridge call except the per-frame tick and the pointer lookup, as [name, ...args]. */
   bridgeCalls: (string | number)[][]
+  /** Makes the named engine call throw once; the harness sets it before the call. */
+  failNext: 'step' | 'captureBegin' | 'captureEnd' | null
   /** The struct the engine would publish; the harness may set fields between frames. */
   state: FakeEngineState
   /** The demo clock the engine publishes: real ms x speed while a demo plays unpaused, moved by seeks. */
@@ -82,6 +84,7 @@ const factory: EngineFactory = (args) => {
     audioTaken: 0,
     audioConsumed: 0,
     bridgeCalls: [],
+    failNext: null,
     get positionMs(): number {
       return counters.state.positionMs
     },
@@ -227,6 +230,12 @@ const factory: EngineFactory = (args) => {
     counters.bridgeCalls.push([name, ...args])
   }
 
+  const failIf = (call: NonNullable<FakeEngineCounters['failNext']>): void => {
+    if (counters.failNext !== call) return
+    counters.failNext = null
+    throw new Error(`fake engine ${call} failed`)
+  }
+
   const module: RawEngineModule = {
     HEAPU8: heap,
     _q2l_state: () => STATE_PTR,
@@ -247,6 +256,24 @@ const factory: EngineFactory = (args) => {
     },
     _q2l_set_volume: (volume) => {
       bridge('q2l_set_volume', volume)
+    },
+    _q2l_capture_begin: (seed, width, height) => {
+      bridge('q2l_capture_begin', seed, width, height)
+      failIf('captureBegin')
+    },
+    _q2l_capture_end: () => {
+      bridge('q2l_capture_end')
+      failIf('captureEnd')
+    },
+    // A captured picture is always a frame, and the stepped clock moves even while the demo is paused.
+    _q2l_step: (ms) => {
+      bridge('q2l_step', ms)
+      failIf('step')
+      const s = counters.state
+      if (demoLoaded) s.positionMs += ms * s.speed
+      s.frameSeq += 1
+      publishState()
+      paint()
     },
     _q2l_resize: () => {
       counters.resizes += 1

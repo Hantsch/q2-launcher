@@ -3098,6 +3098,7 @@
     },
     "player": {
       "error": {
+        "busyExporting": "The player is busy exporting a video.",
         "invalidCommand": "The player cannot carry out this command.",
         "notImplemented": "This is not available in the player yet.",
         "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",

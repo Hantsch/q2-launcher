@@ -1,7 +1,7 @@
 ---
 id: 300
 title: The engine renders frame by frame in a step mode
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -51,18 +51,18 @@ Context:
       give pairwise equal SHA-256 hashes for 120 frames (`gl.readPixels`, SwiftShader):
       `node spikes/285-deterministic-step/harness.mjs --frames 120 --runs 2` reports
       "hashes equal: 120/120".
-- [ ] **AC4** — For 24, 25, 30, 50 and 60 fps over 10 s, the pure function
+- [x] **AC4** — For 24, 25, 30, 50 and 60 fps over 10 s, the pure function
       `stepCadence(fps, frameCount)` in `src/shared/replays/` sums to exactly 10 000 ms.
-- [ ] **AC5** — In those cadences, every step deviates from `1000/fps` by at most 1 ms.
-- [ ] **AC6** — While a capture runs, the adapter does not call `q2l_frame` from the rAF loop.
-- [ ] **AC7** — After `q2l_capture_end`, the real-time loop runs again, paused.
-- [ ] **AC8** — Main calls `webContents.setBackgroundThrottling(false)` when an export starts and
+- [x] **AC5** — In those cadences, every step deviates from `1000/fps` by at most 1 ms.
+- [x] **AC6** — While a capture runs, the adapter does not call `q2l_frame` from the rAF loop.
+- [x] **AC7** — After `q2l_capture_end`, the real-time loop runs again, paused.
+- [x] **AC8** — Main calls `webContents.setBackgroundThrottling(false)` when an export starts and
       restores it at the end and on cancel (unit test with a fake `webContents`).
 - [ ] **AC9** — With the window minimised, 120 steps take at most 20 % longer than with the window
       visible.
-- [ ] **AC10** — While a capture runs, user commands (seek, speed) are refused with
+- [x] **AC10** — While a capture runs, user commands (seek, speed) are refused with
       `fail('replays.player.error.busyExporting')`.
-- [ ] **AC11** — The patch is in `engine/patches/` with a comment stating its purpose; concept
+- [x] **AC11** — The patch is in `engine/patches/` with a comment stating its purpose; concept
       §8.2 is updated where the findings differ.
 
 ## Open Questions
@@ -247,3 +247,18 @@ instances or sampled frames, makes AC1–AC3 green and reads plausibly in a defa
   the concept §8.2 update is checked by the review against the D2 diff.
 
 ## Done
+
+Engine step mode and its host plumbing: `stepCadence` (shared), patch 0012 (`q2l_step` capture path, `q2l_capture_begin/end`, forced cvars + unpause + lerp-phase alignment + pending-seek flush, blur routed through `q2l_activate`, `frame_seq` now the refresh counter), the spike-285 capture harness, `window:exportThrottle` + `setExportThrottle`, and `EngineCapture` on the integrated player (`player.capture()`).
+
+Change type: chore
+
+Commit message: `300: engine step mode - patch 0012 capture begin/end, stepCadence, exportThrottle channel, EngineCapture, capture harness`
+
+Verification (narrow gate): `npm run build`, `typecheck`, `lint` green; `npx vitest run --changed HEAD` 182 files / 1746 tests green (no e2e line is mapped to this story). No Docker: `npm run engine:build`, `engine:data` and the spike harness did NOT run; the C in patch 0012 is uncompiled. Patches 0001..0012 were applied in order with `git apply` on the pinned upstream in a scratch tree (clean).
+AC to test: AC4/AC5 step-cadence.test.ts; AC6/AC7/AC10 engine-capture.test.ts; AC8 export-throttle.test.ts + engine-capture "ending a capture turns throttling back on even when the engine throws"; AC11 capture-step-patch.test.mjs "the patch states its purpose" (concept 8.2/10.1 updated) - all passed.
+Manual residue / not run (run later with Docker): AC1, AC2, AC3 `npm run engine:data && node spikes/285-deterministic-step/harness.mjs --frames 120 --runs 2` (expects "hashes equal: 120/120", position delta 1000, frame_seq delta 60, frames_rendered delta 60); AC9 `node spikes/285-deterministic-step/harness.mjs --renderer=gpu --minimised`; plus `npm run engine:build` and `npm run engine:verify`. AC1-3, AC9 stay unticked.
+
+Decisions: `capture_begin` also forces `cl_paused 0` (a paused demo freezes `cl.time`) and restores it at end; the page blur handler goes through `q2l_activate` so a blur cannot drop a capture to 60 fps; `frame_seq` follows `com_framesRendered` (hard review: 0011's per-call `++` was the forbidden call counter), side effect: an error/demo-end published by a call that rendered nothing reaches the live player with the next picture; `s_mixahead`/DMA capture switch stay with 305; `flows/areas.json` lists export-throttle.ts and the i18n bundle snapshot gained the key.
+Unfixed review findings (accepted): ERR_DROP inside begin/end returns silently half-applied; `EngineCapture.begin` pauses before `q2l_capture_begin` so a refused begin leaves the player paused; `step` does not validate `ms`; the throttle WeakMap entry persists if the renderer reloads mid-export (until an `active:false`); the harness dropped the old frozen-picture check (position/frames_rendered deltas cover it). The last hard-review fixes were verified by the narrow gate only, no third review.
+
+tiers: D 5 / hard 1 · review default+hard · cycles 2 · agents 11

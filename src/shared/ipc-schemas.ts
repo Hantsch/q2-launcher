@@ -66,6 +66,8 @@ export const windowToggleMaximizeSchema: z.ZodType<IpcInvokeMap['window:toggleMa
   z.void()
 export const windowCloseSchema: z.ZodType<IpcInvokeMap['window:close']['req']> = z.void()
 export const windowGetStateSchema: z.ZodType<IpcInvokeMap['window:getState']['req']> = z.void()
+export const windowExportThrottleSchema: z.ZodType<IpcInvokeMap['window:exportThrottle']['req']> =
+  z.object({ active: z.boolean() }).strict()
 
 // ---- settings -----------------------------------------------------------------
 

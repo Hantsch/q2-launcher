@@ -134,6 +134,13 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 Events: `scanProgress`, `playbackPosition` (every 250 ms), `playbackState`, `playbackDisplay` (carries fullscreen, cinema, speed,
 volume, cinema availability, stage notice).
 
+Capture (step mode): the integrated player's `capture()` hands the export controller an `EngineCapture` (`begin(seed, width, height)`,
+`step(ms)` returning the engine's `frame_seq`, `end()`); it is not part of `DemoPlayer`. `begin` pauses the demo, stops the player's
+`requestAnimationFrame` loop, sends `window:exportThrottle { active: true }` and calls `q2l_capture_begin`; a begin the engine refuses
+resets the throttle. While it runs every player command is refused with `replays.player.error.busyExporting` and `q2l_frame` is not
+called. `end` calls `q2l_capture_end` and always sends `{ active: false }`, restarts the loop and leaves the player paused; a second
+`end` is a no-op, and `dispose` ends a running capture first.
+
 ## External inputs
 
 - Files: demo files (optionally gz) in installation game dirs, the Linux Q2PRO write dir and extra folders, at any depth below

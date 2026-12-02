@@ -10,6 +10,11 @@ export interface RawEngineModule {
   _q2l_seek: (mode: number, value: number) => void
   _q2l_set_speed: (scale: number) => void
   _q2l_set_volume: (volume: number) => void
+  /** Renders one picture and advances the demo clock by `ms`; only meaningful between capture begin and end. */
+  _q2l_step: (ms: number) => void
+  /** Width and height of 0, 0 keep the canvas size. */
+  _q2l_capture_begin: (seed: number, width: number, height: number) => void
+  _q2l_capture_end: () => void
   HEAPU8: Uint8Array
   ccall: (name: string, returnType: null, argTypes: string[], args: unknown[]) => unknown
   /** Starts the engine; the build has INVOKE_RUN=0, so nothing runs until the host calls this. */

@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { adaptEngineModule } from './engine-module'
+import factory, { type FakeEngineCounters } from './fake-engine'
+import { createIntegratedPlayer } from './integrated-player'
+import type { IntegratedHooks } from './integrated-session'
+
+vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
+vi.mock('./integrated-session', () => ({
+  playIntegrated: vi.fn(),
+  stopIntegrated: vi.fn(),
+  setIntegratedVolume: vi.fn(),
+  pauseIntegratedAudio: vi.fn(),
+  onEngineLost: vi.fn(() => () => undefined),
+}))
+
+const counters = (): FakeEngineCounters =>
+  (globalThis as unknown as { __q2lFakeEngine: FakeEngineCounters }).__q2lFakeEngine
+
+afterEach(() => {
+  delete (globalThis as unknown as { __q2lFakeEngine?: unknown }).__q2lFakeEngine
+})
+
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
+
+async function setup() {
+  const canvas = document.createElement('canvas')
+  canvas.getContext = (() => null) as typeof canvas.getContext
+  const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+  const host = adaptEngineModule(raw, canvas)
+  let nextId = 1
+  const queue = new Map<number, () => void>()
+  const throttle: boolean[] = []
+  const hooks: IntegratedHooks[] = []
+  const player = createIntegratedPlayer({
+    now: () => 0,
+    requestFrame: (cb) => {
+      queue.set(nextId, cb)
+      return nextId++
+    },
+    cancelFrame: (id) => {
+      queue.delete(id)
+    },
+    loadEngine: () => Promise.resolve(host),
+    play: vi.fn((_args, h: IntegratedHooks) => {
+      hooks.push(h)
+      return Promise.resolve()
+    }),
+    stop: () => Promise.resolve(),
+    durationOf: () => 60000,
+    onLost: () => () => undefined,
+    setExportThrottle: (active) => {
+      throttle.push(active)
+      return Promise.resolve()
+    },
+  })
+  player.send({ kind: 'load', demoId: 'd1', installationId: 'i1' })
+  await flush()
+  const runFrame = (): void => {
+    const due = [...queue.values()]
+    queue.clear()
+    for (const cb of due) cb()
+  }
+  runFrame()
+  hooks[0].onPlaying()
+  return { player, throttle, runFrame, queue, raw }
+}
+
+const frames = (): number => counters().frames
+
+describe('step-mode capture', () => {
+  it('the real-time loop does not tick while a capture runs', async () => {
+    const t = await setup()
+    // A callback scheduled before begin can still fire after the loop was halted.
+    const stale = [...t.queue.values()]
+    expect(stale.length).toBe(1)
+    await t.player.capture().begin(1, 640, 360)
+    const before = frames()
+    for (const cb of stale) cb()
+    t.runFrame()
+    t.player.capture().step(40)
+    t.runFrame()
+    expect(frames()).toBe(before)
+    expect(t.queue.size).toBe(0)
+  })
+
+  it('after the capture ends the real-time loop runs again, paused', async () => {
+    const t = await setup()
+    t.player.send({ kind: 'play' })
+    await t.player.capture().begin(1, 640, 360)
+    const { frameSeq } = t.player.capture().step(40)
+    expect(frameSeq).toBe(counters().state.frameSeq)
+    await t.player.capture().end()
+    const before = frames()
+    t.runFrame()
+    t.runFrame()
+    expect(frames()).toBe(before + 2)
+    expect(counters().state.paused).toBe(1)
+    expect(counters().bridgeCalls.map((c) => c[0])).toContain('q2l_capture_end')
+  })
+
+  it('player commands are refused while a capture runs', async () => {
+    const t = await setup()
+    await t.player.capture().begin(1, 640, 360)
+    counters().bridgeCalls.length = 0
+    const commands = [
+      { kind: 'play' },
+      { kind: 'pause' },
+      { kind: 'togglePause' },
+      { kind: 'seek', target: { kind: 'absolute', ms: 500 } },
+      { kind: 'setSpeed', value: 2 },
+      { kind: 'step', frames: 1 },
+      { kind: 'console', line: 'echo hi' },
+      { kind: 'unload' },
+    ] as const
+    for (const command of commands) {
+      expect(t.player.send(command)).toEqual({
+        ok: false,
+        error: { key: 'replays.player.error.busyExporting' },
+      })
+    }
+    expect(counters().bridgeCalls).toEqual([])
+    await t.player.capture().end()
+    expect(t.player.send({ kind: 'play' }).ok).toBe(true)
+  })
+
+  it('ending a capture turns throttling back on even when the engine throws', async () => {
+    const t = await setup()
+    await t.player.capture().begin(1, 640, 360)
+    counters().failNext = 'captureEnd'
+    await expect(t.player.capture().end()).rejects.toThrow()
+    expect(t.throttle).toEqual([true, false])
+    expect(t.player.send({ kind: 'play' }).ok).toBe(true)
+    await t.player.capture().end()
+    expect(t.throttle).toEqual([true, false])
+  })
+
+  it('a begin the engine refuses leaves throttling and the loop as they were', async () => {
+    const t = await setup()
+    counters().failNext = 'captureBegin'
+    await expect(t.player.capture().begin(1, 640, 360)).rejects.toThrow()
+    expect(t.throttle).toEqual([true, false])
+    const before = frames()
+    t.runFrame()
+    expect(frames()).toBe(before + 1)
+  })
+
+  it('disposing ends a running capture first', async () => {
+    const t = await setup()
+    await t.player.capture().begin(1, 640, 360)
+    await t.player.dispose()
+    expect(t.throttle).toEqual([true, false])
+  })
+
+  it('disposing closes the player even when ending the capture throws', async () => {
+    const t = await setup()
+    await t.player.capture().begin(1, 640, 360)
+    counters().failNext = 'captureEnd'
+    await expect(t.player.dispose()).resolves.toBeUndefined()
+    expect(t.player.send({ kind: 'play' })).toEqual({
+      ok: false,
+      error: { key: 'replays.playback.error.noSession' },
+    })
+  })
+})

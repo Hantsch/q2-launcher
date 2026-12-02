@@ -61,6 +61,7 @@
         "src/main/main-window-observer.ts",
         "src/main/lib/chrome-state.ts",
         "src/main/ipc/window.ts",
+        "src/main/lib/export-throttle.ts",
         "src/main/ipc/dev.ts",
         "src/renderer/src/components/shell/**",
         "src/renderer/src/views/**"

@@ -116,6 +116,8 @@ export interface IpcInvokeMap {
   'window:toggleMaximize': { req: void; res: void }
   'window:close': { req: void; res: void }
   'window:getState': { req: void; res: WindowChromeState }
+  /** An export keeps rendering while the window is hidden; `active` brackets it (story 300). */
+  'window:exportThrottle': { req: { active: boolean }; res: void }
 
   // ---- settings -------------------------------------------------------------
   'settings:get': { req: void; res: LauncherSettings }
@@ -283,6 +285,7 @@ export const INVOKE_CHANNELS = [
   'window:toggleMaximize',
   'window:close',
   'window:getState',
+  'window:exportThrottle',
   'settings:get',
   'settings:patch',
   'installations:list',

@@ -10,6 +10,7 @@ import {
 } from '@shared/replays/player-api'
 import { fail, ok, type Outcome } from '@shared/types'
 import { engineLoader } from './engine-loader'
+import { createEngineCapture, type EngineCapture } from './engine-capture'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
 import { readState, type EngineState } from './engine-state'
 import {
@@ -25,6 +26,7 @@ const NO_SESSION = 'replays.playback.error.noSession'
 const INVALID_COMMAND = 'replays.playback.error.invalidCommand'
 const STEP_WHILE_PLAYING = 'replays.player.error.stepWhilePlaying'
 const POV_NEEDS_MVD2 = 'replays.player.error.povNeedsMvd2'
+const BUSY_EXPORTING = 'replays.player.error.busyExporting'
 const ENGINE_ERROR = 'replays.integrated.error.engine'
 const ENGINE_START_FAILED = 'replays.integrated.error.engineStartFailed'
 
@@ -51,12 +53,16 @@ export interface IntegratedPlayerDeps {
   durationOf(demoId: string): number | null
   /** The GL context is gone: nothing may call into the module again. */
   onLost(listener: () => void): () => void
+  /** Tells main to stop (false: resume) throttling the window while frames are captured. */
+  setExportThrottle(active: boolean): Promise<unknown>
 }
 
 export type IntegratedPlayer = Omit<DemoPlayer, 'send'> & {
   /** The engine answers in-process: every outcome is known synchronously. */
   send(command: PlayerCommand): Outcome<void>
   latestPosition(): number | null
+  /** The step-mode capture seam for the export controller; not part of `DemoPlayer`. */
+  capture(): EngineCapture
 }
 
 const defaultDeps: IntegratedPlayerDeps = {
@@ -68,6 +74,11 @@ const defaultDeps: IntegratedPlayerDeps = {
   stop: stopIntegrated,
   durationOf: () => null,
   onLost: onEngineLost,
+  // Loaded on use: the bridge throws at import time where there is no preload.
+  setExportThrottle: async (active) => {
+    const { invoke } = await import('../../../lib/bridge')
+    return invoke('window:exportThrottle', { active })
+  },
 }
 
 type Control = Exclude<PlayerCommand, { kind: 'load' | 'unload' }>
@@ -93,6 +104,7 @@ export function createIntegratedPlayer(
   let accepted = false
   let playStarted = false
   let closed = false
+  let capturing = false
   let ended = false
   let ending: Promise<void> | null = null
   let module: RawEngineModule | null = null
@@ -152,7 +164,7 @@ export function createIntegratedPlayer(
     frame = null
     const mod = module
     // A callback that fires after its cancel, or while stop is awaited, must not step the engine.
-    if (closed || !mod) return
+    if (closed || !mod || capturing) return
     const at = deps.now()
     // `_q2l_frame` takes absolute real time like the host loop it replaces; a throw stops the loop
     // and is reported once, so a frozen picture never goes unexplained.
@@ -330,11 +342,28 @@ export function createIntegratedPlayer(
     return ok(undefined)
   }
 
+  const capture = createEngineCapture({
+    module: () => module,
+    isReady: () => !closed && snapshot !== null && module !== null,
+    setActive: (active) => {
+      capturing = active
+    },
+    haltLoop: () => {
+      if (frame !== null) deps.cancelFrame(frame)
+      frame = null
+    },
+    resumeLoop: () => {
+      if (!closed && module) startLoop()
+    },
+    setThrottle: deps.setExportThrottle,
+  })
+
   return {
     mode: 'integrated',
     capabilities: INTEGRATED_CAPABILITIES,
     send(command) {
       if (closed) return fail(NO_SESSION)
+      if (capturing) return fail(BUSY_EXPORTING)
       if (!playerCommandSchema.safeParse(command).success) return fail(INVALID_COMMAND)
       if (command.kind === 'load') return load(command)
       if (command.kind === 'unload') {
@@ -351,7 +380,15 @@ export function createIntegratedPlayer(
         listeners.delete(listener)
       }
     },
-    dispose: end,
+    // Closing stays synchronous unless a capture has to end first; a failed end must not leak the session.
+    dispose: () =>
+      capture.isActive()
+        ? capture
+            .end()
+            .catch(() => undefined)
+            .then(end)
+        : end(),
     latestPosition: () => latest,
+    capture: () => capture,
   }
 }

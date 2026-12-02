@@ -150,3 +150,25 @@
 - 2026-12-02 13:26 · 298 · review 1 · started
 - 2026-12-02 13:28 · 298 · review 1 · done
 - 2026-12-02 13:28 · 298 · story · done
+- 2026-12-02 13:28 · 300 · build · started
+- 2026-12-02 13:28 · 300 · D1 Step cadence + D4 Throttle channel · started
+- 2026-12-02 13:29 · 300 · D1 Step cadence + D4 Throttle channel · done
+- 2026-12-02 13:29 · 300 · D2 Engine capture patch · started
+- 2026-12-02 13:35 · 300 · D2 Engine capture patch · done
+- 2026-12-02 13:35 · 300 · D3 Capture harness · started
+- 2026-12-02 13:35 · 300 · D5 EngineCapture in integrated player · started
+- 2026-12-02 13:40 · 300 · D3 Capture harness · done
+- 2026-12-02 13:40 · 300 · D5 EngineCapture in integrated player · done
+- 2026-12-02 13:40 · 300 · verify · started
+- 2026-12-02 13:43 · 300 · verify · done
+- 2026-12-02 13:43 · 300 · review 1 · started
+- 2026-12-02 13:48 · 300 · review 1 · done
+- 2026-12-02 13:48 · 300 · review fix 1 · started
+- 2026-12-02 13:49 · 300 · review fix 1 · done
+- 2026-12-02 13:49 · 300 · review 2 (hard) · started
+- 2026-12-02 13:53 · 300 · review 2 (hard) · done
+- 2026-12-02 13:53 · 300 · review fix 2 · started
+- 2026-12-02 13:58 · 300 · review fix 2 · done
+- 2026-12-02 13:58 · 300 · verify · started
+- 2026-12-02 13:59 · 300 · verify · done
+- 2026-12-02 13:59 · 300 · story · done

@@ -198,6 +198,7 @@
         "notImplemented": "This is not available in the player yet.",
         "invalidCommand": "The player cannot carry out this command.",
         "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",
+        "busyExporting": "The player is busy exporting a video.",
         "stepWhilePlaying": "Pause the demo to step frame by frame.",
         "povNeedsMvd2": "Switching the point of view needs an MVD2 demo."
       }

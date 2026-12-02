@@ -2,11 +2,13 @@ import { BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import type { WindowChromeState } from '@shared/ipc'
 import {
   windowCloseSchema,
+  windowExportThrottleSchema,
   windowGetStateSchema,
   windowMinimizeSchema,
   windowToggleMaximizeSchema,
 } from '@shared/ipc-schemas'
 import { chromeState } from '../lib/chrome-state'
+import { setExportThrottle } from '../lib/export-throttle'
 import { handle } from './index'
 
 /**
@@ -30,6 +32,10 @@ export function registerWindowIpc(): void {
 
   handle('window:close', windowCloseSchema, (_payload, event) => {
     windowFrom(event)?.close()
+  })
+
+  handle('window:exportThrottle', windowExportThrottleSchema, ({ active }, event) => {
+    setExportThrottle(event.sender, active)
   })
 
   handle('window:getState', windowGetStateSchema, (_payload, event): WindowChromeState => {

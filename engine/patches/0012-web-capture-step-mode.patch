@@ -1,0 +1,263 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 12/12] web: capture the engine one picture per step
+
+Deterministic capture for the launcher's video export: between q2l_capture_begin and q2l_capture_end every q2l_step renders exactly one picture, decided by the demo, the seed and the step sequence, never by the host clock. Begin saves and forces cl_async 1, r_maxfps 0, cl_flares 0 and cl_paused 0 (the host pauses before a capture, and a paused demo would render the same picture every step), activates the client so a blurred page cannot drop it to 60 fps, runs a queued seek at once so it cannot land inside the capture, seeds the random generator, clears leftover particles and temp entities and starts the client clock at the beginning of the current server frame, so two captures after the same seek lerp alike; end restores every saved cvar, the pause and the activation. While capturing, a frame takes com_eventTime from the stepped clock. q2l_state_t's frame_seq becomes the refresh counter, q2l_frames_rendered, instead of a count of frame calls. Width and height of 0, 0 keep the canvas size.
+---
+ meson.build                 |   2 +-
+ src/unix/q2l_bridge.c       |  18 ++++-
+ src/unix/q2l_bridge.h       |  11 +++
+ src/unix/q2l_step.c         | 132 +++++++++++++++++++++++++++++++++++-
+ src/unix/video/emscripten.c |   5 +-
+ 5 files changed, 163 insertions(+), 5 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index af1e80d..ff20373 100644
+--- a/meson.build
++++ b/meson.build
+@@ -685,7 +685,7 @@ if web
+     '-sALLOW_MEMORY_GROWTH=1',
+     '-sINITIAL_MEMORY=128MB',
+     '-sMAXIMUM_MEMORY=2GB',
+-    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state',
++    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state,_q2l_capture_begin,_q2l_capture_end',
+     '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,callMain,HEAPU8,HEAP16',
+     '-sINVOKE_RUN=0',
+     '--profiling-funcs',
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+index 519d4c2..f34fcae 100644
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -112,7 +112,9 @@ void q2l_write_state(void)
+     int pov = cl.frame.clientNum;
+     int sub;
+ 
+-    s->frame_seq++;
++    // The refresh counter, not a call counter: a call that skipped the refresh
++    // published no new picture. (story 300)
++    s->frame_seq = com_framesRendered;
+ 
+     if (q2l_error_mark)
+         s->demo_state = Q2L_DEMO_ERROR;
+@@ -188,6 +190,15 @@ static void q2l_run_pending_seek(void)
+     Cmd_ExecuteString(&cmd_buffer, cmd);
+ }
+ 
++void q2l_flush_seek(void)
++{
++    if (!q2l_seek_req.pending)
++        return;
++
++    q2l_seek_req.armed = true;
++    q2l_run_pending_seek();
++}
++
+ void q2l_run_frame(unsigned msec)
+ {
+     q2l_run_pending_seek();
+@@ -198,6 +209,11 @@ void q2l_run_frame(unsigned msec)
+     com_localTime2 += msec & (sv_paused->integer - 1);
+     com_framenum++;
+ 
++    // Input and net-rate code timestamp with com_eventTime, which Qcommon_Frame
++    // takes from Sys_Milliseconds; a capture follows the stepped clock instead.
++    if (q2l_capturing())
++        com_eventTime = com_localTime;
++
+     Sys_RunConsole();
+ 
+     NET_UpdateStats();
+diff --git a/src/unix/q2l_bridge.h b/src/unix/q2l_bridge.h
+index d2a172e..2dc6f08 100644
+--- a/src/unix/q2l_bridge.h
++++ b/src/unix/q2l_bridge.h
+@@ -31,3 +31,14 @@ void q2l_bridge_error(const char *msg);
+ void q2l_write_state(void);
+ 
+ int q2l_init(int argc, char **argv);
++
++// Nonzero between q2l_capture_begin and q2l_capture_end.
++int q2l_capturing(void);
++
++// Runs a queued q2l_seek now instead of at the start of a later frame. The
++// caller owns setjmp(com_abortframe).
++void q2l_flush_seek(void);
++
++// Applies a focus change through CL_Activate, or, during a capture, keeps it
++// for q2l_capture_end: a blurred page must not drop the capture to 60 fps.
++void q2l_activate(int active);
+diff --git a/src/unix/q2l_step.c b/src/unix/q2l_step.c
+index 46dcd16..de2c07a 100644
+--- a/src/unix/q2l_step.c
++++ b/src/unix/q2l_step.c
+@@ -41,7 +41,8 @@ q2l_step
+ 
+ The body of Qcommon_Frame around the msec computation. Real time (NET_Sleep,
+ Sys_Milliseconds, the busy-wait, the hitch clamp) and fixedtime/timescale are
+-left out: they would make the frame length depend on the host clock.
++left out: they would make the frame length depend on the host clock. During a
++capture, q2l_run_frame also takes com_eventTime from the stepped clock.
+ =================
+ */
+ EMSCRIPTEN_KEEPALIVE void q2l_step(int ms)
+@@ -68,6 +69,135 @@ EMSCRIPTEN_KEEPALIVE int q2l_frames_rendered(void)
+     return com_framesRendered;
+ }
+ 
++// Forced for a capture so that every q2l_step renders exactly one picture,
++// decided by the demo, the seed and the step sequence alone. (story 300)
++static const struct {
++    const char *name;
++    const char *value;
++} q2l_capture_cvars[] = {
++    // ASYNC_FULL at the maximum refresh rate: a step of 1 ms or more always
++    // reaches R_EndFrame instead of waiting for the cl_maxfps pace.
++    { "cl_async", "1" },
++    { "r_maxfps", "0" },
++    // Flare visibility comes from GPU occlusion queries that answer a varying
++    // number of frames late.
++    { "cl_flares", "0" },
++    // The host pauses before it begins a capture; a paused demo freezes
++    // cl.time, so every step would render the same picture. Applied through
++    // CL_CheckForPause, which carries cl_paused over to sv_paused.
++    { "cl_paused", "0" },
++};
++
++static struct {
++    bool active;
++    // The activation to restore; focus changes during a capture update it.
++    int client_active;
++    char cvars[q_countof(q2l_capture_cvars)][MAX_QPATH];
++} q2l_capture;
++
++int q2l_capturing(void)
++{
++    return q2l_capture.active;
++}
++
++void q2l_activate(int active)
++{
++    if (q2l_capture.active)
++        q2l_capture.client_active = active;
++    else
++        CL_Activate(active);
++}
++
++/*
++=================
++q2l_capture_begin
++
++All forcing happens here, never in q2l_step, so an ERR_DROP that longjmps out
++of a step cannot leave the client half-forced. width and height of 0, 0 keep
++the canvas size.
++=================
++*/
++EMSCRIPTEN_KEEPALIVE void q2l_capture_begin(int seed, int width, int height)
++{
++    size_t i;
++
++    if (setjmp(com_abortframe)) {
++        return;
++    }
++
++    // A second begin without an end must keep the originals of the first.
++    if (!q2l_capture.active) {
++        for (i = 0; i < q_countof(q2l_capture_cvars); i++)
++            Cvar_VariableStringBuffer(q2l_capture_cvars[i].name, q2l_capture.cvars[i],
++                                      sizeof(q2l_capture.cvars[i]));
++        q2l_capture.client_active = cls.active;
++        // Set before forcing: an ERR_DROP part-way still leaves q2l_capture_end
++        // a complete set of originals to restore.
++        q2l_capture.active = true;
++    }
++
++    for (i = 0; i < q_countof(q2l_capture_cvars); i++)
++        Cvar_Set(q2l_capture_cvars[i].name, q2l_capture_cvars[i].value);
++    CL_CheckForPause();
++
++    // An inactive client runs SYNC_SLEEP_60 and skips refresh on short steps.
++    CL_Activate(ACT_ACTIVATED);
++
++    // A seek queued before the capture would otherwise land inside it, one or
++    // two steps in; run before the seed so the skip cannot consume random draws.
++    q2l_flush_seek();
++
++    Q_srand(seed);
++
++    // Particles and temp entities left by earlier frames (a backward seek, the
++    // preview) would make two exports of one range differ. CL_ClearEffects
++    // also wipes the lightstyles; they are stateless beyond their configstring
++    // and are rebuilt from it.
++    if (cls.state == ca_active) {
++        CL_ClearTEnts();
++        CL_ClearEffects();
++        for (i = 0; i < MAX_LIGHTSTYLES; i++)
++            CL_SetLightStyle(i, cl.configstrings[cl.csr.lights + i]);
++
++        // A seek keeps cl.time where it was, so the lerp phase inside the
++        // current server frame depends on what ran before. Start every capture
++        // at the beginning of the frame: the low-clamp values CL_SetClientTime
++        // itself produces, which its first clamp leaves unchanged.
++        cl.time = cl.servertime - CL_FRAMETIME;
++        cl.lerpfrac = 0;
++#if USE_FPS
++        cl.keytime = cl.keyservertime - BASE_FRAMETIME;
++        cl.keylerpfrac = 0;
++#endif
++    }
++
++    if (width || height)
++        Com_WPrintf("q2l_capture_begin: %dx%d is not applied, the canvas keeps its size\n",
++                    width, height);
++}
++
++EMSCRIPTEN_KEEPALIVE void q2l_capture_end(void)
++{
++    size_t i;
++
++    if (!q2l_capture.active)
++        return;
++
++    if (setjmp(com_abortframe)) {
++        return;
++    }
++
++    for (i = 0; i < q_countof(q2l_capture_cvars); i++)
++        Cvar_Set(q2l_capture_cvars[i].name, q2l_capture.cvars[i]);
++    CL_CheckForPause();
++
++    CL_Activate(q2l_capture.client_active);
++
++    // Cleared last: an ERR_DROP during the restore leaves the capture open, so
++    // a second end restores everything again.
++    q2l_capture.active = false;
++}
++
+ // Synchronous on purpose: the host reads the result (a loaded demo, a
+ // disconnect) in the same call, before it steps the engine again.
+ EMSCRIPTEN_KEEPALIVE void q2l_console(const char *text)
+diff --git a/src/unix/video/emscripten.c b/src/unix/video/emscripten.c
+index 35cf540..547f77e 100644
+--- a/src/unix/video/emscripten.c
++++ b/src/unix/video/emscripten.c
+@@ -26,6 +26,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ #include "client/video.h"
+ #include "refresh/refresh.h"
+ #include "system/system.h"
++#include "src/unix/q2l_bridge.h"
+ 
+ #include <emscripten.h>
+ #include <emscripten/html5.h>
+@@ -189,9 +190,9 @@ static bool focus_cb(int type, const EmscriptenFocusEvent *event, void *data)
+     if (type == EMSCRIPTEN_EVENT_BLUR) {
+         Key_ClearStates();
+         htm.mouse.x = htm.mouse.y = 0;
+-        CL_Activate(ACT_RESTORED);
++        q2l_activate(ACT_RESTORED);
+     } else {
+-        CL_Activate(ACT_ACTIVATED);
++        q2l_activate(ACT_ACTIVATED);
+     }
+ 
+     return false;

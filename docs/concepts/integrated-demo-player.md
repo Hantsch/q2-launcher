@@ -369,11 +369,25 @@ flowchart LR
   - `q2l_frame(realMs)` is the real-time tick, called from `requestAnimationFrame`.
     `Qcommon_Frame` runs without `NET_Sleep` and without the busy-wait.
   - `q2l_step(ms)` is the deterministic step: `setjmp(com_abortframe)`; `com_localTime += ms`;
-    `SV_Frame(ms)`; `CL_Frame(ms)`. It never calls `Sys_Milliseconds`, and it forces one refresh
-    per step.
-  - Capture forces `cls.active = ACT_ACTIVATED`, `cl_async 1` and `r_maxfps 0`. Otherwise
+    while capturing `com_eventTime = com_localTime`; `SV_Frame(ms)`; `CL_Frame(ms)`; then the same
+    `q2l_state_t` refresh as `q2l_frame`. It never calls `NET_Sleep` or `Sys_Milliseconds`.
+    `position_ms` keeps its source (`cl.time` via `frames_read`); `frame_seq` is the refresh
+    counter `q2l_frames_rendered` (bumped after the `SCR_UpdateScreen` page flip), never a count of
+    steps or frame calls. A call that skips the refresh publishes no new `frame_seq`, so the host
+    sees a state change published by such a call (an error, the demo end) with the next picture.
+  - Capture (`q2l_capture_begin`) forces `cls.active = ACT_ACTIVATED`, `cl_async 1`, `r_maxfps 0`
+    and `cl_flares 0`, so every step of 1 ms or more renders exactly one picture. Otherwise
     `CL_Frame` skips the refresh (`SYNC_SLEEP_60` without focus, `SYNC_MAXFPS`)
-    [V: q2pro:src/client/main.c `CL_UpdateFrameTimes`, `CL_Frame`].
+    [V: q2pro:src/client/main.c `CL_UpdateFrameTimes`, `CL_Frame`]; flare visibility comes from
+    occlusion queries that answer a varying number of frames late [V: q2pro:src/refresh/tess.c].
+    It also forces `cl_paused 0` through `CL_CheckForPause`: the host pauses before a capture, and
+    a paused demo freezes `cl.time`, so every step would render the same picture.
+    A focus change during a capture is kept and applied by `q2l_capture_end`, which restores every
+    forced cvar and the activation. Forcing happens only in begin, so an `ERR_DROP` out of a step
+    cannot leave a half-forced state.
+  - Client clock readers left alone: the loading-plaque timeout (`cls.disable_screen`), timedemo,
+    `host_speeds` and `SCR_TimeRefresh` still read `Sys_Milliseconds`. None of them changes a demo
+    picture during an export.
 - **Integer milliseconds.**
   - The step for frame i is `ms_i = round((i+1)·1000/fps) − round(i·1000/fps)`. At 60 fps that
     gives 17/17/16, and at 30 fps 33/33/34.
@@ -716,8 +730,19 @@ sequenceDiagram
 
 - **`q2l_capture_begin(seed, w, h)`:**
   - stops the requestAnimationFrame loop and reseeds;
-  - forces `cls.active`, `cl_async 1`, `r_maxfps 0` and `s_mixahead 0`;
-  - switches the DMA driver to capture, turns flares off and sizes the canvas buffer to w×h.
+  - saves, then forces `cls.active`, `cl_async 1`, `r_maxfps 0`, `cl_flares 0` and `cl_paused 0`
+    (the demo is unpaused for the capture); a second begin without an end keeps the first
+    originals, and `q2l_capture_end` restores all of them, the pause included;
+  - clears particles and temp entities left by earlier frames (a backward seek, the preview) and
+    rebuilds the lightstyles that clearing wipes from their configstrings;
+  - runs a `q2l_seek` still queued (seeks wait a frame) at once, before the seed, so it cannot land
+    inside the capture;
+  - sets `cl.time` to the start of the current server frame (`cl.servertime − frametime`, lerp 0,
+    the value `CL_SetClientTime` clamps to): a seek keeps `cl.time`, so the lerp phase would
+    otherwise depend on what ran before, and two exports of one range would differ;
+  - `w, h` of `0, 0` keeps the canvas size; sizing the canvas buffer to w×h comes with §10.2.
+  - Sound (`s_mixahead`, the DMA driver's capture switch) is not part of the engine's capture
+    begin.
 - **Per frame:** `q2l_step(ms_i)`, then **in the same task** `new VideoFrame(canvas, { timestamp:
 round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i` stereo samples.
 - **Audio timestamps** follow cumulative engine milliseconds. Video timestamps are exact CFR, and
@@ -813,21 +838,21 @@ round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i
 
 ## 11. Risks and spikes
 
-| #   | Risk                                                                                            | P   | I   | Mitigation                                                                                                    | Story         |
-| --- | ----------------------------------------------------------------------------------------------- | --- | --- | ------------------------------------------------------------------------------------------------------------- | ------------- |
+| #   | Risk                                                                                                                            | P   | I   | Mitigation                                                                                                    | Story         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | --- | --- | ------------------------------------------------------------------------------------------------------------- | ------------- |
 | R1  | `-O2` fails WebAssembly validation as in mashed; `-O0` is too slow for 60 fps and export (resolved: `-O2` validates, story 281) | M   | H   | Pinned emsdk, try `-O1`/`-O2`, measure fps early                                                              | 281, 284, 298 |
-| R2  | Game data in MEMFS (retail + mods) exhausts renderer RAM; 2 GB heap limit                       | M   | M   | Manifest cap, measurement; Worker + WORKERFS as fallback                                                      | 284           |
-| R3  | Determinism: randomness, occlusion queries, integer ms, GPU differences                         | M   | H   | Seed, flares off, golden frames under SwiftShader only, two-run self-check                                    | 285, 304      |
-| R4  | WebCodecs in Electron 43: no or crashing H.264 (Linux VA-API #55456), no AAC on Linux/Windows N | H   | M   | Runtime probe, `prefer-software` on Linux, AAC polyfill, ffmpeg tier                                          | 282, 306, 313 |
-| R5  | `VideoFrame(canvas)` is blank without `preserveDrawingBuffer`                                   | M   | M   | Capture in the same task; otherwise preserveDrawingBuffer while capturing                                     | 282           |
-| R6  | Audio capture not exactly `48·ms` samples (mixahead, skipped refresh)                           | M   | H   | Own driver, forced `cls.active`, per-step count test                                                          | 286           |
-| R7  | MVD2 needs a local server and sockets in WebAssembly                                            | H   | M   | Engine mode as fallback; stub sockets                                                                         | 311           |
-| R8  | Synchronous demo load freezes the UI                                                            | H   | L   | Loading indicator before the call; measure; Worker as fallback                                                | 284           |
-| R9  | `wasm-unsafe-eval` widens the launcher document's attack surface                                | L   | M   | Only `wasm-unsafe-eval`; engine only from `q2launcher://engine/`; architecture test                           | 288           |
-| R10 | GPL engine in the MIT launcher's process; FFmpeg parts (LGPL); H.264/AAC patents                | M   | H   | Legal clarification (§12), source offer, licence texts; no ffmpeg before clarification                        | 317           |
-| R11 | The base fork changes or disappears                                                             | M   | M   | Pinned commit, patch series in the repo, source tarball per release                                           | 281, 316      |
-| R12 | Background throttling slows a minimised export                                                  | M   | L   | `setBackgroundThrottling(false)` during export; await loop                                                    | 300           |
-| R13 | Golden frames need game data that may not be committed                                          | H   | M   | Shareware data fetched at test time into a cache outside the repo (SHA-256), own test demos on shareware maps | 283           |
+| R2  | Game data in MEMFS (retail + mods) exhausts renderer RAM; 2 GB heap limit                                                       | M   | M   | Manifest cap, measurement; Worker + WORKERFS as fallback                                                      | 284           |
+| R3  | Determinism: randomness, occlusion queries, integer ms, GPU differences                                                         | M   | H   | Seed, flares off, golden frames under SwiftShader only, two-run self-check                                    | 285, 304      |
+| R4  | WebCodecs in Electron 43: no or crashing H.264 (Linux VA-API #55456), no AAC on Linux/Windows N                                 | H   | M   | Runtime probe, `prefer-software` on Linux, AAC polyfill, ffmpeg tier                                          | 282, 306, 313 |
+| R5  | `VideoFrame(canvas)` is blank without `preserveDrawingBuffer`                                                                   | M   | M   | Capture in the same task; otherwise preserveDrawingBuffer while capturing                                     | 282           |
+| R6  | Audio capture not exactly `48·ms` samples (mixahead, skipped refresh)                                                           | M   | H   | Own driver, forced `cls.active`, per-step count test                                                          | 286           |
+| R7  | MVD2 needs a local server and sockets in WebAssembly                                                                            | H   | M   | Engine mode as fallback; stub sockets                                                                         | 311           |
+| R8  | Synchronous demo load freezes the UI                                                                                            | H   | L   | Loading indicator before the call; measure; Worker as fallback                                                | 284           |
+| R9  | `wasm-unsafe-eval` widens the launcher document's attack surface                                                                | L   | M   | Only `wasm-unsafe-eval`; engine only from `q2launcher://engine/`; architecture test                           | 288           |
+| R10 | GPL engine in the MIT launcher's process; FFmpeg parts (LGPL); H.264/AAC patents                                                | M   | H   | Legal clarification (§12), source offer, licence texts; no ffmpeg before clarification                        | 317           |
+| R11 | The base fork changes or disappears                                                                                             | M   | M   | Pinned commit, patch series in the repo, source tarball per release                                           | 281, 316      |
+| R12 | Background throttling slows a minimised export                                                                                  | M   | L   | `setBackgroundThrottling(false)` during export; await loop                                                    | 300           |
+| R13 | Golden frames need game data that may not be committed                                                                          | H   | M   | Shareware data fetched at test time into a cache outside the repo (SHA-256), own test demos on shareware maps | 283           |
 
 P = probability, I = impact (H/M/L). Spikes 281 (part), 282, 284, 285, 286 and 311 are timeboxed
 and run before the stories that depend on them. Each writes `spikes/<id>-<slug>/RESULT.md`, the
