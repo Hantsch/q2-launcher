@@ -6,6 +6,12 @@ function rawEngine(): RawEngineModule {
   return {
     _q2l_resize: vi.fn(),
     _q2l_frame: vi.fn(),
+    _q2l_state: vi.fn(() => 0),
+    _q2l_set_paused: vi.fn(),
+    _q2l_seek: vi.fn(),
+    _q2l_set_speed: vi.fn(),
+    _q2l_set_volume: vi.fn(),
+    HEAPU8: new Uint8Array(0),
     ccall: vi.fn(),
     callMain: vi.fn(),
     FS: {

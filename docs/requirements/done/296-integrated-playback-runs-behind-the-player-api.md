@@ -1,7 +1,7 @@
 ---
 id: 296
 title: Integrated playback runs behind the player API
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -42,29 +42,29 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With the fake engine module,
+- [x] **AC1** — With the fake engine module,
       `send({ kind: 'seek', target: { kind: 'absolute', ms: 65000 } })` calls exactly
       `q2l_seek(1, 65000)` and returns `ok`.
-- [ ] **AC2** — When the fake engine's `paused` changes from 0 to 1 between frames, the adapter
+- [x] **AC2** — When the fake engine's `paused` changes from 0 to 1 between frames, the adapter
       emits exactly one `{ kind: 'paused', paused: true }`.
-- [ ] **AC3** — In a following frame with an unchanged state, the adapter emits no event.
-- [ ] **AC4** — With a new `position_ms` on each of 60 frames within one second, the adapter emits
+- [x] **AC3** — In a following frame with an unchanged state, the adapter emits no event.
+- [x] **AC4** — With a new `position_ms` on each of 60 frames within one second, the adapter emits
       at most 11 `position` events (about 10 Hz).
-- [ ] **AC5** — In that run, `latestPosition()` returns the value of the last frame.
-- [ ] **AC6** — When `error_seq` increases with an error text, the adapter emits
+- [x] **AC5** — In that run, `latestPosition()` returns the value of the last frame.
+- [x] **AC6** — When `error_seq` increases with an error text, the adapter emits
       `{ kind: 'error', key: 'replays.integrated.error.engine', params: { detail } }`, never prose as
       the key.
-- [ ] **AC7** — A `console` command containing a control character returns
+- [x] **AC7** — A `console` command containing a control character returns
       `fail('replays.playback.error.invalidCommand')`, and `q2l_console` is not called.
-- [ ] **AC8** — The adapter's capabilities are `step`, `export`, `hud`, `seek`, `speed` and
+- [x] **AC8** — The adapter's capabilities are `step`, `export`, `hud`, `seek`, `speed` and
       `volume` true, with `formats` `['dm2']` (MVD2 only with [[319]]).
-- [ ] **AC9** — After `dispose()` the rAF loop has stopped and the last event is
+- [x] **AC9** — After `dispose()` the rAF loop has stopped and the last event is
       `{ kind: 'ended' }`; nothing follows it.
-- [ ] **AC10** — A layout test compares the TS offsets with `q2l_state_layout.json` and fails on a
+- [x] **AC10** — A layout test compares the TS offsets with `q2l_state_layout.json` and fails on a
       mismatch.
-- [ ] **AC11** — `npx vitest run src/renderer/src/modules/replays/integrated` and
+- [x] **AC11** — `npx vitest run src/renderer/src/modules/replays/integrated` and
       `npx vitest run src/architecture.test.ts` pass.
-- [ ] **AC12** — The new i18n keys are in `src/renderer/src/modules/replays/locale/en.json`.
+- [x] **AC12** — The new i18n keys are in `src/renderer/src/modules/replays/locale/en.json`.
 
 ## Open Questions
 
@@ -147,7 +147,7 @@ Order: D1 → D2 → D3. D2's round-trip test needs D1's reader, and D3 is teste
 
 ## Deliverables
 
-- [ ] **D1 — State layout reader.** New `src/renderer/src/modules/replays/integrated/engine-state.ts`:
+- [x] **D1 — State layout reader.** New `src/renderer/src/modules/replays/integrated/engine-state.ts`:
   - It exports `STATE_LAYOUT` (field → `{ offset, size }` for `version`, `frame_seq`, `demo_state`,
     `position_ms`, `frames_read`, `file_progress` (f32), `paused`, `seeking`, `speed` (f32),
     `pov_client`, `stats` (4 × i16), `error_seq`, `map[64]`, `pov_name[32]`, `error[256]`, plus
@@ -164,7 +164,7 @@ Order: D1 → D2 → D3. D2's round-trip test needs D1's reader, and D3 is teste
       or extra field fails, with test name "the TS state offsets match the engine's layout file".
     - It also decodes a hand-built buffer at a non-zero `ptr`, with test name "readState decodes
       every field from the heap at the state pointer".
-- [ ] **D2 — Fake engine speaks the bridge.**
+- [x] **D2 — Fake engine speaks the bridge.**
   - `src/renderer/src/modules/replays/integrated/engine-module.ts`: `RawEngineModule` gains
     `HEAPU8: Uint8Array` and the [[294]] exports: `_q2l_frame(realMs)`, `_q2l_state(): number`,
     `_q2l_set_paused(p)`, `_q2l_seek(mode, value)`, `_q2l_set_speed(scale)` and
@@ -185,7 +185,7 @@ Order: D1 → D2 → D3. D2's round-trip test needs D1's reader, and D3 is teste
       fake through `scripts/lib/fixture/replays-play.mjs`, so it must keep transpiling on its own.
   - Test in `fake-engine.test.ts`: "the fake engine's state struct reads back through readState".
     It sets fields, ticks `_q2l_frame` and asserts `readState(raw.HEAPU8, raw._q2l_state())`.
-- [ ] **D3 — IntegratedPlayer adapter.** New `src/renderer/src/modules/replays/integrated/integrated-player.ts`.
+- [x] **D3 — IntegratedPlayer adapter.** New `src/renderer/src/modules/replays/integrated/integrated-player.ts`.
   - `createIntegratedPlayer(deps?)` returns `DemoPlayer & { latestPosition(): number | null }`.
     - It uses `DemoPlayer`, `PlayerCommand`, `PlayerEvent`, `playerCommandSchema` and
       `INTEGRATED_CAPABILITIES` from `@shared/replays/player-api` ([[292]]), and `checkLine` from
@@ -224,7 +224,7 @@ Order: D1 → D2 → D3. D2's round-trip test needs D1's reader, and D3 is teste
     - `_q2l_frame(now() - last)`, then `readState`.
     - If `frame_seq` is unchanged, it emits nothing.
     - It emits `paused`, `seeking`, `speed`, `map` (non-empty), `pov`, `hud` (`{health, armor,
-      ammo, frags}` from `stats`) only on change.
+ammo, frags}` from `stats`) only on change.
     - It emits `finished` once when `demo_state` turns 3.
     - It emits `error {key: 'replays.integrated.error.engine', params: {detail: error}}` when
       `error_seq` rises, never the prose as the key.
@@ -270,3 +270,24 @@ No e2e line: the story has no user action. The adapter is not wired into the UI 
 whose flow `replays-integrated-timeline` walks it through the real surface.
 
 ## Done
+
+Integrated playback now runs behind `DemoPlayer`: `integrated-player.ts` owns the rAF loop, maps validated
+commands to `q2l_*`, diffs the state struct (`engine-state.ts`) into typed events and ends with `ended` last.
+The fake engine speaks the bridge (call log, mutable state struct). Not wired into the UI (that is [[297]]).
+
+Change type: chore
+
+Commit message: `296: integrated DemoPlayer adapter — state reader, bridge-speaking fake engine, frame loop and diffing, 3 i18n keys`
+
+Verification: narrow gate. `npm run typecheck`, `npm run lint`, `npx vitest run --changed HEAD` (172 files, 1617 tests), `npx vitest run src/renderer/src/modules/replays/integrated` and `src/architecture.test.ts` green. Every AC1-AC12 test ran and passed. No e2e (no user action; [[297]]'s flow walks it). Docker-dependent checks (engine build, C bridge compile): not run. Review: stage 1 PASS, one fix cycle (a vacuous test rewritten, two tests added).
+
+Decisions:
+
+- `_q2l_frame` gets `Math.floor(now())` (absolute real time, like the host loop), not a delta, per `engine-module.ts`; the fake ignores the argument, so it is unasserted.
+- `bridgeCalls` skips `q2l_frame` and `q2l_state` (per-tick noise); seek mode 2 scales a fixed 60000 ms in the fake.
+- After `ended`, `load` is refused (as in the native player); `unload` is allowed while loading; a failed `loadEngine` emits the existing `replays.integrated.error.engineStartFailed`.
+- `engine-state.test.ts` reads the layout JSON with `node:fs`: added to `tsconfig.web.json` exclude, `tsconfig.node.json` include (with `engine-state.ts`) and the allowlist in `architecture.test.ts`; `en.bundle.json` snapshot regenerated for the 3 keys.
+- Unfixed review findings, deliberate: no `resumeLoop()` after `ended` and `EngineCanvas`'s `resumeLoop()` on attach would double-tick once wired (both [[297]]); a second `load` on a live session and `dispose()` on a never-loaded player (no `ended`) are unguarded/untested; a throwing `_q2l_frame` freezes the loop silently.
+- `npm run check:docs` fails only on pre-existing links to `docs/concepts/integrated-demo-player.md` in older done stories.
+
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 7

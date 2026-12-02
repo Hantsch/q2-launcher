@@ -58,7 +58,9 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   for the session (`EngineCanvas.tsx` attaches it, sizes the buffer to CSS x `devicePixelRatio`); the engine has no loop of its own: the host ticks its exported
   `_q2l_frame` once per animation frame (`engine-module.ts`); `fake-engine.ts` stands in for
   the WASM build in flows (`Q2L_UI_ENGINE_DIR`); `integrated-session.ts` runs one Play (prepare, manifest from `/engine-data/<token>/<index>`
-  into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring.
+  into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring;
+  `engine-state.ts` reads the engine's `q2l_state_t` struct; `integrated-player.ts` is the integrated `DemoPlayer` adapter (story 296):
+  it owns the frame loop (the host loop is paused), diffs the state struct into player events and emits `ended` last on unload/dispose.
 - `native/native-player.ts` — the engine-mode `DemoPlayer` (story 295): maps player commands onto the existing playback handlers and the playback events onto `PlayerEvent`s; not yet wired into the UI
 - `components/DemoStatsPanel.tsx` — the detail's OpenTDM accuracy table (one row per item, totals below), rendered from `row.stats` alone and absent when the row has none.
 - `components/DemoPlayersPanel.tsx` — players by side — two teams side by side, otherwise stacked; side colours from `--color-side-1/2`; `components/DemoStage.tsx`, `components/DemoTimeline.tsx` (takes the

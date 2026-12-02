@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { adaptEngineModule, runConsole } from './engine-module'
+import { readState } from './engine-state'
 import factory, { type FakeEngineCounters } from './fake-engine'
 
 const counters = (): FakeEngineCounters =>
@@ -51,6 +52,59 @@ describe('fake engine', () => {
       locateFile: (p) => p,
     })
     expect(counters().instances).toBe(2)
+  })
+})
+
+describe('fake engine bridge', () => {
+  it("the fake engine's state struct reads back through readState", async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw.FS.writeFile('/q2/baseq2/demos/a.dm2', new Uint8Array(1))
+    runConsole(raw, 'demo a.dm2')
+
+    Object.assign(counters().state, {
+      demoState: 2,
+      framesRead: 77,
+      fileProgress: 0.5,
+      povClient: 3,
+      stats: [-1, 2, 300, 4],
+      errorSeq: 9,
+      map: 'q2dm1',
+      povName: 'Bitterman',
+      error: 'bad frame',
+    })
+    raw._q2l_seek(1, 65000)
+    raw._q2l_seek(0, -5000)
+    raw._q2l_set_paused(1)
+    raw._q2l_set_speed(2)
+    raw._q2l_frame(16)
+    raw._q2l_frame(33)
+
+    expect(readState(raw.HEAPU8, raw._q2l_state())).toEqual({
+      version: 1,
+      frameSeq: 2,
+      demoState: 2,
+      positionMs: 60000,
+      framesRead: 77,
+      fileProgress: 0.5,
+      paused: 1,
+      seeking: 0,
+      speed: 2,
+      povClient: 3,
+      stats: [-1, 2, 300, 4],
+      errorSeq: 9,
+      map: 'q2dm1',
+      povName: 'Bitterman',
+      error: 'bad frame',
+    })
+    expect(counters().bridgeCalls).toEqual([
+      ['q2l_seek', 1, 65000],
+      ['q2l_seek', 0, -5000],
+      ['q2l_set_paused', 1],
+      ['q2l_set_speed', 2],
+    ])
   })
 })
 

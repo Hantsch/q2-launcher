@@ -1,0 +1,475 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PlayerCommand, PlayerEvent } from '@shared/replays/player-api'
+import { en } from '../../../i18n/bundle'
+import { adaptEngineModule } from './engine-module'
+import factory, { type FakeEngineCounters, type FakeEngineState } from './fake-engine'
+import type { IntegratedHooks } from './integrated-session'
+import { createIntegratedPlayer } from './integrated-player'
+
+vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
+vi.mock('./integrated-session', () => ({ playIntegrated: vi.fn(), stopIntegrated: vi.fn() }))
+
+const counters = (): FakeEngineCounters =>
+  (globalThis as unknown as { __q2lFakeEngine: FakeEngineCounters }).__q2lFakeEngine
+
+afterEach(() => {
+  delete (globalThis as unknown as { __q2lFakeEngine?: unknown }).__q2lFakeEngine
+})
+
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
+
+function textAt(key: string): unknown {
+  return key
+    .split('.')
+    .reduce<unknown>(
+      (acc, part) =>
+        acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined,
+      en,
+    )
+}
+
+async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | null } = {}) {
+  const canvas = document.createElement('canvas')
+  canvas.getContext = (() => null) as typeof canvas.getContext
+  const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+  const host = adaptEngineModule(raw, canvas)
+  const pauseLoop = vi.spyOn(host, 'pauseLoop')
+  const ccall = vi.spyOn(raw, 'ccall')
+
+  let clock = 0
+  let nextId = 1
+  const queue = new Map<number, () => void>()
+  const hooks: IntegratedHooks[] = []
+  const play = vi.fn((_args: { demoId: string; installationId: string }, h: IntegratedHooks) => {
+    hooks.push(h)
+    return Promise.resolve()
+  })
+  const stop = vi.fn(opts.stop ?? (() => Promise.resolve()))
+  const player = createIntegratedPlayer({
+    now: () => clock,
+    requestFrame: (cb) => {
+      queue.set(nextId, cb)
+      return nextId++
+    },
+    cancelFrame: (id) => {
+      queue.delete(id)
+    },
+    loadEngine: () => Promise.resolve(host),
+    play,
+    stop,
+    durationOf: () => opts.durationMs ?? 60000,
+  })
+  const events: PlayerEvent[] = []
+  player.subscribe((e) => events.push(e))
+
+  /** Runs every queued animation-frame callback once, as one browser frame would. */
+  const runFrame = (atMs?: number): void => {
+    if (atMs !== undefined) clock = atMs
+    const due = [...queue.values()]
+    queue.clear()
+    for (const cb of due) cb()
+  }
+  /** The engine publishes a new frame with these fields changed. */
+  const frameWith = (patch: Partial<FakeEngineState> = {}, atMs?: number): void => {
+    Object.assign(counters().state, patch)
+    counters().state.frameSeq += 1
+    runFrame(atMs)
+  }
+
+  const load = async (command: Partial<Extract<PlayerCommand, { kind: 'load' }>> = {}) => {
+    const out = player.send({ kind: 'load', demoId: 'd1', installationId: 'i1', ...command })
+    await flush()
+    return out
+  }
+  /** A loaded session whose baseline is the published struct; events start empty. */
+  const started = async () => {
+    await load()
+    runFrame()
+    hooks[0].onLoading()
+    hooks[0].onPlaying()
+    events.length = 0
+    counters().bridgeCalls.length = 0
+  }
+  return {
+    player,
+    events,
+    play,
+    stop,
+    hooks,
+    queue,
+    pauseLoop,
+    ccall,
+    runFrame,
+    frameWith,
+    load,
+    started,
+  }
+}
+
+const kinds = (events: PlayerEvent[]): string[] => events.map((e) => e.kind)
+
+describe('integrated player commands', () => {
+  it('an absolute seek calls q2l_seek once with mode 1 and the milliseconds', async () => {
+    const t = await setup()
+    await t.started()
+    const out = t.player.send({ kind: 'seek', target: { kind: 'absolute', ms: 65000 } })
+    expect(out.ok).toBe(true)
+    expect(counters().bridgeCalls).toEqual([['q2l_seek', 1, 65000]])
+  })
+
+  it('relative and percent seeks use modes 0 and 2', async () => {
+    const t = await setup()
+    await t.started()
+    t.player.send({ kind: 'seek', target: { kind: 'relative', ms: -10000 } })
+    t.player.send({ kind: 'seek', target: { kind: 'percent', percent: 50 } })
+    expect(counters().bridgeCalls).toEqual([
+      ['q2l_seek', 0, -10000],
+      ['q2l_seek', 2, 50],
+    ])
+  })
+
+  it('pause, play, toggle, speed and volume reach the engine bridge', async () => {
+    const t = await setup()
+    await t.started()
+    t.player.send({ kind: 'pause' })
+    t.player.send({ kind: 'play' })
+    t.player.send({ kind: 'togglePause' })
+    t.frameWith()
+    t.player.send({ kind: 'togglePause' })
+    t.player.send({ kind: 'setSpeed', value: 2 })
+    t.player.send({ kind: 'setVolume', percent: 50, muted: false })
+    t.player.send({ kind: 'setVolume', percent: 50, muted: true })
+    expect(counters().bridgeCalls).toEqual([
+      ['q2l_set_paused', 1],
+      ['q2l_set_paused', 0],
+      ['q2l_set_paused', 1],
+      ['q2l_set_paused', 0],
+      ['q2l_set_speed', 2],
+      ['q2l_set_volume', 0.5],
+      ['q2l_set_volume', 0],
+    ])
+  })
+
+  it('a step while playing is refused and a step while paused seeks one server frame', async () => {
+    const t = await setup()
+    await t.started()
+    const playing = t.player.send({ kind: 'step', frames: 1 })
+    expect(playing).toEqual({ ok: false, error: { key: 'replays.player.error.stepWhilePlaying' } })
+    expect(counters().bridgeCalls).toEqual([])
+    t.frameWith({ paused: 1 })
+    expect(t.player.send({ kind: 'step', frames: -1 }).ok).toBe(true)
+    expect(counters().bridgeCalls).toEqual([['q2l_seek', 0, -100]])
+  })
+
+  it('HUD options set one cvar each and leave the others alone', async () => {
+    const t = await setup()
+    await t.started()
+    t.ccall.mockClear()
+    t.player.send({ kind: 'setHud', options: { draw2d: 2, crosshair: false, showPause: true } })
+    expect(t.ccall.mock.calls).toEqual([
+      ['q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '2']],
+      ['q2l_set_cvar', null, ['string', 'string'], ['crosshair', '0']],
+      ['q2l_set_cvar', null, ['string', 'string'], ['scr_showpause', '1']],
+    ])
+  })
+
+  it('a console line with a control character is refused and never reaches the engine', async () => {
+    const t = await setup()
+    await t.started()
+    t.ccall.mockClear()
+    const out = t.player.send({ kind: 'console', line: 'say hi\u0007' })
+    expect(out).toEqual({ ok: false, error: { key: 'replays.playback.error.invalidCommand' } })
+    expect(t.ccall).not.toHaveBeenCalled()
+    expect(t.player.send({ kind: 'console', line: 'say hi' }).ok).toBe(true)
+    expect(t.ccall).toHaveBeenCalledWith('q2l_console', null, ['string'], ['say hi'])
+  })
+
+  it('commands before the demo is loaded find no session', async () => {
+    const t = await setup()
+    expect(t.player.send({ kind: 'pause' })).toEqual({
+      ok: false,
+      error: { key: 'replays.playback.error.noSession' },
+    })
+    await t.load()
+    expect(t.player.send({ kind: 'seek', target: { kind: 'absolute', ms: 0 } }).ok).toBe(false)
+    expect(counters().bridgeCalls).toEqual([])
+  })
+})
+
+describe('integrated player load', () => {
+  it('the integrated player can step, export, show the HUD, seek, change speed and volume, and plays dm2', async () => {
+    const t = await setup()
+    const expected = {
+      seek: true,
+      speed: true,
+      step: true,
+      volume: true,
+      hud: true,
+      export: true,
+      formats: ['dm2'],
+    }
+    expect(t.player.mode).toBe('integrated')
+    expect(t.player.capabilities).toEqual(expected)
+    await t.load()
+    expect(t.events[0]).toEqual({ kind: 'ready', mode: 'integrated', capabilities: expected })
+  })
+
+  it('a load pauses the host loop, ticks the engine once per frame and seeks to the start position after loaded', async () => {
+    const t = await setup({ durationMs: 90000 })
+    counters().state.map = 'q2dm1'
+    counters().state.povName = 'Player'
+    await t.load({ startAtMs: 30000 })
+    expect(t.pauseLoop).toHaveBeenCalledOnce()
+    expect(t.play).toHaveBeenCalledWith({ demoId: 'd1', installationId: 'i1' }, expect.anything())
+    t.runFrame()
+    t.runFrame()
+    expect(counters().frames).toBe(2)
+    t.hooks[0].onLoading()
+    t.hooks[0].onPlaying()
+    expect(t.events.slice(1)).toEqual([
+      { kind: 'loading', progress: null },
+      { kind: 'loaded', map: 'q2dm1', durationMs: 90000, pov: { clientNum: 0, name: 'Player' } },
+    ])
+    expect(counters().bridgeCalls).toEqual([['q2l_seek', 1, 30000]])
+  })
+
+  it('a refused play emits its key with the params as text', async () => {
+    const t = await setup()
+    await t.load()
+    t.hooks[0].onRefused({
+      key: 'replays.integrated.error.dataTooLarge',
+      params: { sizeMb: 900 },
+      canPlayInEngineMode: true,
+    })
+    expect(t.events.at(-1)).toEqual({
+      kind: 'error',
+      key: 'replays.integrated.error.dataTooLarge',
+      params: { sizeMb: '900' },
+    })
+  })
+})
+
+describe('integrated player events', () => {
+  it('a frame with an unchanged state emits nothing', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith()
+    t.runFrame()
+    // A struct change without a new frame_seq is not a frame.
+    counters().state.paused = 1
+    t.runFrame()
+    expect(t.events).toEqual([])
+  })
+
+  it('a pause between frames emits exactly one paused event', async () => {
+    const t = await setup()
+    await t.started()
+    t.player.send({ kind: 'pause' })
+    t.frameWith()
+    t.frameWith()
+    expect(t.events).toEqual([{ kind: 'paused', paused: true }])
+  })
+
+  it('state changes emit seeking, speed, map, pov and hud only when they change', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({
+      seeking: 1,
+      speed: 2,
+      map: 'q2dm2',
+      povClient: 3,
+      povName: 'Bob',
+      stats: [100, 50, 20, 7],
+    })
+    t.frameWith({ map: '' })
+    t.frameWith()
+    expect(t.events).toEqual([
+      { kind: 'seeking', active: true },
+      { kind: 'speed', value: 2 },
+      { kind: 'map', map: 'q2dm2' },
+      { kind: 'pov', pov: { clientNum: 3, name: 'Bob' } },
+      { kind: 'hud', stats: { health: 100, armor: 50, ammo: 20, frags: 7 } },
+    ])
+  })
+
+  it('sixty position changes in one second emit at most eleven position events', async () => {
+    const t = await setup()
+    await t.started()
+    let last = 0
+    for (let i = 0; i < 60; i++) {
+      last = 1000 + i * 17
+      t.frameWith({ positionMs: last }, (i * 1000) / 60)
+    }
+    const positions = t.events.filter((e) => e.kind === 'position')
+    expect(positions.length).toBeGreaterThan(0)
+    expect(positions.length).toBeLessThanOrEqual(11)
+    expect(positions[0]).toEqual({ kind: 'position', positionMs: 1000, durationMs: 60000 })
+    expect(t.player.latestPosition()).toBe(last)
+  })
+
+  it('a position held back by the throttle goes out on a later frame', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ positionMs: 500 }, 0)
+    t.frameWith({ positionMs: 600 }, 50)
+    t.frameWith({}, 150)
+    expect(
+      t.events.filter((e) => e.kind === 'position').map((e) => 'positionMs' in e && e.positionMs),
+    ).toEqual([500, 600])
+  })
+
+  it('a rising error_seq emits the engine error key with the text as detail', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ errorSeq: 1, error: 'Bad demo frame' })
+    t.frameWith()
+    expect(t.events).toEqual([
+      {
+        kind: 'error',
+        key: 'replays.integrated.error.engine',
+        params: { detail: 'Bad demo frame' },
+      },
+    ])
+  })
+
+  it('a finished demo emits finished once, however many frames follow', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ demoState: 1 })
+    t.frameWith({ demoState: 3 })
+    t.frameWith()
+    t.frameWith()
+    t.hooks[0].onFinished()
+    expect(kinds(t.events)).toEqual(['finished'])
+  })
+
+  it('a demo state left over from the previous demo is not diffed before loaded', async () => {
+    const t = await setup()
+    counters().state.demoState = 3
+    await t.load()
+    t.frameWith()
+    t.frameWith()
+    expect(kinds(t.events)).toEqual(['ready'])
+    t.hooks[0].onLoading()
+    t.hooks[0].onPlaying()
+    t.events.length = 0
+    t.frameWith()
+    t.frameWith()
+    expect(kinds(t.events)).toEqual([])
+    t.frameWith({ demoState: 1 })
+    t.frameWith({ demoState: 3 })
+    t.frameWith()
+    expect(kinds(t.events)).toEqual(['finished'])
+  })
+
+  it('a command that fails schema validation is refused and never reaches the engine', async () => {
+    const t = await setup()
+    await t.started()
+    t.ccall.mockClear()
+    const out = t.player.send({ kind: 'bogus' } as unknown as PlayerCommand)
+    expect(out).toEqual({ ok: false, error: { key: 'replays.playback.error.invalidCommand' } })
+    expect(t.ccall).not.toHaveBeenCalled()
+    expect(counters().bridgeCalls).toEqual([])
+  })
+
+  it('setPov is refused with the mvd2 key', async () => {
+    const t = await setup()
+    await t.started()
+    const out = t.player.send({ kind: 'setPov', clientNum: 1 })
+    expect(out).toEqual({ ok: false, error: { key: 'replays.player.error.povNeedsMvd2' } })
+  })
+})
+
+describe('integrated player end', () => {
+  it('dispose stops the frame loop and ended is the last event', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ paused: 1 })
+    await t.player.dispose()
+    const frames = counters().frames
+    t.frameWith({ paused: 0, positionMs: 9000 }, 5000)
+    expect(t.queue.size).toBe(0)
+    expect(counters().frames).toBe(frames)
+    expect(kinds(t.events)).toEqual(['paused', 'ended'])
+    expect(t.stop).toHaveBeenCalledOnce()
+    expect(t.player.send({ kind: 'play' })).toEqual({
+      ok: false,
+      error: { key: 'replays.playback.error.noSession' },
+    })
+  })
+
+  it('unload and repeated dispose end the session once with a single ended', async () => {
+    const t = await setup()
+    await t.started()
+    expect(t.player.send({ kind: 'unload' }).ok).toBe(true)
+    await Promise.all([t.player.dispose(), t.player.dispose()])
+    expect(t.stop).toHaveBeenCalledOnce()
+    expect(kinds(t.events)).toEqual(['ended'])
+    expect(t.player.send({ kind: 'unload' }).ok).toBe(false)
+  })
+
+  it('no frame runs after dispose, even one already handed to the browser or during the stop', async () => {
+    let release: () => void = () => {}
+    const t = await setup({ stop: () => new Promise<void>((resolve) => (release = resolve)) })
+    await t.started()
+    const pending = [...t.queue.values()]
+    const frames = counters().frames
+    const disposed = t.player.dispose()
+    for (const cb of pending) cb()
+    expect(t.player.send({ kind: 'pause' }).ok).toBe(false)
+    release()
+    await disposed
+    for (const cb of pending) cb()
+    expect(counters().frames).toBe(frames)
+    expect(kinds(t.events)).toEqual(['ended'])
+  })
+
+  it('an unload while loading drops the late onPlaying: no loaded, no seek, ended last', async () => {
+    const t = await setup()
+    await t.load({ startAtMs: 5000 })
+    t.player.send({ kind: 'unload' })
+    t.hooks[0].onPlaying()
+    t.hooks[0].onFinished()
+    await t.player.dispose()
+    expect(kinds(t.events)).toEqual(['ready', 'ended'])
+    expect(counters().bridgeCalls).toEqual([])
+  })
+
+  it('an unload before the engine has loaded never starts the play', async () => {
+    const t = await setup()
+    t.player.send({ kind: 'load', demoId: 'd1', installationId: 'i1' })
+    t.player.send({ kind: 'unload' })
+    await flush()
+    await t.player.dispose()
+    expect(t.play).not.toHaveBeenCalled()
+    expect(t.stop).not.toHaveBeenCalled()
+    expect(t.queue.size).toBe(0)
+    expect(kinds(t.events)).toEqual(['ready', 'ended'])
+  })
+})
+
+describe('integrated player locale', () => {
+  it('every key the player emits or refuses with exists in the replays locale', async () => {
+    const t = await setup()
+    await t.started()
+    const refusals: PlayerCommand[] = [
+      { kind: 'step', frames: 1 },
+      { kind: 'setPov', clientNum: 1 },
+      { kind: 'console', line: 'bad\u0001' },
+      { kind: 'nonsense' } as unknown as PlayerCommand,
+    ]
+    const keys = refusals.map((c) => {
+      const out = t.player.send(c)
+      return out.ok ? null : out.error.key
+    })
+    t.frameWith({ errorSeq: 1, error: 'x' })
+    await t.player.dispose()
+    const after = t.player.send({ kind: 'play' })
+    keys.push(after.ok ? null : after.error.key)
+    for (const e of t.events) if (e.kind === 'error') keys.push(e.key)
+    keys.push('replays.integrated.error.engineStartFailed')
+    expect(keys.every((k) => k !== null)).toBe(true)
+    for (const key of keys) expect(textAt(key as string)).toEqual(expect.any(String))
+  })
+})

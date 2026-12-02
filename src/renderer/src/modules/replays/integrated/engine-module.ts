@@ -3,6 +3,14 @@ export interface RawEngineModule {
   _q2l_resize: () => void
   /** One engine frame at an absolute monotonic time; the engine has no loop of its own. */
   _q2l_frame: (realMs: number) => void
+  /** Pointer to the engine's q2l_state_t; valid for the module's lifetime, read through HEAPU8. */
+  _q2l_state: () => number
+  _q2l_set_paused: (paused: number) => void
+  /** mode 0 relative ms, 1 absolute ms, 2 percent. */
+  _q2l_seek: (mode: number, value: number) => void
+  _q2l_set_speed: (scale: number) => void
+  _q2l_set_volume: (volume: number) => void
+  HEAPU8: Uint8Array
   ccall: (name: string, returnType: null, argTypes: string[], args: unknown[]) => unknown
   /** Starts the engine; the build has INVOKE_RUN=0, so nothing runs until the host calls this. */
   callMain: (args: string[]) => void

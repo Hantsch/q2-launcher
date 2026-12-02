@@ -20,6 +20,7 @@
   // `src/test-support/source-tree.ts`. `demos/dm2-frames.test.ts`, `demos/dm2-roster.test.ts` and
   // `demos/dm2-stats.test.ts` read the real demo fixtures with `node:fs` (stories 245, 262).
   // `styles/side-tokens.test.ts` reads the style sheets with `node:fs`.
+  // `modules/replays/integrated/engine-state.test.ts` reads engine/q2l_state_layout.json with `node:fs`.
   "exclude": [
     "src/shared/demos/dm2-frames.test.ts",
     "src/shared/demos/dm2-roster.test.ts",
@@ -34,6 +35,7 @@
     "src/renderer/src/i18n/keys.test.ts",
     "src/renderer/src/i18n/bundle.test.ts",
     "src/renderer/src/styles/side-tokens.test.ts",
+    "src/renderer/src/modules/replays/integrated/engine-state.test.ts",
     "src/test-support/source-files.ts"
   ],
   "compilerOptions": {

@@ -15,7 +15,34 @@ export interface FakeEngineCounters {
   cvars: Record<string, string>
   /** How long a demo plays before `q2l_demo_eof()` turns 1; the harness may change it. */
   demoPlayMs: number
+  /** Every bridge call except the per-frame tick and the pointer lookup, as [name, ...args]. */
+  bridgeCalls: (string | number)[][]
+  /** The struct the engine would publish; the harness may set fields between frames. */
+  state: FakeEngineState
 }
+
+export interface FakeEngineState {
+  version: number
+  frameSeq: number
+  demoState: number
+  positionMs: number
+  framesRead: number
+  fileProgress: number
+  paused: number
+  seeking: number
+  speed: number
+  povClient: number
+  stats: [number, number, number, number]
+  errorSeq: number
+  map: string
+  povName: string
+  error: string
+}
+
+// Copy of the q2l_state_t layout, kept local so this file needs no imports.
+const STATE_PTR = 1024
+const STATE_SIZE = 404
+const FAKE_DURATION_MS = 60000
 
 // Bands are repainted every host-ticked frame: a resize clears the drawing buffer, and the next frame must
 // bring the pixels back. The middle band is never black so a centre-pixel read proves a paint.
@@ -47,6 +74,24 @@ const factory: EngineFactory = (args) => {
     mainArgs: [],
     cvars: {},
     demoPlayMs: 1500,
+    bridgeCalls: [],
+    state: {
+      version: 1,
+      frameSeq: 0,
+      demoState: 0,
+      positionMs: 0,
+      framesRead: 0,
+      fileProgress: 0,
+      paused: 0,
+      seeking: 0,
+      speed: 1,
+      povClient: 0,
+      stats: [0, 0, 0, 0],
+      errorSeq: 0,
+      map: '',
+      povName: '',
+      error: '',
+    },
   })
   counters.instances += 1
 
@@ -134,7 +179,58 @@ const factory: EngineFactory = (args) => {
     gl.disable(gl.SCISSOR_TEST)
   }
 
+  const heap = new Uint8Array(STATE_PTR + STATE_SIZE)
+  const view = new DataView(heap.buffer)
+  const encoder = new TextEncoder()
+  const writeCString = (offset: number, size: number, text: string): void => {
+    const field = heap.subarray(STATE_PTR + offset, STATE_PTR + offset + size)
+    field.fill(0)
+    field.set(encoder.encode(text).subarray(0, size - 1))
+  }
+  const publishState = (): void => {
+    const s = counters.state
+    const at = (offset: number): number => STATE_PTR + offset
+    view.setUint32(at(0), s.version, true)
+    view.setUint32(at(4), s.frameSeq, true)
+    view.setInt32(at(8), s.demoState, true)
+    view.setInt32(at(12), s.positionMs, true)
+    view.setInt32(at(16), s.framesRead, true)
+    view.setFloat32(at(20), s.fileProgress, true)
+    view.setInt32(at(24), s.paused, true)
+    view.setInt32(at(28), s.seeking, true)
+    view.setFloat32(at(32), s.speed, true)
+    view.setInt32(at(36), s.povClient, true)
+    s.stats.forEach((v, i) => view.setInt16(at(40 + i * 2), v, true))
+    view.setUint32(at(48), s.errorSeq, true)
+    writeCString(52, 64, s.map)
+    writeCString(116, 32, s.povName)
+    writeCString(148, 256, s.error)
+  }
+  const bridge = (name: string, ...args: number[]): void => {
+    counters.bridgeCalls.push([name, ...args])
+  }
+
   const module: RawEngineModule = {
+    HEAPU8: heap,
+    _q2l_state: () => STATE_PTR,
+    _q2l_set_paused: (paused) => {
+      bridge('q2l_set_paused', paused)
+      counters.state.paused = paused
+    },
+    _q2l_seek: (mode, value) => {
+      bridge('q2l_seek', mode, value)
+      const s = counters.state
+      if (mode === 0) s.positionMs += value
+      else if (mode === 1) s.positionMs = value
+      else s.positionMs = Math.round((value / 100) * FAKE_DURATION_MS)
+    },
+    _q2l_set_speed: (scale) => {
+      bridge('q2l_set_speed', scale)
+      counters.state.speed = scale
+    },
+    _q2l_set_volume: (volume) => {
+      bridge('q2l_set_volume', volume)
+    },
     _q2l_resize: () => {
       counters.resizes += 1
       counters.lastResize = { width: canvas.width, height: canvas.height }
@@ -168,6 +264,8 @@ const factory: EngineFactory = (args) => {
     _q2l_demo_eof: () => demoEof,
     _q2l_frame: () => {
       counters.frames += 1
+      if (demoLoaded) counters.state.frameSeq += 1
+      publishState()
       paint()
     },
     ccall: (name, _returnType, _argTypes, callArgs) => {

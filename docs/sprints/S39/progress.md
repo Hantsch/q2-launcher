@@ -70,3 +70,17 @@
 - 2026-12-02 11:03 · 295 · D2 review-fix tests · started
 - 2026-12-02 11:04 · 295 · D2 review-fix tests · done
 - 2026-12-02 11:04 · 295 · story · done
+- 2026-12-02 11:05 · 296 · build · started
+- 2026-12-02 11:05 · 296 · D1 state layout reader · started
+- 2026-12-02 11:06 · 296 · D1 state layout reader · done
+- 2026-12-02 11:06 · 296 · D2 fake engine speaks bridge · started
+- 2026-12-02 11:07 · 296 · D2 fake engine speaks bridge · done
+- 2026-12-02 11:07 · 296 · D3 IntegratedPlayer adapter · started
+- 2026-12-02 11:18 · 296 · D3 IntegratedPlayer adapter · done
+- 2026-12-02 11:18 · 296 · verify · started
+- 2026-12-02 11:20 · 296 · verify · done
+- 2026-12-02 11:20 · 296 · review 1 · started
+- 2026-12-02 11:21 · 296 · review 1 · done
+- 2026-12-02 11:21 · 296 · D3 review-fix tests · started
+- 2026-12-02 11:22 · 296 · D3 review-fix tests · done
+- 2026-12-02 11:24 · 296 · story · done

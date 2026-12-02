@@ -1,0 +1,306 @@
+import { checkLine } from '@shared/replays/console-line'
+import {
+  INTEGRATED_CAPABILITIES,
+  playerCommandSchema,
+  type DemoPlayer,
+  type HudOptions,
+  type PlayerCommand,
+  type PlayerEvent,
+  type PovInfo,
+} from '@shared/replays/player-api'
+import { fail, ok, type Outcome } from '@shared/types'
+import { engineLoader } from './engine-loader'
+import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
+import { readState, type EngineState } from './engine-state'
+import { playIntegrated, stopIntegrated, type IntegratedHooks } from './integrated-session'
+
+const NO_SESSION = 'replays.playback.error.noSession'
+const INVALID_COMMAND = 'replays.playback.error.invalidCommand'
+const STEP_WHILE_PLAYING = 'replays.player.error.stepWhilePlaying'
+const POV_NEEDS_MVD2 = 'replays.player.error.povNeedsMvd2'
+const ENGINE_ERROR = 'replays.integrated.error.engine'
+const ENGINE_START_FAILED = 'replays.integrated.error.engineStartFailed'
+
+const DEMO_FINISHED = 3
+const POSITION_INTERVAL_MS = 100
+// A dm2 server frame is 100 ms, so one step is one relative seek of that size.
+const STEP_MS = 100
+
+const HUD_CVARS = {
+  draw2d: 'scr_draw2d',
+  chatHud: 'scr_chathud',
+  crosshair: 'crosshair',
+  demoBar: 'scr_demobar',
+  showPause: 'scr_showpause',
+} as const satisfies Record<keyof HudOptions, string>
+
+export interface IntegratedPlayerDeps {
+  now(): number
+  requestFrame(callback: () => void): number
+  cancelFrame(id: number): void
+  loadEngine(): Promise<EngineHost>
+  play(args: { demoId: string; installationId: string }, hooks: IntegratedHooks): Promise<void>
+  stop(): Promise<void>
+  durationOf(demoId: string): number | null
+}
+
+export type IntegratedPlayer = DemoPlayer & { latestPosition(): number | null }
+
+const defaultDeps: IntegratedPlayerDeps = {
+  now: () => performance.now(),
+  requestFrame: (callback) => requestAnimationFrame(() => callback()),
+  cancelFrame: (id) => cancelAnimationFrame(id),
+  loadEngine: () => engineLoader.load(),
+  play: playIntegrated,
+  stop: stopIntegrated,
+  durationOf: () => null,
+}
+
+type Control = Exclude<PlayerCommand, { kind: 'load' | 'unload' }>
+
+const povOf = (s: EngineState): PovInfo | null =>
+  s.povClient >= 0 ? { clientNum: s.povClient, name: s.povName } : null
+
+const sameStats = (a: EngineState['stats'], b: EngineState['stats']): boolean =>
+  a.every((v, i) => v === b[i])
+
+/**
+ * The integrated `DemoPlayer`: it owns the engine's frame loop (the host loop is paused) and turns
+ * changes of the engine's state struct into player events. (story 296)
+ */
+export function createIntegratedPlayer(
+  overrides: Partial<IntegratedPlayerDeps> = {},
+): IntegratedPlayer {
+  const deps: IntegratedPlayerDeps = { ...defaultDeps, ...overrides }
+  const listeners = new Set<(event: PlayerEvent) => void>()
+  // Bumped by every load and by the end: hooks and engine loads of an older load see a stale
+  // generation and do nothing, so a late onPlaying never emits or seeks into a newer session.
+  let generation = 0
+  let accepted = false
+  let playStarted = false
+  let closed = false
+  let ended = false
+  let ending: Promise<void> | null = null
+  let module: RawEngineModule | null = null
+  let frame: number | null = null
+  // The last read struct while a demo is loaded; null means nothing is diffed.
+  let snapshot: EngineState | null = null
+  let durationMs: number | null = null
+  let latest: number | null = null
+  let lastPosition: { at: number; positionMs: number } | null = null
+
+  const emit = (event: PlayerEvent): void => {
+    if (ended) return
+    for (const listener of [...listeners]) listener(event)
+  }
+
+  const live = (gen: number): boolean => gen === generation && !closed
+
+  const diff = (prev: EngineState, s: EngineState, at: number): void => {
+    if (s.paused !== prev.paused) emit({ kind: 'paused', paused: s.paused !== 0 })
+    if (s.seeking !== prev.seeking) emit({ kind: 'seeking', active: s.seeking !== 0 })
+    if (s.speed !== prev.speed) emit({ kind: 'speed', value: s.speed })
+    if (s.map !== prev.map && s.map !== '') emit({ kind: 'map', map: s.map })
+    if (s.povClient !== prev.povClient || s.povName !== prev.povName) {
+      const pov = povOf(s)
+      if (pov) emit({ kind: 'pov', pov })
+    }
+    if (!sameStats(s.stats, prev.stats)) {
+      const [health, armor, ammo, frags] = s.stats
+      emit({ kind: 'hud', stats: { health, armor, ammo, frags } })
+    }
+    if (s.errorSeq > prev.errorSeq) {
+      emit({ kind: 'error', key: ENGINE_ERROR, params: { detail: s.error } })
+    }
+    // Compared with the last emitted value, not the last read one: a change swallowed by the
+    // throttle still goes out on a later frame.
+    if (
+      lastPosition !== null &&
+      s.positionMs !== lastPosition.positionMs &&
+      at - lastPosition.at >= POSITION_INTERVAL_MS
+    ) {
+      lastPosition = { at, positionMs: s.positionMs }
+      emit({ kind: 'position', positionMs: s.positionMs, durationMs })
+    }
+    if (s.demoState === DEMO_FINISHED && prev.demoState !== DEMO_FINISHED) {
+      emit({ kind: 'finished' })
+    }
+  }
+
+  const tick = (): void => {
+    frame = null
+    const mod = module
+    // A callback that fires after its cancel, or while stop is awaited, must not step the engine.
+    if (closed || !mod) return
+    const at = deps.now()
+    // `_q2l_frame` takes absolute real time like the host loop it replaces; a throw stops the loop.
+    mod._q2l_frame(Math.floor(at))
+    // Rescheduled before any listener runs, so a dispose from a listener cancels this request.
+    frame = deps.requestFrame(tick)
+    if (snapshot === null) return
+    const s = readState(mod.HEAPU8, mod._q2l_state())
+    latest = s.positionMs
+    if (s.frameSeq === snapshot.frameSeq) return
+    const prev = snapshot
+    snapshot = s
+    diff(prev, s, at)
+  }
+
+  const startLoop = (): void => {
+    if (frame === null) frame = deps.requestFrame(tick)
+  }
+
+  const hooksFor = (gen: number, startAtMs: number | undefined): IntegratedHooks => ({
+    onLoading: () => {
+      if (live(gen)) emit({ kind: 'loading', progress: null })
+    },
+    onPlaying: () => {
+      const mod = module
+      if (!live(gen) || !mod) return
+      const s = readState(mod.HEAPU8, mod._q2l_state())
+      snapshot = s
+      latest = s.positionMs
+      // The loaded position counts as emitted; only a later change is a position event.
+      lastPosition = { at: Number.NEGATIVE_INFINITY, positionMs: s.positionMs }
+      emit({ kind: 'loaded', map: s.map, durationMs, pov: povOf(s) })
+      if (startAtMs !== undefined && live(gen)) mod._q2l_seek(1, startAtMs)
+    },
+    onRefused: ({ key, params }) => {
+      if (!live(gen)) return
+      emit(
+        params
+          ? {
+              kind: 'error',
+              key,
+              params: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
+            }
+          : { kind: 'error', key },
+      )
+    },
+    // The end comes from the state struct's demo_state, read once per frame.
+    onFinished: () => {},
+  })
+
+  const load = (command: Extract<PlayerCommand, { kind: 'load' }>): Outcome<void> => {
+    const gen = ++generation
+    accepted = true
+    snapshot = null
+    latest = null
+    lastPosition = null
+    durationMs = deps.durationOf(command.demoId)
+    emit({ kind: 'ready', mode: 'integrated', capabilities: INTEGRATED_CAPABILITIES })
+    deps.loadEngine().then(
+      (host) => {
+        if (!live(gen)) return
+        // One owner of `_q2l_frame`: two loops would step the engine twice per animation frame.
+        host.pauseLoop()
+        module = host.module
+        startLoop()
+        playStarted = true
+        void deps.play(
+          { demoId: command.demoId, installationId: command.installationId },
+          hooksFor(gen, command.startAtMs),
+        )
+      },
+      () => {
+        if (live(gen)) emit({ kind: 'error', key: ENGINE_START_FAILED })
+      },
+    )
+    return ok(undefined)
+  }
+
+  const end = (): Promise<void> => {
+    if (ending) return ending
+    closed = true
+    generation += 1
+    snapshot = null
+    if (frame !== null) deps.cancelFrame(frame)
+    frame = null
+    ending = (async () => {
+      if (playStarted) {
+        try {
+          await deps.stop()
+        } catch {
+          // Stop never throws by contract; `ended` must come last either way.
+        }
+      }
+      if (accepted) emit({ kind: 'ended' })
+      ended = true
+      listeners.clear()
+    })()
+    return ending
+  }
+
+  const isPaused = (): boolean => (snapshot?.paused ?? 0) !== 0
+
+  const control = (mod: RawEngineModule, command: Control): Outcome<void> => {
+    switch (command.kind) {
+      case 'play':
+        mod._q2l_set_paused(0)
+        break
+      case 'pause':
+        mod._q2l_set_paused(1)
+        break
+      case 'togglePause':
+        mod._q2l_set_paused(isPaused() ? 0 : 1)
+        break
+      case 'seek': {
+        const { target } = command
+        if (target.kind === 'relative') mod._q2l_seek(0, target.ms)
+        else if (target.kind === 'absolute') mod._q2l_seek(1, target.ms)
+        else mod._q2l_seek(2, target.percent)
+        break
+      }
+      case 'setSpeed':
+        mod._q2l_set_speed(command.value)
+        break
+      case 'step':
+        if (!isPaused()) return fail(STEP_WHILE_PLAYING)
+        mod._q2l_seek(0, command.frames * STEP_MS)
+        break
+      case 'setVolume':
+        mod._q2l_set_volume(command.muted ? 0 : command.percent / 100)
+        break
+      case 'setHud':
+        for (const option of Object.keys(HUD_CVARS) as (keyof HudOptions)[]) {
+          const value = command.options[option]
+          if (value === undefined) continue
+          const text = typeof value === 'boolean' ? (value ? '1' : '0') : String(value)
+          mod.ccall('q2l_set_cvar', null, ['string', 'string'], [HUD_CVARS[option], text])
+        }
+        break
+      case 'setPov':
+        return fail(POV_NEEDS_MVD2)
+      case 'console':
+        if (!checkLine(command.line).ok) return fail(INVALID_COMMAND)
+        runConsole(mod, command.line)
+        break
+    }
+    return ok(undefined)
+  }
+
+  return {
+    mode: 'integrated',
+    capabilities: INTEGRATED_CAPABILITIES,
+    send(command) {
+      if (closed) return fail(NO_SESSION)
+      if (!playerCommandSchema.safeParse(command).success) return fail(INVALID_COMMAND)
+      if (command.kind === 'load') return load(command)
+      if (command.kind === 'unload') {
+        if (!accepted) return fail(NO_SESSION)
+        void end()
+        return ok(undefined)
+      }
+      if (snapshot === null || module === null) return fail(NO_SESSION)
+      return control(module, command)
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    dispose: end,
+    latestPosition: () => latest,
+  }
+}

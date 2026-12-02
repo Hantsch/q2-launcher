@@ -170,7 +170,8 @@
         "loadFailed": "The demo could not be loaded into the launcher.",
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
         "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
-        "superseded": "Another playback was prepared in the meantime. Try again."
+        "superseded": "Another playback was prepared in the meantime. Try again.",
+        "engine": "The demo stopped with an engine error: {{detail}}"
       }
     },
     "player": {
@@ -194,7 +195,9 @@
       "error": {
         "notImplemented": "This is not available in the player yet.",
         "invalidCommand": "The player cannot carry out this command.",
-        "notSeekableYet": "The demo has not reported its position yet — try again in a moment."
+        "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",
+        "stepWhilePlaying": "Pause the demo to step frame by frame.",
+        "povNeedsMvd2": "Switching the point of view needs an MVD2 demo."
       }
     },
     "playback": {
