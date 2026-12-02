@@ -2862,6 +2862,11 @@
         "remove": "Remove tag {{tag}}"
       }
     },
+    "export": {
+      "error": {
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
+      }
+    },
     "extraFolders": {
       "add": "Add folder",
       "empty": "No extra folders added yet.",

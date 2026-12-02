@@ -55,9 +55,8 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   position, then pauses; field and bubble stay inside the strip (the native game window covers the stage above it). No comment
   controls in fullscreen or cinema. "Play from here" seeks a session on that demo, else plays it.
 - `integrated/` — the integrated host (story 290): `engine-loader.ts` is a singleton owning the engine canvas and its WebGL context
-  for the session (`EngineCanvas.tsx` attaches it, sizes the buffer to CSS x `devicePixelRatio`); the engine has no loop of its own: the host ticks its exported
-  `_q2l_frame` once per animation frame (`engine-module.ts`); `fake-engine.ts` stands in for
-  the WASM build in flows (`Q2L_UI_ENGINE_DIR`, which wins over `Q2L_ENGINE_DEBUG`); `Q2L_ENGINE_DEBUG=1` serves `resources/engine/debug` instead, unpackaged launchers only, no fallback to the release build; `integrated-session.ts` runs one Play (prepare, manifest from `/engine-data/<token>/<index>`
+  for the session (`EngineCanvas.tsx` attaches it; the buffer follows CSS x `devicePixelRatio` except during a capture, when it holds the export size and the canvas letterboxes it, `object-fit: contain`); the engine has no loop of its own: the host ticks its exported
+  `_q2l_frame` once per animation frame (`engine-module.ts`); `fake-engine.ts` stands in for the WASM build in flows (`Q2L_UI_ENGINE_DIR`, which wins over `Q2L_ENGINE_DEBUG`); `Q2L_ENGINE_DEBUG=1` serves `resources/engine/debug` instead, unpackaged launchers only, no fallback to the release build; `integrated-session.ts` runs one Play (prepare, manifest from `/engine-data/<token>/<index>`
   into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring;
   `engine-state.ts` reads the engine's `q2l_state_t` struct; `integrated-player.ts` is the integrated `DemoPlayer` adapter (story 296):
   it owns the frame loop (`EngineCanvas` does not resume the host loop), diffs the state struct into player events and emits `ended` last on unload/dispose.

@@ -8,6 +8,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { env, startEngineWindow } from '../lib/engine-window.mjs'
+import { letterboxFailure, parseCaptureSize, pngSize, PREVIEW } from './capture.mjs'
 
 const SPIKE_DIR = dirname(fileURLToPath(import.meta.url))
 const RESULTS_DIR = join(SPIKE_DIR, 'results')
@@ -16,6 +17,13 @@ const LABEL = process.env.Q2L_SPIKE_LABEL ?? 'shareware'
 const SECONDS = Number(process.env.Q2L_SPIKE_SECONDS ?? '10')
 const PAD_MB = Number(process.env.Q2L_SPIKE_PAD_MB ?? '0')
 const WASM_CSP = process.env.Q2L_SPIKE_WASM_CSP !== '0'
+const CAPTURE = process.env.Q2L_SPIKE_CAPTURE
+  ? parseCaptureSize(process.env.Q2L_SPIKE_CAPTURE)
+  : null
+const FRAMES = Number(process.env.Q2L_SPIKE_FRAMES ?? '5')
+const CAPTURE_DIR = join(SPIKE_DIR, '..', '..', '.engine-test')
+// A colour no Quake II picture fills a band with, so a letterbox band is unambiguous.
+const CAPTURE_BACKGROUND = { r: 255, g: 0, b: 255 }
 
 const HARD_TIMEOUT_MS = 60_000
 const PICTURE_DEADLINE_MS = 10_000
@@ -28,7 +36,10 @@ const MIN_CHANGED_SHARE = 0.02
 // earlier sample exceeds this (of a possible 765); filters compositor dithering noise.
 const CHANGED_THRESHOLD = 24
 
-const manifestExtra = { padMb: PAD_MB }
+const manifestExtra = {
+  padMb: PAD_MB,
+  capture: CAPTURE ? { ...CAPTURE, frames: FRAMES, background: CAPTURE_BACKGROUND } : null,
+}
 
 // ---- state reported by the renderer ----
 const state = {
@@ -152,7 +163,8 @@ async function poll() {
       console.log(
         `engine:smoke: first picture after ${firstPicture.at - state.engineStartMain} ms (bright ${(firstPicture.brightShare * 100).toFixed(0)}%, changed ${(firstPicture.changedShare * 100).toFixed(1)}%), playing ${SECONDS}s`,
       )
-      setTimeout(() => void finish(), SECONDS * 1000)
+      if (CAPTURE) void runCapture()
+      else setTimeout(() => void finish(), SECONDS * 1000)
     }
   } catch (error) {
     console.error(`capturePage failed: ${error.message}`)
@@ -176,11 +188,56 @@ function appMetricsWorkingSet() {
   }
 }
 
+// Drives the page's capture: begin and its checks run in the page, the PNGs and the letterbox are
+// checked here; afterwards the page restores its canvas and playback runs on, so finish's motion
+// check also covers the host's restore (story 301).
+async function runCapture() {
+  const { width: W, height: H } = CAPTURE
+  const failures = []
+  try {
+    const webContents = engineWindow.getWindow().webContents
+    const begun = await webContents.executeJavaScript('window.spikeCaptureBegin()')
+    failures.push(...begun.failures)
+    mkdirSync(CAPTURE_DIR, { recursive: true })
+    if (begun.frames.length !== FRAMES)
+      failures.push(`captured ${begun.frames.length} pictures, expected ${FRAMES}`)
+    begun.frames.forEach((url, i) => {
+      const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
+      const file = join(CAPTURE_DIR, `capture-${W}x${H}-${i}.png`)
+      writeFileSync(file, png)
+      const size = pngSize(png)
+      if (!size || size.width !== W || size.height !== H)
+        failures.push(
+          `${basename(file)} is ${size ? `${size.width}x${size.height}` : 'not a PNG'}, expected ${W}x${H}`,
+        )
+    })
+    // Taken while the capture holds the buffer, before end hands the canvas back.
+    const image = await webContents.capturePage({ ...begun.rect, ...PREVIEW })
+    const letterbox = letterboxFailure(
+      image.toBitmap(),
+      image.getSize().width,
+      W,
+      H,
+      CAPTURE_BACKGROUND,
+    )
+    if (letterbox) failures.push(letterbox)
+    const ended = await webContents.executeJavaScript('window.spikeCaptureEnd()')
+    failures.push(...ended.failures)
+    console.log(
+      `engine:smoke: capture ${W}x${H}: ${begun.frames.length} pictures in ${CAPTURE_DIR}`,
+    )
+  } catch (error) {
+    failures.push(`capture: ${error.message}`)
+  }
+  setTimeout(() => void finish(failures), SECONDS * 1000)
+}
+
+/** extraFailure: a message or a list of them. */
 async function finish(extraFailure) {
   if (finished) return
   finished = true
   const failures = []
-  if (extraFailure) failures.push(extraFailure)
+  if (extraFailure) failures.push(...[extraFailure].flat())
   let frameWritten = false
   try {
     mkdirSync(RESULTS_DIR, { recursive: true })
@@ -303,5 +360,11 @@ const engineWindow = startEngineWindow({
   wasmCsp: WASM_CSP,
   manifestExtra,
   window: { width: 1024, height: 768, focusable: false },
-  onReady: () => setInterval(() => void poll(), POLL_MS),
+  // The preview box and the letterbox bands are measured in CSS pixels; at DPR 1 they are the
+  // pixels capturePage returns.
+  switches: CAPTURE ? [['force-device-scale-factor', '1']] : [],
+  onReady: (win) => {
+    if (CAPTURE) win.webContents.setZoomFactor(1)
+    setInterval(() => void poll(), POLL_MS)
+  },
 })

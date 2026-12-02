@@ -428,8 +428,9 @@ flowchart LR
     [V: q2pro:main.c `CL_CheckForPause`];
   - `con_notifylines 0`;
   - `scr_demobar 0`.
-- **Size.** The canvas buffer follows CSS size × DPR [V: mashed:emscripten.c
-  `window_resized_cb`]. The export suspends that coupling (§10.2).
+- **Size.** The host owns the canvas buffer: it sets `canvas.width/height` and calls
+  `q2l_resize`, and the engine only re-reads the drawing buffer (patch 0009). A capture
+  overrides that size with the export size until the host restores it (§10.2).
 
 ### 8.4 Audio
 
@@ -751,13 +752,21 @@ round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i
 
 ### 10.2 Export resolution independent of the canvas
 
-- **Sizing.** While capturing, the canvas buffer (`canvas.width/height`) takes the export size
-  (e.g. 1920×1080). The CSS size stays, and `R_ModeChanged(w, h)` tells the engine
-  [V: mashed:emscripten.c `mode_changed`].
-- **Resize coupling.** The `window_resized_cb` coupling is suspended (a patch flag).
-- **Preview.** The stage shows the same picture scaled, as a live preview.
+- **Sizing.** `q2l_capture_begin(seed, w, h)` sets the canvas buffer (`canvas.width/height`)
+  to the export size (e.g. 1920×1080) and runs the mode change, so `R_ModeChanged(w, h)` tells
+  the engine [V: mashed:emscripten.c `mode_changed`]. The CSS size stays. `q2l_render_size`
+  reports the size the refresh draws at, `(width << 16) | height`. `q2l_capture_end` leaves the
+  buffer alone; the host restores its own size afterwards (patch 0012).
+- **Resize coupling.** Since patch 0009 the engine never sizes the buffer from CSS, so there is
+  no engine flag: the host locks the canvas against its own resizing for the capture, and that
+  lock is what suspends the coupling.
+- **Preview.** The stage shows the same picture scaled with `object-fit: contain`, letterboxed
+  when the export aspect differs from the stage, as a live preview.
 - **HUD and aspect.**
-  - `scr_scale` follows the export height [A].
+  - `scr_scale = max(1, height / 480)`: the HUD keeps its 640×480 proportion at any export
+    height (1080 gives 2.25). Begin saves the user's `scr_scale` and end restores it.
+  - Below 480 the scale stays 1: Q2PRO clamps `scr_scale` to 1..10 (`R_ClampScale`), so the HUD
+    is relatively larger there.
   - Aspect ratios are 16:9 (default) or 4:3.
 
 ### 10.3 Range export

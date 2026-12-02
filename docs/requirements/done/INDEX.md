@@ -403,3 +403,4 @@ second roadmap.
 - 297 — The timeline steers both modes through the player API · S39 · store on DemoPlayer, capability-driven strip, step buttons and a new integrated-timeline flow
 - 298 — The engine ships as an optimized build within budgets · S39 · debug build mode, Q2L_ENGINE_DEBUG switch and engine:budget command built; measured budgets/parity/reference pending (no Docker)
 - 300 — The engine renders frame by frame in a step mode · S39 · patch 0012 step/capture mode, cadence, throttle channel and EngineCapture built; engine lane (AC1-3, AC9) not run
+- 301 — Exports render at their own resolution · S39 · export size check, capture buffer + scr_scale in patch 0012, host buffer lock and letterbox; engine smoke not run

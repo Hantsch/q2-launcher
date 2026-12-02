@@ -172,3 +172,15 @@
 - 2026-12-02 13:58 · 300 · verify · started
 - 2026-12-02 13:59 · 300 · verify · done
 - 2026-12-02 13:59 · 300 · story · done
+- 2026-12-02 13:59 · 301 · build · started
+- 2026-12-02 14:00 · 301 · D1 Export size check · started
+- 2026-12-02 14:00 · 301 · D2 Engine sizes and scales capture · started
+- 2026-12-02 14:00 · 301 · D1 Export size check · done
+- 2026-12-02 14:08 · 301 · D2 Engine sizes and scales capture · done
+- 2026-12-02 14:08 · 301 · D3 Host locks buffer while capturing · started
+- 2026-12-02 14:10 · 301 · D3 Host locks buffer while capturing · done
+- 2026-12-02 14:10 · 301 · verify · started
+- 2026-12-02 14:11 · 301 · verify · done
+- 2026-12-02 14:11 · 301 · review 1 · started
+- 2026-12-02 14:13 · 301 · review 1 · done
+- 2026-12-02 14:13 · 301 · story · done

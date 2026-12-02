@@ -69,9 +69,14 @@ function reportEngineError(error) {
 window.addEventListener('error', (e) => reportEngineError(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => reportEngineError(e.reason))
 
+// Emscripten keeps the print function it is created with; a reader taps it through this instead.
+let printTap = null
 const moduleOptions = {
   canvas,
-  print: (text) => spike.report({ type: 'log', text }),
+  print: (text) => {
+    if (printTap) printTap(text)
+    spike.report({ type: 'log', text })
+  },
   printErr: (text) => spike.report({ type: 'log', text }),
 }
 
@@ -86,10 +91,14 @@ setInterval(async () => {
   })
 }, 250)
 
+// { width, height, frames, background } when the smoke runs with --capture. (story 301)
+let captureConfig = null
+
 async function loadData() {
   const memBefore = await spike.memory()
   const started = performance.now()
-  const { files: manifest, padMb } = await (await fetch('data/manifest.json')).json()
+  const { files: manifest, padMb, capture } = await (await fetch('data/manifest.json')).json()
+  captureConfig = capture ?? null
   const files = await Promise.all(
     manifest.map(async ({ index, vpath }) => {
       const response = await fetch(`data/${index}`)
@@ -109,6 +118,7 @@ async function loadData() {
 
 async function main() {
   const files = await loadData()
+  if (captureConfig) applyCaptureStyle()
   const demo = files.find((f) => f.vpath.startsWith('baseq2/demos/'))
   const demoName = demo.vpath.slice('baseq2/demos/'.length)
 
@@ -138,17 +148,99 @@ async function main() {
   // INVOKE_RUN=0: the host starts the engine.
   engine.callMain(moduleOptions.arguments)
   // The engine has no loop of its own: the host drives one frame per animation frame.
+  let driving = true
   const drive = (ts) => {
+    if (!driving) return
     engine._q2l_frame(Math.floor(ts))
     requestAnimationFrame(drive)
   }
   requestAnimationFrame(drive)
+  if (captureConfig)
+    installCapture(engine, {
+      pause: () => (driving = false),
+      resume: () => {
+        driving = true
+        requestAnimationFrame(drive)
+      },
+    })
   spike.report({
     type: 'factory',
     importMs: callStart - importStart,
     callMs,
     resolveMs: performance.now() - callStart,
   })
+}
+
+// Capture mode: the canvas is previewed in an 800x600 CSS box with object-fit: contain over a
+// page background no picture uses, so main can check the letterbox in a screenshot.
+function applyCaptureStyle() {
+  const { r, g, b } = captureConfig.background
+  document.body.style.background = `rgb(${r}, ${g}, ${b})`
+  Object.assign(canvas.style, { width: '800px', height: '600px', objectFit: 'contain' })
+}
+
+// Main calls these through executeJavaScript after the first picture; each returns its failures.
+function installCapture(engine, loop) {
+  const { width: W, height: H, frames } = captureConfig
+  const run = (text) => engine.ccall('q2l_console', null, ['string'], [text])
+  // The cvar's printout arrives through print; the trailing echo flushes its line.
+  const readScale = () => {
+    const lines = []
+    printTap = (text) => lines.push(text)
+    try {
+      run('scr_scale')
+      run('echo')
+    } finally {
+      printTap = null
+    }
+    const match = /"scr_scale" is "([^"]*)"/.exec(lines.join('\n'))
+    return match ? match[1] : null
+  }
+  let scaleBefore = null
+  let bufferBefore = null
+
+  window.spikeCaptureBegin = () => {
+    const failures = []
+    loop.pause()
+    scaleBefore = readScale()
+    bufferBefore = { width: canvas.width, height: canvas.height }
+    engine._q2l_capture_begin(1, W, H)
+
+    if (canvas.width !== W || canvas.height !== H)
+      failures.push(`buffer ${canvas.width}x${canvas.height}, expected ${W}x${H}`)
+    const size = engine._q2l_render_size()
+    const [rw, rh] = [size >>> 16, size & 0xffff]
+    if (rw !== W || rh !== H) failures.push(`engine ${rw}x${rh}, expected ${W}x${H}`)
+    const rect = canvas.getBoundingClientRect()
+    if (rect.width !== 800 || rect.height !== 600)
+      failures.push(`CSS ${rect.width}x${rect.height}, expected 800x600`)
+    const scale = readScale()
+    const expected = Math.max(1, H / 480)
+    if (scale === null || Math.abs(Number(scale) - expected) > 1e-3)
+      failures.push(`scr_scale ${scale}, expected ${expected}`)
+
+    const pictures = []
+    for (let i = 0; i < frames; i++) {
+      engine._q2l_step(17)
+      // Same task as the step: the WebGL drawing buffer is not preserved past it.
+      pictures.push(canvas.toDataURL('image/png'))
+    }
+    return { failures, frames: pictures, rect: { x: Math.round(rect.x), y: Math.round(rect.y) } }
+  }
+
+  window.spikeCaptureEnd = () => {
+    const failures = []
+    engine._q2l_capture_end()
+    const scale = readScale()
+    if (scale !== scaleBefore)
+      failures.push(`scr_scale restored to ${scale}, expected ${scaleBefore}`)
+    // Outside a capture the host owns the buffer: it restores the size and resumes the loop.
+    canvas.width = bufferBefore.width
+    canvas.height = bufferBefore.height
+    engine._q2l_resize()
+    loop.resume()
+    return { failures }
+  }
 }
 
 main().catch(reportEngineError)

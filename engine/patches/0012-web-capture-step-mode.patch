@@ -3,17 +3,17 @@ From: Q2 Launcher <engine@q2launcher.invalid>
 Date: Thu, 1 Jan 2026 00:00:00 +0000
 Subject: [PATCH 12/12] web: capture the engine one picture per step
 
-Deterministic capture for the launcher's video export: between q2l_capture_begin and q2l_capture_end every q2l_step renders exactly one picture, decided by the demo, the seed and the step sequence, never by the host clock. Begin saves and forces cl_async 1, r_maxfps 0, cl_flares 0 and cl_paused 0 (the host pauses before a capture, and a paused demo would render the same picture every step), activates the client so a blurred page cannot drop it to 60 fps, runs a queued seek at once so it cannot land inside the capture, seeds the random generator, clears leftover particles and temp entities and starts the client clock at the beginning of the current server frame, so two captures after the same seek lerp alike; end restores every saved cvar, the pause and the activation. While capturing, a frame takes com_eventTime from the stepped clock. q2l_state_t's frame_seq becomes the refresh counter, q2l_frames_rendered, instead of a count of frame calls. Width and height of 0, 0 keep the canvas size.
+Deterministic capture for the launcher's video export: between q2l_capture_begin and q2l_capture_end every q2l_step renders exactly one picture, decided by the demo, the seed and the step sequence, never by the host clock. Begin saves and forces cl_async 1, r_maxfps 0, cl_flares 0 and cl_paused 0 (the host pauses before a capture, and a paused demo would render the same picture every step), activates the client so a blurred page cannot drop it to 60 fps, runs a queued seek at once so it cannot land inside the capture, seeds the random generator, clears leftover particles and temp entities and starts the client clock at the beginning of the current server frame, so two captures after the same seek lerp alike; end restores every saved cvar, the pause and the activation. While capturing, a frame takes com_eventTime from the stepped clock. q2l_state_t's frame_seq becomes the refresh counter, q2l_frames_rendered, instead of a count of frame calls. A capture of width x height sets the canvas drawing buffer to that size, runs the mode change for it and scales the HUD with the height, scr_scale = max(1, height / 480), so an export at any resolution keeps the 640x480 HUD proportion; end restores scr_scale and leaves the buffer to the host, which locks the canvas against its own resizing for the capture and restores the size after it. q2l_render_size reports the size the refresh draws at. Width and height of 0, 0 keep the canvas size and scr_scale.
 ---
  meson.build                 |   2 +-
- src/unix/q2l_bridge.c       |  18 ++++-
- src/unix/q2l_bridge.h       |  11 +++
- src/unix/q2l_step.c         | 132 +++++++++++++++++++++++++++++++++++-
- src/unix/video/emscripten.c |   5 +-
- 5 files changed, 163 insertions(+), 5 deletions(-)
+ src/unix/q2l_bridge.c       |  18 +++++-
+ src/unix/q2l_bridge.h       |  15 +++++
+ src/unix/q2l_step.c         | 153 +++++++++++++++++++++++++++++++++++++++++++-
+ src/unix/video/emscripten.c |  18 +++++-
+ 5 files changed, 201 insertions(+), 5 deletions(-)
 
 diff --git a/meson.build b/meson.build
-index af1e80d..ff20373 100644
+index af1e80d..51fb3f5 100644
 --- a/meson.build
 +++ b/meson.build
 @@ -685,7 +685,7 @@ if web
@@ -21,7 +21,7 @@ index af1e80d..ff20373 100644
      '-sINITIAL_MEMORY=128MB',
      '-sMAXIMUM_MEMORY=2GB',
 -    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state',
-+    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state,_q2l_capture_begin,_q2l_capture_end',
++    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state,_q2l_capture_begin,_q2l_capture_end,_q2l_render_size',
      '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,callMain,HEAPU8,HEAP16',
      '-sINVOKE_RUN=0',
      '--profiling-funcs',
@@ -69,10 +69,10 @@ index 519d4c2..f34fcae 100644
  
      NET_UpdateStats();
 diff --git a/src/unix/q2l_bridge.h b/src/unix/q2l_bridge.h
-index d2a172e..2dc6f08 100644
+index d2a172e..1f8425f 100644
 --- a/src/unix/q2l_bridge.h
 +++ b/src/unix/q2l_bridge.h
-@@ -31,3 +31,14 @@ void q2l_bridge_error(const char *msg);
+@@ -31,3 +31,18 @@ void q2l_bridge_error(const char *msg);
  void q2l_write_state(void);
  
  int q2l_init(int argc, char **argv);
@@ -87,8 +87,12 @@ index d2a172e..2dc6f08 100644
 +// Applies a focus change through CL_Activate, or, during a capture, keeps it
 +// for q2l_capture_end: a blurred page must not drop the capture to 60 fps.
 +void q2l_activate(int active);
++
++// Sets the canvas drawing buffer and runs the mode change for it. Outside a
++// capture the host owns the buffer size; it also restores it after the end.
++void q2l_set_buffer_size(int width, int height);
 diff --git a/src/unix/q2l_step.c b/src/unix/q2l_step.c
-index 46dcd16..de2c07a 100644
+index 46dcd16..ffefbff 100644
 --- a/src/unix/q2l_step.c
 +++ b/src/unix/q2l_step.c
 @@ -41,7 +41,8 @@ q2l_step
@@ -101,7 +105,7 @@ index 46dcd16..de2c07a 100644
  =================
  */
  EMSCRIPTEN_KEEPALIVE void q2l_step(int ms)
-@@ -68,6 +69,135 @@ EMSCRIPTEN_KEEPALIVE int q2l_frames_rendered(void)
+@@ -68,6 +69,156 @@ EMSCRIPTEN_KEEPALIVE int q2l_frames_rendered(void)
      return com_framesRendered;
  }
  
@@ -129,6 +133,9 @@ index 46dcd16..de2c07a 100644
 +    // The activation to restore; focus changes during a capture update it.
 +    int client_active;
 +    char cvars[q_countof(q2l_capture_cvars)][MAX_QPATH];
++    // scr_scale before a sized capture, or NULL when the capture keeps the
++    // canvas; Z_CopyString'd, freed by q2l_capture_end.
++    char *scr_scale;
 +} q2l_capture;
 +
 +int q2l_capturing(void)
@@ -150,7 +157,9 @@ index 46dcd16..de2c07a 100644
 +
 +All forcing happens here, never in q2l_step, so an ERR_DROP that longjmps out
 +of a step cannot leave the client half-forced. width and height of 0, 0 keep
-+the canvas size.
++the canvas size and scr_scale; any other size becomes the drawing buffer, and
++the HUD scales with its height as at 640x480. The host locks the canvas
++against its own resizing for the capture and restores the buffer after it.
 +=================
 +*/
 +EMSCRIPTEN_KEEPALIVE void q2l_capture_begin(int seed, int width, int height)
@@ -175,6 +184,19 @@ index 46dcd16..de2c07a 100644
 +    for (i = 0; i < q_countof(q2l_capture_cvars); i++)
 +        Cvar_Set(q2l_capture_cvars[i].name, q2l_capture_cvars[i].value);
 +    CL_CheckForPause();
++
++    if (width > 0 && height > 0) {
++        cvar_t *scale = Cvar_Get("scr_scale", "0", 0);
++
++        // Like the cvar table: a second begin keeps the original of the first.
++        if (!q2l_capture.scr_scale)
++            q2l_capture.scr_scale = Z_CopyString(scale->string);
++
++        q2l_set_buffer_size(width, height);
++        // The HUD keeps its 640x480 proportion at any export height; below 480
++        // R_ClampScale's floor of 1 makes it relatively larger. (story 301)
++        Cvar_SetValue(scale, max(1.0f, height / 480.0f), FROM_CODE);
++    }
 +
 +    // An inactive client runs SYNC_SLEEP_60 and skips refresh on short steps.
 +    CL_Activate(ACT_ACTIVATED);
@@ -206,10 +228,6 @@ index 46dcd16..de2c07a 100644
 +        cl.keylerpfrac = 0;
 +#endif
 +    }
-+
-+    if (width || height)
-+        Com_WPrintf("q2l_capture_begin: %dx%d is not applied, the canvas keeps its size\n",
-+                    width, height);
 +}
 +
 +EMSCRIPTEN_KEEPALIVE void q2l_capture_end(void)
@@ -229,6 +247,13 @@ index 46dcd16..de2c07a 100644
 +
 +    CL_Activate(q2l_capture.client_active);
 +
++    // The buffer size stays: the host restores it with its own resize.
++    if (q2l_capture.scr_scale) {
++        Cvar_Set("scr_scale", q2l_capture.scr_scale);
++        Z_Free(q2l_capture.scr_scale);
++        q2l_capture.scr_scale = NULL;
++    }
++
 +    // Cleared last: an ERR_DROP during the restore leaves the capture open, so
 +    // a second end restores everything again.
 +    q2l_capture.active = false;
@@ -238,7 +263,7 @@ index 46dcd16..de2c07a 100644
  // disconnect) in the same call, before it steps the engine again.
  EMSCRIPTEN_KEEPALIVE void q2l_console(const char *text)
 diff --git a/src/unix/video/emscripten.c b/src/unix/video/emscripten.c
-index 35cf540..547f77e 100644
+index 35cf540..a98ec7e 100644
 --- a/src/unix/video/emscripten.c
 +++ b/src/unix/video/emscripten.c
 @@ -26,6 +26,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
@@ -261,3 +286,23 @@ index 35cf540..547f77e 100644
      }
  
      return false;
+@@ -298,6 +299,19 @@ EMSCRIPTEN_KEEPALIVE void q2l_resize(void)
+     mode_changed();
+ }
+ 
++void q2l_set_buffer_size(int width, int height)
++{
++    emscripten_set_canvas_element_size(TARGET, width, height);
++    mode_changed();
++}
++
++// The size the refresh draws at, width << 16 | height: the host checks a
++// capture against it, not against the canvas it set. (story 301)
++EMSCRIPTEN_KEEPALIVE int q2l_render_size(void)
++{
++    return (r_config.width << 16) | r_config.height;
++}
++
+ static bool probe(void)
+ {
+     return true;

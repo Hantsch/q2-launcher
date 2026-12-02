@@ -141,12 +141,15 @@ describe('capture step engine patch', () => {
       cl_paused: '0',
     })
 
-    // Every forced value comes from the table, and end restores the same table.
+    // Every forced value comes from the table, and end restores the same table; the one other
+    // forced cvar, scr_scale of a sized capture, is saved and restored on its own.
     expect(begin.filter((l) => /Cvar_Set/.test(l))).toEqual([
       '+        Cvar_Set(q2l_capture_cvars[i].name, q2l_capture_cvars[i].value);',
+      '+        Cvar_SetValue(scale, max(1.0f, height / 480.0f), FROM_CODE);',
     ])
     expect(end.filter((l) => /Cvar_Set/.test(l))).toEqual([
       '+        Cvar_Set(q2l_capture_cvars[i].name, q2l_capture.cvars[i]);',
+      '+        Cvar_Set("scr_scale", q2l_capture.scr_scale);',
     ])
     expect(
       has(
@@ -206,7 +209,7 @@ describe('capture step engine patch', () => {
 
   it('the capture entry points are exported next to the step exports', () => {
     const fns = addedIn(patch.split('\n')).find((l) => l.includes('-sEXPORTED_FUNCTIONS='))
-    expect(fns).toMatch(/,_q2l_capture_begin,_q2l_capture_end'/)
+    expect(fns).toMatch(/,_q2l_capture_begin,_q2l_capture_end,_q2l_render_size'/)
     for (const f of ['_q2l_step', '_q2l_seed', '_q2l_frames_rendered', '_q2l_state'])
       expect(fns).toContain(`${f},`)
   })
@@ -218,5 +221,61 @@ describe('capture step engine patch', () => {
     )
     expect(header).toMatch(/video export/)
     expect(header).toMatch(/never by the host clock/)
+    expect(header).toMatch(/scr_scale = max\(1, height \/ 480\)/)
+  })
+})
+
+describe('capture at the export size', () => {
+  const video = addedIn(fileSection(patch, 'src/unix/video/emscripten.c'))
+
+  it('sets the drawing buffer and runs the mode change for it', () => {
+    expect(body(video, /^\+void q2l_set_buffer_size\(int width, int height\)$/)).toEqual([
+      '+void q2l_set_buffer_size(int width, int height)',
+      '+{',
+      '+    emscripten_set_canvas_element_size(TARGET, width, height);',
+      '+    mode_changed();',
+      '+}',
+    ])
+    const header = addedIn(fileSection(patch, 'src/unix/q2l_bridge.h'))
+    expect(header).toContain('+void q2l_set_buffer_size(int width, int height);')
+  })
+
+  it('reports the size the refresh draws at, packed width << 16 | height', () => {
+    expect(body(video, /^\+EMSCRIPTEN_KEEPALIVE int q2l_render_size\(void\)$/).slice(2)).toEqual([
+      '+    return (r_config.width << 16) | r_config.height;',
+      '+}',
+    ])
+    const fns = addedIn(patch.split('\n')).find((l) => l.includes('-sEXPORTED_FUNCTIONS='))
+    expect(fns).toMatch(/,_q2l_render_size'/)
+  })
+
+  it('a sized begin resizes, then scales the HUD with the height; 0, 0 touches neither', () => {
+    const guard = begin.indexOf('+    if (width > 0 && height > 0) {')
+    const resize = begin.indexOf('+        q2l_set_buffer_size(width, height);')
+    const scale = begin.indexOf(
+      '+        Cvar_SetValue(scale, max(1.0f, height / 480.0f), FROM_CODE);',
+    )
+    expect(guard).toBeGreaterThan(0)
+    expect(resize).toBeGreaterThan(guard)
+    expect(scale).toBeGreaterThan(resize)
+    expect(begin.filter((l) => /q2l_set_buffer_size|scr_scale|Cvar_SetValue/.test(l))).toEqual([
+      '+        cvar_t *scale = Cvar_Get("scr_scale", "0", 0);',
+      '+        if (!q2l_capture.scr_scale)',
+      '+            q2l_capture.scr_scale = Z_CopyString(scale->string);',
+      '+        q2l_set_buffer_size(width, height);',
+      '+        Cvar_SetValue(scale, max(1.0f, height / 480.0f), FROM_CODE);',
+    ])
+    expect(has(begin, /is not applied/)).toBe(false)
+  })
+
+  it('end restores and frees the saved scr_scale and leaves the buffer to the host', () => {
+    const restore = end.indexOf('+        Cvar_Set("scr_scale", q2l_capture.scr_scale);')
+    expect(restore).toBeGreaterThan(end.indexOf('+    if (q2l_capture.scr_scale) {'))
+    expect(end.slice(restore + 1, restore + 3)).toEqual([
+      '+        Z_Free(q2l_capture.scr_scale);',
+      '+        q2l_capture.scr_scale = NULL;',
+    ])
+    expect(restore).toBeLessThan(end.indexOf('+    q2l_capture.active = false;'))
+    expect(has(end, /q2l_set_buffer_size|canvas_element_size|q2l_resize/)).toBe(false)
   })
 })

@@ -3,6 +3,11 @@
     "module": {
       "description": "Browse, tag and watch your Quake II demos."
     },
+    "export": {
+      "error": {
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
+      }
+    },
     "planned": {
       "intro": "A demo library is on the way: find, describe and play back every demo you've recorded.",
       "highlight": {

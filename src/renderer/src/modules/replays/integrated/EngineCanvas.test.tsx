@@ -34,10 +34,20 @@ function fakeLoader() {
   vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(
     () => ({ ...cssSize, x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0 }) as DOMRect,
   )
+  let locked = false
   const host: EngineHost = {
     canvas,
     module: {} as RawEngineModule,
     resize: vi.fn(),
+    lockBuffer: () => {
+      locked = true
+    },
+    unlockBuffer: () => {
+      locked = false
+    },
+    get bufferLocked() {
+      return locked
+    },
     pauseLoop: vi.fn(),
     resumeLoop: vi.fn(),
     disconnect: vi.fn(),
@@ -102,6 +112,55 @@ describe('EngineCanvas', () => {
     runFrame()
     expect([host.canvas.width, host.canvas.height]).toEqual([602, 450])
     expect(host.resize).toHaveBeenCalledTimes(2)
+  })
+
+  it('a stage resize during a capture leaves the buffer at the export size', async () => {
+    cssSize = { width: 800, height: 600 }
+    vi.stubGlobal('devicePixelRatio', 1)
+    const { host, loader, finishLoad } = fakeLoader()
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    host.lockBuffer()
+    host.canvas.width = 1920
+    host.canvas.height = 1080
+    vi.mocked(host.resize).mockClear()
+
+    cssSize = { width: 640, height: 480 }
+    runFrame()
+
+    expect([host.canvas.width, host.canvas.height]).toEqual([1920, 1080])
+    expect(host.resize).not.toHaveBeenCalled()
+  })
+
+  it('after a capture the buffer returns to the stage size', async () => {
+    cssSize = { width: 800, height: 600 }
+    vi.stubGlobal('devicePixelRatio', 1)
+    const { host, loader, finishLoad } = fakeLoader()
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    host.lockBuffer()
+    host.canvas.width = 1920
+    host.canvas.height = 1080
+    vi.mocked(host.resize).mockClear()
+    runFrame()
+
+    host.unlockBuffer()
+    runFrame()
+
+    expect([host.canvas.width, host.canvas.height]).toEqual([800, 600])
+    expect(host.resize).toHaveBeenCalledTimes(1)
+  })
+
+  it('the canvas letterboxes a buffer of another aspect', async () => {
+    cssSize = { width: 800, height: 600 }
+    const { host, loader, finishLoad } = fakeLoader()
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    host.canvas.width = 1920
+    host.canvas.height = 1080
+
+    expect(host.canvas.classList.contains('object-contain')).toBe(true)
+    expect(host.canvas.getBoundingClientRect()).toMatchObject({ width: 800, height: 600 })
   })
 
   it('leaving the view closes the audio output', async () => {

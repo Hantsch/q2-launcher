@@ -60,6 +60,10 @@ export interface EngineHost {
   /** The session drives MEMFS, callMain and the console on the same instance the canvas shows. */
   module: RawEngineModule
   resize(): void
+  /** While locked the buffer belongs to the engine (a capture); the stage must not write it. */
+  lockBuffer(): void
+  unlockBuffer(): void
+  readonly bufferLocked: boolean
   pauseLoop(): void
   resumeLoop(): void
   disconnect(): void
@@ -67,6 +71,7 @@ export interface EngineHost {
 
 export function adaptEngineModule(raw: RawEngineModule, canvas: HTMLCanvasElement): EngineHost {
   let frame: number | null = null
+  let locked = false
   const tick = (timestamp: number): void => {
     try {
       raw._q2l_frame(Math.floor(timestamp))
@@ -81,6 +86,15 @@ export function adaptEngineModule(raw: RawEngineModule, canvas: HTMLCanvasElemen
     canvas,
     module: raw,
     resize: () => raw._q2l_resize(),
+    lockBuffer: () => {
+      locked = true
+    },
+    unlockBuffer: () => {
+      locked = false
+    },
+    get bufferLocked() {
+      return locked
+    },
     pauseLoop: () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null

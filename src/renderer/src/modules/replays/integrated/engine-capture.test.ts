@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { fail } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { adaptEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters } from './fake-engine'
@@ -63,7 +64,7 @@ async function setup() {
   }
   runFrame()
   hooks[0].onPlaying()
-  return { player, throttle, runFrame, queue, raw }
+  return { player, throttle, runFrame, queue, raw, host }
 }
 
 const frames = (): number => counters().frames
@@ -74,7 +75,7 @@ describe('step-mode capture', () => {
     // A callback scheduled before begin can still fire after the loop was halted.
     const stale = [...t.queue.values()]
     expect(stale.length).toBe(1)
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     const before = frames()
     for (const cb of stale) cb()
     t.runFrame()
@@ -87,7 +88,7 @@ describe('step-mode capture', () => {
   it('after the capture ends the real-time loop runs again, paused', async () => {
     const t = await setup()
     t.player.send({ kind: 'play' })
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     const { frameSeq } = t.player.capture().step(40)
     expect(frameSeq).toBe(counters().state.frameSeq)
     await t.player.capture().end()
@@ -101,7 +102,7 @@ describe('step-mode capture', () => {
 
   it('player commands are refused while a capture runs', async () => {
     const t = await setup()
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     counters().bridgeCalls.length = 0
     const commands = [
       { kind: 'play' },
@@ -126,7 +127,7 @@ describe('step-mode capture', () => {
 
   it('ending a capture turns throttling back on even when the engine throws', async () => {
     const t = await setup()
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     counters().failNext = 'captureEnd'
     await expect(t.player.capture().end()).rejects.toThrow()
     expect(t.throttle).toEqual([true, false])
@@ -138,23 +139,48 @@ describe('step-mode capture', () => {
   it('a begin the engine refuses leaves throttling and the loop as they were', async () => {
     const t = await setup()
     counters().failNext = 'captureBegin'
-    await expect(t.player.capture().begin(1, 640, 360)).rejects.toThrow()
+    await expect(t.player.capture().begin({ seed: 1, width: 640, height: 360 })).rejects.toThrow()
     expect(t.throttle).toEqual([true, false])
     const before = frames()
     t.runFrame()
     expect(frames()).toBe(before + 1)
   })
 
+  it('an invalid export size is refused before the engine is touched', async () => {
+    const t = await setup()
+    counters().bridgeCalls.length = 0
+    const result = await t.player.capture().begin({ seed: 1, width: 1921, height: 1080 })
+    expect(result).toEqual(fail('replays.export.error.resolution'))
+    expect(counters().bridgeCalls.map((c) => c[0])).not.toContain('q2l_capture_begin')
+    expect(t.host.bufferLocked).toBe(false)
+    expect(t.throttle).toEqual([])
+  })
+
+  it('a failing capture start leaves the buffer unlocked', async () => {
+    const t = await setup()
+    counters().failNext = 'captureBegin'
+    await expect(t.player.capture().begin({ seed: 1, width: 640, height: 360 })).rejects.toThrow()
+    expect(t.host.bufferLocked).toBe(false)
+  })
+
+  it('a running capture locks the buffer and ending it unlocks', async () => {
+    const t = await setup()
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    expect(t.host.bufferLocked).toBe(true)
+    await t.player.capture().end()
+    expect(t.host.bufferLocked).toBe(false)
+  })
+
   it('disposing ends a running capture first', async () => {
     const t = await setup()
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     await t.player.dispose()
     expect(t.throttle).toEqual([true, false])
   })
 
   it('disposing closes the player even when ending the capture throws', async () => {
     const t = await setup()
-    await t.player.capture().begin(1, 640, 360)
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
     counters().failNext = 'captureEnd'
     await expect(t.player.dispose()).resolves.toBeUndefined()
     expect(t.player.send({ kind: 'play' })).toEqual({

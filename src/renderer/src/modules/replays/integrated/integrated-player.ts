@@ -108,6 +108,7 @@ export function createIntegratedPlayer(
   let ended = false
   let ending: Promise<void> | null = null
   let module: RawEngineModule | null = null
+  let engineHost: EngineHost | null = null
   let frame: number | null = null
   // The last read struct while a demo is loaded; null means nothing is diffed.
   let snapshot: EngineState | null = null
@@ -195,6 +196,7 @@ export function createIntegratedPlayer(
     if (frame !== null) deps.cancelFrame(frame)
     frame = null
     module = null
+    engineHost = null
     snapshot = null
   })
 
@@ -251,6 +253,7 @@ export function createIntegratedPlayer(
         // One owner of `_q2l_frame`: two loops would step the engine twice per animation frame.
         host.pauseLoop()
         module = host.module
+        engineHost = host
         startLoop()
         playStarted = true
         void deps.play(
@@ -356,6 +359,8 @@ export function createIntegratedPlayer(
       if (!closed && module) startLoop()
     },
     setThrottle: deps.setExportThrottle,
+    lockBuffer: () => engineHost?.lockBuffer(),
+    unlockBuffer: () => engineHost?.unlockBuffer(),
   })
 
   return {

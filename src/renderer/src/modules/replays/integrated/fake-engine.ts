@@ -260,6 +260,9 @@ const factory: EngineFactory = (args) => {
     _q2l_capture_begin: (seed, width, height) => {
       bridge('q2l_capture_begin', seed, width, height)
       failIf('captureBegin')
+      canvas.width = width
+      canvas.height = height
+      counters.lastResize = { width, height }
     },
     _q2l_capture_end: () => {
       bridge('q2l_capture_end')

@@ -1,7 +1,7 @@
 ---
 id: 301
 title: Exports render at their own resolution
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -12,8 +12,8 @@ now. The video has the chosen resolution, and I do not have to resize the window
 
 Context:
 
-- [concept §10.2](../concepts/integrated-demo-player.md) (export resolution separate from the
-  visible canvas), [concept §8.3](../concepts/integrated-demo-player.md) (size).
+- [concept §10.2](../../concepts/integrated-demo-player.md) (export resolution separate from the
+  visible canvas), [concept §8.3](../../concepts/integrated-demo-player.md) (size).
 - Engine: `src/unix/video/emscripten.c` in the MashedD fork (`mode_changed`, `window_resized_cb`,
   `canvas_resized_cb`). The buffer size follows CSS size × DPR and is reported through
   `R_ModeChanged` and `SCR_ModeChanged`.
@@ -38,22 +38,22 @@ Context:
 - [ ] **AC1** — With a canvas at CSS size 800×600 and DPR 1, `q2l_capture_begin(1, 1920, 1080)`
       sets `canvas.width × canvas.height` to 1920×1080, and the engine reports 1920×1080.
 - [ ] **AC2** — During that capture, the CSS size stays 800×600.
-- [ ] **AC3** — A `ResizeObserver` event on the stage during a 1920×1080 capture leaves the buffer
+- [x] **AC3** — A `ResizeObserver` event on the stage during a 1920×1080 capture leaves the buffer
       size at 1920×1080.
-- [ ] **AC4** — After `q2l_capture_end()`, the buffer size is CSS × DPR again, and the engine gets
+- [x] **AC4** — After `q2l_capture_end()`, the buffer size is CSS × DPR again, and the engine gets
       `R_ModeChanged` with the stage size.
 - [ ] **AC5** — A 16:9 export on a 4:3 stage shows the picture letterboxed on the stage, without
       distortion.
 - [ ] **AC6** — At export height 1080, `scr_scale` is set so the HUD has the same size relative to
       the picture height as at 480 px with `scr_scale 1`.
 - [ ] **AC7** — After the export, `scr_scale` is back at its previous value.
-- [ ] **AC8** — Export sizes outside 320×240…3840×2160 are refused with
+- [x] **AC8** — Export sizes outside 320×240…3840×2160 are refused with
       `fail('replays.export.error.resolution')` (unit test).
-- [ ] **AC9** — An odd width or height is refused the same way, because H.264 needs even
+- [x] **AC9** — An odd width or height is refused the same way, because H.264 needs even
       dimensions.
 - [ ] **AC10** — `npm run engine:smoke -- --capture 1920x1080 --frames 5` exits 0 and writes five
       1920×1080 PNGs to `.engine-test/`.
-- [ ] **AC11** — Concept §10.2 records the `scr_scale` formula that was settled.
+- [x] **AC11** — Concept §10.2 records the `scr_scale` formula that was settled.
 
 ## Open Questions
 
@@ -225,3 +225,21 @@ Order: D1 → D2 → D3 (D3 uses D1; D2 and D3 meet only at the `q2l_capture_beg
 - No new ui:flow: the story adds no user-facing path; the export trigger and its flow are [[303]].
 
 ## Done
+Export sizes are validated (`validateExportSize`), patch 0012 now sizes the drawing buffer to the export size and scales the HUD (`scr_scale = max(1, h/480)`, saved and restored) with a new `q2l_render_size` export, and the host locks the buffer during a capture while the canvas letterboxes with `object-contain`. The `engine:smoke --capture WxH --frames N` mode is written but NOT run (no Docker).
+
+Change type: chore
+
+Commit message: `301: exports render at their own resolution - validateExportSize, capture sizes buffer + scr_scale (patch 0012), host buffer lock, object-contain letterbox, smoke --capture`
+
+Verification (narrow gate, engine lane not run): `npm run typecheck`, `npm run lint`, `npx vitest run --changed HEAD` (173 files green; one unhandled rejection in ServersView.watchlist test via EngineUpdateAction.tsx:64, unrelated), design-scan clean, `scripts/engine` + export-config + i18n tests green. Patches 0001..0012 apply in order on a scratch clone of the cached upstream. Review (default, 1 cycle): UNCLEAR only for engine ACs; fixed a duplicate `.gitignore` entry and a non-trailing story pointer.
+- AC3, AC4, AC8, AC9 and the host half of AC5: passed (EngineCanvas.test.tsx, engine-capture.test.ts, export-config.test.ts). AC11: reviewed, concept 8.3/10.2 updated.
+- AC1, AC2, AC5 (letterbox bands), AC6, AC7, AC10: NOT RUN, manual residue (engine lane). Run later: `npm run engine:build && npm run engine:data && npm run engine:smoke -- --capture 1920x1080 --frames 5`, then open the five PNGs in `.engine-test/` (HUD proportional, picture sharp and unstretched). These ACs stay unticked.
+- Open for the engine run: whether `scr_scale` needs a change callback to rescale the HUD after `mode_changed` (source not in reach); the smoke check "scr_scale 2.25" will show.
+
+Decisions:
+- Amended patch 0012 in place (the series still applies); pin in spikes/281-engine-build/RESULT.md updated to 1901 lines / 12 patches (story 300 had left it stale).
+- Spike page has no emscripten main loop, so "pauseMainLoop" is stopping the page's rAF drive; letterbox page background is magenta; left/right bands are also checked for narrow aspects.
+- Not fixed: C `q2l_capture_begin` ERR_DROP returns silently and the host catch comment says the engine never entered capture mode (story 300 behaviour; the 0x0 begin path is now unreachable from the host). Also pre-existing: `docs/systems/replays-module.md` is 158 lines vs the 150 limit (was 159); `check:docs` link errors for `requirements/done/` (this story's links were fixed to `../../concepts/`); no changelog entry because nothing changes for users until story 303.
+- `capture.mjs` helpers have no unit tests (the repo has no pattern for spike helpers).
+
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 6

@@ -1,9 +1,12 @@
+import { validateExportSize } from '@shared/replays/export-config'
+import { ok, type Outcome } from '@shared/types'
 import { readState } from './engine-state'
 import type { RawEngineModule } from './engine-module'
 
 /** Deterministic frame-by-frame rendering for the export controller; the player API never exposes it. */
 export interface EngineCapture {
-  begin(seed: number, width: number, height: number): Promise<void>
+  /** Refuses an export size the engine must never see; the buffer stays the stage's then. */
+  begin(args: { seed: number; width: number; height: number }): Promise<Outcome<void>>
   step(ms: number): { frameSeq: number }
   /** Idempotent; leaves the player paused with its real-time loop running again. */
   end(): Promise<void>
@@ -17,6 +20,9 @@ export interface CaptureHost {
   haltLoop(): void
   resumeLoop(): void
   setThrottle(active: boolean): Promise<unknown>
+  /** The engine sizes its own buffer during a capture; the stage must stop writing it. */
+  lockBuffer(): void
+  unlockBuffer(): void
 }
 
 export function createEngineCapture(host: CaptureHost): EngineCapture & { isActive(): boolean } {
@@ -28,6 +34,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       // A lost context leaves no module to call; the throttle must still be released.
       host.module()?._q2l_capture_end()
     } finally {
+      host.unlockBuffer()
       try {
         await host.setThrottle(false)
       } finally {
@@ -40,7 +47,9 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
 
   return {
     isActive: () => active,
-    async begin(seed, width, height) {
+    async begin({ seed, width, height }) {
+      const size = validateExportSize(width, height)
+      if (!size.ok) return size
       const mod = host.module()
       if (active || !mod || !host.isReady()) throw new Error('no capture possible')
       active = true
@@ -49,7 +58,14 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       try {
         await host.setThrottle(true)
         mod._q2l_set_paused(1)
-        mod._q2l_capture_begin(seed, width, height)
+        host.lockBuffer()
+        try {
+          mod._q2l_capture_begin(seed, width, height)
+        } catch (error) {
+          host.unlockBuffer()
+          throw error
+        }
+        return ok(undefined)
       } catch (error) {
         // The engine never entered capture mode, so there is no capture_end to call.
         try {

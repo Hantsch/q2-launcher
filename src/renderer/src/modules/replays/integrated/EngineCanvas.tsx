@@ -12,8 +12,9 @@ export interface EngineCanvasProps {
 /**
  * Hosts the loader-owned engine canvas inside the stage. The canvas and its WebGL
  * context outlive this component: unmounting only pauses, disconnects and detaches, so a remount
- * re-attaches the same instance. The drawing buffer has one owner - this component - and is kept
- * at CSS size x devicePixelRatio. The canvas gets no tabindex: the engine receives no keys. It never
+ * re-attaches the same instance. The drawing buffer has one owner - this component, kept at
+ * CSS size x devicePixelRatio - except during a capture, when the engine sets it to the export size and
+ * the canvas letterboxes it. The canvas gets no tabindex: the engine receives no keys. It never
  * resumes the host loop: the integrated player owns the one frame loop of a session, and outside a
  * session there is nothing to draw. (story 290)
  */
@@ -57,7 +58,12 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       const width = Math.round(rect.width * dpr)
       const height = Math.round(rect.height * dpr)
       // A hidden stage measures 0x0; keeping the last buffer avoids a 0-sized GL viewport.
-      if (width > 0 && height > 0 && (canvas.width !== width || canvas.height !== height)) {
+      if (
+        !host.bufferLocked &&
+        width > 0 &&
+        height > 0 &&
+        (canvas.width !== width || canvas.height !== height)
+      ) {
         canvas.width = width
         canvas.height = height
         host.resize()
@@ -85,7 +91,7 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       (loaded) => {
         if (unmounted.signal.aborted) return
         host = loaded
-        loaded.canvas.className = 'block h-full w-full'
+        loaded.canvas.className = 'block h-full w-full object-contain'
         loaded.canvas.addEventListener('webglcontextlost', onContextLost)
         container.appendChild(loaded.canvas)
         fitBuffer()
