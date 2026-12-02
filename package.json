@@ -41,6 +41,8 @@
     "ui:verify": "node scripts/ui-verify.mjs",
     "ui:flow": "node scripts/flow.mjs",
     "ui:flows": "node scripts/flows-all.mjs",
+    "design:scan": "node scripts/design-scan.mjs",
+    "design:reference": "node scripts/design-reference.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "package:dir": "npm run icon && npm run fetch:7za && npm run build && electron-builder --dir --config electron-builder.yml --publish never",

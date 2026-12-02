@@ -5,7 +5,7 @@ model: opus
 effort: high
 ---
 
-<!-- ai-scrum:managed 4.10.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.13.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Refine the story with ID **$1**.
@@ -85,6 +85,19 @@ into memory. Everything has to be reviewable in the repository.
      that updates that doc — its own, or the D that changes the behaviour. `/build`'s review
      checks it. Only the story updates the doc: `/roadmap check` merely reports one gone
      stale, it never edits it.
+
+     **UI deliverables follow the design system:** a D that changes what the user sees is planned
+     from the profile's `design-system` document, not from the nearest existing screen — the
+     reference screen is the file to mirror. The D names (a) the archetype and its reference,
+     (b) need → component for everything the screen shows or asks, from the document's map, and
+     (c) any token or rule that is not obvious. A component the kit lacks is its own earlier D
+     that adds it to the kit; the screen D then uses it and never carries its own styling for a
+     control. When `design-system` is `none` and the story builds or reshapes a screen, ask the
+     user in `## Open Questions`: start a design system first (the tech-rules skill
+     `design-system`), or build this story without one and name the gap in the story — never a
+     silent choice. Measured in one project: with a component kit in place but unnamed in the
+     plans, four sprints of UI stories produced 17 font sizes, 60 literal colours and 11 browser
+     popups, because every D mirrored the nearest screen and each of those had drifted already.
    - **`## Model Hints`** — here you fix the **agent tier** per deliverable that
      `/build` will use. There are exactly two tiers:
      - **Default (leave unmarked):** the session/Sonnet tier with `/build`'s effort (`medium`).
@@ -141,6 +154,9 @@ into memory. Everything has to be reviewable in the repository.
        carries it, otherwise map the criterion one level down *and* write the gap into this
        section and into `## Open Questions` for the sprint review. Never turn it into a manual
        step — that is exactly what this workflow is getting rid of.
+     - **`ui-acceptance-required: core`:** the same, but only for a criterion that touches one
+       of the profile's `core-journeys` — name the journey on its line. Every other user-facing
+       criterion maps to `test` and is not a gap. `core-journeys: none` makes this `false`.
      - **An e2e line is also a run target.** `/build` runs only the story's own e2e tests,
        by substituting the file and test name from these lines into the profile's
        `e2e-story` template. So name them exactly as the harness selects them — the real
@@ -217,9 +233,12 @@ into memory. Everything has to be reviewable in the repository.
 - **Acceptance is the test suite (P1)**, if `ac-tests-required: true`: no `status: ready`
   while a criterion has neither a named test nor a `manual residue` reason. There is no
   manual acceptance gate behind this — whatever is not tested here is not checked at all.
-- **The real surface**, if `ui-acceptance-required: true`: a criterion about a *user action*
-  maps to the `e2e` command, not to a console call or a faked-backend test. Missing trigger or
+- **The real surface**, if `ui-acceptance-required: true` (with `core`: only on a core
+  journey): a criterion about a *user action* maps to the `e2e` command, not to a console call or a faked-backend test. Missing trigger or
   missing harness = deliverable, or a named gap; never a manual step.
+- **UI follows the design system:** a D that changes what the user sees names its archetype,
+  its reference and need → component; a missing component is a kit D before it. No design system
+  in a project with a UI = an open question, not an improvisation (step 4).
 - Keep the plan skimmable — the user wants to iterate, not read every detail.
 - Do not commit, do not push. Refine only writes the story file.
 - **Older story files** may use the previous German headings (`## Anforderung`,

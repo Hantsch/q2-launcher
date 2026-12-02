@@ -9,13 +9,20 @@
   the commands read both.
 
   The workflow itself lives in this repository: `.claude/commands/{refine,build,sprint,
-  roadmap,concept}.md` plus `.claude/agents/{deliverable-hard,story-review-hard}.md`.
+  roadmap,concept,release-check,design-review}.md` plus `.claude/agents/{deliverable-hard,
+  story-review-hard,design-reviewer,design-system-author}.md`.
   Everyone who clones the repo can use it; the plugin is only needed to install or
   update those files (`/ai-scrum:setup`). Hashes of the managed copies: .claude/ai-scrum.lock
 -->
 
-ai-scrum-version: 4.10.0
+ai-scrum-version: 4.13.0
 project: Q2 Launcher
+
+stage: live <!-- prototype | mvp | stable | live — a profile without the key ran as live; kept -->
+core-journeys: none <!-- only read with ui-acceptance-required: core -->
+tech-debt-limit: 10 <!-- open tech-debt items before a cleanup sprint is due -->
+architect-review-every: 20 <!-- stories done since the last solution review before a new one is recommended; 0 = never by count -->
+architecture-path: docs/architecture <!-- where /solution-architect writes its dated reviews -->
 
 ## Verify
 
@@ -186,6 +193,11 @@ testplan: optional
   off      = never write it.
   In no case is `testplan.md` an acceptance gate — the tests are.
 -->
+
+## Design
+
+design-system: docs/design/README.md <!-- e.g. docs/design/README.md | none -->
+design-scan: node scripts/design-scan.mjs {files} <!-- e.g. npm run lint:design -- {files} | none -->
 
 ## Context to read before coding
 

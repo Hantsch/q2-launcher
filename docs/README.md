@@ -12,7 +12,7 @@ source, so index tables cannot drift.
 docs/
   README.md                 this map (no status)
   ROADMAP.md                THE status/planning source, one screen: where we stand, phases,
-                            milestones, unprioritised, follow-ups
+                            milestones, unprioritised, tech debt
   requirements/             open stories; done/ = finished, done/INDEX.md = history
   sprints/                  sprint planning + review; done/SNN/ = finished
   concepts/                 concept docs for systems NOT (fully) implemented yet
@@ -25,8 +25,11 @@ docs/
   [ROADMAP.md](ROADMAP.md) — the entry point when coming back to the project. One screen,
   table rows, one sentence per item; it links to detail instead of repeating it. Maintained
   at the end of `/sprint`, `/concept` and in the `/roadmap` ritual.
-- **Small things worth doing on the side** → [ROADMAP.md](ROADMAP.md), "Follow-ups worth
-  doing" — one-liners a sprint surfaced, no decision needed, removed once done.
+- **Known gaps and shortcuts** → [ROADMAP.md](ROADMAP.md), "Tech debt" — one-liners a
+  sprint left behind, no decision needed, removed once paid. Counted against the profile's
+  `tech-debt-limit`; at the limit `/roadmap plan debt` cuts a cleanup sprint.
+- **How mature the project is, and what the workflow advises** → [ROADMAP.md](ROADMAP.md),
+  "Stage" — written by `/roadmap check`.
 - **Gaps, findings, what a test could not prove** → the sprint's `review.md` under
   [sprints/done/](sprints/done/). The roadmap never carries this text.
 - **What happened per story** → [requirements/done/INDEX.md](requirements/done/INDEX.md) (one
@@ -46,10 +49,8 @@ docs/
 - Once a concept is fully implemented (all stories done): `git mv` it to `systems/` and update
   its status line — checked in the `/sprint` review (phase 3) and
   `/roadmap check`.
-- A story that changes a shipped module updates its systems doc (`systems/<id>-module.md`); the
-  `/sprint` review checks it.
 - Status tables do not belong in this index — only in the roadmap.
-- The roadmap is compacted, not archived: `/roadmap check` removes done follow-ups and
+- The roadmap is compacted, not archived: `/roadmap check` removes paid tech-debt lines and
   collapses finished phases to one row per milestone. Git and the sprint reviews are the
   history.
 
@@ -59,6 +60,8 @@ docs/
   `npm run ui:flow -- <name>`; unit/component tests `src/**/*.test.ts(x)`; script tests
   `scripts/**/*.test.mjs`.
 - **How the app is put together** → [ARCHITECTURE.md](ARCHITECTURE.md).
+- **How the UI looks: tokens, kit, screen archetypes, the reference page and the drift scan** →
+  [design/README.md](design/README.md).
 - **What a whole-codebase review found, and which stories address it** →
   [reviews/](reviews/) (one dated report per review; findings table + story map).
 - **Open defects and tech debt of an area** → [TECH-DEBT.md](TECH-DEBT.md) — read the area's
@@ -68,3 +71,5 @@ docs/
   (or a story draft), never a list in the review alone; the roadmap's follow-ups hold only
   non-defect to-dos; a follow-up or row older than three sprints is promoted to a story or
   deleted; rows are removed when done (git is the history).
+- A story that changes a shipped module updates its systems doc (`systems/<id>-module.md`); the
+  `/sprint` review checks it.

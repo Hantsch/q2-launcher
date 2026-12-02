@@ -68,6 +68,11 @@ export default defineConfig(({ mode }) => ({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           cinema: resolve(__dirname, 'src/renderer/cinema.html'),
+          // The design-system reference (docs/design/README.md) is dev-only: a release build
+          // never emits it.
+          ...(mode === 'development'
+            ? { design: resolve(__dirname, 'src/renderer/design.html') }
+            : {}),
         },
       },
     },

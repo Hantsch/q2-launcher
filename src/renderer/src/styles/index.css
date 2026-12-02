@@ -21,6 +21,9 @@
   with its own root.
 */
 @source '../**/*.{ts,tsx}';
+/* The dev-only design reference brings its own sources (design/design.css); auto-detection must
+   not carry its classes into a release build. */
+@source not '../../design';
 
 /* ==========================================================================
    Design tokens - "Quake II, industrial, modern"
@@ -143,6 +146,11 @@
   --text-display: 1.625rem; /* 26px */
   --text-display-xl: 3.5rem; /* 56px */
   --text-keycap: 0.5rem; /* 8px - keyboard-panel keycap legends only */
+
+  /* Letter spacing (docs/design/README.md DS-T4): display titles and stencil labels. The
+     wordmark keeps its own spacing. */
+  --tracking-title: 0.06em;
+  --tracking-label: 0.16em;
 
   /* --- geometry: sharp, machined, never rounded ------------------------- */
   --radius-xs: 1px;

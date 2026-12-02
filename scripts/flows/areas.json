@@ -1164,6 +1164,12 @@
         "steam-handoff"
       ],
       "why": "Joining a server from the list, the detail panel and the action bar, and the list keyboard navigation."
+    },
+    {
+      "area": "design-reference",
+      "paths": ["src/renderer/design.html", "src/renderer/design/**"],
+      "flows": ["harness-offscreen"],
+      "why": "The dev-only design reference rides in the dev build every flow launches; the offscreen harness check proves that build still boots."
     }
   ]
 }

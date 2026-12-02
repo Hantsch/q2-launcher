@@ -5,7 +5,7 @@ argument-hint: [<release branch>]  (default: the branch the release workflow run
 disable-model-invocation: true
 ---
 
-<!-- tech-rules:managed 2.4.0 -->
+<!-- tech-rules:managed 2.7.0 -->
 
 # Release prep
 

@@ -1,15 +1,22 @@
 {
-  "tech-rules-version": "2.4.0",
-  "groups": ["all", "react", "electron"],
+  "tech-rules-version": "2.7.0",
+  "groups": [
+    "all",
+    "react",
+    "electron",
+    "ui"
+  ],
   "files": {
-    ".claude/skills/karpathy/SKILL.md": "d33b4a23832f848cf4c62904aff6527046758d9f",
-    ".claude/skills/test-gates/SKILL.md": "8112d20e1fd580de71ad2dab9ddc9433f5381e85",
-    ".claude/skills/test-review/SKILL.md": "5043bc78869a43a79f8d32ee840f53bdb211b977",
-    ".claude/skills/release-prep/SKILL.md": "cc50533be45ae13cbc4baaaf3fb77f5a14db0886",
-    ".claude/skills/design-tokens/SKILL.md": "2bb77bcb671e62d7c3eb1fcfe8b37d3cba2708d8",
-    ".claude/skills/electron-arch/SKILL.md": "773e3b74c23a68b29f4999d9aecfe3a2c74f50f0",
-    ".claude/skills/typed-ipc/SKILL.md": "e01b48cca83bd27b8f429f6a6811aa72a2bbd152",
-    ".claude/skills/ui-verify/SKILL.md": "76f4dc8d90ef266353c6c046f9bf47f4eac42cfe",
-    ".claude/skills/renderer-guidelines/SKILL.md": "6fd76b3764aa180cd0305f7adb8aa01350d294a9"
+    ".claude/skills/design-system/SKILL.md": "6934a674c570caa174c4bc7e8f5041eeed9f3b00",
+    ".claude/skills/design-tokens/SKILL.md": "38848a20ea515aebe8bca0308fc1ffb34ddc1d95",
+    ".claude/skills/electron-arch/SKILL.md": "5431fef7ac3228ac4b11c0d0af6e99a9c55fb042",
+    ".claude/skills/karpathy/SKILL.md": "f5e4d4caa4b632b545af00a96696c6c7671807f6",
+    ".claude/skills/release-prep/SKILL.md": "55c87e3efb9d9c8d0b6603f288bb84b4e01c89e7",
+    ".claude/skills/renderer-guidelines/SKILL.md": "93f877bc30ad229cc2df2a22f6c2abfd25f479f2",
+    ".claude/skills/solution-architect/SKILL.md": "7233da37c9c084511fd556811fcac9b6f0264f33",
+    ".claude/skills/test-gates/SKILL.md": "4d61fa7ea77b88bf415a94ae6d6ae5d5a35549f6",
+    ".claude/skills/test-review/SKILL.md": "e0ca174186c7b669b3e899506c1bb2635d42d289",
+    ".claude/skills/typed-ipc/SKILL.md": "1dc91190e51197b5b86fcaf86bb1f5c954cc2323",
+    ".claude/skills/ui-verify/SKILL.md": "9d50a3cdc482e4db0413ac38667df0c7a1503735"
   }
 }

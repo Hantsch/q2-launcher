@@ -3,6 +3,8 @@
     "src/renderer/src/**/*.ts",
     "src/renderer/src/**/*.tsx",
     "src/renderer/src/**/*.json",
+    "src/renderer/design/**/*.ts",
+    "src/renderer/design/**/*.tsx",
     "src/shared/**/*.ts",
     "src/shared/fixture-constants.json",
     "src/test-support/fixtures.ts",
