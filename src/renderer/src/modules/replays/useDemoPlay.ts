@@ -99,6 +99,7 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
       await playIntegrated(
         { demoId: demo.id, installationId: target.installationId },
         {
+          onVolume: (volume) => void playback.setVolume(volume),
           onLoading: () => playback.setIntegratedPhase('loading'),
           onPlaying: () => playback.setIntegratedPhase('playing'),
           onFinished: () => {

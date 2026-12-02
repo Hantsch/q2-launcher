@@ -21,7 +21,11 @@ const playIntegrated = vi.hoisted(() =>
   ),
 )
 const stopIntegrated = vi.hoisted(() => vi.fn(async () => {}))
-vi.mock('./integrated/integrated-session', () => ({ playIntegrated, stopIntegrated }))
+vi.mock('./integrated/integrated-session', () => ({
+  playIntegrated,
+  stopIntegrated,
+  setIntegratedVolume: vi.fn(),
+}))
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
     readPlaybackMode: () => new Promise(() => {}),
@@ -282,6 +286,17 @@ describe('useDemoPlay', () => {
     const state = usePlaybackStore.getState()
     expect(state.integratedPhase).toBe('finished')
     expect(state.session?.view?.ended).toBe(true)
+  })
+
+  it('an integrated session starts at the prepared level', async () => {
+    setStore({})
+    usePlaybackModeStore.setState({ mode: 'integrated' })
+    playIntegrated.mockImplementationOnce(async (_args, hooks) =>
+      hooks.onVolume?.({ percent: 55, muted: false }),
+    )
+    const { result } = hook()
+    await act(() => result.current.play())
+    expect(usePlaybackStore.getState().session?.volume).toEqual({ percent: 55, muted: false })
   })
 
   it('an integrated refusal sets the stage reason with the engine-mode offer', async () => {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import type { ReplaysIntegratedPrepareResult } from '@shared/modules/replays'
 import type { Outcome } from '@shared/types'
 import { mockClient } from '../../../test-support/mock-client'
-import { integratedPrepare, integratedRelease } from '../client'
+import { integratedPrepare, integratedRelease, integratedVolumeRemember } from '../client'
 import { clearConsole, consoleLines, pushLine } from './engine-console'
 import { engineLoader } from './engine-loader'
 import { adaptEngineModule, type RawEngineModule } from './engine-module'
@@ -12,6 +12,7 @@ import {
   SESSION_CVARS,
   engineLost,
   playIntegrated,
+  setIntegratedVolume,
   stopIntegrated,
   type IntegratedHooks,
 } from './integrated-session'
@@ -20,6 +21,7 @@ vi.mock('../client', (importOriginal) =>
   mockClient<typeof import('../client')>(importOriginal, {
     integratedPrepare: vi.fn(),
     integratedRelease: vi.fn(),
+    integratedVolumeRemember: vi.fn(),
   }),
 )
 vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.fn() } }))
@@ -27,6 +29,7 @@ vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.f
 const prepare = vi.mocked(integratedPrepare)
 const release = vi.mocked(integratedRelease)
 const load = vi.mocked(engineLoader.load)
+const remember = vi.mocked(integratedVolumeRemember)
 
 const counters = (): FakeEngineCounters =>
   (globalThis as unknown as { __q2lFakeEngine: FakeEngineCounters }).__q2lFakeEngine
@@ -36,6 +39,7 @@ function manifest(
 ): ReplaysIntegratedPrepareResult {
   return {
     token: 'token-a',
+    volumePercent: 70,
     gameDir: 'baseq2',
     files: [
       { index: 0, vpath: 'baseq2/pak0.pak', size: 5 },
@@ -94,7 +98,21 @@ async function playThrough(m: ReplaysIntegratedPrepareResult, h = hooks()): Prom
   return h
 }
 
+let contexts: { close: ReturnType<typeof vi.fn> }[] = []
+
 beforeEach(async () => {
+  contexts = []
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running'
+      audioWorklet = { addModule: () => new Promise<void>(() => undefined) }
+      close = vi.fn(() => Promise.resolve())
+      constructor() {
+        contexts.push(this)
+      }
+    },
+  )
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   frames = new Map()
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -116,6 +134,7 @@ beforeEach(async () => {
   vi.spyOn(raw, 'callMain')
   load.mockResolvedValue(adaptEngineModule(raw, canvas))
   release.mockResolvedValue({ ok: true, value: undefined })
+  remember.mockResolvedValue({ ok: true, value: undefined })
   clearConsole()
 })
 
@@ -128,6 +147,19 @@ afterEach(async () => {
 })
 
 describe('integrated session start', () => {
+  it('a session starts the engine with the web sound driver at 48 kHz', async () => {
+    await playThrough(manifest())
+    const args = counters().mainArgs[0].join(' ')
+    for (const part of [
+      '+set s_enable 1',
+      '+set s_driver web',
+      '+set s_khz 48',
+      '+set s_volume 1',
+      '+set s_auto_focus 0',
+    ])
+      expect(args).toContain(part)
+  })
+
   it('the first play writes the manifest into MEMFS and starts the engine with basedir, homedir and game', async () => {
     const h = await playThrough(manifest())
 
@@ -162,7 +194,7 @@ describe('integrated session start', () => {
   it('the session cvars are set on start and before every later demo', async () => {
     await playThrough(manifest())
     const expected = Object.fromEntries(SESSION_CVARS)
-    expect(SESSION_CVARS).toContainEqual(['s_enable', '0'])
+    expect(SESSION_CVARS).toContainEqual(['s_enable', '1'])
     const args = counters().mainArgs[0]
     for (const [name, value] of SESSION_CVARS) {
       const at = args.indexOf(name)
@@ -231,6 +263,42 @@ describe('integrated session end and stop', () => {
     expect(h.onFinished).toHaveBeenCalledTimes(1)
     expect(counters().disconnects).toBe(0)
     expect(release).not.toHaveBeenCalled()
+  })
+
+  it('stop closes the audio output', async () => {
+    await playThrough(manifest())
+    expect(contexts).toHaveLength(1)
+    expect(contexts[0].close).not.toHaveBeenCalled()
+    await stopIntegrated()
+    expect(contexts[0].close).toHaveBeenCalledOnce()
+  })
+
+  it('stop remembers the volume only when the user changed it', async () => {
+    await playThrough(manifest())
+    await stopIntegrated()
+    expect(remember).not.toHaveBeenCalled()
+    await playThrough(manifest())
+    setIntegratedVolume({ percent: 40, muted: false })
+    setIntegratedVolume({ percent: 40, muted: true })
+    await stopIntegrated()
+    expect(remember).toHaveBeenCalledExactlyOnceWith(40)
+  })
+
+  it('a failed volume write is swallowed', async () => {
+    remember.mockRejectedValue(new Error('ipc down'))
+    await playThrough(manifest())
+    setIntegratedVolume({ percent: 30, muted: false })
+    await expect(stopIntegrated()).resolves.toBeUndefined()
+    await settle()
+    expect(remember).toHaveBeenCalledWith(30)
+  })
+
+  it('the prepared volume reaches the hooks and is not written back', async () => {
+    const h = { ...hooks(), onVolume: vi.fn() }
+    await playThrough(manifest({ volumePercent: 55 }), h)
+    expect(h.onVolume).toHaveBeenCalledWith({ percent: 55, muted: false })
+    await stopIntegrated()
+    expect(remember).not.toHaveBeenCalled()
   })
 
   it('stop disconnects and releases the token', async () => {
@@ -420,6 +488,23 @@ describe('integrated session refusals', () => {
     })
     expect(h.onPlaying).not.toHaveBeenCalled()
     expect(frames.size).toBe(0)
+  })
+
+  it('a refused or failed play closes the audio output', async () => {
+    prepare.mockResolvedValueOnce({
+      ok: false,
+      error: { key: 'replays.integrated.error.dataTooLarge' },
+    })
+    await playIntegrated({ demoId: 'd', installationId: 'i' }, hooks())
+    expect(contexts).toHaveLength(1)
+    expect(contexts[0].close).toHaveBeenCalledOnce()
+
+    vi.mocked(raw.callMain).mockImplementationOnce(() => {
+      throw new Error('abort')
+    })
+    await playThrough(manifest())
+    expect(contexts).toHaveLength(2)
+    expect(contexts[1].close).toHaveBeenCalledOnce()
   })
 
   it('a later play still works after a failed start', async () => {

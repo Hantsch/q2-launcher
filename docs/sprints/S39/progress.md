@@ -84,3 +84,25 @@
 - 2026-12-02 11:21 · 296 · D3 review-fix tests · started
 - 2026-12-02 11:22 · 296 · D3 review-fix tests · done
 - 2026-12-02 11:24 · 296 · story · done
+- 2026-12-02 11:24 · 293 · build · started
+- 2026-12-02 11:25 · 293 · D1 Audio ring and worklet · started
+- 2026-12-02 11:25 · 293 · D4 Level contract and main handler · started
+- 2026-12-02 11:26 · 293 · D1 Audio ring and worklet · done
+- 2026-12-02 11:26 · 293 · D4 Level contract and main handler · done
+- 2026-12-02 11:26 · 293 · D2 Audio output · started
+- 2026-12-02 11:29 · 293 · D2 Audio output · done
+- 2026-12-02 11:29 · 293 · D3 Session wiring and fake-engine sound · started
+- 2026-12-02 11:32 · 293 · D3 Session wiring and fake-engine sound · done
+- 2026-12-02 11:32 · 293 · D5 Volume in the integrated UI, docs · started
+- 2026-12-02 11:34 · 293 · D5 Volume in the integrated UI, docs · done
+- 2026-12-02 11:34 · 293 · verify · started
+- 2026-12-02 11:36 · 293 · verify · blocked: replays-play-integrated flow (fake engine counters undefined at demoPlayMs)
+- 2026-12-02 11:36 · 293 · D6 fix flow · started
+- 2026-12-02 11:38 · 293 · D6 fix flow · done
+- 2026-12-02 11:38 · 293 · review 1 · started
+- 2026-12-02 11:39 · 293 · review 1 · done
+- 2026-12-02 11:39 · 293 · D7 review fixes · started
+- 2026-12-02 11:41 · 293 · D7 review fixes · done
+- 2026-12-02 11:41 · 293 · verify · started
+- 2026-12-02 12:04 · 293 · verify · done
+- 2026-12-02 12:04 · 293 · story · done

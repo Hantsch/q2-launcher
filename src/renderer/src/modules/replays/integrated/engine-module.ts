@@ -16,6 +16,17 @@ export interface RawEngineModule {
   callMain: (args: string[]) => void
   FS: EngineFs
   _q2l_demo_eof: () => number
+  /**
+   * Copies up to `frames` stereo frames (S16LE interleaved, 4 bytes each) to `ptr`; returns the
+   * frames written, 0 when the engine has nothing queued. Counts are frames, never mono samples.
+   */
+  _q2l_audio_take: (ptr: number, frames: number) => number
+  /** Total stereo frames the output has played so far; paces the engine's mixer. */
+  _q2l_audio_consumed: (frames: number) => void
+  _malloc: (bytes: number) => number
+  _free: (ptr: number) => void
+  /** Replaced when the wasm memory grows; read it at use, never keep a reference. */
+  HEAP16: Int16Array
 }
 
 export interface EngineFs {

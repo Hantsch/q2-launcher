@@ -97,6 +97,8 @@ export const REPLAYS_HANDLERS = {
   integratedPrepare: 'integrated.prepare',
   /** Drops the active integrated session's token. */
   integratedRelease: 'integrated.release',
+  /** Remembers the level the in-app player ended at (percent 0-100). */
+  integratedVolumeRemember: 'integrated.volumeRemember',
   /** Steers the running demo (pause, jump, seek, speed). */
   playbackTimeline: 'playback.timeline',
   /** Sets the running game's volume (`s_volume`), percent 0-100, plus the mute flag. */
@@ -662,6 +664,10 @@ export const replaysIntegratedPrepareSchema = z
 
 export const replaysIntegratedReleaseSchema = z.object({ token: z.string().uuid() }).strict()
 
+export const replaysIntegratedVolumeRememberSchema = z
+  .object({ percent: z.number().int().min(0).max(100) })
+  .strict()
+
 export interface ReplaysIntegratedFile {
   index: number
   vpath: string
@@ -673,6 +679,8 @@ export interface ReplaysIntegratedPrepareResult {
   gameDir: string
   files: ReplaysIntegratedFile[]
   demo: ReplaysIntegratedFile
+  /** The remembered playback level, percent 0-100. */
+  volumePercent: number
 }
 
 export type ReplaysIntegratedReleaseResult = void
@@ -792,6 +800,7 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.demoPlay]: replaysDemoPlaySchema,
   [REPLAYS_HANDLERS.integratedPrepare]: replaysIntegratedPrepareSchema,
   [REPLAYS_HANDLERS.integratedRelease]: replaysIntegratedReleaseSchema,
+  [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
   [REPLAYS_HANDLERS.playbackStage]: replaysPlaybackStageSchema,
@@ -932,6 +941,7 @@ export type ReplaysContract = {
       'integrated.release',
       ReplaysIntegratedReleaseResult
     >
+    [REPLAYS_HANDLERS.integratedVolumeRemember]: ReplaysHandler<'integrated.volumeRemember', void>
     [REPLAYS_HANDLERS.playbackTimeline]: ReplaysHandler<'playback.timeline', void>
     [REPLAYS_HANDLERS.playbackVolume]: ReplaysHandler<'playback.volume', void>
     [REPLAYS_HANDLERS.playbackConsoleSend]: ReplaysHandler<'playback.consoleSend', void>

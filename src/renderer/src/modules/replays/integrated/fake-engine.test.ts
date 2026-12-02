@@ -13,6 +13,31 @@ afterEach(() => {
 })
 
 describe('fake engine', () => {
+  it('the fake engine paints a 440 Hz tone only as far ahead as was played', async () => {
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    expect(raw._q2l_audio_take(16, 1024)).toBe(0)
+
+    counters().files['/q2/baseq2/demos/a.dm2'] = 1
+    raw.ccall('q2l_console', null, ['string'], ['demo a.dm2'])
+    const ptr = raw._malloc(4096)
+    expect(ptr).not.toBe(0)
+    expect(raw._q2l_audio_take(ptr, 1024)).toBe(1024)
+    expect(raw.HEAP16[(ptr >> 1) + 2 * 27]).toBeGreaterThan(7000)
+    expect(raw.HEAP16[(ptr >> 1) + 1]).toBe(raw.HEAP16[ptr >> 1])
+    for (let i = 0; i < 4; i++) raw._q2l_audio_take(ptr, 1024)
+    expect(counters().audioTaken).toBe(4800)
+    expect(raw._q2l_audio_take(ptr, 1024)).toBe(0)
+
+    raw._q2l_audio_consumed(2000)
+    expect(counters().audioConsumed).toBe(2000)
+    expect(raw._q2l_audio_take(ptr, 1024)).toBe(1024)
+
+    raw._q2l_set_paused(1)
+    expect(raw._q2l_audio_take(ptr, 1024)).toBe(0)
+  })
+
   it('the fake engine counts what the host does to it', async () => {
     const frames: FrameRequestCallback[] = []
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))

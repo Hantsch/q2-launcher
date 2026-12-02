@@ -108,10 +108,56 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
         window.__q2lSawLoading = true
     }).observe(document.body, { childList: true, subtree: true })
   })
+  // Long enough to hear 10 s of tone, short enough to still end inside expectFinished's window.
+  // The fake registers its counters on the first load, after this point: intercept that one
+  // assignment so the first demo already runs with the long duration.
+  await page.evaluate(() => {
+    let counters
+    Object.defineProperty(globalThis, '__q2lFakeEngine', {
+      configurable: true,
+      get: () => counters,
+      set: (value) => {
+        counters = value
+        counters.demoPlayMs = 14_000
+        Object.defineProperty(globalThis, '__q2lFakeEngine', {
+          value: counters,
+          writable: true,
+          configurable: true,
+          enumerable: true,
+        })
+      },
+    })
+  })
   await playSelected()
   await canvas.waitFor({ state: 'visible', timeout: 15_000 })
   if (!(await page.evaluate(() => window.__q2lSawLoading))) fail('the loading text never showed')
   await shot('integrated-playing')
+
+  step('the engine plays sound through the web driver; Stop closes the audio output')
+  await page
+    .waitForFunction(() => (globalThis.__q2lFakeEngine?.mainArgs?.length ?? 0) > 0, null, {
+      timeout: 15_000,
+    })
+    .catch(() => fail('the engine was never started'))
+  const soundArgs = ((await engineState()).mainArgs[0] ?? []).join(' ')
+  for (const part of ['s_driver web', 's_khz 48'])
+    if (!soundArgs.includes(part)) fail(`callMain args lack "${part}": ${soundArgs}`)
+  await page.waitForTimeout(10_000)
+  const audio = await page.evaluate(() => ({ ...globalThis.__q2lAudio }))
+  if (!(audio.consumedFrames >= 8 * 48_000))
+    fail(`the sound consumed too few frames: ${JSON.stringify(audio)}`)
+  if (!(audio.underruns <= 1)) fail(`the sound underran: ${JSON.stringify(audio)}`)
+  if (!((await engineState()).audioTaken > 0)) fail('the engine never handed out sound')
+
+  step('the volume slider is enabled and sets the audio gain')
+  const volume = page.getByTestId('replays-timeline-volume')
+  if (!(await volume.isEnabled())) fail('the volume slider is disabled in an integrated session')
+  await volume.fill('40')
+  await poll(
+    'the audio gain to follow the slider',
+    async () => (await page.evaluate(() => globalThis.__q2lAudio?.gain)) === 0.4,
+    TIMEOUT_MS,
+  )
 
   step('the engine got the manifest under /q2, the launcher args and the session cvars')
   const engine = await engineState()
@@ -150,6 +196,11 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   if (!token) fail('no /engine-data/ request was observed')
   await stop()
   await poll(
+    'the audio output to be closed',
+    async () => (await page.evaluate(() => globalThis.__q2lAudio?.state)) === 'closed',
+    TIMEOUT_MS,
+  )
+  await poll(
     'the old token to answer 404',
     async () =>
       (await page.evaluate((t) => fetch(`/engine-data/${t}/0`).then((r) => r.status), token)) ===
@@ -159,6 +210,19 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await page.evaluate(() => {
     globalThis.__q2lFakeEngine.demoPlayMs = 300
   })
+
+  step('the next Play starts at the level the slider was left on')
+  await playSelected()
+  await poll(
+    'the volume label to read the remembered level',
+    async () =>
+      /^40\s*%$/.test(
+        ((await page.getByTestId('replays-timeline-volume-label').textContent()) ?? '').trim(),
+      ),
+    TIMEOUT_MS,
+  )
+  await expectFinished('ctf demo again')
+  await stop()
 
   step('the .dm2.gz demo plays')
   await page.getByTestId('replays-crumb').first().click({ timeout: TIMEOUT_MS })

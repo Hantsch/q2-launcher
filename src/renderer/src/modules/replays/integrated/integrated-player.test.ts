@@ -6,9 +6,15 @@ import { adaptEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters, type FakeEngineState } from './fake-engine'
 import type { IntegratedHooks } from './integrated-session'
 import { createIntegratedPlayer } from './integrated-player'
+import { pauseIntegratedAudio, setIntegratedVolume } from './integrated-session'
 
 vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
-vi.mock('./integrated-session', () => ({ playIntegrated: vi.fn(), stopIntegrated: vi.fn() }))
+vi.mock('./integrated-session', () => ({
+  playIntegrated: vi.fn(),
+  stopIntegrated: vi.fn(),
+  setIntegratedVolume: vi.fn(),
+  pauseIntegratedAudio: vi.fn(),
+}))
 
 const counters = (): FakeEngineCounters =>
   (globalThis as unknown as { __q2lFakeEngine: FakeEngineCounters }).__q2lFakeEngine
@@ -146,8 +152,10 @@ describe('integrated player commands', () => {
       ['q2l_set_paused', 1],
       ['q2l_set_paused', 0],
       ['q2l_set_speed', 2],
-      ['q2l_set_volume', 0.5],
-      ['q2l_set_volume', 0],
+    ])
+    expect(vi.mocked(setIntegratedVolume).mock.calls).toEqual([
+      [{ percent: 50, muted: false }],
+      [{ percent: 50, muted: true }],
     ])
   })
 
@@ -269,6 +277,18 @@ describe('integrated player events', () => {
     t.frameWith()
     t.frameWith()
     expect(t.events).toEqual([{ kind: 'paused', paused: true }])
+  })
+
+  it('pausing the player pauses the audio output', async () => {
+    const t = await setup()
+    await t.started()
+    vi.mocked(pauseIntegratedAudio).mockClear()
+    t.player.send({ kind: 'pause' })
+    t.frameWith()
+    expect(pauseIntegratedAudio).toHaveBeenLastCalledWith(true)
+    t.player.send({ kind: 'play' })
+    t.frameWith()
+    expect(pauseIntegratedAudio).toHaveBeenLastCalledWith(false)
   })
 
   it('state changes emit seeking, speed, map, pov and hud only when they change', async () => {

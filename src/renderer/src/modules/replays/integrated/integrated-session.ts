@@ -1,6 +1,7 @@
 import type { ReplaysIntegratedPrepareResult } from '@shared/modules/replays'
 import type { LocalizedMessage, Outcome } from '@shared/types'
-import { integratedPrepare, integratedRelease } from '../client'
+import { integratedPrepare, integratedRelease, integratedVolumeRemember } from '../client'
+import { createAudioOutput, type AudioOutput } from './audio-output'
 import { engineLoader } from './engine-loader'
 import { runConsole, type RawEngineModule } from './engine-module'
 
@@ -19,7 +20,11 @@ export const SESSION_CVARS: readonly (readonly [name: string, value: string])[] 
   ['con_notifylines', '0'],
   ['scr_demobar', '0'],
   ['cl_demowait', '1'],
-  ['s_enable', '0'],
+  ['s_enable', '1'],
+  ['s_driver', 'web'],
+  ['s_khz', '48'],
+  ['s_volume', '1'],
+  ['s_auto_focus', '0'],
 ]
 
 export type IntegratedRefusal = LocalizedMessage & { canPlayInEngineMode: true }
@@ -29,6 +34,8 @@ export interface IntegratedHooks {
   onPlaying(): void
   onFinished(): void
   onRefused(reason: IntegratedRefusal): void
+  /** The level the demo starts at, from main's remembered volume. */
+  onVolume?(volume: { percent: number; muted: boolean }): void
 }
 
 interface Session {
@@ -50,6 +57,30 @@ interface InstanceState {
 const instances = new WeakMap<RawEngineModule, InstanceState>()
 
 let current: Session | null = null
+// Outlives its session's end-of-demo (the picture and sound state stay until Stop) and is replaced
+// by the next Play: a context is never reused across plays.
+let audio: AudioOutput | null = null
+
+export function setIntegratedVolume(volume: { percent: number; muted: boolean }): void {
+  audio?.setVolume(volume)
+}
+
+export function pauseIntegratedAudio(paused: boolean): void {
+  audio?.pause(paused)
+}
+
+export function closeIntegratedAudio(): void {
+  const output = audio
+  audio = null
+  if (!output) return
+  // Read before close: only a level the user changed is worth a write.
+  const changed = output.takeChangedVolume()
+  output.close()
+  if (changed === null) return
+  void integratedVolumeRemember(changed).catch(() => {
+    // The level is a convenience: a failed write must not surface.
+  })
+}
 
 function stateOf(module: RawEngineModule): InstanceState {
   let state = instances.get(module)
@@ -73,6 +104,7 @@ async function releaseQuietly(token: string): Promise<void> {
  * and a token kept past Stop would block nothing but leak the pinned files. (story 291)
  */
 export async function stopIntegrated(): Promise<void> {
+  closeIntegratedAudio()
   const session = current
   current = null
   if (!session) return
@@ -196,8 +228,9 @@ function pollEnd(session: Session, module: RawEngineModule, hooks: IntegratedHoo
   session.frame = requestAnimationFrame(tick)
 }
 
-async function fail(session: Session, hooks: IntegratedHooks): Promise<void> {
+async function fail(session: Session, hooks: IntegratedHooks, output: AudioOutput): Promise<void> {
   if (current === session) current = null
+  closeOwnAudio(output)
   session.stopped = true
   const token = session.token
   session.token = null
@@ -205,12 +238,21 @@ async function fail(session: Session, hooks: IntegratedHooks): Promise<void> {
   hooks.onRefused({ key: LOAD_FAILED, canPlayInEngineMode: true })
 }
 
+/** A newer play may already own `audio`: only the output this session created is closed. */
+function closeOwnAudio(output: AudioOutput): void {
+  if (audio === output) closeIntegratedAudio()
+}
+
 /** Plays a demo in the in-app engine; a running session is stopped (and its token released) first. */
 export async function playIntegrated(
   args: { demoId: string; installationId: string },
   hooks: IntegratedHooks,
 ): Promise<void> {
-  await stopIntegrated()
+  // Created before the first await: the Play click's user activation must still hold.
+  const stopping = stopIntegrated()
+  const output = createAudioOutput()
+  audio = output
+  await stopping
   const session: Session = {
     stopped: false,
     preparing: null,
@@ -224,17 +266,23 @@ export async function playIntegrated(
   try {
     prepared = await session.preparing
   } catch {
-    if (!session.stopped) await fail(session, hooks)
+    if (!session.stopped) await fail(session, hooks, output)
     return
   }
   // A Stop during prepare owns the release of this token.
   if (session.stopped) return
   if (!prepared.ok) {
     current = null
+    closeOwnAudio(output)
     hooks.onRefused({ ...prepared.error, canPlayInEngineMode: true })
     return
   }
   session.token = prepared.value.token
+  const startVolume = { percent: prepared.value.volumePercent, muted: false }
+  output.setVolume(startVolume)
+  hooks.onVolume?.(startVolume)
+  // The start level is not a user change: nothing to remember unless the slider moves.
+  output.takeChangedVolume()
   hooks.onLoading()
 
   let module: RawEngineModule
@@ -247,10 +295,11 @@ export async function playIntegrated(
     if (session.stopped) return
     startDemo(module, prepared.value)
   } catch {
-    if (!session.stopped) await fail(session, hooks)
+    if (!session.stopped) await fail(session, hooks, output)
     return
   }
   session.module = module
+  void output.start(module)
   hooks.onPlaying()
   pollEnd(session, module, hooks)
 }

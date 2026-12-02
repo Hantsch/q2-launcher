@@ -86,7 +86,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 - `listSort` — the chosen sort (`null` = favourites-first); `listFilter` — empty meaning none.
 - `modWarning` — whether the missing-mod warning is asked and the lower-cased game dirs trusted.
 - `demoVolume` — the level (integer percent) the last demo session ended at, for every installation; `null` until one changed it,
-  mute never stored. Written once at session end. A channel play starts there, else at the config's last archived `s_volume`, else
+  mute never stored. Written once at session end, by both modes (integrated: `integrated.volumeRemember` when the output closes and the level changed). A channel play starts there, else at the config's last archived `s_volume`, else
   70; `s_volume` is a session-restore cvar, so its archived line is put back after the game exits.
 - `playbackMode` — `'engine'` or `'integrated'`, which player plays a demo; missing or invalid loads as `'engine'`.
 
@@ -122,9 +122,9 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 - `demoFoldersRead` — an installation's absolute `demos` folders (display only); `demoPlay` — plays a demo. In an R1Q2
   installation it launches `+demomap <file>`, Stop only; its whole config file is restored after the session (stufftext).
 - `integratedPrepare` — takes `{ demoId, installationId }`, never a path; main pins the demo, game dir and every file the engine
-  may read (realpath + `dev`/`ino`/size) and answers `{ token, gameDir, files, demo }`. One token is active: a new prepare
+  may read (realpath + `dev`/`ino`/size) and answers `{ token, gameDir, files, demo, volumePercent }`. One token is active: a new prepare
   replaces it; refuses over the data limit, and refuses (`gameDirOutside`) when a game dir or one of its files links outside its
-  root. A read is served from an opened handle whose identity matches the pin, never re-opened by path. `integratedRelease` — takes `{ token }`, drops it when active, else a no-op.
+  root. A read is served from an opened handle whose identity matches the pin, never re-opened by path. `integratedRelease` — takes `{ token }`, drops it when active, else a no-op. `integratedVolumeRemember` (`integrated.volumeRemember`) — takes `{ percent }` (0-100) and stores it as the next start level.
 - `playbackVolume` — sets the running game's `s_volume` (percent + mute; mute sends 0, latest value wins while a line is in
   flight).
 - `playbackTimeline` / `playbackConsoleSend` / `playbackStage` / `playbackStop` / `playbackCinema` / `playbackDisplayRead` —
@@ -147,6 +147,6 @@ volume, cinema availability, stage notice).
 - Playback needs Q2PRO or R1Q2; an installation of another engine plays through its detected, supported Q2PRO (or R1Q2). R1Q2 refuses `.mvd2`, `.gz` and protocols other than 34/35, and has no stage, cinema, pause, speed, seek, position or volume. A demo outside the Quake filesystem is played from a temporary copy; a `.gz` is not decompressed by the launcher.
 - Stage placement depends on the platform's window system; nested archives are not expanded. An `.mvd2` demo has no roster or stats; a cut-off OpenTDM 1v1 demo has no teams. Only OpenTDM's "Stats for" format is read.
 - Quit-time stage restore: the pending record carries the game's pid; `applyPending` retries every 2 s while it is alive (on Windows the only guarantee; Linux also sends a last console line). `vid_geometry` origins are single-sign (`200x100-1920+0`).
-- Integrated mode: no pointer lock (no mouse-look), no focus or keys for the engine, no timeline control or sound yet. A lost WebGL context is final for the instance: its loop is paused and `replays.integrated.error.contextLost` stays until the next Play, which ends the dead session (token released, no call into the dead instance) and starts on a fresh instance - no Stop needed.
+- Integrated mode: no pointer lock (no mouse-look), no focus or keys for the engine, no timeline control. Sound plays through the web audio driver (`s_driver web`) into an AudioWorklet output; the volume slider sets its gain, starts at `demoVolume` (returned as `volumePercent` by `integrated.prepare`) and is remembered via `integrated.volumeRemember` (percent 0-100). A lost WebGL context is final for the instance: its loop is paused and `replays.integrated.error.contextLost` stays until the next Play, which ends the dead session (token released, no call into the dead instance) and starts on a fresh instance - no Stop needed.
 - A stop whose kill succeeds without an exit event is settled by main after 5 s: the launch ends as for an exit, the UI returns to idle.
 - Play refuses with `replays.play.error.gameDirMissing` when the mod game dir does not exist; a failed "don't ask again" trust keeps the dialog open.

@@ -23,7 +23,7 @@ file; in engine mode export is disabled and says why.
 - [x] 292 — One player API for both playback modes
 - [x] 295 — Engine-mode playback runs behind the player API
 - [x] 296 — Integrated playback runs behind the player API
-- [ ] 293 — Integrated playback has sound
+- [x] 293 — Integrated playback has sound
 - [ ] 297 — The timeline steers both modes
 - [ ] 298 — The engine ships optimized within budgets
 - [ ] 300 — The engine renders frame by frame in step mode

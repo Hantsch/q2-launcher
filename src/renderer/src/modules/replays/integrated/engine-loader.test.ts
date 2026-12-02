@@ -24,6 +24,11 @@ function setup() {
       stat: vi.fn(() => ({ size: 0 })),
     },
     _q2l_demo_eof: vi.fn(() => 0),
+    _q2l_audio_take: vi.fn(() => 0),
+    _q2l_audio_consumed: vi.fn(),
+    _malloc: vi.fn(() => 0),
+    _free: vi.fn(),
+    HEAP16: new Int16Array(0),
   }
   const factory = vi.fn<EngineFactory>(async () => raw)
   const importFactory = vi.fn(async () => factory)

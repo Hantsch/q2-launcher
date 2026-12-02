@@ -37,7 +37,7 @@ import { createDemoFileActions } from './file-actions'
 import { REPLAYS_INDEX_CACHE_FILE, ReplaysIndexCache } from './index-cache'
 import { createCinemaController } from './cinema-controller'
 import { cinemaAvailability, displayGeometry, resolveOnPrimary } from './cinema'
-import { createPlaybackControl } from './playback-control'
+import { createPlaybackControl, DEFAULT_VOLUME_PERCENT } from './playback-control'
 import { stageAvailability, stageGeometry, stageWindowKeeper, type StageRect } from './stage'
 import { connectX11 } from './x11/connection'
 import { createX11StageWindow } from './x11/stage-window'
@@ -562,11 +562,22 @@ export const replaysModule: MainModule = {
       const prepared = await integratedSession.prepare(payload.demoId, payload.installationId)
       if (!prepared.ok) return prepared
       const { token, gameDir, files, demo } = prepared.value
-      return ok({ token, gameDir, files, demo })
+      return ok({
+        token,
+        gameDir,
+        files,
+        demo,
+        volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT,
+      })
     })
     handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>
       integratedSession.release(payload.token),
     )
+
+    handle(REPLAYS_HANDLERS.integratedVolumeRemember, (payload) => {
+      rememberDemoVolume(app.state, payload.percent)
+      return ok(undefined)
+    })
 
     handle(REPLAYS_HANDLERS.playbackStage, (payload) => stageFollow.report(payload.rect))
 

@@ -12,7 +12,13 @@ import { fail, ok, type Outcome } from '@shared/types'
 import { engineLoader } from './engine-loader'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
 import { readState, type EngineState } from './engine-state'
-import { playIntegrated, stopIntegrated, type IntegratedHooks } from './integrated-session'
+import {
+  pauseIntegratedAudio,
+  playIntegrated,
+  setIntegratedVolume,
+  stopIntegrated,
+  type IntegratedHooks,
+} from './integrated-session'
 
 const NO_SESSION = 'replays.playback.error.noSession'
 const INVALID_COMMAND = 'replays.playback.error.invalidCommand'
@@ -97,7 +103,10 @@ export function createIntegratedPlayer(
   const live = (gen: number): boolean => gen === generation && !closed
 
   const diff = (prev: EngineState, s: EngineState, at: number): void => {
-    if (s.paused !== prev.paused) emit({ kind: 'paused', paused: s.paused !== 0 })
+    if (s.paused !== prev.paused) {
+      pauseIntegratedAudio(s.paused !== 0)
+      emit({ kind: 'paused', paused: s.paused !== 0 })
+    }
     if (s.seeking !== prev.seeking) emit({ kind: 'seeking', active: s.seeking !== 0 })
     if (s.speed !== prev.speed) emit({ kind: 'speed', value: s.speed })
     if (s.map !== prev.map && s.map !== '') emit({ kind: 'map', map: s.map })
@@ -259,7 +268,7 @@ export function createIntegratedPlayer(
         mod._q2l_seek(0, command.frames * STEP_MS)
         break
       case 'setVolume':
-        mod._q2l_set_volume(command.muted ? 0 : command.percent / 100)
+        setIntegratedVolume({ percent: command.percent, muted: command.muted })
         break
       case 'setHud':
         for (const option of Object.keys(HUD_CVARS) as (keyof HudOptions)[]) {

@@ -15,6 +15,9 @@ export interface FakeEngineCounters {
   cvars: Record<string, string>
   /** How long a demo plays before `q2l_demo_eof()` turns 1; the harness may change it. */
   demoPlayMs: number
+  /** Stereo frames handed to the audio output, and the frames it reported as played. */
+  audioTaken: number
+  audioConsumed: number
   /** Every bridge call except the per-frame tick and the pointer lookup, as [name, ...args]. */
   bridgeCalls: (string | number)[][]
   /** The struct the engine would publish; the harness may set fields between frames. */
@@ -74,6 +77,8 @@ const factory: EngineFactory = (args) => {
     mainArgs: [],
     cvars: {},
     demoPlayMs: 1500,
+    audioTaken: 0,
+    audioConsumed: 0,
     bridgeCalls: [],
     state: {
       version: 1,
@@ -106,6 +111,7 @@ const factory: EngineFactory = (args) => {
   let demoEof = 0
   let demoTimer: ReturnType<typeof setTimeout> | null = null
   const dirs = new Set<string>()
+  const heap16 = new Int16Array(4096 * 2 + 16)
   const say = (text: string): void => args.print?.(text)
 
   const clearDemo = (): void => {
@@ -262,6 +268,30 @@ const factory: EngineFactory = (args) => {
       stat: (path) => ({ size: counters.files[path] ?? 0 }),
     },
     _q2l_demo_eof: () => demoEof,
+    // A 440 Hz tone at 48 kHz, produced at most 4800 frames (100 ms) ahead of what was played.
+    _q2l_audio_take: (ptr, frames) => {
+      if (!demoLoaded || counters.state.paused !== 0) return 0
+      const room = counters.audioConsumed + 4800 - counters.audioTaken
+      const count = Math.min(frames, Math.max(0, room))
+      for (let i = 0; i < count; i++) {
+        const sample = Math.round(
+          8000 * Math.sin((2 * Math.PI * 440 * (counters.audioTaken + i)) / 48000),
+        )
+        heap16[(ptr >> 1) + 2 * i] = sample
+        heap16[(ptr >> 1) + 2 * i + 1] = sample
+      }
+      counters.audioTaken += count
+      return count
+    },
+    _q2l_audio_consumed: (frames) => {
+      counters.audioConsumed = frames
+    },
+    _malloc: (bytes) => {
+      if (bytes > heap16.byteLength) return 0
+      return 16
+    },
+    _free: () => undefined,
+    HEAP16: heap16,
     _q2l_frame: () => {
       counters.frames += 1
       if (demoLoaded) counters.state.frameSeq += 1

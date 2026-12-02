@@ -40,6 +40,15 @@ describe('replays module contract', () => {
     expect(revealSchema.safeParse({ demoId: 'x' }).success).toBe(true)
   })
 
+  it('volumeRemember rejects a level above 100 or a fraction', () => {
+    const schema = REPLAYS_HANDLER_SCHEMAS[REPLAYS_HANDLERS.integratedVolumeRemember]
+    expect(schema.safeParse({ percent: 100 }).success).toBe(true)
+    expect(schema.safeParse({ percent: 0 }).success).toBe(true)
+    expect(schema.safeParse({ percent: 101 }).success).toBe(false)
+    expect(schema.safeParse({ percent: 40.5 }).success).toBe(false)
+    expect(schema.safeParse({ percent: 40, extra: 1 }).success).toBe(false)
+  })
+
   it('no demo file action is a path-payload handler', () => {
     expect(REPLAYS_PATH_PAYLOAD_HANDLERS).not.toContain(REPLAYS_HANDLERS.demosReveal)
     expect(REPLAYS_PATH_PAYLOAD_HANDLERS).not.toContain(REPLAYS_HANDLERS.demosCopyPath)

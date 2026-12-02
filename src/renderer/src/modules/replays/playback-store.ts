@@ -18,7 +18,7 @@ import {
   playbackVolume,
   playbackTimeline,
 } from './client'
-import { stopIntegrated } from './integrated/integrated-session'
+import { setIntegratedVolume, stopIntegrated } from './integrated/integrated-session'
 import {
   applyReadback,
   confirmSpeed,
@@ -341,6 +341,11 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   setSpeed: (speed) => set((s) => (s.session === null ? s : { session: { ...s.session, speed } })),
   setVolume: async (volume) => {
     set((s) => (s.session === null ? s : { session: { ...s.session, volume } }))
+    if (get().session?.kind === 'integrated') {
+      // The launcher's own audio output is the only volume; main holds no game for it. (story 293)
+      setIntegratedVolume(volume)
+      return null
+    }
     try {
       const result = await playbackVolume(volume)
       return result.ok ? null : result.error

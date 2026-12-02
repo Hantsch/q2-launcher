@@ -377,8 +377,8 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         )}
         <VolumeControl
           volume={session.volume}
-          disabled={fullscreen || locked}
-          describedBy={locked ? engineReasonId : undefined}
+          disabled={fullscreen || (locked && !integrated)}
+          describedBy={locked && !integrated ? engineReasonId : undefined}
           focusRing={FOCUS_RING}
           onChange={(volume) => void changeVolume(volume)}
         />

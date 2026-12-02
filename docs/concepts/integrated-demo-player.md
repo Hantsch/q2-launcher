@@ -426,7 +426,7 @@ flowchart LR
     `s_mixahead 0`. `q2l_audio_take()` returns exactly those samples.
   - This needs `cls.active` (otherwise mixahead is clamped to ≥ 0.125) and one refresh per step,
     because `S_Update` only runs on refresh frames [V: q2pro:client/main.c `CL_Frame`].
-- **No sound:** `s_enable 0` [V: q2pro:sound/main.c `S_Init`].
+- **Sound:** `s_enable 1` with `s_driver web` and `s_khz 48`; gain is applied in the AudioWorklet [V: q2pro:sound/main.c `S_Init`].
 
 ### 8.5 File system and game data
 

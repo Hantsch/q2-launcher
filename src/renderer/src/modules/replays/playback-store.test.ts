@@ -9,15 +9,18 @@ const handlers = vi.hoisted(() => ({
   display: null as null | ((p: Record<string, unknown>) => void),
   timeline: vi.fn(),
   stop: vi.fn(),
+  volume: vi.fn(),
 }))
 
 const stopIntegrated = vi.hoisted(() => vi.fn(async () => {}))
-vi.mock('./integrated/integrated-session', () => ({ stopIntegrated }))
+const setIntegratedVolume = vi.hoisted(() => vi.fn())
+vi.mock('./integrated/integrated-session', () => ({ stopIntegrated, setIntegratedVolume }))
 
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
     playbackCinema: vi.fn(),
     playbackStop: () => handlers.stop(),
+    playbackVolume: (v: unknown) => handlers.volume(v),
     playbackDisplayRead: () => new Promise(() => {}),
     playbackTimeline: (a: unknown) => handlers.timeline(a),
     onPlaybackPosition: (l: unknown) => {
@@ -51,6 +54,21 @@ beforeEach(() => {
 afterEach(() => usePlaybackStore.getState().endSession())
 
 describe('playback store', () => {
+  it('an integrated volume change sets the audio gain and never calls playback.volume', async () => {
+    handlers.volume.mockClear()
+    setIntegratedVolume.mockClear()
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
+      id: 'x',
+      archived: false,
+      kind: 'integrated',
+    })
+    const v = { percent: 40, muted: false }
+    expect(await usePlaybackStore.getState().setVolume(v)).toBeNull()
+    expect(setIntegratedVolume).toHaveBeenCalledWith(v)
+    expect(handlers.volume).not.toHaveBeenCalled()
+    expect(usePlaybackStore.getState().session?.volume).toEqual(v)
+  })
+
   it('stopping an integrated session ends it without the engine-mode stop', async () => {
     handlers.stop.mockClear()
     stopIntegrated.mockClear()

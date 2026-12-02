@@ -5,7 +5,7 @@ import { initI18n } from '../../../i18n'
 import { mockClient } from '../../../test-support/mock-client'
 import { usePlaybackStore } from '../playback-store'
 import { EngineCanvas } from './EngineCanvas'
-import { engineLost } from './integrated-session'
+import { closeIntegratedAudio, engineLost } from './integrated-session'
 import type { EngineLoader } from './engine-loader'
 import type { EngineHost, RawEngineModule } from './engine-module'
 
@@ -16,7 +16,7 @@ vi.mock('../client', (importOriginal) =>
   }),
 )
 
-vi.mock('./integrated-session', () => ({ engineLost: vi.fn() }))
+vi.mock('./integrated-session', () => ({ engineLost: vi.fn(), closeIntegratedAudio: vi.fn() }))
 
 let frames: Map<number, FrameRequestCallback>
 let nextFrame: number
@@ -55,6 +55,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.mocked(engineLost).mockClear()
+  vi.mocked(closeIntegratedAudio).mockClear()
   frames = new Map()
   nextFrame = 1
   cssSize = { width: 400.3, height: 300.2 }
@@ -95,6 +96,15 @@ describe('EngineCanvas', () => {
     runFrame()
     expect([host.canvas.width, host.canvas.height]).toEqual([602, 450])
     expect(host.resize).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaving the view closes the audio output', async () => {
+    const { loader, finishLoad } = fakeLoader()
+    const { unmount } = render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    expect(closeIntegratedAudio).not.toHaveBeenCalled()
+    unmount()
+    expect(closeIntegratedAudio).toHaveBeenCalledOnce()
   })
 
   it('unmounting stops the loop and disconnects the engine', async () => {

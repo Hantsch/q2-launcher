@@ -1,7 +1,7 @@
 ---
 id: 293
 title: Integrated playback has sound
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -32,19 +32,19 @@ picture, no clicks, volume and mute work, the level survives a restart.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — During integrated playback, the demo's sounds play through an AudioWorklet on the
+- [x] **AC1** — During integrated playback, the demo's sounds play through an AudioWorklet on the
       default output (engine started with `s_driver web`, `s_khz 48`).
-- [ ] **AC2** — A level or mute change in `VolumeControl` takes effect within the next audio
+- [x] **AC2** — A level or mute change in `VolumeControl` takes effect within the next audio
       block.
-- [ ] **AC3** — The level starts at the stored `demoVolume` (else 70), as in engine mode, and is
+- [x] **AC3** — The level starts at the stored `demoVolume` (else 70), as in engine mode, and is
       stored at session end.
-- [ ] **AC4** — While paused the sound is silent (the last buffer does not loop) and resumes with
+- [x] **AC4** — While paused the sound is silent (the last buffer does not loop) and resumes with
       playback.
-- [ ] **AC5** — Stop or leaving the view suspends or closes the `AudioContext`, and no worklet
+- [x] **AC5** — Stop or leaving the view suspends or closes the `AudioContext`, and no worklet
       stays active (unit test with a fake `AudioContext`).
-- [ ] **AC6** — In a 10 s fake-engine run of `npm run ui:flow -- replays-play-integrated`, the
+- [x] **AC6** — In a 10 s fake-engine run of `npm run ui:flow -- replays-play-integrated`, the
       worklet's underrun counter (read through a test hook) shows at most 1 underrun per minute.
-- [ ] **AC7** — `npm run ui:flow -- replays-volume` stays green (engine mode unchanged).
+- [x] **AC7** — `npm run ui:flow -- replays-volume` stays green (engine mode unchanged).
 
 ## Open Questions
 
@@ -117,7 +117,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
 
 ## Deliverables
 
-- **D1 — Audio ring and worklet.** New `src/renderer/src/modules/replays/integrated/audio-ring.ts`:
+- [x] **D1 — Audio ring and worklet.** New `src/renderer/src/modules/replays/integrated/audio-ring.ts`:
   a pure class (no DOM) holding planar stereo Float32 blocks; `push(left, right)`,
   `pull(outL, outR)` fills one quantum (128 frames): silence until 2048 frames are buffered
   (prebuffer), then samples × `gain`; a quantum that gets fewer than 128 frames after the prebuffer
@@ -131,7 +131,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
   Tests in `integrated/audio-ring.test.ts`: "a gain change applies to the very next quantum",
   "an empty ring after the prebuffer counts one under-run and plays silence", "nothing counts as an
   under-run before the prebuffer fills".
-- **D2 — Audio output.** New `src/renderer/src/modules/replays/integrated/audio-output.ts`:
+- [x] **D2 — Audio output.** New `src/renderer/src/modules/replays/integrated/audio-output.ts`:
   `createAudioOutput({ createContext = () => new AudioContext({ sampleRate: 48000 }) })` returns
   `{ start(module), setVolume({ percent, muted }), pause(paused), close(), stats() }`. Created
   synchronously (it constructs the context at once); `start` loads the worklet with
@@ -155,7 +155,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
   "pause suspends the context and resume resumes it" (AC4), "a volume change posts the new gain at
   once; mute posts 0 and keeps the level" (AC2), "a status message reports consumption before it
   takes, in frames", "a context that cannot start leaves playback silent without throwing".
-- **D3 — Session wiring and fake-engine sound.** `integrated/integrated-session.ts`: replace
+- [x] **D3 — Session wiring and fake-engine sound.** `integrated/integrated-session.ts`: replace
   `s_enable 0` in `SESSION_CVARS` with `s_enable 1`, `s_driver web`, `s_khz 48`, `s_volume 1`,
   `s_auto_focus 0`; `playIntegrated` creates the audio output before its first `await`, calls
   `start(module)` once the demo command ran, routes the integrated player's `paused` events
@@ -172,7 +172,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
   wait 10 s (set the fake's `demoPlayMs` long enough), then read `__q2lAudio`: `underruns` ≤ 1,
   `consumedFrames` ≥ 8 × 48000, the fake's `audioTaken` > 0, `mainArgs` contain `s_driver web` and
   `s_khz 48`; after Stop `__q2lAudio.state` is `'closed'`.
-- **D4 — Level contract and main handler.** `src/shared/modules/replays.ts`:
+- [x] **D4 — Level contract and main handler.** `src/shared/modules/replays.ts`:
   `ReplaysIntegratedPrepareResult` gains `volumePercent: number`; new handler
   `integratedVolumeRemember: 'integrated.volumeRemember'` with schema
   `z.object({ percent: z.number().int().min(0).max(100) }).strict()` in the payload-schema map and
@@ -183,7 +183,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
   (where `integrated.prepare` is tested): "prepare answers the remembered demo volume, else 70",
   "volumeRemember stores the level"; schema table test in `src/shared/modules/replays.test.ts`:
   "volumeRemember rejects a level above 100 or a fraction".
-- **D5 — Volume in the integrated UI, docs.** `src/renderer/src/modules/replays/client.ts`:
+- [x] **D5 — Volume in the integrated UI, docs.** `src/renderer/src/modules/replays/client.ts`:
   `integratedVolumeRemember(percent)`. `playback-store.ts`: `setVolume` for an integrated session
   updates the session's volume and calls `setIntegratedVolume`, never `playback.volume`;
   `useDemoPlay.ts`/`integrated-session.ts` hand the prepare's `volumePercent` to the store
@@ -222,7 +222,7 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
   posts the new gain at once; mute posts 0 and keeps the level"; e2e `replays-play-integrated`
   (slider to 40 → gain 0.4).
 - AC3 → unit `src/main/modules/replays/` prepare test › "prepare answers the remembered demo
-  volume, else 70" and › "volumeRemember stores the level"; unit `playback-store.test.ts` › "an
+  volume, else 70" and › "volumeRemember stores the level"; unit `useDemoPlay.test.ts` › "an
   integrated session starts at the prepared level"; e2e `replays-play-integrated` (40 % survives
   Stop and a new Play). Manual residue: the level survives an app restart with the real engine —
   covered by the same persisted `demoVolume` path, listed per the story's expected residue.
@@ -237,3 +237,18 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
 - AC7 → e2e `scripts/flows/replays-volume.mjs` (`replays-volume`), unchanged.
 
 ## Done
+
+Integrated playback now has sound: an `AudioWorklet` ring (`audio-ring.ts`, `audio-worklet.ts`) fed by `audio-output.ts`
+pumping `q2l_audio_consumed` then `q2l_audio_take`; the session starts the engine with `s_driver web`, `s_khz 48`,
+`s_volume 1`; level via `integrated.prepare.volumePercent` and the new `integrated.volumeRemember`; `VolumeControl` works in
+integrated sessions and the player's `setVolume` now drives the audio gain.
+
+Change type: feat
+
+Commit message: `293: integrated playback sound — AudioWorklet ring + audio output, web sound driver cvars, volume gain/persistence via integrated.volumeRemember`
+
+Verification (narrow gate): build, typecheck, lint green; `npx vitest run --changed HEAD` green (71 files, 971 tests); flows `replays-play-integrated` and `replays-volume` green; `ui:flows --affected --parallel=4 --shard=1/2,2/2` ran: only `replays-mod-warning`, `replays-mod-install`, `mods-install` red, caused by a production `npm run build` output; on a `build:dev` build they pass (checked on bare HEAD and on the tree). Review: 1 cycle (default tier), FAIL(minor) fixed: failed/refused Play closes the audio output, paused->audio wiring test, prepared-level test moved to `useDemoPlay.test.ts` (mapping updated), stale docs, flow `mainArgs` race, dead worklet fallback.
+AC -> test: AC1 integrated-session "a session starts the engine with the web sound driver at 48 kHz" + flow; AC2 audio-ring/audio-output tests + flow (gain 0.4); AC3 main prepare/volumeRemember tests + useDemoPlay test + flow (40 %); AC4 audio-output pause test + player test "pausing the player pauses the audio output"; AC5 close/stop/EngineCanvas tests + flow (`closed`); AC6 flow (<=1 underrun, >=8 s consumed); AC7 `replays-volume` green. All passed.
+Manual residue: sound in sync with a retail demo on the real engine, no clicks, level survives an app restart (needs ears and retail data). Not run: engine build (Docker unavailable; no C change in this story).
+Decisions: Decisions (Sprint) followed as written. Added: `pauseIntegratedAudio` export; the pump counts frames posted minus consumed rather than the status `buffered` (blocks in flight); `_q2l_audio_consumed` gets the worklet's running total (matches web.c); the flow installs a one-shot `__q2lFakeEngine` setter to set `demoPlayMs` before the fake registers; prepared start level is not written back (`takeChangedVolume` cleared after applying it).
+tiers: D 5 / hard 1 · review default · cycles 1 · agents 12

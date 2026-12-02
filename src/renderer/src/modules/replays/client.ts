@@ -136,6 +136,11 @@ export function integratedRelease(token: string): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.integratedRelease, { token })
 }
 
+/** Persists the integrated player's volume level for the next demo, in either mode. */
+export function integratedVolumeRemember(percent: number): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.integratedVolumeRemember, { percent })
+}
+
 /** Story 170: re-places the running demo's window after the stage picture's box changed. */
 export function sendStageRect(rect: ReplaysStageRect | null): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.playbackStage, { rect })

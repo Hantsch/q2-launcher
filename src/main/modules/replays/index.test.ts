@@ -21,7 +21,7 @@ import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import { fail } from '@shared/types/common'
 import { WRONG_INSTALLATION } from './demo-play'
 import { discoveryHomeDir, replaysModule, scanHoldMs } from './index'
-import { replaysState } from './persisted'
+import { rememberDemoVolume, replaysState } from './persisted'
 import { SESSION_CVARS_PENDING_FILE, nodeCvarRestoreFs } from './session-cvar-restore'
 
 /** Lets a test hold `canonicalizePath` (the last await in `extraFolders.add`) open. */
@@ -841,6 +841,7 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.demoPlay]: { demoId: 'nope', installationId: 'nope' },
         [REPLAYS_HANDLERS.integratedPrepare]: { demoId: 'nope', installationId: 'nope' },
         [REPLAYS_HANDLERS.integratedRelease]: { token: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.integratedVolumeRemember]: { percent: 40 },
         [REPLAYS_HANDLERS.playbackTimeline]: { kind: 'togglePause' },
         [REPLAYS_HANDLERS.playbackVolume]: { percent: 70, muted: false },
         [REPLAYS_HANDLERS.playbackConsoleSend]: { line: 'echo hi' },
@@ -1292,6 +1293,41 @@ describe('replays module lifecycle', () => {
       await invoke(REPLAYS_HANDLERS.demoPlay, { demoId: row.id, installationId: 'inst-1' }),
     ).toEqual({ ok: true, value: { stage: null } })
     expect(launchArgs[1].join(' ')).toContain('+set s_volume 0.4 +demo')
+    await registry.disposeAll()
+  })
+
+  it('prepare answers the remembered demo volume, else 70', async () => {
+    const { app } = await countingContext()
+    const registry = await registerAndPlay(app)
+    const invoke = (type: string, payload?: unknown) =>
+      registry.invoke({ moduleId: 'replays', type, payload })
+    const listed = await invoke(REPLAYS_HANDLERS.indexRead)
+    const [row] = (listed.ok ? listed.value : []) as Array<{ id: string }>
+    const prepare = async () => {
+      const prepared = await invoke(REPLAYS_HANDLERS.integratedPrepare, {
+        demoId: row.id,
+        installationId: 'inst-1',
+      })
+      return prepared.ok ? (prepared.value as { volumePercent: number }).volumePercent : prepared
+    }
+    expect(await prepare()).toBe(70)
+    rememberDemoVolume(app.state, 25)
+    expect(await prepare()).toBe(25)
+    await registry.disposeAll()
+  })
+
+  it('volumeRemember stores the level', async () => {
+    const { app } = await countingContext()
+    const registry = new MainModuleRegistry()
+    await registry.register(replaysModule, app)
+    expect(
+      await registry.invoke({
+        moduleId: 'replays',
+        type: REPLAYS_HANDLERS.integratedVolumeRemember,
+        payload: { percent: 35 },
+      }),
+    ).toEqual(ok(undefined))
+    expect(replaysState(app.state).get().demoVolume).toBe(35)
     await registry.disposeAll()
   })
 

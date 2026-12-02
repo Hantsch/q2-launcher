@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { usePlaybackStore } from '../playback-store'
 import { engineLoader, type EngineLoader } from './engine-loader'
 import type { EngineHost } from './engine-module'
-import { engineLost } from './integrated-session'
+import { closeIntegratedAudio, engineLost } from './integrated-session'
 
 export interface EngineCanvasProps {
   loader?: EngineLoader
@@ -97,6 +97,7 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
     return () => {
       unmounted.abort()
       stopFrames()
+      closeIntegratedAudio()
       const old = host
       host = null
       if (!old) return

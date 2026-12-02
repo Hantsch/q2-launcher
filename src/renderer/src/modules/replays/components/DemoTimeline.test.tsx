@@ -370,6 +370,20 @@ describe('DemoTimeline integrated playback', () => {
     }
     expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
   })
+
+  it('the volume control is enabled in an integrated session', () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
+        id: 'd1',
+        archived: false,
+        kind: 'integrated',
+        controlsUnavailable: { key: 'replays.player.unavailable.controlsComingSoon' },
+      })
+    })
+    render(createElement(DemoTimeline))
+    expect((testid('volume') as HTMLInputElement).disabled).toBe(false)
+    expect(testid('volume').getAttribute('aria-describedby')).toBeNull()
+  })
 })
 
 describe('DemoTimeline comments', () => {
