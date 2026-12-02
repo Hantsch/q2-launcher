@@ -248,3 +248,4 @@
 - 2026-12-02 15:50 · 303 · verify · started
 - 2026-12-02 16:26 · 303 · verify · done
 - 2026-12-02 16:26 · 303 · story · done
+- 2026-12-02 16:26 · gate · short-suites · started

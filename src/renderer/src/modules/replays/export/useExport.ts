@@ -151,7 +151,7 @@ export function createExportActions(env: ExportEnv = defaultEnv) {
 }
 
 export function useExport(env?: ExportEnv): ReturnType<typeof createExportActions> {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the environment is fixed for the host's life
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the environment is fixed for the host's life
   const actions = useMemo(() => createExportActions(env), [])
   // The player stays locked for the whole export, so leaving the view must release it.
   useEffect(() => () => actions.cancel(), [actions])
