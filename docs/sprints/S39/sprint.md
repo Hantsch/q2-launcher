@@ -1,7 +1,7 @@
 ---
 sprint: S39
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress # planned | in-progress | done
+branch: dev # set by /sprint
 milestone: 12.3 — One player API, sound; 12.4 — Video export without sound
 ---
 
