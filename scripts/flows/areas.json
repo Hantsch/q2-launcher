@@ -971,11 +971,14 @@
       "area": "replays-integrated",
       "paths": [
         "src/renderer/src/modules/replays/integrated/**",
+        "src/renderer/src/modules/replays/export/**",
         "src/main/modules/replays/integrated-session.ts",
+        "src/main/modules/replays/export-sink.ts",
         "src/main/services/engine-data-port.ts"
       ],
       "flows": [
         "replays-integrated-canvas",
+        "replays-integrated-export",
         "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-playback-mode",

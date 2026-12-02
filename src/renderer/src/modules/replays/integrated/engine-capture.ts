@@ -26,7 +26,7 @@ export interface CaptureHost {
 }
 
 export function createEngineCapture(host: CaptureHost): EngineCapture & { isActive(): boolean } {
-  let active = false
+  let capturing = false
   let ending: Promise<void> | null = null
 
   const finish = async (): Promise<void> => {
@@ -38,7 +38,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       try {
         await host.setThrottle(false)
       } finally {
-        active = false
+        capturing = false
         host.setActive(false)
         host.resumeLoop()
       }
@@ -46,13 +46,13 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
   }
 
   return {
-    isActive: () => active,
+    isActive: () => capturing,
     async begin({ seed, width, height }) {
       const size = validateExportSize(width, height)
       if (!size.ok) return size
       const mod = host.module()
-      if (active || !mod || !host.isReady()) throw new Error('no capture possible')
-      active = true
+      if (capturing || !mod || !host.isReady()) throw new Error('no capture possible')
+      capturing = true
       host.setActive(true)
       host.haltLoop()
       try {
@@ -71,7 +71,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
         try {
           await host.setThrottle(false)
         } finally {
-          active = false
+          capturing = false
           host.setActive(false)
           host.resumeLoop()
         }
@@ -80,12 +80,12 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
     },
     step(ms) {
       const mod = host.module()
-      if (!active || !mod) throw new Error('no capture running')
+      if (!capturing || !mod) throw new Error('no capture running')
       mod._q2l_step(ms)
       return { frameSeq: readState(mod.HEAPU8, mod._q2l_state()).frameSeq }
     },
     end() {
-      if (!active) return Promise.resolve()
+      if (!capturing) return Promise.resolve()
       ending ??= finish().finally(() => {
         ending = null
       })

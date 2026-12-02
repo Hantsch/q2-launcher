@@ -1,0 +1,49 @@
+import type { Outcome } from '@shared/types'
+import { invoke } from '../../../lib/bridge'
+import { useLauncher } from '../../../store/useLauncher'
+import { exportAbort, exportFinish, exportOpen, exportWrite } from '../client'
+import { createEngineCapture } from '../integrated/engine-capture'
+import type { EngineHost } from '../integrated/engine-module'
+import { probeVideoEncoder } from './encoder-probe'
+import { MEDIABUNNY, runVideoExport, type ExportOptions } from './export-controller'
+
+declare global {
+  interface Window {
+    /** Fixture-engine runs only: drives a real export of the loaded demo through the real encoder. */
+    __q2lExportVideo?: (opts: ExportOptions) => Promise<Outcome<{ frames: number }>>
+  }
+}
+
+/** A flow has no UI for exports yet; the hook exists only where the fixture engine announces itself. */
+export function installExportHarness(host: EngineHost): void {
+  const capture = createEngineCapture({
+    module: () => host.module,
+    isReady: () => true,
+    setActive: () => undefined,
+    haltLoop: () => host.pauseLoop(),
+    resumeLoop: () => host.resumeLoop(),
+    setThrottle: (active) => invoke('window:exportThrottle', { active }),
+    lockBuffer: () => host.lockBuffer(),
+    unlockBuffer: () => host.unlockBuffer(),
+  })
+  window.__q2lExportVideo = (opts) => {
+    const platform = useLauncher.getState().appInfo?.platform ?? 'win32'
+    return runVideoExport(
+      {
+        capture,
+        canvas: host.canvas,
+        sink: {
+          open: exportOpen,
+          write: exportWrite,
+          finish: exportFinish,
+          abort: exportAbort,
+        },
+        probe: () =>
+          probeVideoEncoder({ width: opts.width, height: opts.height, fps: opts.fps, platform }),
+        platform,
+        mediabunny: MEDIABUNNY,
+      },
+      opts,
+    )
+  }
+}

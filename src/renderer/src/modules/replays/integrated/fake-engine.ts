@@ -196,6 +196,15 @@ const factory: EngineFactory = (args) => {
       gl.clearColor(r, gr, b, 1)
       gl.clear(gl.COLOR_BUFFER_BIT)
     })
+    // The frame number as 16 black/white blocks, bit k in block k, so a flow can decode a rendered frame.
+    const strip = Math.max(1, Math.floor(height / 8))
+    const cell = Math.max(1, Math.floor(width / 16))
+    for (let k = 0; k < 16; k++) {
+      const v = (counters.state.frameSeq >> k) & 1
+      gl.scissor(k * cell, height - strip, cell, strip)
+      gl.clearColor(v, v, v, 1)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     gl.disable(gl.SCISSOR_TEST)
   }
 

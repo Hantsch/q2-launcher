@@ -60,6 +60,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring;
   `engine-state.ts` reads the engine's `q2l_state_t` struct; `integrated-player.ts` is the integrated `DemoPlayer` adapter (story 296):
   it owns the frame loop (`EngineCanvas` does not resume the host loop), diffs the state struct into player events and emits `ended` last on unload/dispose.
+- `export/` — MP4 export: `encoder-probe.ts` / `encoder-choice.ts` (H.264 profile, acceleration, bitrate), `sink-stream.ts` (`StreamTarget` → `export.write`), `export-controller.ts` (one step per frame, frame taken before any await, next step after `add`), `export-harness.ts` (fixture-engine-only `__q2lExportVideo` hook).
 - `native/native-player.ts` — the engine-mode `DemoPlayer` (story 295): maps player commands onto the existing playback handlers and the playback events onto `PlayerEvent`s
 - `components/DemoStatsPanel.tsx` — the detail's OpenTDM accuracy table (one row per item, totals below), rendered from `row.stats` alone and absent when the row has none.
 - `components/DemoPlayersPanel.tsx` — players by side — two teams side by side, otherwise stacked; side colours from `--color-side-1/2`; `components/DemoStage.tsx`, `components/DemoTimeline.tsx` (takes the
@@ -151,6 +152,7 @@ called. `end` calls `q2l_capture_end` and always sends `{ active: false }`, rest
   an already visited real path is never entered; the `_launcher` staging folder is skipped.
 - Engine: Q2PRO started with `+demo`. Windows: commands via `q2l_ctl.cfg` in the game dir, answers tailed from a dedicated logfile; Linux: console over stdin/stdout.
 - Window system: placement on Windows; X11 (X-Resource PID) on Linux: stray errors logged, unsupported auth family refused, parks reported, overlay re-raised. Network: none.
+- Third-party: `mediabunny` 1.65.0 (MPL-2.0, https://github.com/Vanilagy/mediabunny) — for the third-party list (story 317)
 
 ## Limitations
 

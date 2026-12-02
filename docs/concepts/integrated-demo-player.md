@@ -828,8 +828,11 @@ round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i
 
 - **Write bridge.** Mediabunny's `StreamTarget` yields `{ data, position }` chunks. A
   `WritableStream` bridge calls `export.write` with at most four writes in flight.
-- **MP4 layout.** `fastStart: false` puts the moov box at the end, written positioned.
-  `'fragmented'` is optional, for abort safety [A].
+- **MP4 layout.** `fastStart: false` puts the moov box at the end; the muxer writes it back at its
+  position through the sink. A fragmented file would stay readable after a crash or cancel, but
+  that buys nothing here: a failed or cancelled export leaves no file at all, because `export.abort`
+  deletes the `.part`. It would cost player compatibility, so `'fragmented'` is only a controller
+  option, never the default (story 302).
 - **Data rate.** 1080p60 at ≈12 Mbit/s is ≈1.5 MB/s, no problem for IPC [A].
 
 ### 10.6 Progress and cancel

@@ -405,3 +405,4 @@ second roadmap.
 - 300 — The engine renders frame by frame in a step mode · S39 · patch 0012 step/capture mode, cadence, throttle channel and EngineCapture built; engine lane (AC1-3, AC9) not run
 - 301 — Exports render at their own resolution · S39 · export size check, capture buffer + scr_scale in patch 0012, host buffer lock and letterbox; engine smoke not run
 - 299 — Exports stream to a file the user picked · S39 · export.open/write/finish/abort sink with .part + rename, pickSaveFile with harness stub, error keys; no UI yet
+- 302 — Video encoding picks the best available encoder · S39 · export controller + mediabunny MP4 on real WebCodecs, proven by flow replays-integrated-export

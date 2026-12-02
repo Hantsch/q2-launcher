@@ -219,3 +219,40 @@ describe('fake engine console', () => {
     expect(lines).toEqual(["Couldn't open demos/b.dm2"])
   })
 })
+
+describe('fake engine capture', () => {
+  it('each step paints its frame number', async () => {
+    const canvas = document.createElement('canvas')
+    const clears: { rect: number[]; value: number }[] = []
+    let rect: number[] = []
+    let colour = 0
+    const gl = {
+      SCISSOR_TEST: 1,
+      COLOR_BUFFER_BIT: 2,
+      viewport: () => undefined,
+      enable: () => undefined,
+      disable: () => undefined,
+      scissor: (...r: number[]) => {
+        rect = r
+      },
+      clearColor: (r: number) => {
+        colour = r
+      },
+      clear: () => clears.push({ rect, value: colour }),
+    }
+    canvas.getContext = (() => gl) as unknown as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw._q2l_capture_begin(7, 1280, 720)
+    expect([canvas.width, canvas.height]).toEqual([1280, 720])
+
+    const decode = (): number => {
+      const blocks = clears.splice(0).slice(-16)
+      return blocks.reduce((n, b, k) => n | (b.value << k), 0)
+    }
+    for (let frame = 1; frame <= 5; frame++) {
+      raw._q2l_step(33)
+      expect(decode()).toBe(frame)
+    }
+    raw._q2l_capture_end()
+  })
+})

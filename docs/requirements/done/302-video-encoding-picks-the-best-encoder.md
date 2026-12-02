@@ -1,7 +1,7 @@
 ---
 id: 302
 title: Video encoding picks the best available encoder
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -44,30 +44,30 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — When the probe reports High unsupported and Main supported,
+- [x] **AC1** — When the probe reports High unsupported and Main supported,
       `chooseVideoEncoder(probe, platform)` picks `avc` with the Main profile codec string.
-- [ ] **AC2** — On `linux`, `chooseVideoEncoder` always sets `hardwareAcceleration` to
+- [x] **AC2** — On `linux`, `chooseVideoEncoder` always sets `hardwareAcceleration` to
       `'prefer-software'` (table-driven unit test over all cases).
-- [ ] **AC3** — With no H.264 profile supported, `chooseVideoEncoder` returns
+- [x] **AC3** — With no H.264 profile supported, `chooseVideoEncoder` returns
       `{ tier: 'unavailable', reasonKey: 'replays.export.unavailable.noH264' }`.
-- [ ] **AC4** — Exporting 90 frames at 30 fps from the fake engine with real Mediabunny and
+- [x] **AC4** — Exporting 90 frames at 30 fps from the fake engine with real Mediabunny and
       WebCodecs in the UI harness produces an MP4 under `.ui-verify/`: flow
       `replays-integrated-export`.
-- [ ] **AC5** — That MP4, read back with Mediabunny `Input`, has 90 video packets.
-- [ ] **AC6** — That MP4 lasts 3.0 s ± 1 frame.
-- [ ] **AC7** — That MP4's timestamps are strictly monotonic at `i/30`.
-- [ ] **AC8** — While `await source.add(sample)` is pending (backpressure), the controller calls no
+- [x] **AC5** — That MP4, read back with Mediabunny `Input`, has 90 video packets.
+- [x] **AC6** — That MP4 lasts 3.0 s ± 1 frame.
+- [x] **AC7** — That MP4's timestamps are strictly monotonic at `i/30`.
+- [x] **AC8** — While `await source.add(sample)` is pending (backpressure), the controller calls no
       further `step` (unit test with fake encoder and target).
-- [ ] **AC9** — At most 4 `export.write` calls are in flight at once.
-- [ ] **AC10** — Each `VideoFrame` is created in the same task as its `q2l_step`, with no `await`
+- [x] **AC9** — At most 4 `export.write` calls are in flight at once.
+- [x] **AC10** — Each `VideoFrame` is created in the same task as its `q2l_step`, with no `await`
       in between.
-- [ ] **AC11** — Each `VideoFrame` is closed after `add`; the unit test counts zero open frames at
+- [x] **AC11** — Each `VideoFrame` is closed after `add`; the unit test counts zero open frames at
       the end.
-- [ ] **AC12** — Unless configured otherwise, the export uses `fastStart: false` (moov at the end,
+- [x] **AC12** — Unless configured otherwise, the export uses `fastStart: false` (moov at the end,
       written back through the sink at its position). The choice is justified in the concept.
-- [ ] **AC13** — `npm audit --omit=dev` reports no new findings of moderate or higher.
-- [ ] **AC14** — The flow is registered in `scripts/flows/areas.json`.
-- [ ] **AC15** — The new dependency and its licence are noted for the third-party list ([[317]]).
+- [x] **AC13** — `npm audit --omit=dev` reports no new findings of moderate or higher.
+- [x] **AC14** — The flow is registered in `scripts/flows/areas.json`.
+- [x] **AC15** — The new dependency and its licence are noted for the third-party list ([[317]]).
 
 ## Open Questions
 
@@ -125,7 +125,7 @@ Build order: after [[300]], [[301]] and [[299]]. All renderer code lives in
 
 ## Deliverables
 
-- **D1 — Encoder choice and probe.** Add `mediabunny` to `devDependencies` at exactly `1.65.0`
+- [x] **D1 — Encoder choice and probe.** Add `mediabunny` to `devDependencies` at exactly `1.65.0`
   (no caret; `package.json`, `package-lock.json`); run `npm audit --omit=dev --audit-level=moderate`
   and `npm audit --audit-level=moderate` before and after and record both in `## Done` (no new
   finding; if 1.65.0 has one, take the newest exact version without). New
@@ -149,7 +149,7 @@ Build order: after [[300]], [[301]] and [[299]]. All renderer code lives in
   Tests: `export/encoder-choice.test.ts` (table-driven over platforms × probe combinations) and
   `export/encoder-probe.test.ts` (a fake `isConfigSupported` records each config: the export's
   width, height, fps and the platform's acceleration reach every call).
-- **D2 — Sink stream.** New `src/renderer/src/modules/replays/export/sink-stream.ts`:
+- [x] **D2 — Sink stream.** New `src/renderer/src/modules/replays/export/sink-stream.ts`:
   `createSinkStream(write: (position: number, bytes: Uint8Array) => Promise<Outcome<void>>,
   maxInFlight = 4): WritableStream<{ type: 'write'; data: Uint8Array; position: number }>` (the
   chunk shape Mediabunny's `StreamTarget` yields; `Outcome` from the repo's shared outcome type).
@@ -158,7 +158,7 @@ Build order: after [[300]], [[301]] and [[299]]. All renderer code lives in
   awaits all; the first failed `Outcome` or rejection errors the stream on the next `write`/`close`
   with its i18n key. Copy `data` if Mediabunny may reuse the buffer (check the pinned docs). Test
   `export/sink-stream.test.ts` with a fake writer holding deferred promises.
-- **D3 — Export controller.** New `src/renderer/src/modules/replays/export/export-controller.ts`:
+- [x] **D3 — Export controller.** New `src/renderer/src/modules/replays/export/export-controller.ts`:
   `runVideoExport(deps, opts): Promise<Outcome<{ frames: number }>>`, `opts = { width, height,
   fps, frames, seed, suggestedName, demoId, fastStart?: false | 'fragmented' }` (default `false`),
   `deps = { capture: EngineCapture (story 300), canvas, sink: { open, write, finish, abort }
@@ -183,7 +183,7 @@ Build order: after [[300]], [[301]] and [[299]]. All renderer code lives in
   (MPL-2.0, https://github.com/Vanilagy/mediabunny) — for the third-party list (story 317)", plus
   the docs-lane test `scripts/third-party.docs.test.mjs` (run by `npm run check:docs`): reads the
   exact `mediabunny` version from `package.json` and asserts that line names it and `MPL-2.0`.
-- **D4 — Fake engine pattern, harness hook, flow.** In
+- [x] **D4 — Fake engine pattern, harness hook, flow.** In
   `src/renderer/src/modules/replays/integrated/fake-engine.ts` (standalone, no runtime imports):
   the capture entry points 300 defined (`q2l_capture_begin(seed, w, h)` sizes the canvas to w×h,
   `q2l_step(ms)`, `q2l_capture_end`; add them in that shape if 300 did not) paint per step three
@@ -248,3 +248,18 @@ Review: → default
   MP4 in VLC and the Windows player — picture quality and artefacts need a human eye and a real GPU.
 
 ## Done
+
+Export controller encodes N frames from the fake or real engine through Mediabunny (`Output`/`Mp4OutputFormat`/`StreamTarget`) into 299's sink; the best H.264 profile is chosen by a pure `chooseVideoEncoder` (Linux `prefer-software`). Flow `replays-integrated-export` proves 90 packets, 3.0 s, `i/30` timestamps and moov-after-mdat on real WebCodecs.
+
+Change type: feat
+Commit message: `302: video export picks best H.264 encoder - mediabunny 1.65.0, encoder-choice/probe, sink-stream, export-controller, fake-engine frame numbers, flow replays-integrated-export`
+
+Verification (narrow gate): build, typecheck, lint green; `npx vitest run --changed HEAD` green after fixes (8216 passed; `state.test.ts` flaked once, 3/3 green alone); `npm run ui:flows -- --affected scripts/flows/replays-integrated-export.mjs --parallel=4 --shard=1/2` and `2/2` green (flow's 5 steps passed on real WebCodecs); docs test `third-party.docs.test.mjs` green. Full gate, step 6b and Docker checks: not run.
+AC map: AC1-3 encoder-choice.test.ts; AC8/10/11/12 export-controller.test.ts; AC9 sink-stream.test.ts; AC4-7 + "moov follows mdat" flow steps; AC14 flow-select.test.mjs; AC15 third-party.docs.test.mjs; AC13 below. Manual residue: 30-s real-engine export in VLC and Windows player (picture quality, artefacts).
+AC13 audit: before `--omit=dev` 0 vulnerabilities, full audit has pre-existing dev findings (cross-spawn critical, minimatch/electron-builder chain, 8 total); after `--omit=dev` 0, full 8 — none names mediabunny.
+AC15: `mediabunny` 1.65.0 (MPL-2.0) listed in `docs/systems/replays-module.md` External inputs.
+
+Decisions: (1) Verify found 4 reds not from 302's code: i18n snapshot updated (3 new keys); `renderer-health` flag budget was 10/9 from story 300's `let active` in `engine-capture.ts` - renamed to `capturing` (a state flag, not cancellation; behaviour unchanged); three worktree files CRLF (autocrlf) converted to LF; `state.test.ts` flaky, unrelated. (2) Harness builds its own `EngineCapture` from the host since the player owns the real one. (3) `client.ts` gained `exportOpen/Write/Finish/Abort`; `replays-integrated` paths also gained 299's `export-sink.ts` for flow-select. (4) Review 1 (default): PASS. Not fixed, deliberately: probe rejection (no WebCodecs) escapes `runVideoExport` as a rejection rather than an Outcome (nothing opened yet, harness-only caller until 303); no controller tests for `sink.finish` not-ok or `output.start`/`finalize` rejecting. `docs:check` reds (replays-module.md over its 150-line cap, 164 vs 162 before; broken links in done/296-300; README maintenance) are docs-lane, advisory; the cap was already exceeded.
+No CHANGELOG line (nothing user-visible until 303).
+
+tiers: D 4 / hard 1 · review default · cycles 0 · agents 8

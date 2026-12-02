@@ -30,6 +30,7 @@ import type { SidecarFields } from '@shared/replays/sidecar'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import type { DemoListFilter } from '@shared/replays/list-filter'
 import type { TimelineAction } from '@shared/replays/timeline'
+import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { Outcome } from '@shared/types'
 import { createModuleClient } from '../moduleClient'
 
@@ -362,4 +363,28 @@ export function trustModWarningMod(gameDir: string): Promise<Outcome<ReplaysModW
 
 export function resetModWarningTrusted(): Promise<Outcome<ReplaysModWarning>> {
   return client.call(REPLAYS_HANDLERS.modWarningResetTrusted)
+}
+
+/** The export sink: main owns the picked path and answers with an opaque handle. */
+export function exportOpen(req: {
+  demoId: string
+  suggestedName: string
+}): Promise<Outcome<ReplaysExportOpenResult>> {
+  return client.call(REPLAYS_HANDLERS.exportOpen, req)
+}
+
+export function exportWrite(req: {
+  handle: string
+  position: number
+  bytes: Uint8Array<ArrayBuffer>
+}): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportWrite, req)
+}
+
+export function exportFinish(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFinish, req)
+}
+
+export function exportAbort(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportAbort, req)
 }

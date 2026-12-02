@@ -41,6 +41,9 @@ export function createEngineLoader(importFactory: () => Promise<EngineFactory>):
             consoleLines
         }
         const host = adaptEngineModule(raw, canvas)
+        if ('__q2lFakeEngine' in globalThis) {
+          void import('../export/export-harness').then((m) => m.installExportHarness(host))
+        }
         if (pending === mine) {
           instance = host
         } else {

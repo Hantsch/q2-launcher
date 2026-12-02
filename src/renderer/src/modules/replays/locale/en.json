@@ -4,6 +4,10 @@
       "description": "Browse, tag and watch your Quake II demos."
     },
     "export": {
+      "cancelled": "The export was cancelled.",
+      "unavailable": {
+        "noH264": "This system has no H.264 video encoder."
+      },
       "error": {
         "unknownHandle": "This export is no longer open. Start it again.",
         "unknownDemo": "That demo is no longer in the library.",
@@ -11,6 +15,7 @@
         "writeFailed": "The video could not be written. The partial file was deleted.",
         "openFailed": "The video file could not be created there. Choose another location.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "encodeFailed": "The video could not be encoded. The partial file was deleted.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
       }
     },

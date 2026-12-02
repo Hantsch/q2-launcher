@@ -201,3 +201,20 @@
 - 2026-12-02 14:22 · 299 · review 1 · started
 - 2026-12-02 14:23 · 299 · review 1 · done
 - 2026-12-02 14:24 · 299 · story · done
+- 2026-12-02 14:24 · 302 · build · started
+- 2026-12-02 14:24 · 302 · D1 encoder choice + probe · started
+- 2026-12-02 14:26 · 302 · D1 encoder choice + probe · done
+- 2026-12-02 14:26 · 302 · D2 sink stream · started
+- 2026-12-02 14:27 · 302 · D2 sink stream · done
+- 2026-12-02 14:27 · 302 · D3 export controller · started
+- 2026-12-02 14:31 · 302 · D3 export controller · done
+- 2026-12-02 14:31 · 302 · D4 fake engine, harness hook, flow · started
+- 2026-12-02 14:36 · 302 · D4 fake engine, harness hook, flow · done
+- 2026-12-02 14:36 · 302 · verify · started
+- 2026-12-02 14:40 · 302 · verify · blocked: 4 reds in test-story (bundle snapshot, renderer-health flag budget, state.test, LF hygiene) - fixing
+- 2026-12-02 14:40 · 302 · fix verify reds · started
+- 2026-12-02 14:43 · 302 · fix verify reds · done
+- 2026-12-02 14:43 · 302 · verify · done
+- 2026-12-02 14:43 · 302 · review 1 · started
+- 2026-12-02 14:44 · 302 · review 1 · done
+- 2026-12-02 14:44 · 302 · story · done
