@@ -30,7 +30,7 @@ file; in engine mode export is disabled and says why.
 - [x] 301 — Exports render at their own resolution
 - [x] 299 — Exports stream to a picked file
 - [x] 302 — Video encoding picks the best encoder
-- [ ] 303 — I export a demo range as video
+- [x] 303 — I export a demo range as video
 
 ## Notes
 

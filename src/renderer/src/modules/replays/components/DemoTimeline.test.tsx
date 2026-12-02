@@ -49,12 +49,14 @@ vi.mock('../client', (importOriginal) =>
 let DemoTimeline: typeof import('./DemoTimeline').DemoTimeline
 let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
 let useDemoEditorStore: typeof import('../demo-editor-store').useDemoEditorStore
+let useExportStore: typeof import('../export/export-store').useExportStore
 
 beforeAll(async () => {
   await initI18n('en')
   ;({ DemoTimeline } = await import('./DemoTimeline'))
   ;({ usePlaybackStore } = await import('../playback-store'))
   ;({ useDemoEditorStore } = await import('../demo-editor-store'))
+  ;({ useExportStore } = await import('../export/export-store'))
 })
 
 beforeEach(() => {
@@ -63,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  useExportStore.getState().reset()
   usePlaybackStore.getState().endSession()
   playbackTimeline.mockReset()
   playbackCinema.mockReset()
@@ -76,6 +79,28 @@ function begin(durationMs: number | null, positionMs?: number): void {
 }
 
 const testid = (id: string): HTMLElement => screen.getByTestId(`replays-timeline-${id}`)
+
+describe('DemoTimeline while exporting', () => {
+  it('disables every control and says why while the export holds the player', () => {
+    begin(125_000, 65_000)
+    act(() => useExportStore.setState({ phase: 'running' }))
+    render(createElement(DemoTimeline))
+
+    expect(testid('toggle').hasAttribute('disabled')).toBe(true)
+    expect(testid('seek').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('speed').hasAttribute('disabled')).toBe(true)
+    expect(testid('stop').hasAttribute('disabled')).toBe(true)
+    expect(testid('fullscreen').hasAttribute('disabled')).toBe(true)
+    expect(testid('cinema').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('export-locked').textContent).toBe('Timeline locked while exporting')
+  })
+
+  it('shows no lock note outside an export', () => {
+    begin(125_000, 65_000)
+    render(createElement(DemoTimeline))
+    expect(screen.queryByTestId('replays-timeline-export-locked')).toBeNull()
+  })
+})
 
 describe('DemoTimeline transport', () => {
   it('is absent without a session', () => {

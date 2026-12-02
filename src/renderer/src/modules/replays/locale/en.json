@@ -4,7 +4,38 @@
       "description": "Browse, tag and watch your Quake II demos."
     },
     "export": {
+      "trigger": "Export video…",
+      "title": "Export video",
+      "start": "Start",
+      "preparing": "Preparing the export…",
+      "done": "Done",
+      "reveal": "Show in folder",
+      "markOption": "{{time}} — {{text}}",
+      "range": {
+        "label": "Range",
+        "whole": "Whole demo",
+        "fromCurrent": "From current position",
+        "betweenComments": "Between two comment marks",
+        "fromTo": "From – to",
+        "marksUnavailable": "Not available: this demo needs at least two comments to pick a range between marks.",
+        "startMark": "Start mark",
+        "endMark": "End mark",
+        "fromSeconds": "From (seconds)",
+        "toSeconds": "To (seconds)"
+      },
+      "resolution": { "label": "Resolution" },
+      "fps": { "label": "Frame rate", "option": "{{value}} fps" },
+      "aspect": { "label": "Aspect ratio" },
+      "progress": {
+        "frameOnly": "frame {{frame}}",
+        "framesOf": "{{frame}} / {{total}}",
+        "percent": "Progress",
+        "eta": "Time left",
+        "encoder": "Encoder"
+      },
+      "encoder": { "webcodecs": "H.264 ({{profile}}, {{acceleration}})" },
       "cancelled": "The export was cancelled.",
+      "timelineLocked": "Timeline locked while exporting",
       "unavailable": {
         "noH264": "This system has no H.264 video encoder."
       },
@@ -16,7 +47,9 @@
         "openFailed": "The video file could not be created there. Choose another location.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
-        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
+        "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",
+        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range."
       }
     },
     "planned": {

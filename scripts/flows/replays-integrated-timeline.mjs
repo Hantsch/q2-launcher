@@ -150,6 +150,16 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   if (text !== 'Frame steps are only available in integrated mode.')
     fail(`the step reason reads ${JSON.stringify(text)}`)
   await shot('timeline-engine-step-disabled')
+
+  step('in engine mode Export video is disabled with its reason')
+  const exportButton = page.getByTestId('replays-timeline-export')
+  await exportButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if (!(await exportButton.isDisabled())) fail('Export video must be disabled in engine mode')
+  const exportReason = page.getByTestId('replays-timeline-export-reason')
+  await exportReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const exportText = ((await exportReason.textContent()) ?? '').trim()
+  if (exportText !== 'Export is only available in integrated mode.')
+    fail(`the export reason reads ${JSON.stringify(exportText)}`)
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await timeline.waitFor({ state: 'detached', timeout: 10_000 })
 }

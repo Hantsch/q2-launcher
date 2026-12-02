@@ -244,6 +244,7 @@
       "files": "Files",
       "filters": "Filters",
       "folder": "Folder",
+      "frames": "Frames",
       "fullscreen": "Fullscreen",
       "gamemode": "Gamemode",
       "home": "Home",
@@ -1044,7 +1045,6 @@
         },
         "wait": {
           "addButton": "Add wait",
-          "frameCountLabel": "Frames",
           "rowLabel": "Wait × {{frames}}"
         },
         "willSplit": "Splits into {{count}} parts"
@@ -2863,9 +2863,18 @@
       }
     },
     "export": {
+      "aspect": {
+        "label": "Aspect ratio"
+      },
       "cancelled": "The export was cancelled.",
+      "done": "Done",
+      "encoder": {
+        "webcodecs": "H.264 ({{profile}}, {{acceleration}})"
+      },
       "error": {
+        "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",
         "diskFull": "The disk is full. The partial video was deleted.",
+        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
         "openFailed": "The video file could not be created there. Choose another location.",
@@ -2874,6 +2883,39 @@
         "unknownHandle": "This export is no longer open. Start it again.",
         "writeFailed": "The video could not be written. The partial file was deleted."
       },
+      "fps": {
+        "label": "Frame rate",
+        "option": "{{value}} fps"
+      },
+      "markOption": "{{time}} — {{text}}",
+      "preparing": "Preparing the export…",
+      "progress": {
+        "encoder": "Encoder",
+        "eta": "Time left",
+        "frameOnly": "frame {{frame}}",
+        "framesOf": "{{frame}} / {{total}}",
+        "percent": "Progress"
+      },
+      "range": {
+        "betweenComments": "Between two comment marks",
+        "endMark": "End mark",
+        "fromCurrent": "From current position",
+        "fromSeconds": "From (seconds)",
+        "fromTo": "From – to",
+        "label": "Range",
+        "marksUnavailable": "Not available: this demo needs at least two comments to pick a range between marks.",
+        "startMark": "Start mark",
+        "toSeconds": "To (seconds)",
+        "whole": "Whole demo"
+      },
+      "resolution": {
+        "label": "Resolution"
+      },
+      "reveal": "Show in folder",
+      "start": "Start",
+      "timelineLocked": "Timeline locked while exporting",
+      "title": "Export video",
+      "trigger": "Export video…",
       "unavailable": {
         "noH264": "This system has no H.264 video encoder."
       }

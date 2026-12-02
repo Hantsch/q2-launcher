@@ -1,16 +1,31 @@
 import { validateExportSize } from '@shared/replays/export-config'
 import { ok, type Outcome } from '@shared/types'
-import { readState } from './engine-state'
+import { readState, type EngineState } from './engine-state'
 import type { RawEngineModule } from './engine-module'
+
+// The engine's demo_state once the demo has played out.
+const DEMO_FINISHED = 3
+
+/** The demo clock as the engine reports it; `ended` once the demo has played out. */
+export type CaptureClock = { positionMs: number; seeking: boolean; ended: boolean }
 
 /** Deterministic frame-by-frame rendering for the export controller; the player API never exposes it. */
 export interface EngineCapture {
   /** Refuses an export size the engine must never see; the buffer stays the stage's then. */
   begin(args: { seed: number; width: number; height: number }): Promise<Outcome<void>>
-  step(ms: number): { frameSeq: number }
+  /** The returned clock is the one the picture just rendered shows. */
+  step(ms: number): { frameSeq: number } & CaptureClock
+  /** Readable outside a capture too, so a seek can be awaited before one begins. (story 303) */
+  clock(): CaptureClock
   /** Idempotent; leaves the player paused with its real-time loop running again. */
   end(): Promise<void>
 }
+
+const clockOf = (s: EngineState): CaptureClock => ({
+  positionMs: s.positionMs,
+  seeking: s.seeking !== 0,
+  ended: s.demoState === DEMO_FINISHED,
+})
 
 export interface CaptureHost {
   module(): RawEngineModule | null
@@ -82,7 +97,13 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       const mod = host.module()
       if (!capturing || !mod) throw new Error('no capture running')
       mod._q2l_step(ms)
-      return { frameSeq: readState(mod.HEAPU8, mod._q2l_state()).frameSeq }
+      const s = readState(mod.HEAPU8, mod._q2l_state())
+      return { frameSeq: s.frameSeq, ...clockOf(s) }
+    },
+    clock() {
+      const mod = host.module()
+      if (!mod) throw new Error('no engine')
+      return clockOf(readState(mod.HEAPU8, mod._q2l_state()))
     },
     end() {
       if (!capturing) return Promise.resolve()

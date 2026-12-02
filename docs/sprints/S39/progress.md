@@ -218,3 +218,33 @@
 - 2026-12-02 14:43 · 302 · review 1 · started
 - 2026-12-02 14:44 · 302 · review 1 · done
 - 2026-12-02 14:44 · 302 · story · done
+- 2026-12-02 14:45 · 303 · build · started
+- 2026-12-02 14:45 · 303 · D1 Pure export config · started
+- 2026-12-02 14:46 · 303 · D1 Pure export config · done
+- 2026-12-02 14:46 · 303 · D2 export.reveal · started
+- 2026-12-02 14:47 · 303 · D2 export.reveal · done
+- 2026-12-02 14:47 · 303 · D3 Range export in controller · started
+- 2026-12-02 14:55 · 303 · D3 Range export in controller · done
+- 2026-12-02 14:55 · 303 · D4 Export state lock restore · started
+- 2026-12-02 14:59 · 303 · D4 Export state lock restore · done
+- 2026-12-02 14:59 · 303 · D5 Test harness strip and MP4 probe · started
+- 2026-12-02 15:01 · 303 · D5 Test harness strip and MP4 probe · done
+- 2026-12-02 15:01 · 303 · D6a Dialog and trigger · started
+- 2026-12-02 15:03 · 303 · D6a Dialog and trigger · done
+- 2026-12-02 15:03 · 303 · D6b Flow, screen, changelog · started
+- 2026-12-02 15:11 · 303 · D6b Flow, screen, changelog · done
+- 2026-12-02 15:11 · 303 · D4 fix mockClient in useExport.test · started
+- 2026-12-02 15:11 · 303 · D4 fix mockClient in useExport.test · done
+- 2026-12-02 15:11 · 303 · verify · started
+- 2026-12-02 15:14 · 303 · verify · blocked: i18n bundle/keys tests red
+- 2026-12-02 15:14 · 303 · D6 fix i18n tests · started
+- 2026-12-02 15:15 · 303 · D6 fix i18n tests · done
+- 2026-12-02 15:15 · 303 · verify · started
+- 2026-12-02 15:44 · 303 · verify · done
+- 2026-12-02 15:44 · 303 · review 1 · started
+- 2026-12-02 15:46 · 303 · review 1 · done
+- 2026-12-02 15:46 · 303 · D4 review-fix 1 · started
+- 2026-12-02 15:50 · 303 · D4 review-fix 1 · done
+- 2026-12-02 15:50 · 303 · verify · started
+- 2026-12-02 16:26 · 303 · verify · done
+- 2026-12-02 16:26 · 303 · story · done

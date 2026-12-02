@@ -1292,7 +1292,6 @@
           "releaseLabel": "Release"
         },
         "wait": {
-          "frameCountLabel": "Frames",
           "addButton": "Add wait",
           "rowLabel": "Wait × {{frames}}"
         }

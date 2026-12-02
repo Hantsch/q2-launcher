@@ -1,10 +1,19 @@
 import { Mp4OutputFormat, Output, StreamTarget, VideoSample, VideoSampleSource } from 'mediabunny'
 import type * as Mediabunny from 'mediabunny'
+import { exportFrameCount, type ExportFps, type ExportRange } from '@shared/replays/export-config'
 import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
+import type { HudOptions, PlayerCommand } from '@shared/replays/player-api'
 import { stepCadence } from '@shared/replays/step-cadence'
 import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { EngineCapture } from '../integrated/engine-capture'
-import { chooseVideoEncoder, exportBitrate, type EncoderProbe } from './encoder-choice'
+import {
+  chooseVideoEncoder,
+  exportBitrate,
+  type AvcProfile,
+  type EncoderProbe,
+  type HardwareAcceleration,
+  type VideoEncoderChoice,
+} from './encoder-choice'
 import { createSinkStream, SinkWriteError } from './sink-stream'
 
 export type ExportMediabunny = Pick<
@@ -31,7 +40,7 @@ export interface ExportSink {
 export type FrameTiming = { timestamp: number; duration: number }
 
 export type ExportDeps = {
-  capture: EngineCapture
+  capture: Pick<EngineCapture, 'begin' | 'step' | 'end'>
   canvas: HTMLCanvasElement
   sink: ExportSink
   probe: () => Promise<EncoderProbe>
@@ -66,9 +75,56 @@ const defaultCreateFrame = (canvas: HTMLCanvasElement, timing: FrameTiming): Vid
 /** Microseconds; rounding the absolute time, not each duration, keeps the timeline drift-free. */
 const frameTimestamp = (i: number, fps: number): number => Math.round((i * 1e6) / fps)
 
+const frameTiming = (i: number, fps: number): FrameTiming => {
+  const timestamp = frameTimestamp(i, fps)
+  return { timestamp, duration: frameTimestamp(i + 1, fps) - timestamp }
+}
+
 function failureOf(error: unknown): LocalizedMessage {
   if (error instanceof SinkWriteError || error instanceof ExportStepError) return error.localized
   return ENCODE_FAILED
+}
+
+type MbOutput = InstanceType<ExportMediabunny['Output']>
+type MbSource = InstanceType<ExportMediabunny['VideoSampleSource']>
+
+function createOutput(
+  mb: ExportMediabunny,
+  sink: ExportSink,
+  handle: string,
+  choice: Extract<VideoEncoderChoice, { tier: 'webcodecs' }>,
+  opts: { width: number; height: number; fps: number; fastStart?: false | 'fragmented' },
+): { output: MbOutput; source: MbSource } {
+  const stream = createSinkStream((position, bytes) => sink.write({ handle, position, bytes }))
+  const output = new mb.Output({
+    format: new mb.Mp4OutputFormat({ fastStart: opts.fastStart ?? false }),
+    target: new mb.StreamTarget(stream, { chunked: true, chunkSize: CHUNK_SIZE }),
+  })
+  const source = new mb.VideoSampleSource({
+    codec: choice.codec,
+    bitrate: exportBitrate(opts.width, opts.height, opts.fps),
+    hardwareAcceleration: choice.hardwareAcceleration,
+    fullCodecString: choice.codecString,
+  })
+  output.addVideoTrack(source, { frameRate: opts.fps })
+  return { output, source }
+}
+
+/** Takes ownership of `frame`: it is closed whether or not the encoder accepts it. */
+async function encodeFrame(
+  mb: ExportMediabunny,
+  source: MbSource,
+  frame: VideoFrame,
+): Promise<void> {
+  let sample: InstanceType<ExportMediabunny['VideoSample']> | null = null
+  try {
+    sample = new mb.VideoSample(frame)
+    // Awaiting add is the backpressure: the engine never runs ahead of the encoder.
+    await source.add(sample)
+  } finally {
+    sample?.close()
+    frame.close()
+  }
 }
 
 /**
@@ -92,23 +148,11 @@ export async function runVideoExport(
   if ('cancelled' in opened.value) return fail('replays.export.cancelled')
   const { handle } = opened.value
 
-  let output: InstanceType<ExportMediabunny['Output']> | null = null
+  let output: MbOutput | null = null
   let captureBegun = false
   try {
-    const stream = createSinkStream((position, bytes) =>
-      deps.sink.write({ handle, position, bytes }),
-    )
-    output = new mb.Output({
-      format: new mb.Mp4OutputFormat({ fastStart: opts.fastStart ?? false }),
-      target: new mb.StreamTarget(stream, { chunked: true, chunkSize: CHUNK_SIZE }),
-    })
-    const source = new mb.VideoSampleSource({
-      codec: choice.codec,
-      bitrate: exportBitrate(width, height, fps),
-      hardwareAcceleration: choice.hardwareAcceleration,
-      fullCodecString: choice.codecString,
-    })
-    output.addVideoTrack(source, { frameRate: fps })
+    const track = createOutput(mb, deps.sink, handle, choice, opts)
+    output = track.output
     await output.start()
 
     const begun = await deps.capture.begin({ seed: opts.seed, width, height })
@@ -120,20 +164,7 @@ export async function runVideoExport(
       deps.capture.step(cadence[i])
       // The canvas has no preserved drawing buffer: the picture is only there until this task
       // yields, so the frame must be taken before any await.
-      const timestamp = frameTimestamp(i, fps)
-      const frame = createFrame(deps.canvas, {
-        timestamp,
-        duration: frameTimestamp(i + 1, fps) - timestamp,
-      })
-      let sample: InstanceType<ExportMediabunny['VideoSample']> | null = null
-      try {
-        sample = new mb.VideoSample(frame)
-        // Awaiting add is the backpressure: the engine never runs ahead of the encoder.
-        await source.add(sample)
-      } finally {
-        sample?.close()
-        frame.close()
-      }
+      await encodeFrame(mb, track.source, createFrame(deps.canvas, frameTiming(i, fps)))
     }
 
     await output.finalize()
@@ -146,5 +177,185 @@ export async function runVideoExport(
     return { ok: false, error: failureOf(error) }
   } finally {
     if (captureBegun) await deps.capture.end()
+  }
+}
+
+export type ExportEncoder = { profile: AvcProfile; hardwareAcceleration: HardwareAcceleration }
+
+export type ExportProgress = {
+  frame: number
+  frames: number | null
+  elapsedMs: number
+  etaMs: number | null
+  encoder: ExportEncoder
+}
+
+export type RangeExportResult =
+  | { kind: 'done'; handle: string; frames: number }
+  | { kind: 'cancelled' }
+  | ({ kind: 'failed' } & LocalizedMessage)
+
+export type RangeExportDeps = Omit<ExportDeps, 'capture'> & {
+  capture: EngineCapture
+  /** The player refuses every command while a capture runs, so all of them bracket it. */
+  player: { send(command: PlayerCommand): Outcome<void> }
+  now?: () => number
+  /** Resolves after the next engine frame of the real-time loop. */
+  nextFrame?: () => Promise<void>
+}
+
+export type RangeExportOptions = {
+  range: ExportRange
+  durationMs: number | null
+  width: number
+  height: number
+  fps: ExportFps
+  seed: number
+  suggestedName: string
+  demoId: string
+  fastStart?: false | 'fragmented'
+  /** The HUD setting put back afterwards; the engine offers no way to read a cvar. */
+  draw2d: HudOptions['draw2d']
+  signal: AbortSignal
+  onProgress: (progress: ExportProgress) => void
+}
+
+const PRE_ROLL_MS = 500
+const PROGRESS_INTERVAL_MS = 250
+const EMPTY_RANGE: LocalizedMessage = { key: 'replays.export.error.emptyRange' }
+
+const defaultNextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+function sendOrThrow(player: RangeExportDeps['player'], command: PlayerCommand): void {
+  const sent = player.send(command)
+  if (!sent.ok) throw new ExportStepError(sent.error)
+}
+
+/**
+ * Exports `range` of the loaded demo with the HUD off. Frame i shows engine time
+ * `fromMs + round(i·1000/fps)`, each step aimed at that absolute time from the clock the engine
+ * reports, so rounding never accumulates; the frame at `toMs` is not part of the range. An abort
+ * is honoured between frames and once more before the file is finalised. Whatever happens, a begun capture is ended once, after the
+ * output is cancelled and the partial file aborted, and the HUD is restored last (story 303)
+ */
+export async function runRangeExport(
+  deps: RangeExportDeps,
+  opts: RangeExportOptions,
+): Promise<RangeExportResult> {
+  const mb = deps.mediabunny ?? MEDIABUNNY
+  const createFrame = deps.createFrame ?? defaultCreateFrame
+  const now = deps.now ?? (() => performance.now())
+  const nextFrame = deps.nextFrame ?? defaultNextFrame
+  const { range, fps, signal } = opts
+
+  const choice = chooseVideoEncoder(await deps.probe(), deps.platform)
+  if (choice.tier === 'unavailable') return { kind: 'failed', key: choice.reasonKey }
+
+  const opened = await deps.sink.open({ demoId: opts.demoId, suggestedName: opts.suggestedName })
+  if (!opened.ok) return { kind: 'failed', ...opened.error }
+  if ('cancelled' in opened.value) return { kind: 'cancelled' }
+  const { handle } = opened.value
+
+  const encoder: ExportEncoder = {
+    profile: choice.profile,
+    hardwareAcceleration: choice.hardwareAcceleration,
+  }
+  const total = exportFrameCount(range, fps, opts.durationMs)
+  const frameMs = 1000 / fps
+  let output: MbOutput | null = null
+  let hudOff = false
+  let captureBegun = false
+
+  const discard = async (): Promise<void> => {
+    await output?.cancel().catch(() => undefined)
+    await deps.sink.abort({ handle }).catch(() => undefined)
+  }
+  const cancelled = async (): Promise<RangeExportResult> => {
+    await discard()
+    return { kind: 'cancelled' }
+  }
+
+  try {
+    const track = createOutput(mb, deps.sink, handle, choice, opts)
+    output = track.output
+    await output.start()
+
+    sendOrThrow(deps.player, { kind: 'pause' })
+    sendOrThrow(deps.player, {
+      kind: 'seek',
+      target: { kind: 'absolute', ms: Math.max(0, range.fromMs - PRE_ROLL_MS) },
+    })
+    // The flag may only rise on the frame that applies the seek, so one frame always passes first.
+    do {
+      await nextFrame()
+      if (signal.aborted) return await cancelled()
+    } while (deps.capture.clock().seeking)
+
+    sendOrThrow(deps.player, { kind: 'setHud', options: { draw2d: 0 } })
+    hudOff = true
+    const begun = await deps.capture.begin({
+      seed: opts.seed,
+      width: opts.width,
+      height: opts.height,
+    })
+    if (!begun.ok) throw new ExportStepError(begun.error)
+    captureBegun = true
+
+    // Pre-roll, never captured: it stops once frame 0's own step is at most one frame long, so
+    // frame 0 lands on fromMs. Bounded, so an engine clock that does not advance cannot hang it.
+    let positionMs = deps.capture.clock().positionMs
+    const preRollSteps = Math.ceil(Math.max(0, range.fromMs - positionMs) / frameMs)
+    for (let k = 0; k < preRollSteps && range.fromMs - positionMs > frameMs; k++) {
+      if (signal.aborted) return await cancelled()
+      const stepped = deps.capture.step(Math.round(frameMs))
+      if (stepped.ended) throw new ExportStepError(EMPTY_RANGE)
+      positionMs = stepped.positionMs
+    }
+
+    const startedAt = now()
+    let lastReportAt = startedAt
+    let frames = 0
+    const report = (at: number, of: number | null): void => {
+      const elapsedMs = at - startedAt
+      const etaMs =
+        of !== null && frames > 0 ? Math.round((elapsedMs / frames) * (of - frames)) : null
+      opts.onProgress({ frame: frames, frames: of, elapsedMs, etaMs, encoder })
+    }
+
+    for (let i = 0; total === null || i < total; i++) {
+      if (signal.aborted) return await cancelled()
+      const targetMs = range.fromMs + Math.round(i * frameMs)
+      if (range.toMs !== null && targetMs >= range.toMs) break
+      const stepped = deps.capture.step(Math.max(0, targetMs - positionMs))
+      positionMs = stepped.positionMs
+      // The step that runs into the demo's end shows no picture of the demo any more.
+      if (stepped.ended) break
+      // The canvas has no preserved drawing buffer: the frame is taken before any await.
+      await encodeFrame(mb, track.source, createFrame(deps.canvas, frameTiming(i, fps)))
+      frames = i + 1
+      const at = now()
+      if (at - lastReportAt >= PROGRESS_INTERVAL_MS) {
+        lastReportAt = at
+        report(at, total)
+      }
+    }
+    if (frames === 0) throw new ExportStepError(EMPTY_RANGE)
+    if (signal.aborted) return await cancelled()
+    report(now(), frames)
+
+    await output.finalize()
+    const finished = await deps.sink.finish({ handle })
+    if (!finished.ok) return { kind: 'failed', ...finished.error }
+    return { kind: 'done', handle, frames }
+  } catch (error) {
+    await discard()
+    return { kind: 'failed', ...failureOf(error) }
+  } finally {
+    try {
+      if (captureBegun) await deps.capture.end()
+    } finally {
+      if (hudOff) deps.player.send({ kind: 'setHud', options: { draw2d: opts.draw2d } })
+    }
   }
 }

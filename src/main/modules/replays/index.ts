@@ -579,12 +579,14 @@ export const replaysModule: MainModule = {
           filters: [{ name: 'MP4', extensions: ['mp4'] }],
         }),
       demoKnown: (id) => Promise.resolve(scanService.resolveFile(id) !== undefined),
+      reveal: (p) => app.os.showItemInFolder(p),
     })
     onDispose(() => exportSink.abortAll())
     handle(REPLAYS_HANDLERS.exportOpen, (payload) => exportSink.open(payload))
     handle(REPLAYS_HANDLERS.exportWrite, (payload) => exportSink.write(payload))
     handle(REPLAYS_HANDLERS.exportFinish, (payload) => exportSink.finish(payload))
     handle(REPLAYS_HANDLERS.exportAbort, (payload) => exportSink.abort(payload))
+    handle(REPLAYS_HANDLERS.exportReveal, (payload) => exportSink.reveal(payload))
     handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>
       integratedSession.release(payload.token),
     )

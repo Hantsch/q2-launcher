@@ -37,13 +37,20 @@ export interface ExportSinkDeps {
   demoKnown(demoId: string): Promise<boolean>
   fs?: ExportSinkFs
   newHandle?: () => string
+  reveal(path: string): void | Promise<void>
+  now?: () => number
 }
+
+const FINISHED_LIMIT = 8
+const FINISHED_TTL_MS = 30 * 60 * 1000
 
 export interface ExportSink {
   open(req: { demoId: string; suggestedName: string }): Promise<Outcome<ReplaysExportOpenResult>>
   write(req: { handle: string; position: number; bytes: Uint8Array }): Promise<Outcome<void>>
   finish(req: { handle: string }): Promise<Outcome<void>>
   abort(req: { handle: string }): Promise<Outcome<void>>
+  /** Shows a recently finished export's file; the path never leaves main. */
+  reveal(req: { handle: string }): Promise<Outcome<void>>
   /** Aborts every open export; resolves once their `.part` files are gone. */
   abortAll(): Promise<void>
 }
@@ -70,7 +77,10 @@ interface OpenExport {
 export function createExportSink(deps: ExportSinkDeps): ExportSink {
   const fs = deps.fs ?? nodeExportSinkFs
   const newHandle = deps.newHandle ?? randomUUID
+  const now = deps.now ?? Date.now
   const exports = new Map<string, OpenExport>()
+  // Map order is insertion order, so the first key is always the oldest finished export.
+  const finished = new Map<string, { targetPath: string; finishedAt: number }>()
 
   // Removing the handle before any await is what refuses every write that arrives afterwards.
   function take(handle: string): OpenExport | undefined {
@@ -182,6 +192,19 @@ export function createExportSink(deps: ExportSinkDeps): ExportSink {
         await removePartQuietly(entry)
         return fail('replays.export.error.finishFailed')
       }
+      finished.set(handle, { targetPath: entry.target, finishedAt: now() })
+      while (finished.size > FINISHED_LIMIT) finished.delete(finished.keys().next().value as string)
+      return ok(undefined)
+    },
+
+    async reveal({ handle }) {
+      const entry = finished.get(handle)
+      if (entry === undefined) return fail('replays.export.error.unknownHandle')
+      if (now() - entry.finishedAt > FINISHED_TTL_MS) {
+        finished.delete(handle)
+        return fail('replays.export.error.unknownHandle')
+      }
+      await deps.reveal(entry.targetPath)
       return ok(undefined)
     },
 

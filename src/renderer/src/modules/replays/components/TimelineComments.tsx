@@ -13,6 +13,7 @@ export interface CommentMarksProps {
   durationMs: number
   onSeek: (seconds: number) => void
   focusRing: string
+  disabled?: boolean
 }
 
 /** Keeps a bubble near either end of the bar inside the strip instead of hanging off its side. */
@@ -27,7 +28,13 @@ function bubbleAlign(fraction: number): string {
  * so a mark's click cannot also reach the bar's own click seek. The bubble opens below the track:
  * the native game window covers everything above the strip. (story 241)
  */
-export function CommentMarks({ comments, durationMs, onSeek, focusRing }: CommentMarksProps) {
+export function CommentMarks({
+  comments,
+  durationMs,
+  onSeek,
+  focusRing,
+  disabled = false,
+}: CommentMarksProps) {
   const { t } = useTranslation()
   const [active, setActive] = useState<SidecarComment | null>(null)
   const keys = commentKeys(comments)
@@ -59,6 +66,7 @@ export function CommentMarks({ comments, durationMs, onSeek, focusRing }: Commen
           onMouseLeave={() => setActive(null)}
           onFocus={() => setActive(comment)}
           onBlur={() => setActive(null)}
+          disabled={disabled}
           onClick={() => onSeek(Math.floor(comment.atMs / 1000))}
         >
           <span aria-hidden="true" className="h-3.5 w-0.5 rounded-full bg-ink" />

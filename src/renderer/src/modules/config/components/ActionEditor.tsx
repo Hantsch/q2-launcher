@@ -212,14 +212,14 @@ function CommandListSection({
 
       {/* Story 045: a `wait` row helper - appends `{ kind: 'wait', frames }` without the user
           typing the literal word `wait` themselves. */}
-      <Field label={t('config.controls.editor.wait.frameCountLabel')}>
+      <Field label={t('common.label.frames')}>
         <div className="flex gap-2">
           <Input
             type="number"
             min={1}
             max={MAX_WAIT_FRAMES}
             value={waitFrames}
-            aria-label={t('config.controls.editor.wait.frameCountLabel')}
+            aria-label={t('common.label.frames')}
             onChange={(event) => setWaitFrames(Number(event.target.value))}
             className="max-w-24"
           />

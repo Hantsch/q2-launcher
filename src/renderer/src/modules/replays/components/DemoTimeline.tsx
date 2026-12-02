@@ -25,10 +25,12 @@ import {
   seekSecondsForFraction,
   type TimelineAction,
 } from '@shared/replays/timeline'
-import { IconButton } from '../../../components/ui/Button'
+import { Button, IconButton } from '../../../components/ui/Button'
 import { Select } from '../../../components/ui/controls'
 import { useOverlayRegistration } from '../../../lib/overlay-registry'
 import { cn } from '../../../lib/cn'
+import { ExportDialog } from '../export/ExportDialog'
+import { useExportStore, selectExportLocked } from '../export/export-store'
 import { usePlaybackStore } from '../playback-store'
 import { controlAvailability, type SteeringControl } from '../control-availability'
 import type { RowPatcher } from '../demo-editor-store'
@@ -92,6 +94,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const setCinema = usePlaybackStore((state) => state.setCinema)
   const setVolume = usePlaybackStore((state) => state.setVolume)
   const step = usePlaybackStore((state) => state.step)
+  const exporting = useExportStore(selectExportLocked)
   const [error, setError] = useState<LocalizedMessage | null>(null)
   // The native speed popup paints above the page (and the game window): park the game while it is open.
   const [speedOpen, setSpeedOpen] = useState(false)
@@ -104,6 +107,8 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const seekReasonId = useId()
   const stepReasonId = useId()
   const viewReasonId = useId()
+  const exportReasonId = useId()
+  const [exportOpen, setExportOpen] = useState(false)
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
   const optimistic = session?.optimistic
@@ -130,6 +135,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const shownError = error ?? pv?.error ?? null
   const speedShown = integrated ? (pv?.speed ?? 1) : shown.speed
   const fullscreen = session.fullscreen
+  const frozen = fullscreen || exporting
   const inCinema = session.mode === 'cinema'
   const cinemaReason = session.cinemaAvailability.available
     ? null
@@ -158,7 +164,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const showStepReason = !locked && !fullscreen && !integrated
   // Leaving cinema is always possible; entering needs availability and a demo that has not ended.
   const cinemaBlocked =
-    !availability.cinema.enabled || (!inCinema && (cinemaReason !== null || ended))
+    exporting || !availability.cinema.enabled || (!inCinema && (cinemaReason !== null || ended))
   const positionText = locked
     ? t('replays.timeline.durationUnknown')
     : formatPlaybackPosition(positionMs)
@@ -188,6 +194,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     waitingChain === chain ? { 'aria-busy': true as const, 'aria-describedby': waitingId } : {}
 
   const comments = demo?.sidecar.values.comments ?? []
+  const canExport = session.capabilities.export
   const commentReason =
     demo === null
       ? null
@@ -214,13 +221,14 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   async function stop(): Promise<void> {
+    if (exporting) return
     setError(null)
     const refusal = await requestStop()
     if (refusal) setError(refusal)
   }
 
   async function enterFullscreen(): Promise<void> {
-    if (!availability.fullscreen.enabled) return
+    if (exporting || !availability.fullscreen.enabled) return
     // A paused demo would sit frozen behind the fullscreen window with no visible way to resume.
     if (paused && !(await send({ kind: 'togglePause' }, 'toggle'))) return
     await send({ kind: 'fullscreen' }, 'fullscreen')
@@ -240,7 +248,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   function handleSeekClick(event: MouseEvent<HTMLDivElement>): void {
-    if (!hasDuration || fullscreen || !availability.seek.enabled) return
+    if (!hasDuration || frozen || !availability.seek.enabled) return
     const rect = event.currentTarget.getBoundingClientRect()
     const clickFraction = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0
     void send(
@@ -257,7 +265,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   function handleSeekKey(event: KeyboardEvent<HTMLDivElement>): void {
-    if (fullscreen) return
+    if (frozen) return
     if ((event.key === '.' || event.key === ',') && availability.step.enabled) {
       event.preventDefault()
       void stepFrame(event.key === '.' ? 1 : -1)
@@ -316,12 +324,12 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             position: positionText,
             duration: durationText,
           })}
-          aria-disabled={!hasDuration || fullscreen || !availability.seek.enabled}
+          aria-disabled={!hasDuration || frozen || !availability.seek.enabled}
           onClick={handleSeekClick}
           onKeyDown={handleSeekKey}
           className={cn(
             'group relative flex h-5 items-center rounded-sm',
-            hasDuration && !fullscreen && availability.seek.enabled
+            hasDuration && !frozen && availability.seek.enabled
               ? 'cursor-pointer'
               : 'cursor-not-allowed opacity-60',
             FOCUS_RING,
@@ -349,6 +357,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             comments={comments}
             durationMs={durationMs}
             onSeek={(seconds) => void send({ kind: 'seekTo', seconds }, 'seek')}
+            disabled={exporting}
             focusRing={FOCUS_RING}
           />
         )}
@@ -365,7 +374,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <IconButton
           size="lg"
           label={paused ? t('common.action.play') : t('replays.timeline.pause')}
-          disabled={fullscreen}
+          disabled={frozen}
           onClick={() => void send({ kind: 'togglePause' }, 'toggle')}
           className={FOCUS_RING}
           data-testid="replays-timeline-toggle"
@@ -377,7 +386,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <IconButton
           size="lg"
           label={t('replays.timeline.back')}
-          disabled={fullscreen}
+          disabled={frozen}
           onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S }, 'jump')}
           className={FOCUS_RING}
           data-testid="replays-timeline-back"
@@ -389,7 +398,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <IconButton
           size="lg"
           label={t('replays.timeline.forward')}
-          disabled={fullscreen}
+          disabled={frozen}
           onClick={() => void send({ kind: 'jump', deltaS: JUMP_STEP_S }, 'jump')}
           className={FOCUS_RING}
           data-testid="replays-timeline-forward"
@@ -407,7 +416,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               label={t(
                 direction === 'back' ? 'replays.timeline.stepBack' : 'replays.timeline.stepForward',
               )}
-              disabled={fullscreen}
+              disabled={frozen}
               // Stays focusable when unavailable so its reason is reachable.
               aria-disabled={blocked || undefined}
               aria-describedby={locked ? engineReasonId : showStepReason ? stepReasonId : undefined}
@@ -451,13 +460,13 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         )}
         <VolumeControl
           volume={session.volume}
-          disabled={fullscreen || (locked && !integrated)}
+          disabled={frozen || (locked && !integrated)}
           describedBy={locked && !integrated ? engineReasonId : undefined}
           focusRing={FOCUS_RING}
           onChange={(volume) => void changeVolume(volume)}
         />
         <Select
-          disabled={fullscreen}
+          disabled={frozen}
           aria-label={t('replays.timeline.speed')}
           value={String(speedShown)}
           onMouseDown={() => setSpeedOpen(true)}
@@ -485,7 +494,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             ref={addCommentRef}
             size="lg"
             label={t('replays.comments.add')}
-            disabled={fullscreen}
+            disabled={frozen}
             // Stays focusable when refused so its reason is reachable.
             aria-disabled={commentReason !== null || !availability.comment.enabled || undefined}
             aria-describedby={
@@ -533,7 +542,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             <IconButton
               size="lg"
               label={t('common.label.fullscreen')}
-              disabled={ended}
+              disabled={ended || exporting}
               onClick={() => void enterFullscreen()}
               {...gate('fullscreen')}
               aria-describedby={locked ? engineReasonId : showViewReason ? viewReasonId : undefined}
@@ -550,14 +559,42 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <IconButton
           size="lg"
           label={session.stopping ? t('common.action.stopping') : t('common.action.stopDemo')}
-          disabled={session.stopping}
+          disabled={session.stopping || exporting}
           onClick={() => void stop()}
           className={FOCUS_RING}
           data-testid="replays-timeline-stop"
         >
           <Square className="size-5 fill-current" />
         </IconButton>
+        {demo !== null && !fullscreen && (
+          <Button
+            size="sm"
+            className={cn('ml-2', FOCUS_RING)}
+            disabled={!canExport || exporting}
+            aria-describedby={canExport ? undefined : exportReasonId}
+            onClick={() => setExportOpen(true)}
+            data-testid="replays-timeline-export"
+          >
+            {t('replays.export.trigger')}
+          </Button>
+        )}
       </div>
+      {demo !== null && !fullscreen && !canExport && (
+        <UnavailableHint
+          id={exportReasonId}
+          reasonKey="replays.player.unavailable.exportEngineMode"
+          testId="replays-timeline-export-reason"
+        />
+      )}
+      {exportOpen && demo !== null && canExport && (
+        <ExportDialog
+          demo={{ id: demo.id, fileName: demo.fileName }}
+          comments={comments}
+          durationMs={hasDuration ? durationMs : null}
+          positionMs={positionMs}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
       {fullscreen && (
         <p className="text-xs text-ink-muted" data-testid="replays-timeline-keys">
           {t('replays.timeline.fullscreenKeys')}
@@ -597,6 +634,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           reasonKey={commentReason}
           testId="replays-timeline-comment-reason"
         />
+      )}
+      {exporting && (
+        <p className="text-xs text-ink-muted" data-testid="replays-timeline-export-locked">
+          {t('replays.export.timelineLocked')}
+        </p>
       )}
       {!locked && !hasDuration && !fullscreen && (
         <UnavailableHint

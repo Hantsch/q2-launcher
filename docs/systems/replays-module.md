@@ -61,6 +61,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   `engine-state.ts` reads the engine's `q2l_state_t` struct; `integrated-player.ts` is the integrated `DemoPlayer` adapter (story 296):
   it owns the frame loop (`EngineCanvas` does not resume the host loop), diffs the state struct into player events and emits `ended` last on unload/dispose.
 - `export/` — MP4 export: `encoder-probe.ts` / `encoder-choice.ts` (H.264 profile, acceleration, bitrate), `sink-stream.ts` (`StreamTarget` → `export.write`), `export-controller.ts` (one step per frame, frame taken before any await, next step after `add`), `export-harness.ts` (fixture-engine-only `__q2lExportVideo` hook).
+  Export state lives in `export-store.ts` (`phase`: idle, preparing, running, finishing, done, cancelled, failed; `progress`, `handle`, `errorKey`); `locked` is true from preparing until a terminal phase and disables every `DemoTimeline` control (play/pause, jumps, seek bar, speed, step, comment marks) with the note `replays.export.timelineLocked`, as the player refuses commands during a capture. `useExport.ts` records the playback position at start; a dismissed save picker returns to idle, and every terminal state (done, cancelled, failed) pauses the player and seeks it back to that position. The HUD is restored to `draw2d 2` (normal, the engine default), as the engine cannot read a cvar. A running export is cancelled when the Replays view unmounts, and the timeline's stop, cinema and fullscreen controls are locked with the rest.
 - `native/native-player.ts` — the engine-mode `DemoPlayer` (story 295): maps player commands onto the existing playback handlers and the playback events onto `PlayerEvent`s
 - `components/DemoStatsPanel.tsx` — the detail's OpenTDM accuracy table (one row per item, totals below), rendered from `row.stats` alone and absent when the row has none.
 - `components/DemoPlayersPanel.tsx` — players by side — two teams side by side, otherwise stacked; side colours from `--color-side-1/2`; `components/DemoStage.tsx`, `components/DemoTimeline.tsx` (takes the
@@ -125,10 +126,11 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   may read (realpath + `dev`/`ino`/size) and answers `{ token, gameDir, files, demo, volumePercent }`. One token is active: a new prepare
   replaces it; refuses over the data limit, and refuses (`gameDirOutside`) when a game dir or one of its files links outside its
   root. A read is served from an opened handle whose identity matches the pin, never re-opened by path. `integratedRelease` — takes `{ token }`, drops it when active, else a no-op. `integratedVolumeRemember` (`integrated.volumeRemember`) — takes `{ percent }` (0-100) and stores it as the next start level.
-- `exportOpen` / `exportWrite` / `exportFinish` / `exportAbort` — stream an export into a file the user picks: `exportOpen` takes
+- `exportOpen` / `exportWrite` / `exportFinish` / `exportAbort` / `exportReveal` — stream an export into a file the user picks: `exportOpen` takes
   `{ demoId, suggestedName }`, shows the save dialog in main and answers a handle (or `{ cancelled }`), never a path. Bytes go to
   `<target>.part` and replace the target only on `exportFinish`; writes of one handle are serialised in call order. A failed write,
-  `exportAbort` or a launcher quit deletes the `.part` file.
+  `exportAbort` or a launcher quit deletes the `.part` file. `exportReveal` takes `{ handle }` and shows the file of one of the last
+  8 exports finished within 30 minutes in the file manager; any other handle answers `unknownHandle`.
 - `playbackVolume` — sets the running game's `s_volume` (percent + mute; mute sends 0, latest value wins while a line is in
   flight).
 - `playbackTimeline` / `playbackConsoleSend` / `playbackStage` / `playbackStop` / `playbackCinema` / `playbackDisplayRead` —

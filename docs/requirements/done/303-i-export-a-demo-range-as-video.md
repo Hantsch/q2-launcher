@@ -1,7 +1,7 @@
 ---
 id: 303
 title: I export a demo range as a video with progress and cancel
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -39,32 +39,32 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In engine mode with a demo playing, "Export video…" is visible and disabled, with
+- [x] **AC1** — In engine mode with a demo playing, "Export video…" is visible and disabled, with
       the text "Export is only available in integrated mode."
       (`replays.player.unavailable.exportEngineMode`) next to it.
-- [ ] **AC2** — In integrated mode the dialog offers these range choices: whole demo, from the
+- [x] **AC2** — In integrated mode the dialog offers these range choices: whole demo, from the
       current position, between two comment marks, from–to.
-- [ ] **AC3** — The dialog offers resolution (1080p, 720p), frame rate (60, 30) and aspect ratio
+- [x] **AC3** — The dialog offers resolution (1080p, 720p), frame rate (60, 30) and aspect ratio
       (16:9, 4:3).
-- [ ] **AC4** — The defaults are whole demo, 1080p60, 16:9.
-- [ ] **AC5** — While an export runs, the dialog shows frames x/y, percent, ETA and the encoder
+- [x] **AC4** — The defaults are whole demo, 1080p60, 16:9.
+- [x] **AC5** — While an export runs, the dialog shows frames x/y, percent, ETA and the encoder
       tier.
-- [ ] **AC6** — While an export runs, the timeline controls are locked, with a visible note.
-- [ ] **AC7** — "Cancel" ends the export after the current frame.
-- [ ] **AC8** — After a cancel, the target file does not exist.
-- [ ] **AC9** — After a cancel, playback stands paused at the position it had before the export.
-- [ ] **AC10** — Exporting the range 10–20 s at 30 fps gives an MP4 with 300 ± 1 frames.
-- [ ] **AC11** — In that MP4, the first frame shows demo time 10.0 s (the fake engine draws the
+- [x] **AC6** — While an export runs, the timeline controls are locked, with a visible note.
+- [x] **AC7** — "Cancel" ends the export after the current frame.
+- [x] **AC8** — After a cancel, the target file does not exist.
+- [x] **AC9** — After a cancel, playback stands paused at the position it had before the export.
+- [x] **AC10** — Exporting the range 10–20 s at 30 fps gives an MP4 with 300 ± 1 frames.
+- [x] **AC11** — In that MP4, the first frame shows demo time 10.0 s (the fake engine draws the
       frame number into its pattern).
-- [ ] **AC12** — A finished export shows "Done" with "Show in folder", which reveals the file
+- [x] **AC12** — A finished export shows "Done" with "Show in folder", which reveals the file
       through the handle.
-- [ ] **AC13** — When `chooseVideoEncoder` reports `unavailable`, "Start" is disabled and shows the
+- [x] **AC13** — When `chooseVideoEncoder` reports `unavailable`, "Start" is disabled and shows the
       reason text from [[302]].
-- [ ] **AC14** — `npx vitest run src/shared/replays/export-config.test.ts` covers every range kind
+- [x] **AC14** — `npx vitest run src/shared/replays/export-config.test.ts` covers every range kind
       and its edge cases.
-- [ ] **AC15** — `npm run ui:flow -- replays-integrated-export-dialog` passes for AC2–AC13.
-- [ ] **AC16** — `npm run ui:verify` reports no new axe violations.
-- [ ] **AC17** — `CHANGELOG.md` `## Unreleased` has one line: "Export a demo or a part of it as
+- [x] **AC15** — `npm run ui:flow -- replays-integrated-export-dialog` passes for AC2–AC13.
+- [x] **AC16** — `npm run ui:verify` reports no new axe violations.
+- [x] **AC17** — `CHANGELOG.md` `## Unreleased` has one line: "Export a demo or a part of it as
       MP4 video".
 
 ## Open Questions
@@ -295,3 +295,19 @@ D4 (export state and lock).
   picture; the fake engine cannot show whether the excerpt is "right".
 
 ## Done
+
+Range export is in: pure config (`export-config.ts`: range resolution, sizes, frame count, file name), `export.reveal` through a bounded finished-handle map, `runRangeExport` (pause, seek, 500 ms pre-roll, absolute-time frame stepping, cancel after the current frame), `export-store`/`useExport` (phases, timeline lock, paused restore, unmount cancel), the `ExportDialog` plus an "Export video…" trigger (disabled with its reason in engine mode), a fake-engine position strip, `mp4-probe.mjs`, and the flow `replays-integrated-export-dialog`.
+
+Change type: feat
+
+Commit message: `303: demo range export as MP4 - export-config, export.reveal, runRangeExport, useExport + lock, ExportDialog, fake-engine position strip, flow replays-integrated-export-dialog`
+
+Verification (narrow gate): `npm run build`, `typecheck`, `lint` green; design-scan no hit on a changed line; `npx vitest run --changed HEAD` 207 files / 2087 tests green; `ui:flows --affected <export-dialog, timeline> --parallel=4` shard 1/2 57/57 and a second run of the selection 56/56 green (a first run of shard 2/2 hit the 10-minute call limit: INCONCLUSIVE, rerun green); `ui:verify` 62/62 screens, 0 critical/serious axe (the one moderate is `config-conflict-dialog`, existing, not this story). Flows need the dev build (`npm run build:dev`): the production build hides Mods and fails mods flows.
+AC → test as verified: AC1 timeline flow step; AC2–6, AC8–13 export-dialog flow steps; AC6/9 `useExport.test.ts`; AC7/8/10/11 `export-controller.test.ts`; AC12 `export-sink.test.ts`; AC14 `export-config.test.ts`; AC15/16 flow + ui:verify (`replays-export-dialog` clean); AC17 CHANGELOG line.
+Manual residue: real-engine export between two comments (right excerpt, plausible progress, cancel leaves no file).
+Not run: nothing needing Docker; real-engine behaviour of step(0) when the seek lands exactly on `fromMs` is unverified.
+
+Decisions: dialog has no HUD control, export sets `scr_draw2d 0` and restores `2` (engine cannot read a cvar; the first build restored 1, caught in review); `runRangeExport` sits beside 302's legacy `runVideoExport` (still used by the harness); `finishing` is inferred from a progress report with frame >= frames; Stop/cinema/fullscreen also lock during export; range error stays a `role=alert` paragraph (spans two inputs, `Field` error does not announce); `Frames` label shared as `common.label.frames`.
+Review: 1 cycle (FAIL on HUD restore value, late abort, locks, probe-pending Start, dead code; all fixed, narrow gate re-run).
+
+tiers: D 6 / hard 1 · review default · cycles 1 · agents 14

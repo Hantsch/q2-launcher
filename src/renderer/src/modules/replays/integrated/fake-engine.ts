@@ -49,7 +49,38 @@ export interface FakeEngineState {
 // Copy of the q2l_state_t layout, kept local so this file needs no imports.
 const STATE_PTR = 1024
 const STATE_SIZE = 404
-const FAKE_DURATION_MS = 60000
+/** The length the fake engine gives every demo; the fixture demo is at least this long for an export. */
+export const FAKE_DURATION_MS = 60000
+
+const POSITION_BITS = 24
+const POSITION_MIN_CELL = 32
+
+// Cells stay >= 32 px so H.264 does not smear a bit into its neighbour; the strip sits right under the
+// frame-number strip so both stay readable.
+function positionStripLayout(width: number, height: number): { cell: number; top: number } {
+  return {
+    cell: Math.max(POSITION_MIN_CELL, Math.floor(width / POSITION_BITS)),
+    top: Math.max(1, Math.floor(height / 8)),
+  }
+}
+
+/** Decodes the `position_ms` the fake engine painted, from top-down RGBA pixels (cell centres, luma threshold). */
+export function readPositionStrip(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+): number {
+  const { cell, top } = positionStripLayout(width, height)
+  const y = Math.min(height - 1, top + Math.floor(cell / 2))
+  let value = 0
+  for (let k = 0; k < POSITION_BITS; k++) {
+    const x = Math.min(width - 1, k * cell + Math.floor(cell / 2))
+    const at = (y * width + x) * 4
+    const luma = (rgba[at] + rgba[at + 1] + rgba[at + 2]) / 3
+    if (luma > 127) value += 2 ** k
+  }
+  return value
+}
 
 // Bands are repainted every host-ticked frame: a resize clears the drawing buffer, and the next frame must
 // bring the pixels back. The middle band is never black so a centre-pixel read proves a paint.
@@ -196,6 +227,15 @@ const factory: EngineFactory = (args) => {
       gl.clearColor(r, gr, b, 1)
       gl.clear(gl.COLOR_BUFFER_BIT)
     })
+    // Painted before the frame strip: the last 16 clears of a frame are its number.
+    const position = Math.round(counters.state.positionMs)
+    const layout = positionStripLayout(width, height)
+    for (let k = 0; k < POSITION_BITS; k++) {
+      const v = Math.floor(position / 2 ** k) % 2
+      gl.scissor(k * layout.cell, height - layout.top - layout.cell, layout.cell, layout.cell)
+      gl.clearColor(v, v, v, 1)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     // The frame number as 16 black/white blocks, bit k in block k, so a flow can decode a rendered frame.
     const strip = Math.max(1, Math.floor(height / 8))
     const cell = Math.max(1, Math.floor(width / 16))

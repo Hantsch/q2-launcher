@@ -1434,6 +1434,42 @@ export const SCREENS = [
     },
   },
   {
+    id: 'replays-export-dialog',
+    variant: 'replays-integrated',
+    viewports: BOTH_VIEWPORTS,
+    // The Export video dialog over the integrated stage (the second viewport shares the launch, so
+    // the dialog is already open there).
+    navigate: async (page) => {
+      await click(page, 'nav-replays')
+      await page
+        .getByTestId('replays-demo-list')
+        .or(page.getByTestId('replays-engine-canvas'))
+        .filter({ visible: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+      if (!(await page.getByTestId('replays-engine-canvas').isVisible())) {
+        await openFirstReplaysRoot(page, 'ctf')
+        await page
+          .getByTestId('replays-demo-row')
+          .filter({ hasText: 'play-ctf.dm2' })
+          .first()
+          .click({ timeout: CLICK_TIMEOUT_MS })
+        await page
+          .locator('[data-testid="actionbar-play"][data-action="view"]')
+          .click({ timeout: CLICK_TIMEOUT_MS })
+      }
+      await page
+        .getByTestId('replays-engine-canvas')
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+      if (!(await page.getByTestId('replays-export-dialog').isVisible())) {
+        await click(page, 'replays-timeline-export')
+      }
+      await page
+        .getByTestId('replays-export-dialog')
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+    },
+  },
+  {
     id: 'replays-timeline',
     variant: 'replays-timeline',
     viewports: BOTH_VIEWPORTS,

@@ -109,6 +109,8 @@ export const REPLAYS_HANDLERS = {
   exportFinish: 'export.finish',
   /** Abandons an export and deletes its partial file. */
   exportAbort: 'export.abort',
+  /** Shows a finished export's file in the file manager, by its handle. */
+  exportReveal: 'export.reveal',
   /** Drops the active integrated session's token. */
   integratedRelease: 'integrated.release',
   /** Remembers the level the in-app player ended at (percent 0-100). */
@@ -818,6 +820,7 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.exportWrite]: replaysExportWriteSchema,
   [REPLAYS_HANDLERS.exportFinish]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportAbort]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportReveal]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
@@ -964,6 +967,7 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.exportWrite]: ReplaysHandler<'export.write', void>
     [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>
     [REPLAYS_HANDLERS.exportAbort]: ReplaysHandler<'export.abort', void>
+    [REPLAYS_HANDLERS.exportReveal]: ReplaysHandler<'export.reveal', void>
     [REPLAYS_HANDLERS.playbackTimeline]: ReplaysHandler<'playback.timeline', void>
     [REPLAYS_HANDLERS.playbackVolume]: ReplaysHandler<'playback.volume', void>
     [REPLAYS_HANDLERS.playbackConsoleSend]: ReplaysHandler<'playback.consoleSend', void>

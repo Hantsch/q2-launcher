@@ -979,6 +979,7 @@
       "flows": [
         "replays-integrated-canvas",
         "replays-integrated-export",
+        "replays-integrated-export-dialog",
         "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-playback-mode",

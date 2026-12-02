@@ -641,3 +641,8 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     }
   },
 }))
+
+/** The session's one player, for the export, which has to drive its capture seam. */
+export function getSessionPlayer(): DemoPlayer | null {
+  return player
+}

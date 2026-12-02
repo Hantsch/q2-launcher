@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { PlayerCommand } from '@shared/replays/player-api'
 import { fail, ok } from '@shared/types'
-import type { EngineCapture } from '../integrated/engine-capture'
+import type { CaptureClock, EngineCapture } from '../integrated/engine-capture'
 import type { EncoderProbe } from './encoder-choice'
 import {
+  runRangeExport,
   runVideoExport,
   type ExportDeps,
   type ExportMediabunny,
   type ExportOptions,
+  type ExportProgress,
   type FrameTiming,
+  type RangeExportDeps,
+  type RangeExportOptions,
 } from './export-controller'
 
 type Deferred = { promise: Promise<void>; resolve: () => void; reject: (e: unknown) => void }
@@ -67,6 +72,7 @@ function harness(
     }
     async cancel(): Promise<void> {
       this.calls.push('cancel')
+      events.push('cancel')
     }
   }
   class FakeFormat {
@@ -116,7 +122,7 @@ function harness(
       events.push('step')
       // A controller that awaits between step and frame lets this run first.
       void Promise.resolve().then(() => events.push('tick'))
-      return { frameSeq: 0 }
+      return { frameSeq: 0, positionMs: 0, seeking: false, ended: false }
     }),
     end: vi.fn<EngineCapture['end']>(async () => {
       events.push('end')
@@ -329,5 +335,237 @@ describe('video export outcomes', () => {
     ])
     expect(h.sink.abort).not.toHaveBeenCalled()
     expect(h.outputs[0].calls).not.toContain('cancel')
+  })
+})
+
+const HANDLE = '00000000-0000-4000-8000-000000000000'
+
+/**
+ * A paused demo at `startMs` whose engine clock advances by exactly the stepped milliseconds and
+ * stops at `demoEndMs`. A seek only lands after `seekFrames` real-time frames, raising `seeking`
+ * until then, as a seek the engine applies on a later frame does.
+ */
+function rangeHarness(
+  opts: {
+    startMs?: number
+    demoEndMs?: number | null
+    seekFrames?: number
+    add?: (sample: FakeSample, index: number) => Promise<void>
+  } = {},
+) {
+  const h = harness({ add: opts.add })
+  const demoEndMs = opts.demoEndMs ?? null
+  const engine = { positionMs: opts.startMs ?? 42_000, pendingSeekMs: 0, seekFramesLeft: 0 }
+  const time = { ms: 0 }
+  // The engine time each captured picture shows.
+  const shownAt: number[] = []
+  let positionAtBegin: number | null = null
+
+  const clock = (): CaptureClock => ({
+    positionMs: engine.positionMs,
+    seeking: engine.seekFramesLeft > 0,
+    ended: demoEndMs !== null && engine.positionMs >= demoEndMs,
+  })
+  const capture: EngineCapture = {
+    begin: async (args) => {
+      positionAtBegin = engine.positionMs
+      return h.capture.begin(args)
+    },
+    step: (ms) => {
+      h.events.push('step')
+      const next = engine.positionMs + ms
+      engine.positionMs = demoEndMs === null ? next : Math.min(next, demoEndMs)
+      return { frameSeq: 0, ...clock() }
+    },
+    clock,
+    end: h.capture.end,
+  }
+  const player = {
+    send: vi.fn((command: PlayerCommand) => {
+      if (command.kind === 'seek' && command.target.kind === 'absolute') {
+        engine.pendingSeekMs = command.target.ms
+        engine.seekFramesLeft = opts.seekFrames ?? 2
+        h.events.push(`seek:${command.target.ms}`)
+      } else if (command.kind === 'setHud') {
+        h.events.push(`hud:${command.options.draw2d}`)
+      } else {
+        h.events.push(command.kind)
+      }
+      return ok(undefined)
+    }),
+  }
+  const deps: RangeExportDeps = {
+    ...h.deps,
+    capture,
+    player,
+    createFrame: (canvas, timing) => {
+      shownAt.push(engine.positionMs)
+      return h.deps.createFrame!(canvas, timing)
+    },
+    now: () => time.ms,
+    nextFrame: async () => {
+      if (engine.seekFramesLeft === 0) return
+      engine.seekFramesLeft -= 1
+      if (engine.seekFramesLeft === 0) engine.positionMs = engine.pendingSeekMs
+    },
+  }
+  return { ...h, deps, player, shownAt, time, positionAtBegin: () => positionAtBegin }
+}
+
+function rangeOpts(over: Partial<RangeExportOptions> = {}): RangeExportOptions {
+  return {
+    range: { fromMs: 10_000, toMs: 20_000 },
+    durationMs: 60_000,
+    width: 1280,
+    height: 720,
+    fps: 30,
+    seed: 7,
+    suggestedName: 'demo_10-20s.mp4',
+    demoId: 'demo-1',
+    draw2d: 2,
+    signal: new AbortController().signal,
+    onProgress: () => {},
+    ...over,
+  }
+}
+
+describe('range export timing', () => {
+  it('a 10 s range at 30 fps captures exactly 300 frames', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const result = await runRangeExport(t.deps, rangeOpts())
+
+    expect(result).toEqual({ kind: 'done', handle: HANDLE, frames: 300 })
+    expect(t.samples).toHaveLength(300)
+    expect(t.shownAt[0]).toBe(10_000)
+    expect(t.shownAt[299]).toBe(19_967)
+    // Every frame sits on its own absolute time: no rounding carried from one step to the next.
+    expect(t.shownAt.every((ms, i) => ms === 10_000 + Math.round((i * 1000) / 30))).toBe(true)
+    expect(t.samples[299].frame.timestamp).toBe(9_966_667)
+  })
+
+  it('capture starts at the range start after an uncaptured 500 ms pre-roll', async () => {
+    const t = rangeHarness({ startMs: 42_000, demoEndMs: 60_000, seekFrames: 3 })
+    await runRangeExport(t.deps, rangeOpts())
+
+    expect(t.events.filter((e) => e.startsWith('seek:'))).toEqual(['seek:9500'])
+    expect(t.positionAtBegin()).toBe(9_500)
+    const firstFrame = t.events.indexOf('frame')
+    const preRollSteps = t.events.slice(0, firstFrame).filter((e) => e === 'step').length - 1
+    expect(preRollSteps).toBeGreaterThan(0)
+    expect(t.shownAt[0]).toBe(10_000)
+    expect(t.shownAt.every((ms) => ms >= 10_000)).toBe(true)
+    expect(t.samples[0].frame.timestamp).toBe(0)
+  })
+
+  it('the end of the demo ends an open-ended range', async () => {
+    const t = rangeHarness({ demoEndMs: 2_000 })
+    const result = await runRangeExport(
+      t.deps,
+      rangeOpts({ range: { fromMs: 1_000, toMs: null }, durationMs: null }),
+    )
+
+    expect(result).toEqual({ kind: 'done', handle: HANDLE, frames: 30 })
+    expect(t.shownAt.every((ms) => ms < 2_000)).toBe(true)
+  })
+
+  it('progress is reported at most every 250 ms and once at the end', async () => {
+    const progress: ExportProgress[] = []
+    const t: ReturnType<typeof rangeHarness> = rangeHarness({
+      demoEndMs: 60_000,
+      add: async () => {
+        t.time.ms += 100
+      },
+    })
+    await runRangeExport(
+      t.deps,
+      rangeOpts({ range: { fromMs: 0, toMs: 1_000 }, onProgress: (p) => progress.push(p) }),
+    )
+
+    expect(progress.map((p) => p.frame)).toEqual([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 30])
+    expect(progress[0]).toMatchObject({ frames: 30, elapsedMs: 300, etaMs: 2_700 })
+    expect(progress.at(-1)).toMatchObject({ frame: 30, frames: 30, elapsedMs: 3_000, etaMs: 0 })
+    expect(progress[0].encoder.profile).toBe('high')
+  })
+})
+
+describe('range export cancel and cleanup', () => {
+  it('an abort during a frame finishes that frame and steps no further', async () => {
+    const controller = new AbortController()
+    const t = rangeHarness({
+      demoEndMs: 60_000,
+      add: async (_s, i) => {
+        if (i === 4) controller.abort()
+      },
+    })
+    const result = await runRangeExport(t.deps, rangeOpts({ signal: controller.signal }))
+
+    expect(result).toEqual({ kind: 'cancelled' })
+    expect(t.events.filter((e) => e === 'add')).toHaveLength(5)
+    expect(t.frames).toHaveLength(5)
+    expect(t.frames.every((f) => f.closed)).toBe(true)
+    expect(t.samples.every((s) => s.closed)).toBe(true)
+    expect(t.events.slice(t.events.lastIndexOf('frame')).filter((e) => e === 'step')).toEqual([])
+  })
+
+  it('an abort during the last frame still cancels the export', async () => {
+    const controller = new AbortController()
+    const t = rangeHarness({
+      demoEndMs: 60_000,
+      add: async (_s, i) => {
+        if (i === 299) controller.abort()
+      },
+    })
+    const result = await runRangeExport(t.deps, rangeOpts({ signal: controller.signal }))
+
+    expect(result).toEqual({ kind: 'cancelled' })
+    expect(t.sink.finish).not.toHaveBeenCalled()
+    expect(t.sink.abort).toHaveBeenCalledWith({ handle: HANDLE })
+    expect(t.events.filter((e) => ['finalize', 'finish'].includes(e))).toEqual([])
+    expect(t.capture.end).toHaveBeenCalledTimes(1)
+  })
+
+  it('a cancel aborts the sink handle and ends the capture', async () => {
+    const controller = new AbortController()
+    const t = rangeHarness({
+      demoEndMs: 60_000,
+      add: async (_s, i) => {
+        if (i === 2) controller.abort()
+      },
+    })
+    const result = await runRangeExport(t.deps, rangeOpts({ signal: controller.signal }))
+
+    expect(result).toEqual({ kind: 'cancelled' })
+    expect(
+      t.events.filter((e) => ['cancel', 'abort', 'end', 'finalize', 'finish'].includes(e)),
+    ).toEqual(['cancel', 'abort', 'end'])
+    expect(t.sink.abort).toHaveBeenCalledWith({ handle: HANDLE })
+    expect(t.sink.finish).not.toHaveBeenCalled()
+    expect(t.capture.end).toHaveBeenCalledTimes(1)
+    expect(t.events.at(-1)).toBe('hud:2')
+  })
+
+  it('the HUD is off for the capture and its prior setting is restored after it', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, rangeOpts({ draw2d: 1 }))
+
+    expect(t.events.filter((e) => ['hud:0', 'begin', 'end', 'hud:1'].includes(e))).toEqual([
+      'hud:0',
+      'begin',
+      'end',
+      'hud:1',
+    ])
+  })
+
+  it('a failing encoder discards the file, ends the capture and restores the HUD', async () => {
+    const t = rangeHarness({
+      demoEndMs: 60_000,
+      add: (_s, i) => (i === 1 ? Promise.reject(new Error('encoder died')) : Promise.resolve()),
+    })
+    const result = await runRangeExport(t.deps, rangeOpts())
+
+    expect(result).toEqual({ kind: 'failed', key: 'replays.export.error.encodeFailed' })
+    expect(
+      t.events.filter((e) => ['cancel', 'abort', 'end', 'finish', 'hud:2'].includes(e)),
+    ).toEqual(['cancel', 'abort', 'end', 'hud:2'])
   })
 })

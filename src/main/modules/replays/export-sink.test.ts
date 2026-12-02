@@ -55,9 +55,60 @@ describe('export sink', () => {
     let calls = 0
     const pickSaveFile = vi.fn(async (_defaultName: string) => picked[calls++ % picked.length])
     const demoKnown = vi.fn(async (demoId: string) => demoId === DEMO)
-    const sink = createExportSink({ pickSaveFile, demoKnown, fs: opts.fs })
-    return { sink, pickSaveFile, target: join(dir(), 'out.mp4') }
+    const reveal = vi.fn((_path: string): void => {})
+    const clock = { ms: 0 }
+    const sink = createExportSink({
+      pickSaveFile,
+      demoKnown,
+      fs: opts.fs,
+      reveal,
+      now: () => clock.ms,
+    })
+    return { sink, pickSaveFile, reveal, clock, target: join(dir(), 'out.mp4') }
   }
+
+  async function finishOne(sink: ExportSink): Promise<string> {
+    const handle = await openHandle(sink)
+    expect(await sink.finish({ handle })).toEqual(ok(undefined))
+    return handle
+  }
+
+  it("reveal shows the finished export's file", async () => {
+    const { sink, reveal, target } = makeSink()
+    const handle = await finishOne(sink)
+    expect(await sink.reveal({ handle })).toEqual(ok(undefined))
+    expect(reveal).toHaveBeenCalledWith(target)
+  })
+
+  it('reveal refuses an unknown, aborted or expired handle', async () => {
+    const { sink, reveal, clock } = makeSink()
+    const refused = fail('replays.export.error.unknownHandle')
+    expect(await sink.reveal({ handle: 'never-opened' })).toEqual(refused)
+
+    const open = await openHandle(sink)
+    expect(await sink.reveal({ handle: open })).toEqual(refused)
+    await sink.abort({ handle: open })
+    expect(await sink.reveal({ handle: open })).toEqual(refused)
+
+    const done = await finishOne(sink)
+    clock.ms = 30 * 60 * 1000
+    expect(await sink.reveal({ handle: done })).toEqual(ok(undefined))
+    clock.ms = 30 * 60 * 1000 + 1
+    expect(await sink.reveal({ handle: done })).toEqual(refused)
+    expect(reveal).toHaveBeenCalledTimes(1)
+  })
+
+  it('only the last 8 finished exports can be revealed', async () => {
+    const { sink, reveal } = makeSink()
+    const handles: string[] = []
+    for (let i = 0; i < 9; i++) handles.push(await finishOne(sink))
+    expect(await sink.reveal({ handle: handles[0] })).toEqual(
+      fail('replays.export.error.unknownHandle'),
+    )
+    expect(await sink.reveal({ handle: handles[1] })).toEqual(ok(undefined))
+    expect(await sink.reveal({ handle: handles[8] })).toEqual(ok(undefined))
+    expect(reveal).toHaveBeenCalledTimes(2)
+  })
 
   it('chunks written out of order, including a jump back to position 0, give the expected file after finish', async () => {
     const { sink, pickSaveFile, target } = makeSink()

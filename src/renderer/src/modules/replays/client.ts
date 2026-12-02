@@ -388,3 +388,7 @@ export function exportFinish(req: { handle: string }): Promise<Outcome<void>> {
 export function exportAbort(req: { handle: string }): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.exportAbort, req)
 }
+
+export function exportReveal(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportReveal, req)
+}

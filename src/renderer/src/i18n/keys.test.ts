@@ -71,6 +71,8 @@ export const DYNAMIC_KEY_PREFIXES: readonly string[] = [
   'replays.timeline.waiting.',
   // t(`replays.format.${format}`) in src/renderer/src/modules/replays/row-format.ts
   'replays.format.',
+  // t(`replays.export.range.${kind}`) in src/renderer/src/modules/replays/export/ExportDialog.tsx
+  'replays.export.range.',
 
   // t(`bootstrapWizard.step.${step}`) in src/renderer/src/modules/downloads/bootstrap/BootstrapWizard.tsx
   'bootstrapWizard.step.',

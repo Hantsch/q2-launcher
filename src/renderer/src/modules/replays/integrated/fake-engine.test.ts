@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { adaptEngineModule, runConsole } from './engine-module'
 import { readState } from './engine-state'
-import factory, { type FakeEngineCounters } from './fake-engine'
+import factory, { type FakeEngineCounters, readPositionStrip } from './fake-engine'
 
 const counters = (): FakeEngineCounters =>
   (globalThis as unknown as { __q2lFakeEngine: FakeEngineCounters }).__q2lFakeEngine
@@ -12,7 +12,49 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** A GL stand-in that rasterises scissored clears into top-down RGBA. */
+function rasterGl(width: number, height: number): { gl: unknown; rgba: Uint8Array } {
+  const rgba = new Uint8Array(width * height * 4)
+  let rect = { x: 0, y: 0, w: width, h: height }
+  let color = [0, 0, 0]
+  const gl = {
+    COLOR_BUFFER_BIT: 1,
+    SCISSOR_TEST: 2,
+    viewport: () => undefined,
+    enable: () => undefined,
+    disable: () => undefined,
+    scissor: (x: number, y: number, w: number, h: number) => {
+      rect = { x, y, w, h }
+    },
+    clearColor: (r: number, g: number, b: number) => {
+      color = [r, g, b]
+    },
+    clear: () => {
+      for (let row = rect.y; row < Math.min(height, rect.y + rect.h); row++)
+        for (let col = rect.x; col < Math.min(width, rect.x + rect.w); col++) {
+          const at = ((height - 1 - row) * width + col) * 4
+          rgba.set([color[0] * 255, color[1] * 255, color[2] * 255, 255], at)
+        }
+    },
+  }
+  return { gl, rgba }
+}
+
 describe('fake engine', () => {
+  it('the position strip reads back the painted time', async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1280
+    canvas.height = 720
+    const { gl, rgba } = rasterGl(1280, 720)
+    canvas.getContext = (() => gl) as unknown as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    for (const ms of [0, 1, 33_333, 59_999, 0xabcdef]) {
+      counters().state.positionMs = ms
+      raw._q2l_frame(0)
+      expect(readPositionStrip(rgba, 1280, 720)).toBe(ms)
+    }
+  })
+
   it('the fake engine paints a 440 Hz tone only as far ahead as was played', async () => {
     const canvas = document.createElement('canvas')
     canvas.getContext = (() => null) as typeof canvas.getContext
