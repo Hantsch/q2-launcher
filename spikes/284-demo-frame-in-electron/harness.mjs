@@ -1,6 +1,6 @@
 // Spike (throwaway, not imported by src/): boots the WebAssembly engine in an Electron window with
 // the launcher's security settings, plays a demo and measures it. Run: npm run engine:smoke
-// [-- --no-wasm-csp] [--pad-mb <n>] [--demo <relpath>] [--label <name>] [--seconds <n>]   (story 284)
+// [-- --no-wasm-csp] [--pad-mb <n>] [--demo <relpath>] [--label <name>] [--seconds <n>] [--bridge]   (stories 284, 294)
 
 import { existsSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
@@ -10,7 +10,7 @@ import { launchElectron, makeFail, resolveEngineInputs } from '../lib/engine-lau
 const fail = makeFail('engine:smoke')
 
 function parseArgs(argv) {
-  const out = { wasmCsp: true, demo: null, label: null, seconds: 10, padMb: 0 }
+  const out = { wasmCsp: true, demo: null, label: null, seconds: 10, padMb: 0, bridge: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     const value = () => {
@@ -19,6 +19,7 @@ function parseArgs(argv) {
       return v
     }
     if (arg === '--no-wasm-csp') out.wasmCsp = false
+    else if (arg === '--bridge') out.bridge = true
     else if (arg === '--demo') out.demo = value()
     else if (arg === '--label') out.label = value()
     else if (arg === '--pad-mb') out.padMb = Number(value())
@@ -55,4 +56,8 @@ const env = {
 console.log(
   `engine:smoke: label=${label} data=${dataDir} demo=${basename(demoPath)} csp=${args.wasmCsp ? 'wasm-unsafe-eval' : 'no-wasm'}`,
 )
-launchElectron(new URL('./main.mjs', import.meta.url), env, fail)
+launchElectron(
+  new URL(args.bridge ? './bridge-main.mjs' : './main.mjs', import.meta.url),
+  env,
+  fail,
+)

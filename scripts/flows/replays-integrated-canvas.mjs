@@ -26,6 +26,16 @@ const fail = makeFail('replays-integrated-canvas')
 
 const counters = (page) => page.evaluate(() => ({ ...globalThis.__q2lFakeEngine }))
 
+// The host drives the engine, so a loop is running exactly when frames keep arriving.
+const looping = (page) =>
+  page.evaluate(async () => {
+    const frames = () => globalThis.__q2lFakeEngine.frames
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const start = frames()
+    for (let i = 0; i < 4; i++) await nextFrame()
+    return frames() > start
+  })
+
 /** Centre pixel of the engine canvas, read through a 2d copy so no GL state is touched. */
 const centrePixel = (page) =>
   page.evaluate(() => {
@@ -118,7 +128,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached', timeout: 10_000 })
   const stopped = await counters(page)
-  if (stopped.loopRunning) fail('the engine loop must not run after Stop')
+  if (await looping(page)) fail('the engine loop must not run after Stop')
   if (stopped.disconnects <= before.disconnects) fail('Stop must disconnect the engine')
 
   step('Play again reuses the one engine instance')
@@ -126,7 +136,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   await expectPainted(page, 'after the second Play')
   const again = await counters(page)
   if (again.instances !== 1) fail(`instances is ${again.instances} after Play again, not 1`)
-  if (!again.loopRunning) fail('the engine loop must run again after Play')
+  if (!(await looping(page))) fail('the engine loop must run again after Play')
 
   step('leaving Demos and returning keeps painting on the same canvas')
   await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
@@ -150,12 +160,12 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   if (!((await lost.textContent()) ?? '').includes('The 3D view was lost. Press Play to restart.'))
     fail(`unexpected lost text ${JSON.stringify(await lost.textContent())}`)
   await shot('integrated-context-lost')
-  if ((await counters(page)).loopRunning) fail('the lost instance must not keep its loop running')
+  if (await looping(page)) fail('the lost instance must not keep its loop running')
 
   step('Play after a lost context restarts without Stop')
   await play.click({ timeout: TIMEOUT_MS })
   await lost.waitFor({ state: 'detached', timeout: 15_000 })
   await canvas.waitFor({ state: 'visible', timeout: 15_000 })
   await expectPainted(page, 'after Play on a lost context')
-  if (!(await counters(page)).loopRunning) fail('the engine loop must run after the restart')
+  if (!(await looping(page))) fail('the engine loop must run after the restart')
 }

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "size": 404,
+  "fields": {
+    "version": { "offset": 0, "type": "u32", "count": 1 },
+    "frame_seq": { "offset": 4, "type": "u32", "count": 1 },
+    "demo_state": { "offset": 8, "type": "i32", "count": 1 },
+    "position_ms": { "offset": 12, "type": "i32", "count": 1 },
+    "frames_read": { "offset": 16, "type": "i32", "count": 1 },
+    "file_progress": { "offset": 20, "type": "f32", "count": 1 },
+    "paused": { "offset": 24, "type": "i32", "count": 1 },
+    "seeking": { "offset": 28, "type": "i32", "count": 1 },
+    "speed": { "offset": 32, "type": "f32", "count": 1 },
+    "pov_client": { "offset": 36, "type": "i32", "count": 1 },
+    "stats": { "offset": 40, "type": "i16", "count": 4 },
+    "error_seq": { "offset": 48, "type": "u32", "count": 1 },
+    "map": { "offset": 52, "type": "char", "count": 64 },
+    "pov_name": { "offset": 116, "type": "char", "count": 32 },
+    "error": { "offset": 148, "type": "char", "count": 256 }
+  }
+}

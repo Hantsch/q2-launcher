@@ -5,7 +5,8 @@ export interface FakeEngineCounters {
   resizes: number
   disconnects: number
   keyEvents: number
-  loopRunning: boolean
+  /** Frames the host has ticked; a loop that stopped is a count that stops growing. */
+  frames: number
   lastResize: { width: number; height: number } | null
   /** Every path written through FS, with its byte size. */
   files: Record<string, number>
@@ -16,7 +17,7 @@ export interface FakeEngineCounters {
   demoPlayMs: number
 }
 
-// Bands are repainted every frame: a resize clears the drawing buffer, and the next frame must
+// Bands are repainted every host-ticked frame: a resize clears the drawing buffer, and the next frame must
 // bring the pixels back. The middle band is never black so a centre-pixel read proves a paint.
 const BANDS: readonly (readonly [number, number, number])[] = [
   [0.9, 0.2, 0.2],
@@ -40,7 +41,7 @@ const factory: EngineFactory = (args) => {
     resizes: 0,
     disconnects: 0,
     keyEvents: 0,
-    loopRunning: false,
+    frames: 0,
     lastResize: null,
     files: {},
     mainArgs: [],
@@ -55,7 +56,6 @@ const factory: EngineFactory = (args) => {
     counters.keyEvents += 1
   })
 
-  let frame: number | null = null
   let game = 'baseq2'
   let demoLoaded = false
   let demoEof = 0
@@ -119,7 +119,7 @@ const factory: EngineFactory = (args) => {
     }
   }
 
-  // After the end the loop keeps painting the same bands: that is the last picture.
+  // After the end the frames keep painting the same bands: that is the last picture.
   const paint = (): void => {
     if (!gl) return
     const { width, height } = canvas
@@ -132,11 +132,6 @@ const factory: EngineFactory = (args) => {
       gl.clear(gl.COLOR_BUFFER_BIT)
     })
     gl.disable(gl.SCISSOR_TEST)
-  }
-
-  const tick = (): void => {
-    paint()
-    frame = requestAnimationFrame(tick)
   }
 
   const module: RawEngineModule = {
@@ -171,14 +166,9 @@ const factory: EngineFactory = (args) => {
       stat: (path) => ({ size: counters.files[path] ?? 0 }),
     },
     _q2l_demo_eof: () => demoEof,
-    _emscripten_pause_main_loop: () => {
-      if (frame !== null) cancelAnimationFrame(frame)
-      frame = null
-      counters.loopRunning = false
-    },
-    _emscripten_resume_main_loop: () => {
-      if (frame === null) frame = requestAnimationFrame(tick)
-      counters.loopRunning = true
+    _q2l_frame: () => {
+      counters.frames += 1
+      paint()
     },
     ccall: (name, _returnType, _argTypes, callArgs) => {
       if (name === 'q2l_console' && typeof callArgs[0] === 'string') runLines(callArgs[0])

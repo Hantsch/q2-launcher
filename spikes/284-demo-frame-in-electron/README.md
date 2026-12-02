@@ -21,6 +21,7 @@ The harness never downloads anything; it stops with the command to run when an i
 npm run engine:smoke                                  # shareware cache, label "shareware"
 Q2L_SPIKE_Q2DIR=C:/Games/Q2Pro npm run engine:smoke   # retail install, label "retail"
 npm run engine:smoke -- --no-wasm-csp                 # must fail: the CSP blocks WebAssembly
+npm run engine:smoke -- --bridge                      # proves the q2l_* host bridge on the real wasm
 node spikes/284-demo-frame-in-electron/check.mjs [metrics.json]
 ```
 
@@ -31,6 +32,7 @@ node spikes/284-demo-frame-in-electron/check.mjs [metrics.json]
 | `--pad-mb <n>`  | `0`                                | add an n-MB zero-filled `baseq2/pad.bin` to MEMFS (generated in the page) to size-match retail data                                                            |
 | `--label <n>`   | `shareware` or `retail`            | suffix of the result files                                                                                                                                     |
 | `--seconds <n>` | `10`                               | real-time playback after the first picture                                                                                                                     |
+| `--bridge`      | off                                | run `bridge-main.mjs` instead: the bridge checks below, no picture/motion metrics; hard timeout 120 s                                                          |
 
 Exit 0 only when a picture appears within 10 s of engine start, with no CSP violation and no engine
 error; otherwise non-zero with the reasons on stderr. Hard timeout 60 s; the app always quits.
@@ -69,3 +71,13 @@ long task (`longTaskControlObserved`), else the run fails.
 | `wasmSha256`, `wasmBytes`                                                    | the engine binary that ran                                                                        |
 | `electronVersion`, `gpu`                                                     | Electron version; `app.getGPUFeatureStatus().webgl2` (`null` when Chromium omits it)              |
 | `gpuFeatureStatus`, `failures`                                               | the full GPU feature status; the reasons the run failed (empty on success)                        |
+
+## Bridge run (`--bridge`)
+
+The page (`bridge/app/boot.js`) drives `q2l_frame` per animation frame, reads `q2l_state_t` from
+`HEAPU8` with the offsets of `engine/q2l_state_layout.json`, and runs the checks in order. Exit 0 iff
+`ac1` and `ac3`-`ac12` pass with no CSP violation and no engine error; `ac13` is recorded only.
+
+`results/bridge.json`: one object per check (`ac1`, `ac3`-`ac13`) with `pass` and the observed values
+(`ac7` adds `pauseChange` and `restoreChange`, the changed pixel shares of capture B and C against A),
+plus `cspViolations`, `cspViolationSamples`, `engineError` and `failures`.

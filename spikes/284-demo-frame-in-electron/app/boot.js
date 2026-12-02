@@ -137,6 +137,12 @@ async function main() {
   const engine = await pending
   // INVOKE_RUN=0: the host starts the engine.
   engine.callMain(moduleOptions.arguments)
+  // The engine has no loop of its own: the host drives one frame per animation frame.
+  const drive = (ts) => {
+    engine._q2l_frame(Math.floor(ts))
+    requestAnimationFrame(drive)
+  }
+  requestAnimationFrame(drive)
   spike.report({
     type: 'factory',
     importMs: callStart - importStart,

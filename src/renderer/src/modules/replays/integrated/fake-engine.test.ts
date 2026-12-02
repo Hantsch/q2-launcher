@@ -15,7 +15,8 @@ describe('fake engine', () => {
   it('the fake engine counts what the host does to it', async () => {
     const frames: FrameRequestCallback[] = []
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
-    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const cancelFrame = vi.fn()
+    vi.stubGlobal('cancelAnimationFrame', cancelFrame)
     const canvas = document.createElement('canvas')
     canvas.width = 320
     canvas.height = 200
@@ -26,11 +27,12 @@ describe('fake engine', () => {
     expect(counters().instances).toBe(1)
 
     host.resumeLoop()
-    expect(counters().loopRunning).toBe(true)
+    expect(counters().frames).toBe(0)
     frames[0]?.(0)
+    expect(counters().frames).toBe(1)
     expect(frames).toHaveLength(2)
     host.pauseLoop()
-    expect(counters().loopRunning).toBe(false)
+    expect(cancelFrame).toHaveBeenCalledOnce()
 
     host.resize()
     expect(counters().resizes).toBe(1)

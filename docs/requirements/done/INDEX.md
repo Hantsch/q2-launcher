@@ -395,3 +395,4 @@ second roadmap.
 - 290 — The engine canvas sits on the demo stage · S38 · integrated stage hosts the engine canvas via loader singleton, fake-engine harness and patch 0009
 - 291 — A demo plays inside the launcher in integrated mode · S38 · integrated Play loads game data into MEMFS, plays in the canvas via q2l_console (patch 0010), Stop releases; refusals offer engine mode.
 - 329 — The S38 integrated-player findings are closed · S39 · exported loop control, Play after context loss, identity-pinned game data, flow cap seam, test gaps; engine:verify not run (no Docker)
+- 294 — The engine exposes commands and a state struct to JS · S39 · q2l_* bridge patch 0011, host rAF tick and bridge smoke written; engine build and smoke not run (no Docker)

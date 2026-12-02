@@ -55,7 +55,8 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   position, then pauses; field and bubble stay inside the strip (the native game window covers the stage above it). No comment
   controls in fullscreen or cinema. "Play from here" seeks a session on that demo, else plays it.
 - `integrated/` — the integrated host (story 290): `engine-loader.ts` is a singleton owning the engine canvas and its WebGL context
-  for the session (`EngineCanvas.tsx` attaches it, sizes the buffer to CSS x `devicePixelRatio`); `fake-engine.ts` stands in for
+  for the session (`EngineCanvas.tsx` attaches it, sizes the buffer to CSS x `devicePixelRatio`); the engine has no loop of its own: the host ticks its exported
+  `_q2l_frame` once per animation frame (`engine-module.ts`); `fake-engine.ts` stands in for
   the WASM build in flows (`Q2L_UI_ENGINE_DIR`); `integrated-session.ts` runs one Play (prepare, manifest from `/engine-data/<token>/<index>`
   into MEMFS `/q2`, `callMain` once, later demos via console, release on Stop); `engine-console.ts` keeps a 500-line ring.
 - `components/DemoStatsPanel.tsx` — the detail's OpenTDM accuracy table (one row per item, totals below), rendered from `row.stats` alone and absent when the row has none.

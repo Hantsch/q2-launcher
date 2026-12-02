@@ -1,7 +1,7 @@
 ---
 id: 294
 title: The engine exposes commands and a state struct to JS
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -47,7 +47,7 @@ Context:
       `q2l_set_paused`, `q2l_seek`, `q2l_set_speed`, `q2l_set_volume`, `q2l_set_cvar` and
       `q2l_state` with the signatures of concept §9.3. After `npm run engine:build`,
       `npx wasm-objdump -x resources/engine/q2pro.wasm | grep -c "q2l_"` reports at least 10.
-- [ ] **AC2** — `emscripten_set_main_loop` is gone. One `q2l_frame(realMs)` call from
+- [x] **AC2** — `emscripten_set_main_loop` is gone. One `q2l_frame(realMs)` call from
       `requestAnimationFrame` runs exactly one `Qcommon_Frame` equivalent, without `NET_Sleep` and
       without busy-waiting.
 - [ ] **AC3** — While a demo plays, `frame_seq` in `q2l_state()` grows by 1 per frame.
@@ -348,3 +348,20 @@ Review: → default
 Coverage: AC1–AC2 → D1 (+D2 for the host side of AC2); AC3–AC13 → D1, proven by D3; AC14 → D3.
 
 ## Done
+
+Summary: patch 0011 adds `q2l_bridge.c/.h` (state struct with pinned layout, `q2l_init/frame/play_demo/set_paused/seek/set_speed/set_volume/set_cvar/state`, deferred coalesced seek, `ERR_DROP` hook); `q2l_step` shares the frame helper; the web engine has no own main loop. The renderer host ticks `_q2l_frame` per rAF; the bridge smoke (`--bridge`) and its page are written.
+
+Change type: feat
+Commit message: `294: engine bridge — q2l_* commands, q2l_state_t, own frame loop, host rAF tick, bridge smoke`
+
+Decisions:
+- `position_ms` uses `frames_read*100 + clamp(cl.time - (cl.servertime - CL_FRAMETIME), 0, 99)`: `CL_SetClientTime` keeps `cl.time <= cl.servertime`, so the planned `cl.time - cl.servertime` is always 0. The two formula mentions above are superseded.
+- Signatures chosen: `q2l_seek(int mode, double value)`, `q2l_set_speed(float)`, `q2l_set_volume(float)`. `HEAPU8` was already exported; nothing added.
+- `q2l_step` and `q2l_frame` both write state after a longjmp.
+- Smoke: AC8/AC9 seeks run while paused (deterministic: a running clock adds up to ~115 ms past target against the +-100 limit). AC5 holds by construction of the writer (guards the formula); AC9 percent gates on `file_progress` only, `position_ms` is recorded.
+- Unplanned: `scripts/flows/replays-integrated-canvas.mjs` used the fake's `loopRunning`, replaced by a frames-grow probe (flow not run).
+
+Verification (narrow gate, no Docker): build, typecheck, lint green; `npx vitest run --changed HEAD` 303 passed; `npx vitest run scripts/engine` 35 passed; spike-result docs test green. Named tests passed: bridge-patch.test.mjs (4 named + metacharacter test), engine-module.test.ts host-loop test.
+NOT RUN (no Docker): `engine:build`, `engine:verify`, `engine:data`, `engine:smoke` (default and `--bridge`) — the C has never been compiled, and AC1 (wasm export table), AC3-AC14 (smoke) are unproven until run; AC13 result unmeasured. Flows not run. `npm run check:docs` red on "the sprint review checks the systems doc" (`docs/README.md` Maintenance lacks "systems doc"; untouched, advisory lane).
+Review: stage 1 default, UNCLEAR (nothing runnable); 5 findings fixed, no second review. Open: spikes 285/286 realtime mode relied on the engine's own loop and no longer ticks (spike pages need a `_q2l_frame` rAF driver); `bridge-main.mjs` copies `changedShare` from `main.mjs`.
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 7

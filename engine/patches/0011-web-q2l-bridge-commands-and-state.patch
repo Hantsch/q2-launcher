@@ -1,0 +1,569 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 11/11] web: q2l bridge commands and state
+
+The host owns the frame loop: main only initialises the engine and q2l_frame runs one frame per call from the host's clock. Demos, pause, seek, speed, volume and a cvar allowlist are exported as commands; after every frame the engine publishes q2l_state_t, and Com_Error records an ERR_DROP message there before it longjmps.
+---
+ meson.build           |   5 +-
+ src/common/common.c   |   7 +
+ src/unix/q2l_bridge.c | 375 ++++++++++++++++++++++++++++++++++++++++++
+ src/unix/q2l_bridge.h |  33 ++++
+ src/unix/q2l_step.c   |  28 +---
+ src/unix/system.c     |   8 +-
+ 6 files changed, 429 insertions(+), 27 deletions(-)
+ create mode 100644 src/unix/q2l_bridge.c
+ create mode 100644 src/unix/q2l_bridge.h
+
+diff --git a/meson.build b/meson.build
+index ef8baf4..af1e80d 100644
+--- a/meson.build
++++ b/meson.build
+@@ -685,7 +685,7 @@ if web
+     '-sALLOW_MEMORY_GROWTH=1',
+     '-sINITIAL_MEMORY=128MB',
+     '-sMAXIMUM_MEMORY=2GB',
+-    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof',
++    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state',
+     '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,callMain,HEAPU8,HEAP16',
+     '-sINVOKE_RUN=0',
+     '--profiling-funcs',
+@@ -693,6 +693,9 @@ if web
+ 
+   # Lets the launcher step the engine by a fixed msec instead of real time.
+   client_src += 'src/unix/q2l_step.c'
++
++  # The host drives frames, demos and seeks and reads the engine state.
++  client_src += 'src/unix/q2l_bridge.c'
+ endif
+ 
+ executable('q2pro', common_src, client_src, refresh_src,
+diff --git a/src/common/common.c b/src/common/common.c
+index a2eb9dc..ef74113 100644
+--- a/src/common/common.c
++++ b/src/common/common.c
+@@ -55,6 +55,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ 
+ #include <setjmp.h>
+ 
++#if defined(__EMSCRIPTEN__) && USE_CLIENT
++#include "src/unix/q2l_bridge.h"
++#endif
++
+ jmp_buf  com_abortframe;    // an ERR_DROP occurred, exit the entire frame
+ 
+ static void     (*com_abort_func)(void *);
+@@ -573,6 +577,9 @@ void Com_Error(error_type_t code, const char *fmt, ...)
+     }
+ 
+     if (code == ERR_DROP) {
++#if defined(__EMSCRIPTEN__) && USE_CLIENT
++        q2l_bridge_error(com_errorMsg);
++#endif
+         Com_EPrintf("********************\n"
+                     "ERROR: %s\n"
+                     "********************\n", com_errorMsg);
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+new file mode 100644
+index 0000000..519d4c2
+--- /dev/null
++++ b/src/unix/q2l_bridge.c
+@@ -0,0 +1,375 @@
++/*
++Copyright (C) 2026 Q2 Launcher
++
++This program is free software; you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation; either version 2 of the License, or
++(at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License along
++with this program; if not, write to the Free Software Foundation, Inc.,
++51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
++*/
++
++// The launcher's control surface: the host drives one frame per call and
++// reads q2l_state_t from linear memory after it. The struct layout is the
++// contract with engine/q2l_state_layout.json in the launcher. (story 294)
++
++#include "shared/shared.h"
++#include "common/async.h"
++#include "common/cmd.h"
++#include "common/common.h"
++#include "common/cvar.h"
++#include "common/net/net.h"
++#include "client/client.h"
++#include "src/client/client.h"
++#include "client/sound/dma.h"
++#include "server/server.h"
++#include "system/system.h"
++#include "q2l_bridge.h"
++
++#include <emscripten.h>
++#include <stddef.h>
++
++// Defined in common.c without a header declaration.
++extern cvar_t *timescale;
++extern cvar_t *fixedtime;
++
++typedef struct {
++    uint32_t version;
++    uint32_t frame_seq;
++    int32_t demo_state;
++    int32_t position_ms;
++    int32_t frames_read;
++    float file_progress;
++    int32_t paused;
++    int32_t seeking;
++    float speed;
++    int32_t pov_client;
++    int16_t stats[4];
++    uint32_t error_seq;
++    char map[64];
++    char pov_name[32];
++    char error[256];
++} q2l_state_t;
++
++_Static_assert(offsetof(q2l_state_t, version) == 0, "version");
++_Static_assert(offsetof(q2l_state_t, frame_seq) == 4, "frame_seq");
++_Static_assert(offsetof(q2l_state_t, demo_state) == 8, "demo_state");
++_Static_assert(offsetof(q2l_state_t, position_ms) == 12, "position_ms");
++_Static_assert(offsetof(q2l_state_t, frames_read) == 16, "frames_read");
++_Static_assert(offsetof(q2l_state_t, file_progress) == 20, "file_progress");
++_Static_assert(offsetof(q2l_state_t, paused) == 24, "paused");
++_Static_assert(offsetof(q2l_state_t, seeking) == 28, "seeking");
++_Static_assert(offsetof(q2l_state_t, speed) == 32, "speed");
++_Static_assert(offsetof(q2l_state_t, pov_client) == 36, "pov_client");
++_Static_assert(offsetof(q2l_state_t, stats) == 40, "stats");
++_Static_assert(offsetof(q2l_state_t, error_seq) == 48, "error_seq");
++_Static_assert(offsetof(q2l_state_t, map) == 52, "map");
++_Static_assert(offsetof(q2l_state_t, pov_name) == 116, "pov_name");
++_Static_assert(offsetof(q2l_state_t, error) == 148, "error");
++_Static_assert(sizeof(q2l_state_t) == 404, "q2l_state_t size");
++
++enum {
++    Q2L_DEMO_NONE,
++    Q2L_DEMO_LOADING,
++    Q2L_DEMO_PLAYING,
++    Q2L_DEMO_ENDED,
++    Q2L_DEMO_ERROR
++};
++
++enum {
++    Q2L_SEEK_RELATIVE,
++    Q2L_SEEK_ABSOLUTE,
++    Q2L_SEEK_PERCENT
++};
++
++static q2l_state_t q2l_st = { .version = 1 };
++
++static bool q2l_initialized;
++
++// Set by an ERR_DROP; demo_state stays Q2L_DEMO_ERROR until the next demo.
++static bool q2l_error_mark;
++
++static struct {
++    bool pending;
++    // A queued seek waits one frame: CL_Seek_f clears cls.demo.seeking before
++    // it returns, so the host only sees seeking=1 if a frame is published
++    // between the request and the seek itself.
++    bool armed;
++    int mode;
++    double value;
++} q2l_seek_req;
++
++void q2l_write_state(void)
++{
++    q2l_state_t *s = &q2l_st;
++    int pov = cl.frame.clientNum;
++    int sub;
++
++    s->frame_seq++;
++
++    if (q2l_error_mark)
++        s->demo_state = Q2L_DEMO_ERROR;
++    else if (cls.demo.playback && cls.demo.eof)
++        s->demo_state = Q2L_DEMO_ENDED;
++    else if (cls.demo.playback && cls.state == ca_active)
++        s->demo_state = Q2L_DEMO_PLAYING;
++    else if (cls.demo.playback)
++        s->demo_state = Q2L_DEMO_LOADING;
++    else
++        s->demo_state = Q2L_DEMO_NONE;
++
++    // Built on frames_read, not cl.time: a seek shifts cl.serverdelta, so
++    // cl.time jumps by an arbitrary amount while frames_read stays the demo
++    // position. cl.time lerps from servertime - frametime up to servertime,
++    // which gives the sub-frame part.
++    sub = cl.time - (cl.servertime - CL_FRAMETIME);
++    s->position_ms = cls.demo.frames_read * 100 + Q_clip(sub, 0, 99);
++    s->frames_read = cls.demo.frames_read;
++    s->file_progress = cls.demo.file_progress;
++    s->paused = sv_paused->integer != 0;
++    s->seeking = q2l_seek_req.pending;
++    s->speed = timescale->value;
++    s->pov_client = pov;
++
++    if (pov >= 0 && pov < MAX_CLIENTS)
++        Q_strlcpy(s->pov_name, cl.clientinfo[pov].name, sizeof(s->pov_name));
++    else
++        s->pov_name[0] = 0;
++
++    s->stats[0] = cl.frame.ps.stats[STAT_HEALTH];
++    s->stats[1] = cl.frame.ps.stats[STAT_ARMOR];
++    s->stats[2] = cl.frame.ps.stats[STAT_AMMO];
++    s->stats[3] = cl.frame.ps.stats[STAT_FRAGS];
++
++    Q_strlcpy(s->map, cl.mapname, sizeof(s->map));
++}
++
++static void q2l_run_pending_seek(void)
++{
++    char cmd[64];
++    int frames;
++
++    if (!q2l_seek_req.pending)
++        return;
++
++    if (!q2l_seek_req.armed) {
++        q2l_seek_req.armed = true;
++        return;
++    }
++
++    // Cleared before running: a seek that throws must not repeat every frame.
++    q2l_seek_req.pending = false;
++
++    if (q2l_seek_req.mode == Q2L_SEEK_PERCENT) {
++        Q_snprintf(cmd, sizeof(cmd), "seek %g%%",
++                   Q_clipf(q2l_seek_req.value, 0, 100));
++    } else {
++        // Bounded so the timespec arithmetic in CL_Seek_f cannot overflow.
++        frames = (int)lround(Q_clipf(q2l_seek_req.value / 100.0, -1e8, 1e8));
++
++        if (q2l_seek_req.mode == Q2L_SEEK_ABSOLUTE) {
++            frames = max(frames, 0);
++            Q_snprintf(cmd, sizeof(cmd), "seek %d.%d", frames / 10, frames % 10);
++        } else {
++            if (!frames)
++                return;
++            Q_snprintf(cmd, sizeof(cmd), "seek %c%d.%d", frames < 0 ? '-' : '+',
++                       abs(frames) / 10, abs(frames) % 10);
++        }
++    }
++
++    Cmd_ExecuteString(&cmd_buffer, cmd);
++}
++
++void q2l_run_frame(unsigned msec)
++{
++    q2l_run_pending_seek();
++
++    Com_CompleteAsyncWork();
++
++    com_localTime += msec;
++    com_localTime2 += msec & (sv_paused->integer - 1);
++    com_framenum++;
++
++    Sys_RunConsole();
++
++    NET_UpdateStats();
++
++    SV_Frame(msec);
++
++#if USE_SNDDMA
++    snddma_web_step(msec);
++#endif
++
++    CL_Frame(msec);
++
++#if USE_SNDDMA
++    snddma_web_settle();
++#endif
++
++    q2l_write_state();
++}
++
++void q2l_bridge_error(const char *msg)
++{
++    Q_strlcpy(q2l_st.error, msg, sizeof(q2l_st.error));
++    q2l_st.error_seq++;
++    q2l_error_mark = true;
++}
++
++int q2l_init(int argc, char **argv)
++{
++    Qcommon_Init(argc, argv);
++    q2l_initialized = true;
++    return 0;
++}
++
++/*
++=================
++q2l_frame
++
++One engine frame per call, paced by the host's clock. real_ms is an absolute
++monotonic time; the frame covers the delta since the previous call, clamped
++and scaled the way Qcommon_Frame does it. The engine never sleeps or reads
++its own clock here: the host owns the frame loop.
++=================
++*/
++EMSCRIPTEN_KEEPALIVE void q2l_frame(int real_ms)
++{
++    static bool have_last;
++    static int last_ms;
++    static float frac;
++    unsigned msec;
++    int delta;
++
++    if (!q2l_initialized)
++        return;
++
++    // The state is still published for a frame that ended in Com_Error, so
++    // the host sees the error in the same call.
++    if (setjmp(com_abortframe)) {
++        q2l_write_state();
++        return;
++    }
++
++    delta = have_last ? real_ms - last_ms : 0;
++    last_ms = real_ms;
++    have_last = true;
++
++    if (delta < 1)
++        msec = 1;
++    else if (delta > 250)
++        msec = 100;
++    else
++        msec = delta;
++
++    if (fixedtime->integer) {
++        Cvar_ClampInteger(fixedtime, 1, 1000);
++        msec = fixedtime->integer;
++    } else if (timescale->value > 0) {
++        frac += msec * timescale->value;
++        msec = frac;
++        frac -= msec;
++    }
++
++    q2l_run_frame(msec);
++}
++
++EMSCRIPTEN_KEEPALIVE q2l_state_t *q2l_state(void)
++{
++    return &q2l_st;
++}
++
++// Queues only; the seek runs at the start of the second frame after the call.
++EMSCRIPTEN_KEEPALIVE void q2l_seek(int mode, double value)
++{
++    if (mode < Q2L_SEEK_RELATIVE || mode > Q2L_SEEK_PERCENT || !isfinite(value)) {
++        Com_WPrintf("q2l_seek: invalid request\n");
++        return;
++    }
++
++    if (mode == Q2L_SEEK_RELATIVE && q2l_seek_req.pending &&
++        q2l_seek_req.mode != Q2L_SEEK_PERCENT) {
++        q2l_seek_req.value += value;
++        return;
++    }
++
++    // A request joining a pending seek keeps its place: re-arming on every
++    // call would postpone a seek forever under continuous scrubbing.
++    if (!q2l_seek_req.pending)
++        q2l_seek_req.armed = false;
++
++    q2l_seek_req.mode = mode;
++    q2l_seek_req.value = value;
++    q2l_seek_req.pending = true;
++}
++
++// sv_paused follows cl_paused only through CL_CheckForPause; scr_showpause is
++// the host's to set.
++EMSCRIPTEN_KEEPALIVE void q2l_set_paused(int paused)
++{
++    Cvar_Set("cl_paused", paused ? "2" : "0");
++    CL_CheckForPause();
++}
++
++EMSCRIPTEN_KEEPALIVE void q2l_set_speed(float speed)
++{
++    Cvar_SetValue(timescale, speed, FROM_CODE);
++}
++
++EMSCRIPTEN_KEEPALIVE void q2l_set_volume(float volume)
++{
++    Cvar_Set("s_volume", va("%g", Q_clipf(volume, 0, 1)));
++}
++
++// An allowlist, and Cvar_Set never parses the value as console text.
++EMSCRIPTEN_KEEPALIVE void q2l_set_cvar(const char *name, const char *value)
++{
++    static const char *const allowed[] = {
++        "scr_draw2d", "scr_chathud", "crosshair", "scr_demobar",
++        "scr_showpause", "s_volume", "timescale"
++    };
++
++    for (size_t i = 0; i < q_countof(allowed); i++) {
++        if (!strcmp(name, allowed[i])) {
++            Cvar_Set(name, value);
++            return;
++        }
++    }
++
++    Com_WPrintf("q2l_set_cvar: %s is not settable by the host\n", name);
++}
++
++EMSCRIPTEN_KEEPALIVE void q2l_play_demo(const char *vpath)
++{
++    char cmd[MAX_OSPATH + 8];
++
++    // The path is quoted into console text: these would end the quote, start
++    // a second command or expand a cvar.
++    if (strpbrk(vpath, "\";$\n\r")) {
++        Com_WPrintf("q2l_play_demo: refusing unsafe path\n");
++        return;
++    }
++
++    if (Q_snprintf(cmd, sizeof(cmd), "demo \"%s\"", vpath) >= sizeof(cmd)) {
++        Com_WPrintf("q2l_play_demo: path too long\n");
++        return;
++    }
++
++    q2l_error_mark = false;
++    q2l_seek_req.pending = false;
++
++    // Com_Error(ERR_DROP) while loading longjmps to com_abortframe.
++    if (setjmp(com_abortframe)) {
++        return;
++    }
++
++    Cmd_ExecuteString(&cmd_buffer, cmd);
++}
+diff --git a/src/unix/q2l_bridge.h b/src/unix/q2l_bridge.h
+new file mode 100644
+index 0000000..d2a172e
+--- /dev/null
++++ b/src/unix/q2l_bridge.h
+@@ -0,0 +1,33 @@
++/*
++Copyright (C) 2026 Q2 Launcher
++
++This program is free software; you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation; either version 2 of the License, or
++(at your option) any later version.
++
++This program is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License along
++with this program; if not, write to the Free Software Foundation, Inc.,
++51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
++*/
++
++#pragma once
++
++// Runs one engine frame of msec. The caller owns setjmp(com_abortframe):
++// an ERR_DROP inside the frame longjmps to the caller's stack frame.
++void q2l_run_frame(unsigned msec);
++
++// Records an ERR_DROP message for the host; called by Com_Error before it
++// longjmps, so the message survives the abandoned frame.
++void q2l_bridge_error(const char *msg);
++
++// Publishes q2l_state_t; entry points call it after an ERR_DROP longjmp so the
++// host sees the error in the same call.
++void q2l_write_state(void);
++
++int q2l_init(int argc, char **argv);
+diff --git a/src/unix/q2l_step.c b/src/unix/q2l_step.c
+index b415f9d..46dcd16 100644
+--- a/src/unix/q2l_step.c
++++ b/src/unix/q2l_step.c
+@@ -18,8 +18,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ 
+ // Deterministic stepping for the launcher: the host decides how much time a
+ // frame covers, so the same demo and the same step sequence give the same
+-// frames. The emscripten_set_main_loop real-time path is left untouched; the
+-// host pauses it before stepping. (story 285)
++// frames. It runs the same frame body as the host-clocked q2l_frame,
++// q2l_run_frame, without its real-time clamp and timescale. (story 285)
+ 
+ #include "shared/shared.h"
+ #include "common/async.h"
+@@ -31,6 +31,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ #include "client/sound/dma.h"
+ #include "server/server.h"
+ #include "system/system.h"
++#include "q2l_bridge.h"
+ 
+ #include <emscripten.h>
+ 
+@@ -50,30 +51,11 @@ EMSCRIPTEN_KEEPALIVE void q2l_step(int ms)
+     // Com_Error(ERR_DROP) longjmps here; the jump target must be a frame that
+     // is still on the stack, so every entry point sets it like Qcommon_Frame.
+     if (setjmp(com_abortframe)) {
++        q2l_write_state();
+         return;
+     }
+ 
+-    Com_CompleteAsyncWork();
+-
+-    com_localTime += msec;
+-    com_localTime2 += msec & (sv_paused->integer - 1);
+-    com_framenum++;
+-
+-    Sys_RunConsole();
+-
+-    NET_UpdateStats();
+-
+-    SV_Frame(msec);
+-
+-#if USE_SNDDMA
+-    snddma_web_step(msec);
+-#endif
+-
+-    CL_Frame(msec);
+-
+-#if USE_SNDDMA
+-    snddma_web_settle();
+-#endif
++    q2l_run_frame(msec);
+ }
+ 
+ EMSCRIPTEN_KEEPALIVE void q2l_seed(int seed)
+diff --git a/src/unix/system.c b/src/unix/system.c
+index 0d53d4f..1906d6c 100644
+--- a/src/unix/system.c
++++ b/src/unix/system.c
+@@ -44,6 +44,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ 
+ #ifdef __EMSCRIPTEN__
+ #include <emscripten.h>
++#include "q2l_bridge.h"
+ #define exit(s) emscripten_force_exit(s)
+ #endif
+ 
+@@ -469,11 +470,12 @@ int main(int argc, char **argv)
+     main_thread = pthread_self();
+ #endif
+ 
+-    Qcommon_Init(argc, argv);
+-
+ #ifdef __EMSCRIPTEN__
+-    emscripten_set_main_loop(Qcommon_Frame, 0, true);
++    // The host runs the frame loop through q2l_frame. (story 294)
++    return q2l_init(argc, argv);
+ #else
++    Qcommon_Init(argc, argv);
++
+     while (!terminate) {
+         if (flush_logs) {
+             Com_FlushLogs();

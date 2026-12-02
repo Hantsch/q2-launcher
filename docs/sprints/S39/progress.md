@@ -28,3 +28,19 @@
 - 2026-12-02 10:03 · 329 · fix 2 · started
 - 2026-12-02 10:04 · 329 · fix 2 · done
 - 2026-12-02 10:04 · 329 · story · done
+- 2026-12-02 10:05 · 294 · build · started
+- 2026-12-02 10:05 · 294 · D1 C bridge · started
+- 2026-12-02 10:14 · 294 · D1 C bridge · done
+- 2026-12-02 10:14 · 294 · D2 host loop · started
+- 2026-12-02 10:16 · 294 · D2 host loop · done
+- 2026-12-02 10:16 · 294 · D3 bridge smoke · started
+- 2026-12-02 10:18 · 294 · D3 bridge smoke · done
+- 2026-12-02 10:18 · 294 · verify · started
+- 2026-12-02 10:19 · 294 · verify · done
+- 2026-12-02 10:19 · 294 · review 1 · started
+- 2026-12-02 10:25 · 294 · review 1 · done (UNCLEAR; 6 findings to fix)
+- 2026-12-02 10:25 · 294 · fix 1 · started
+- 2026-12-02 10:28 · 294 · fix 1 · done
+- 2026-12-02 10:28 · 294 · verify 2 · started
+- 2026-12-02 10:29 · 294 · verify 2 · done
+- 2026-12-02 10:29 · 294 · story · done

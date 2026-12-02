@@ -7,8 +7,7 @@ import type { EngineFactory, RawEngineModule } from './engine-module'
 function setup() {
   const raw: RawEngineModule = {
     _q2l_resize: vi.fn(),
-    _emscripten_pause_main_loop: vi.fn(),
-    _emscripten_resume_main_loop: vi.fn(),
+    _q2l_frame: vi.fn(),
     ccall: vi.fn(),
     callMain: vi.fn(),
     FS: {
@@ -38,9 +37,14 @@ describe('engine loader', () => {
 
   it('pagehide discards the engine instance', async () => {
     const { factory, raw, loader } = setup()
+    const cancel = vi.fn()
+    vi.stubGlobal('requestAnimationFrame', () => 7)
+    vi.stubGlobal('cancelAnimationFrame', cancel)
     const first = await loader.load()
+    first.resumeLoop()
     window.dispatchEvent(new Event('pagehide'))
-    expect(raw._emscripten_pause_main_loop).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
+    expect(cancel).toHaveBeenCalledWith(7)
     expect(raw.ccall).toHaveBeenCalledWith('q2l_console', null, ['string'], ['disconnect\n'])
     const next = await loader.load()
     expect(next).not.toBe(first)
@@ -49,12 +53,17 @@ describe('engine loader', () => {
 
   it('a load that resolves after discard is torn down', async () => {
     const { raw, loader } = setup()
+    const raf = vi.fn(() => 9)
+    vi.stubGlobal('requestAnimationFrame', raf)
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
     const pendingLoad = loader.load()
     loader.discard()
     const late = await pendingLoad
-    expect(raw._emscripten_pause_main_loop).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
     expect(raw.ccall).toHaveBeenCalledWith('q2l_console', null, ['string'], ['disconnect\n'])
     expect(late.canvas.isConnected).toBe(false)
+    expect(raf).not.toHaveBeenCalled()
+    expect(raw._q2l_frame).not.toHaveBeenCalled()
   })
 })
 

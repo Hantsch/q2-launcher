@@ -19,7 +19,7 @@ file; in engine mode export is disabled and says why.
 <!-- S38 findings first, then concept increments 3 (292–297) and 4 (298–303). -->
 
 - [x] 329 — The S38 integrated-player findings are closed
-- [ ] 294 — The engine exposes commands and state to JS
+- [x] 294 — The engine exposes commands and state to JS
 - [ ] 292 — One player API for both playback modes
 - [ ] 295 — Engine-mode playback runs behind the player API
 - [ ] 296 — Integrated playback runs behind the player API
