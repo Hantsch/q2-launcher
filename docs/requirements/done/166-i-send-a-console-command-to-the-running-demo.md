@@ -9,7 +9,7 @@ created: 2026-09-27
 
 Anything the timeline does not cover — `cl_demosnaps`, `scr_demobar 2`, `fov 110`, a screenshot — a
 user types into a command field next to the timeline, and it goes to the running engine (concept
-`docs/concepts/demo-browser.md` §12.1, DEMO-26, DEMO-29). It is the user's own line to the user's own
+`docs/systems/demo-browser.md` §12.1, DEMO-26, DEMO-29). It is the user's own line to the user's own
 local game, but it still ends up in a pipe or a control file, so main validates it as **one printable
 line with a length cap** before it goes anywhere (§12.3).
 

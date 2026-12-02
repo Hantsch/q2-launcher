@@ -10,7 +10,7 @@ created: 2026-09-27
 Demos inside a `.zip` ([[143]]) are read-only by decision: there is nowhere simple to put a sidecar
 for an entry, and renaming inside an archive is not a file action. The user still sees the actions —
 they are visible, disabled, and say why, the same way a platform gap is explained (concept
-`docs/concepts/demo-browser.md` §3, §8.1, DEMO-15; CLAUDE.md platform-parity rule applied to
+`docs/systems/demo-browser.md` §3, §8.1, DEMO-15; CLAUDE.md platform-parity rule applied to
 archives).
 
 ## Acceptance Criteria

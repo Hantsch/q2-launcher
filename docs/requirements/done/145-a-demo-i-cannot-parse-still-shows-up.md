@@ -10,7 +10,7 @@ created: 2026-09-27
 A demo from an unusual build, a half-written file, a corrupt download — the header parser
 ([[136]]/[[137]]) cannot read it. It is still the user's file: it appears in the list, marked as
 unreadable with the reason, and shows whatever the file name and file time can tell (concept
-`docs/concepts/demo-browser.md` §15, DEMO-7). A demo never silently disappears because the parser
+`docs/systems/demo-browser.md` §15, DEMO-7). A demo never silently disappears because the parser
 does not understand it.
 
 ## Acceptance Criteria

@@ -1,6 +1,6 @@
 # Demo Browser — Library, Metadata and Remote-Controlled Playback — Concept
 
-Status: **Implemented** (v1 shipped in S26-S30, Phase 10 done; section 9.2 browser playback deferred; stories 133–167 under
+Status: **Implemented, moved to systems/ (S39)** (v1 shipped in S26-S30, Phase 10 done; section 9.2 browser playback deferred; stories 133–167 under
 `docs/requirements/`). This document fixes what the launcher's
 demo browser becomes: a new top-level module that finds Quake II demo files across every
 installation, every game directory and any extra folders the user adds, derives what it can from the
@@ -365,7 +365,7 @@ untested.
 
 ### 9.2 WASM engine — deferred, future polish feature (§2)
 
-> Superseded 2026-10-30 by [integrated-demo-player.md](integrated-demo-player.md), which takes this
+> Superseded 2026-10-30 by [integrated-demo-player.md](../concepts/integrated-demo-player.md), which takes this
 > option up as "integrated mode". The research below is kept as its history.
 
 Researched 2026-09-30. Originally rejected, now **deferred, not rejected**: the reason that killed

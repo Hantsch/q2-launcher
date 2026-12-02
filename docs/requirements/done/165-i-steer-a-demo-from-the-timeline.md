@@ -10,7 +10,7 @@ created: 2026-09-27
 This is the point of the whole module: a demo watched **like a video** — "like YouTube", not
 `demo foo.dm2` and a prayer. While a demo plays in the engine window, the launcher shows a timeline:
 play/pause, jump back and forward, click anywhere to seek there, change speed, and see the current
-position and the total length (concept `docs/concepts/demo-browser.md` §3, §12.1, DEMO-26).
+position and the total length (concept `docs/systems/demo-browser.md` §3, §12.1, DEMO-26).
 
 Commands go through [[164]]'s channel: Q2PRO `seek [+-]<time|%>` (backward through its in-memory
 snapshots every `cl_demosnaps` seconds), `pause`, `timescale`. MVD2 seeking follows [[162]]; with

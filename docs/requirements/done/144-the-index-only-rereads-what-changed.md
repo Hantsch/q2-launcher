@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A user with a thousand demos opens the Demos view and sees their list straight away — not after the
 launcher has re-read every file again. The index refreshes **incrementally when the module opens**
-and on a **manual refresh**; there is no file watcher (concept `docs/concepts/demo-browser.md` §3,
+and on a **manual refresh**; there is no file watcher (concept `docs/systems/demo-browser.md` §3,
 DEMO-3, DEMO-4).
 
 Parsed facts and name facts are kept in a **disposable cache** in app data, keyed by path + size +

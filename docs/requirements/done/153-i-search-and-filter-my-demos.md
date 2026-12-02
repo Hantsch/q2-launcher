@@ -10,7 +10,7 @@ created: 2026-09-27
 "Every CTF demo on q2ctf5 where I played against Tom" — a user narrows the library down the way the
 server browser narrows servers ([[120]]): dropdowns for mod, gamemode and map, a favourites toggle,
 a minimum rating, tags, and one search field that finds a player name wherever it was recorded
-(concept `docs/concepts/demo-browser.md` §10, DEMO-17, DEMO-18). The date filter is its own story,
+(concept `docs/systems/demo-browser.md` §10, DEMO-17, DEMO-18). The date filter is its own story,
 [[154]].
 
 The filter engine mirrors or generalises `src/shared/servers/list-filter.ts` (§14) and runs on

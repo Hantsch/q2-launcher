@@ -10,7 +10,7 @@ created: 2026-09-27
 The server a user plays on names its demos in a way the launcher has never seen. Instead of waiting
 for a release, the user writes a template in the demos settings — e.g. `{date}_{map}_{p1}_vs_{p2}` —
 and from the next scan on, those demos show their date, map and players (concept
-`docs/concepts/demo-browser.md` §7, DEMO-9). The browser is expected to get better at this over
+`docs/systems/demo-browser.md` §7, DEMO-9). The browser is expected to get better at this over
 time; this is how the user gets ahead of it.
 
 Templates use the syntax [[139]] settles and run through the same engine as the shipped patterns.

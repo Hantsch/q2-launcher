@@ -11,7 +11,7 @@ Players want every map they play — or watch as a spectator — recorded as a d
 `record` each time. Both engines can do it, but in different ways, and a player tip that circulates
 (2026-09-27) shows how easy it is to get wrong. The config profile offers **one setting, "Record
 every map automatically"**, and writes the engine's own way of doing it (verified in source,
-concept `docs/concepts/demo-browser.md` §7):
+concept `docs/systems/demo-browser.md` §7):
 
 | Engine | What the profile writes                                                                                | Resulting file                        |
 | ------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------- |

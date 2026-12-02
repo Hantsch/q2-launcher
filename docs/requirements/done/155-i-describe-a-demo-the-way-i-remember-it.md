@@ -10,7 +10,7 @@ created: 2026-09-27
 A user selects a demo and sees everything the browser knows about it, each value with where it came
 from — then corrects and adds what they remember: a name, a description, who played on which side
 and how it ended, the mod and gamemode if the guess was wrong, tags, a favourite star, a rating and
-a date if the file time is misleading (concept `docs/concepts/demo-browser.md` §10 "Detail / edit",
+a date if the file time is misleading (concept `docs/systems/demo-browser.md` §10 "Detail / edit",
 DEMO-11, DEMO-13).
 
 This story is the detail view and its sidecar editor; storage is [[146]], broken sidecars are

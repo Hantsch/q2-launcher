@@ -6,6 +6,13 @@ _As of 2026-12-02._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is 
 S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. Next: cut 12.5–12.7 (sound export, fallbacks, packaging) after that.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327 reaches users only then), the S37 manual residue ([testplan](sprints/done/S37/testplan.md)), pushing `dev` and the S36 manual residue ([testplan](sprints/done/S36/testplan.md)), 234 AC3 GitHub half, the manual residue in the S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md) testplans.
 
+## Stage
+
+Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
+
+- No core journeys named, the e2e gate protects nothing in particular, and 306 stories have passed with no solution review (limit 20) — `/solution-architect` (since S39)
+- Tech debt 47/10 (40 rows in [TECH-DEBT.md](TECH-DEBT.md), 17 older than three sprints, plus open debt story 344 and 6 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+
 ## Phase overview
 
 | Phase                                                             | Milestones | Status      |
@@ -46,7 +53,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | [Codebase review 2026-10-01](reviews/2026-10-01-codebase-review.md), stories 199–231 (its [five-group suggestion](reviews/2026-10-01-codebase-review.md) is the cut)                                                       | Cut as applied: S32 = 11.1, S33 = 11.2; the S32 review's drafts [232](requirements/done/232-every-modules-handlers-are-typed-from-a-contract.md), [233](requirements/done/233-the-flow-gate-has-no-quarantined-flows-and-catches-cross-story-breakage.md), [234](requirements/done/234-release-verification-and-ci-rehearsals-run-before-a-merge-to-main.md), [235](requirements/done/235-shutdown-state-store-and-job-edge-cases-are-closed.md), [236](requirements/done/236-the-layer-and-error-key-rules-have-no-known-holes.md) await a decision | Decide on 232–236 after S33; unfixed findings live in [TECH-DEBT.md](TECH-DEBT.md) |
 | Linux flow quarantine — 20 flows quarantined since S34, [story 328](requirements/328-the-linux-flow-quarantine-is-emptied.md)                                                                                              | Draft from the ageing rule (older than two sprints); Linux is advisory, so nothing blocks                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `/roadmap plan` when prioritized                                                   |
 
-## Follow-ups worth doing
+## Tech debt
 
 - Fix the ten S37 review findings (TD-060 to TD-069); the module-failure contract of story 322 has no module doc (TD-063). [S37 review](sprints/done/S37/review.md)
 - Split the longest flow shard: the S36 gate's was 18.8 min, over the 15-min mark. [S36 review](sprints/done/S36/review.md)

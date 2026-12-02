@@ -10,7 +10,7 @@ created: 2026-09-27
 Not every demo sits inside an installation: some come as a download from a community site, some
 live in an archive folder the user keeps. The user adds such folders in the demos settings, and
 their demos appear in the same list, labelled with the folder (concept
-`docs/concepts/demo-browser.md` §2, DEMO-1).
+`docs/systems/demo-browser.md` §2, DEMO-1).
 
 A new extra folder is one of the only two renderer-supplied paths in this module (§14): it comes from
 a native folder dialog, is schema-validated and canonicalized in main. This story also introduces the

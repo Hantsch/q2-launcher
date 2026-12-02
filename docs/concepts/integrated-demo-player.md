@@ -15,7 +15,7 @@ This document follows the architecture rules in [CLAUDE.md](../../CLAUDE.md):
 - A control that cannot work in a mode or on a platform stays visible, disabled, with its reason
   as text.
 
-It builds on the demo browser ([demo-browser.md](demo-browser.md), whose §9.2 researched this
+It builds on the demo browser ([demo-browser.md](../systems/demo-browser.md), whose §9.2 researched this
 option and deferred it) and on the replays system doc
 ([replays-module.md](../systems/replays-module.md)).
 

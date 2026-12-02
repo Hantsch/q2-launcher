@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A user has several installations and plays several mods. Their demos sit in `baseq2/demos/`,
 `opentdm/demos/`, `ctf/demos/` — per installation. The Demos view lists all of them in one place,
-each labelled with where it lives (concept `docs/concepts/demo-browser.md` §7, DEMO-1, DEMO-2).
+each labelled with where it lives (concept `docs/systems/demo-browser.md` §7, DEMO-1, DEMO-2).
 
 Discovery walks every installation (from the installations service) × every game dir `inspector.ts`
 detects, and looks in `<root>/<gamedir>/demos/`. Q2PRO's `homedir` defaults to `~/.q2pro` in

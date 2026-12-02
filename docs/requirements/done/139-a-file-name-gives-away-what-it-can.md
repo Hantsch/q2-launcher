@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 The demo content does not store a date, a hostname, teams or a gamemode (concept
-`docs/concepts/demo-browser.md` §6.3) — but the servers that auto-record often put exactly that into
+`docs/systems/demo-browser.md` §6.3) — but the servers that auto-record often put exactly that into
 the file name. The demo browser takes a file name apart with known patterns and turns it into
 **name facts**: date/time, map, players, teams, host, POV (§5, §7, DEMO-8).
 
@@ -98,7 +98,7 @@ is settled here.
 - Code lives in `src/shared/replays/` because [[140]] validates templates in the renderer and the
   scan runs them in main; the i18n strings for the error keys belong to [[140]], which first shows
   them.
-- AC7's "documented in the concept" is pinned by a doc test reading `docs/concepts/demo-browser.md`,
+- AC7's "documented in the concept" is pinned by a doc test reading `docs/systems/demo-browser.md`,
   mirroring `src/main/modules/home/images/deviation-doc.test.ts`.
 
 ## Plan
@@ -150,7 +150,7 @@ players?: string[] (p1…p9 in index order, gaps skipped); teamA?; teamB?; host?
     of `-`/`_`/letters/digits; a 250-character name with 120 `-` against a five-text-token template
     completes in < 100 ms.
 - **D2 — shipped patterns, list resolution, concept §17.2** (`src/shared/replays/name-patterns.ts`,
-  test `src/shared/replays/name-patterns.test.ts`, `docs/concepts/demo-browser.md`, doc test
+  test `src/shared/replays/name-patterns.test.ts`, `docs/systems/demo-browser.md`, doc test
   `src/main/modules/replays/name-template-doc.test.ts` mirroring
   `src/main/modules/home/images/deviation-doc.test.ts`). Uses D1's
   `compileNameTemplate`/`matchNameTemplate`/`NAME_TEMPLATE_TOKENS` from
@@ -217,7 +217,7 @@ ordering rules, mirroring `deviation-doc.test.ts` for the doc test.
 - `src/shared/replays/name-template.ts`, `src/shared/replays/name-template.test.ts` (D1)
 - `src/shared/replays/name-patterns.ts`, `src/shared/replays/name-patterns.test.ts` (D2)
 - `src/main/modules/replays/name-template-doc.test.ts` (D2, mirrors `deviation-doc.test.ts`)
-- `docs/concepts/demo-browser.md` (§7 table + §17.2 resolved)
+- `docs/systems/demo-browser.md` (§7 table + §17.2 resolved)
 
 **Verification (narrow gate):** `npm run build` green, `npm run typecheck` green (both tsconfig
 projects — purity of `src/shared` confirmed), `npx vitest run --changed HEAD` green (3 files, 39

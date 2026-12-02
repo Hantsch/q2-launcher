@@ -10,7 +10,7 @@ created: 2026-09-27
 Some servers record every match server-side as `.mvd2` — Q2PRO's multi-view demo, containing all
 players rather than one POV (AQ2-TNG with `use_mvd2`, Q2PRO `sv_mvd_autorecord`). Those demos
 belong in the same library, with the same facts as a `.dm2` ([[136]]): map, level name, mod and
-players (concept `docs/concepts/demo-browser.md` §6.4, DEMO-5).
+players (concept `docs/systems/demo-browser.md` §6.4, DEMO-5).
 
 The format differs (§6.4): `MVD2` magic, then `[uint16 LE length][data]` blocks with 0 as the end
 marker; the header is `mvd_serverdata` (protocol 37, version 2009–2012, game dir) followed by

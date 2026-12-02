@@ -13,7 +13,7 @@ import { SHIPPED_NAME_PATTERNS } from '../../../shared/replays/name-patterns'
  */
 
 const REPO_ROOT = resolve(__dirname, '../../../..')
-const DOC_PATH = resolve(REPO_ROOT, 'docs/concepts/demo-browser.md')
+const DOC_PATH = resolve(REPO_ROOT, 'docs/systems/demo-browser.md')
 
 describe('demo-browser.md documents the resolved name-template syntax', () => {
   const contents = readFileSync(DOC_PATH, 'utf-8')

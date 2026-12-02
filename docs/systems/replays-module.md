@@ -1,7 +1,7 @@
 # Replays module
 
 Status: **Implemented.** The demo browser: finds Quake II demos on disk, indexes and describes them,
-and plays them with a launcher-controlled stage and timeline. Design: [demo-browser.md](../concepts/demo-browser.md).
+and plays them with a launcher-controlled stage and timeline. Design: [demo-browser.md](../systems/demo-browser.md).
 Contract: `src/shared/modules/replays.ts`.
 
 ## Purpose

@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A demo file knows more than its name: which map was played, in which mod, who was on the server and
 who recorded it. The demo browser shows those facts for every demo without the user typing anything
-(concept `docs/concepts/demo-browser.md` §6, DEMO-5). This story is the header parser for `.dm2`
+(concept `docs/systems/demo-browser.md` §6, DEMO-5). This story is the header parser for `.dm2`
 files — the client-side, single-POV format both r1q2 and Q2PRO write.
 
 Research already fixed what the parser needs (§6.1–6.2): a `.dm2` is `[int32 LE length][payload]`

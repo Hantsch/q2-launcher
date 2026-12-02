@@ -77,7 +77,7 @@ click at once and reach the game faster on Windows.
   redundant `positionMs` alias, rAF keeps rendering after the 3 s cap, waiting texts for pause/speed untested,
   even count of pending toggles lets a stale readback clear the chain early.
 - **Process:** build-agent trail timestamps were monotonic. The user's uncommitted edits in
-  `docs/ROADMAP.md` and `docs/concepts/demo-browser.md` were left out of all sprint commits. The concept
+  `docs/ROADMAP.md` and `docs/systems/demo-browser.md` were left out of all sprint commits. The concept
   `demo-browser.md` is not fully implemented (later stages, WASM row) and stays in `concepts/`.
 - **CHANGELOG sweep:** every user-facing story (176-182, 184, 185) already had its Unreleased entry; nothing
   was added late. 183 is a spike with no entry by design.

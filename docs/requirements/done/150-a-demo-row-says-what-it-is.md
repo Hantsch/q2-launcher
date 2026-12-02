@@ -10,7 +10,7 @@ created: 2026-09-27
 A user scrolling the Demos view recognises a demo from its row alone — which match it was, on which
 map, who against whom, when, how long — and sees at a glance which demos they have already
 annotated, which are favourites, which come from an archive and which have a problem (concept
-`docs/concepts/demo-browser.md` §10, DEMO-13).
+`docs/systems/demo-browser.md` §10, DEMO-13).
 
 The row shows **effective values** ([[148]]). Order is [[152]]'s, narrowing is [[153]]/[[154]]'s,
 list states are [[151]]'s. Demo-provided text (player names, map, level name) and sidecar text are
