@@ -401,3 +401,4 @@ second roadmap.
 - 296 — Integrated playback runs behind the player API · S39 · DemoPlayer adapter owns the engine frame loop and diffs the state struct into typed events; not yet wired into the UI
 - 293 — Integrated playback has sound · S39 · AudioWorklet output on the web sound driver, volume as audio gain, level remembered via integrated.volumeRemember; manual: sync with retail demo
 - 297 — The timeline steers both modes through the player API · S39 · store on DemoPlayer, capability-driven strip, step buttons and a new integrated-timeline flow
+- 298 — The engine ships as an optimized build within budgets · S39 · debug build mode, Q2L_ENGINE_DEBUG switch and engine:budget command built; measured budgets/parity/reference pending (no Docker)

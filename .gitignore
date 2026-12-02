@@ -44,3 +44,7 @@ resources/bin/.fetch-7za-tmp/
 .engine-build/
 resources/engine/*.js
 resources/engine/*.wasm
+resources/engine/debug/
+
+# Engine budget measurements (scripts/engine/budget.mjs, story 298)
+.engine-test/

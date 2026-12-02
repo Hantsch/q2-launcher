@@ -792,6 +792,22 @@
       "why": "The replays module frame, its client and persisted state."
     },
     {
+      "area": "replays-player",
+      "paths": [
+        "src/renderer/src/modules/replays/components/UnavailableHint.tsx",
+        "src/renderer/src/modules/replays/control-availability.ts",
+        "src/renderer/src/modules/replays/demo-player.ts",
+        "src/renderer/src/modules/replays/native/native-player.ts"
+      ],
+      "flows": [
+        "replays-timeline",
+        "replays-play-integrated",
+        "replays-play-q2pro",
+        "replays-stage-unavailable"
+      ],
+      "why": "The player API adapters and the availability of timeline controls per playback mode."
+    },
+    {
       "area": "replays-scan",
       "paths": [
         "src/main/modules/replays/discovery.ts",

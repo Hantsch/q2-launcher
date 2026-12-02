@@ -6,19 +6,11 @@ import type {
 } from '@shared/modules/replays'
 import type { PlayerCommand, PlayerEvent } from '@shared/replays/player-api'
 import { ok, type Outcome } from '@shared/types'
+import { mockClient } from '../../../test-support/mock-client'
 import { en } from '../../../i18n/bundle'
 import { createNativePlayer, type NativePlayerClient } from './native-player'
 
-vi.mock('../client', () => ({
-  playbackTimeline: vi.fn(),
-  playbackVolume: vi.fn(),
-  consoleSend: vi.fn(),
-  playbackStop: vi.fn(),
-  playbackDisplayRead: vi.fn(),
-  onPlaybackPosition: vi.fn(),
-  onPlaybackState: vi.fn(),
-  onPlaybackDisplay: vi.fn(),
-}))
+vi.mock('../client', (importOriginal) => mockClient<typeof import('../client')>(importOriginal))
 
 function fakeClient() {
   const handlers: {

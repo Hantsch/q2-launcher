@@ -142,7 +142,11 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   const soundArgs = ((await engineState()).mainArgs[0] ?? []).join(' ')
   for (const part of ['s_driver web', 's_khz 48'])
     if (!soundArgs.includes(part)) fail(`callMain args lack "${part}": ${soundArgs}`)
-  await page.waitForTimeout(10_000)
+  await page
+    .waitForFunction(() => (globalThis.__q2lAudio?.consumedFrames ?? 0) >= 8 * 48_000, null, {
+      timeout: 30_000,
+    })
+    .catch(() => {})
   const audio = await page.evaluate(() => ({ ...globalThis.__q2lAudio }))
   if (!(audio.consumedFrames >= 8 * 48_000))
     fail(`the sound consumed too few frames: ${JSON.stringify(audio)}`)

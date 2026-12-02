@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { SAFE_NEWS_IMAGE_EXTENSIONS } from './news-image-paths'
 import {
@@ -12,6 +13,7 @@ import {
   PRODUCTION_CSP,
   RENDERER_CINEMA_URL,
   rendererCinemaUrl,
+  engineDebugRequested,
   resolveEngineRoot,
   resolveRendererSource,
 } from './renderer-source'
@@ -503,13 +505,32 @@ describe('engine directory under the UI harness', () => {
   const SHIPPED = 'C:/app/resources/engine'
   const FIXTURE = 'C:/fixture/engine'
 
+  it('the debug flag serves the engine from the debug folder', () => {
+    expect(resolveEngineRoot(resolveUiHarness({}), SHIPPED, true)).toBe(join(SHIPPED, 'debug'))
+  })
+
+  it('without the debug flag the shipped engine is served', () => {
+    expect(resolveEngineRoot(resolveUiHarness({}), SHIPPED, false)).toBe(SHIPPED)
+  })
+
+  it('the UI harness engine dir wins over the debug flag', () => {
+    const open = resolveUiHarness({ Q2L_UI_HARNESS: '1', Q2L_UI_ENGINE_DIR: FIXTURE })
+    expect(resolveEngineRoot(open, SHIPPED, true)).toBe(FIXTURE)
+  })
+
+  it('a packaged launcher ignores Q2L_ENGINE_DEBUG', () => {
+    expect(engineDebugRequested({ Q2L_ENGINE_DEBUG: '1' }, true)).toBe(false)
+    expect(engineDebugRequested({ Q2L_ENGINE_DEBUG: '1' }, false)).toBe(true)
+    expect(engineDebugRequested({}, false)).toBe(false)
+  })
+
   it('under the UI harness the engine directory comes from Q2L_UI_ENGINE_DIR, outside it never', async () => {
     const open = resolveUiHarness({ Q2L_UI_HARNESS: '1', Q2L_UI_ENGINE_DIR: FIXTURE })
     const closed = resolveUiHarness({ Q2L_UI_ENGINE_DIR: FIXTURE })
     const unset = resolveUiHarness({ Q2L_UI_HARNESS: '1' })
-    expect(resolveEngineRoot(open, SHIPPED)).toBe(FIXTURE)
-    expect(resolveEngineRoot(closed, SHIPPED)).toBe(SHIPPED)
-    expect(resolveEngineRoot(unset, SHIPPED)).toBe(SHIPPED)
+    expect(resolveEngineRoot(open, SHIPPED, false)).toBe(FIXTURE)
+    expect(resolveEngineRoot(closed, SHIPPED, false)).toBe(SHIPPED)
+    expect(resolveEngineRoot(unset, SHIPPED, false)).toBe(SHIPPED)
 
     // The allowlist still holds on the redirected directory.
     const read = vi.fn(async () => Buffer.from('X'))
@@ -517,7 +538,7 @@ describe('engine directory under the UI harness', () => {
       root: ROOT,
       csp: PRODUCTION_CSP,
       readFile: async () => Buffer.from(''),
-      engine: { root: resolveEngineRoot(open, SHIPPED), readFile: read, onMissing: vi.fn() },
+      engine: { root: resolveEngineRoot(open, SHIPPED, false), readFile: read, onMissing: vi.fn() },
     })
     expect((await handler(new Request('q2launcher://app/engine/secret.txt'))).status).toBe(404)
     expect(read).not.toHaveBeenCalled()

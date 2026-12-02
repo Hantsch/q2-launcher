@@ -1,7 +1,7 @@
 ---
 id: 298
 title: The engine ships as an optimized build within budgets
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -46,7 +46,7 @@ Context:
       `-sENVIRONMENT=web`; the build log shows the flags.
 - [ ] **AC2** — `npm run engine:build -- --debug` builds `-O0 -g -sASSERTIONS=2` into
       `resources/engine/debug/`.
-- [ ] **AC3** — The launcher loads the debug build only when `Q2L_ENGINE_DEBUG=1` is set.
+- [x] **AC3** — The launcher loads the debug build only when `Q2L_ENGINE_DEBUG=1` is set.
 - [ ] **AC4** — `npm run engine:budget` measures: - WASM size (gzip), - start-up time to `ready`, - load time of the shareware test demo to its first frame, - mean frame time over 30 s of playback under SwiftShader, - step time at 1080p.
 
       It writes `.engine-test/budget.json` and exits non-zero on any overrun of
@@ -56,8 +56,8 @@ Context:
       `npm run test:engine -- --only=golden` passes with the release build.
 - [ ] **AC6** — On the maintainer's reference PC, a 1080p60 export runs at least in real time. The
       value is recorded in `engine/budgets.json` as the reference.
-- [ ] **AC7** — `engine/budgets.json` is committed, and each value's origin is documented.
-- [ ] **AC8** — Concept §8.1 names the optimization level actually used.
+- [x] **AC7** — `engine/budgets.json` is committed, and each value's origin is documented.
+- [x] **AC8** — Concept §8.1 names the optimization level actually used.
 
 ## Open Questions
 
@@ -223,3 +223,11 @@ Order: D1 → D2 → D3 → D4 → D5. D2 is independent of D3/D4.
   optimisation level".
 
 ## Done
+
+Summary: Debug build mode (`engine:build -- --debug`, `@@FLAGS@@` block in the build log, two engine:verify checks), `Q2L_ENGINE_DEBUG=1` switch (unpackaged only, harness dir wins, no fallback), `engine:budget` command (measure, `--baseline`, `--pin`, `--parity`, `--renderer=gpu --reference`) with a pure `budget-check.mjs`, concept §8.1 and docs tests. Also fixed three stale repo-meta test reds left by stories 295-297 (areas.json `replays-player` area, fixed sleep in `replays-play-integrated.mjs`, `mockClient` in `native-player.test.ts`).
+Change type: build
+Commit message: 298: engine debug build mode + Q2L_ENGINE_DEBUG switch, engine:budget (measure/baseline/pin/parity/reference), budgets.json unmeasured, concept 8.1 names -O2
+Verification (narrow gate: `npx vitest run --changed HEAD` + `scripts/engine` + renderer-source tests + docs config; typecheck, lint, build green; no e2e mapped): all 14 named unit/docs tests ran and passed (AC1/AC2 lib tests, AC3 four renderer-source tests, AC4 four budget-check tests, AC5 compareHashes tests, AC7/AC8 docs tests); 3 pre-existing sprint reds fixed, re-run green. Review (default, 1 cycle): no blocking findings.
+Manual residue (Docker unavailable, nothing measured, no numbers invented) — run later in this order: `npm run engine:build`, `npm run engine:build -- --debug`, `npm run engine:verify` (AC1, AC2 flag checks), `npm run engine:budget -- --baseline`, `npm run engine:budget -- --pin` (AC4/AC7 measured values into `engine/budgets.json`, currently null), `npm run engine:budget` (AC4), `npm run engine:budget -- --parity` (AC5), `npm run engine:budget -- --renderer=gpu --reference` (AC6 step time, CPU/GPU). AC6 end-to-end 1080p60 export and stutter-free 60 fps remain manual residue (needs 299-303 and a real GPU). ACs 1, 2, 4, 5, 6 are therefore not ticked.
+Decisions: `engine/budgets.json` uses `null` for unmeasured values with an `origin` naming the pin command; `checkBudget` reports `unmeasured` (never skips, never invents). Added `--pin` (writes budgets from a measurement: size +25 % to 0.1 MB decimal, factor 1.25) so the later step is one command. Since story 294 the engine has no own main loop: the page drives `_q2l_frame` per animation frame, `meanFrameMs` is time inside that call; demo (29.5 s) restarts to fill 30 s. Local engine build predates `_q2l_frame`/`_q2l_state`, so the harness stops with a rebuild pointer. Baseline taken with another `--renderer` is an error. Open points: `meanFrameMs` has no gl.finish (CPU cost per frame); the AC8 docs test also passed against the old doc (names the default, does not prove the edit).
+tiers: D 5 / hard 1 · review default · cycles 1 · agents 9

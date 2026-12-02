@@ -131,3 +131,22 @@
 - 2026-12-02 12:56 · 297 · D8 review fixes · done
 - 2026-12-02 12:56 · 297 · verify 2 · started
 - 2026-12-02 13:10 · 297 · story · done
+- 2026-12-02 13:10 · 298 · build · started
+- 2026-12-02 13:11 · 298 · D1 build modes · started
+- 2026-12-02 13:11 · 298 · D2 debug switch · started
+- 2026-12-02 13:13 · 298 · D1 build modes · done
+- 2026-12-02 13:13 · 298 · D2 debug switch · done
+- 2026-12-02 13:13 · 298 · D3 budget command · started
+- 2026-12-02 13:20 · 298 · D3 budget command · done
+- 2026-12-02 13:20 · 298 · D4 parity and reference · started
+- 2026-12-02 13:22 · 298 · D4 parity and reference · done
+- 2026-12-02 13:22 · 298 · D5 docs and budgets file · started
+- 2026-12-02 13:22 · 298 · D5 docs and budgets file · done
+- 2026-12-02 13:22 · 298 · verify · started
+- 2026-12-02 13:26 · 298 · verify · blocked: 3 stale meta tests from earlier S39 stories (fixing)
+- 2026-12-02 13:26 · 298 · fix stale S39 meta tests · started
+- 2026-12-02 13:26 · 298 · fix stale S39 meta tests · done
+- 2026-12-02 13:26 · 298 · verify · done (3 meta reds fixed, re-run green)
+- 2026-12-02 13:26 · 298 · review 1 · started
+- 2026-12-02 13:28 · 298 · review 1 · done
+- 2026-12-02 13:28 · 298 · story · done

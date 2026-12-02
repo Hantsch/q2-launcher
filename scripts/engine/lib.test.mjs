@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { checkSymbols, configReport, orderPatches, parseArgs, readUpstream } from './lib.mjs'
+import {
+  checkSymbols,
+  configReport,
+  orderPatches,
+  parseArgs,
+  parseFlagsBlock,
+  readUpstream,
+} from './lib.mjs'
 
 const SHA = 'a'.repeat(40)
 
@@ -51,6 +58,31 @@ describe('engine build helpers', () => {
       checkConfig: true,
       patchesDir: 'p',
     })
+  })
+
+  it('--debug builds O0 with assertions into the debug folder', () => {
+    expect(parseArgs(['--debug'])).toMatchObject({ opt: 'O0', debug: true })
+    expect(parseArgs(['--debug', '--opt=O0'])).toMatchObject({ opt: 'O0', debug: true })
+    expect(parseArgs([]).debug).toBe(false)
+    expect(() => parseArgs(['--debug', '--opt=O2'])).toThrow()
+    expect(() => parseArgs(['--opt=O1', '--debug'])).toThrow()
+  })
+
+  it('the flags block of a build log yields compile flags and the link command', () => {
+    const log = [
+      'noise',
+      '@@FLAGS@@',
+      'compile: -O2',
+      'compile: -g',
+      'link: emcc -O2 -sENVIRONMENT=web',
+      '@@END@@',
+      'tail',
+    ].join('\n')
+    expect(parseFlagsBlock(log)).toEqual({
+      compile: ['-O2', '-g'],
+      link: 'emcc -O2 -sENVIRONMENT=web',
+    })
+    expect(() => parseFlagsBlock('no block')).toThrow()
   })
 
   it('the config report lists disabled features and every target', () => {

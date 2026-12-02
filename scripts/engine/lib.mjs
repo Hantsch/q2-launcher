@@ -26,20 +26,45 @@ export function orderPatches(names) {
 }
 
 export function parseArgs(argv) {
-  const out = { opt: 'O2', checkConfig: false, patchesDir: undefined }
+  const out = { opt: 'O2', checkConfig: false, patchesDir: undefined, debug: false }
+  let optGiven = false
   for (const arg of argv) {
     if (arg.startsWith('--opt=')) {
       const value = arg.slice('--opt='.length)
       if (!OPTS.includes(value))
         throw new Error(`--opt must be one of ${OPTS.join(', ')}: ${value}`)
       out.opt = value
+      optGiven = true
+    } else if (arg === '--debug') {
+      out.debug = true
     } else if (arg === '--check-config') {
       out.checkConfig = true
     } else if (arg.startsWith('--patches-dir=')) {
       out.patchesDir = arg.slice('--patches-dir='.length)
     }
   }
+  // Debug builds are unoptimised so the wasm maps back to source; any other level contradicts that.
+  if (out.debug) {
+    if (optGiven && out.opt !== 'O0') throw new Error(`--debug builds at O0, not ${out.opt}`)
+    out.opt = 'O0'
+  }
   return out
+}
+
+// build.sh prints `@@FLAGS@@`, then `compile: <flag>` lines and one `link: <command>` line, then `@@END@@`.
+export function parseFlagsBlock(logText) {
+  const from = logText.indexOf('@@FLAGS@@')
+  if (from < 0) throw new Error('build log has no @@FLAGS@@ block')
+  const end = logText.indexOf('@@END@@', from)
+  const body = logText.slice(from + '@@FLAGS@@'.length, end < 0 ? undefined : end)
+  const compile = []
+  let link = ''
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (line.startsWith('compile: ')) compile.push(line.slice('compile: '.length))
+    else if (line.startsWith('link: ')) link = line.slice('link: '.length)
+  }
+  return { compile, link }
 }
 
 const REPORTED_OPTIONS = [

@@ -16,6 +16,7 @@ import {
   RENDERER_INDEX_URL,
   RENDERER_SCHEME,
   createRendererProtocolHandler,
+  engineDebugRequested,
   resolveEngineRoot,
   rendererSourceFromEnv,
   type RendererSource,
@@ -262,7 +263,11 @@ function serveRendererFromScheme(): void {
             { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
             'engine',
           ),
+          engineDebugRequested(process.env, app.isPackaged),
         )
+        if (engineDebugRequested(process.env, app.isPackaged)) {
+          logger.info(`engine debug build requested: serving ${engineRoot}`)
+        }
         return {
           root: engineRoot,
           readFile: (path: string) => readFile(path),

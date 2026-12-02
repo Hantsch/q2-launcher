@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+
 import { isSafeNewsImageFileName } from './news-image-paths'
 import type { UiHarness } from './ui-harness'
 
@@ -178,9 +180,18 @@ export interface EngineSource {
  * The directory the engine route serves from. Only an open harness gate may redirect it, so a
  * production launch never reads `Q2L_UI_ENGINE_DIR`; the file-name allowlist applies either way.
  */
-export function resolveEngineRoot(harness: UiHarness, shippedRoot: string): string {
+export function resolveEngineRoot(harness: UiHarness, shippedRoot: string, debug: boolean): string {
   const override = harness.read('Q2L_UI_ENGINE_DIR')
-  return override !== undefined && override.length > 0 ? override : shippedRoot
+  if (override !== undefined && override.length > 0) return override
+  return debug ? join(shippedRoot, 'debug') : shippedRoot
+}
+
+/** The debug engine build is a developer switch: a packaged launcher never honours it. */
+export function engineDebugRequested(
+  env: Readonly<Record<string, string | undefined>>,
+  isPackaged: boolean,
+): boolean {
+  return !isPackaged && env.Q2L_ENGINE_DEBUG === '1'
 }
 
 /** Path prefix the integrated demo session's game data is served under (story 289). */

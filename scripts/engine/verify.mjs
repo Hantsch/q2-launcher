@@ -17,12 +17,13 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { engineImageTag, fwd } from './build.mjs'
-import { checkSymbols, defaultSymbolRules, readUpstream } from './lib.mjs'
+import { checkSymbols, defaultSymbolRules, parseFlagsBlock, readUpstream } from './lib.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const OUT = join(ROOT, 'resources/engine')
 const WASM = join(OUT, 'q2pro.wasm')
 const JS = join(OUT, 'q2pro.js')
+const DEBUG_OUT = join(OUT, 'debug')
 const LOG_DIR = join(ROOT, 'spikes/281-engine-build/results')
 const LOG = join(LOG_DIR, 'verify.log')
 
@@ -238,6 +239,32 @@ const checks = [
         ).test(js)
         expect(exposed, `q2pro.js does not expose ${name}`)
       }
+    },
+  ],
+  [
+    'the default build links -O2 for the web without assertions',
+    () => {
+      const { compile, link } = parseFlagsBlock(buildOut())
+      const tokens = link.split(/\s+/)
+      expect(tokens.includes('-O2'), `link lacks -O2: ${link}`)
+      expect(tokens.includes('-sENVIRONMENT=web'), `link lacks -sENVIRONMENT=web: ${link}`)
+      expect(!/ASSERTIONS/.test(link), `link carries ASSERTIONS: ${link}`)
+      expect(!tokens.includes('-g'), `link carries -g: ${link}`)
+      expect(!compile.includes('-g'), 'compile flags carry -g')
+    },
+  ],
+  [
+    'the debug build carries -O0 -g -sASSERTIONS=2 into resources/engine/debug',
+    () => {
+      const { out } = mustBuild('--debug')
+      const { compile, link } = parseFlagsBlock(out)
+      const tokens = link.split(/\s+/)
+      expect(compile.includes('-O0'), 'compile flags lack -O0')
+      expect(compile.includes('-g'), 'compile flags lack -g')
+      expect(tokens.includes('-g'), `link lacks -g: ${link}`)
+      expect(tokens.includes('-sASSERTIONS=2'), `link lacks -sASSERTIONS=2: ${link}`)
+      for (const f of ['q2pro.js', 'q2pro.wasm'])
+        expect(existsSync(join(DEBUG_OUT, f)), `resources/engine/debug/${f} missing`)
     },
   ],
 ]

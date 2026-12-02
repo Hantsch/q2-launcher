@@ -1,6 +1,6 @@
-// `npm run engine:build [-- --opt=O0|O1|O2 --check-config --patches-dir=<dir>]`: builds the pinned
+// `npm run engine:build [-- --opt=O0|O1|O2 --debug --check-config --patches-dir=<dir>]`: builds the pinned
 // Q2PRO upstream (engine/UPSTREAM + engine/patches) as WebAssembly inside a pinned Docker image
-// and copies q2pro.js / q2pro.wasm to resources/engine/. (story 281)
+// and copies q2pro.js / q2pro.wasm to resources/engine/ (resources/engine/debug/ with --debug). (story 281)
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -58,7 +58,8 @@ export function runEngineBuild(argv) {
   if (built.status !== 0) throw new Error('docker build failed')
 
   const work = join(ROOT, '.engine-build')
-  rmSync(join(work, 'out'), { recursive: true, force: true })
+  const outName = args.debug ? 'out-debug' : 'out'
+  rmSync(join(work, outName), { recursive: true, force: true })
   mkdirSync(work, { recursive: true })
   const run = docker(
     [
@@ -82,7 +83,8 @@ export function runEngineBuild(argv) {
       'bash',
       '/engine/build.sh',
       args.opt,
-      ...(args.checkConfig ? ['--check-config'] : []),
+      args.checkConfig ? '--check-config' : '-',
+      ...(args.debug ? ['--debug'] : []),
     ],
     { stdio: args.checkConfig ? ['ignore', 'pipe', 'inherit'] : ['ignore', 'inherit', 'inherit'] },
   )
@@ -100,9 +102,9 @@ export function runEngineBuild(argv) {
     return { lines }
   }
 
-  const dest = join(ROOT, 'resources/engine')
+  const dest = join(ROOT, args.debug ? 'resources/engine/debug' : 'resources/engine')
   mkdirSync(dest, { recursive: true })
-  for (const f of ['q2pro.js', 'q2pro.wasm']) copyFileSync(join(work, 'out', f), join(dest, f))
+  for (const f of ['q2pro.js', 'q2pro.wasm']) copyFileSync(join(work, outName, f), join(dest, f))
   const wasmBytes = statSync(join(dest, 'q2pro.wasm')).size
   const elapsed = ((Date.now() - started) / 1000).toFixed(0)
   console.log(`wasm bytes: ${wasmBytes}\nelapsed: ${elapsed}s`)

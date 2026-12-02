@@ -11,8 +11,13 @@ if [ "${1:-}" = "--objdump" ]; then
   exit 0
 fi
 
-OPT="${1:?usage: build.sh O0|O1|O2 [--check-config]}"
+OPT="${1:?usage: build.sh O0|O1|O2 [--check-config|-] [--debug]}"
 CHECK="${2:-}"
+DEBUG_ARGS=()
+if [ "${3:-}" = "--debug" ]; then
+  OUT=/engine-build/out-debug
+  DEBUG_ARGS=(-Dc_args=-g "-Dc_link_args=-g -sASSERTIONS=2")
+fi
 : "${REPO:?}" "${COMMIT:?}"
 OPT_NUM="${OPT#O}"
 
@@ -49,7 +54,7 @@ meson setup "$BUILD" --cross-file /engine/cross/emscripten.ini \
   -Dlibcurl=disabled -Dopenal=disabled -Dsdl2=disabled -Dx11=disabled -Dwayland=disabled \
   -Davcodec=disabled -Dlibjpeg=disabled -Dsystem-console=false -Dclient-gtv=false \
   -Dclient-ui=false -Dmvd-server=false -Dsave-games=false -Dtests=false \
-  -Dzlib=enabled -Dlibpng=enabled -Dsoftware-sound=enabled
+  -Dzlib=enabled -Dlibpng=enabled -Dsoftware-sound=enabled "${DEBUG_ARGS[@]}"
 
 if [ "$CHECK" = "--check-config" ]; then
   echo "@@BUILDOPTIONS@@"
@@ -70,3 +75,24 @@ for f in q2pro.js q2pro.wasm; do
   [ -n "$found" ] || { echo "missing build output: $f" >&2; exit 1; }
   cp "$found" "$OUT/$f"
 done
+
+# The flags the artefact was really built with: unique compile flags and the final link command.
+echo "@@FLAGS@@"
+python3 - "$BUILD/compile_commands.json" <<'PY'
+import json, shlex, sys
+seen = []
+for entry in json.load(open(sys.argv[1])):
+    toks = shlex.split(entry["command"])
+    skip = False
+    for t in toks[1:]:
+        if skip:
+            skip = False
+        elif t in ("-o", "-MF", "-MQ", "-MT"):
+            skip = True
+        elif t.startswith("-") and not t.startswith(("-I", "-D", "-MD", "-c")) and t not in seen:
+            seen.append(t)
+for t in seen:
+    print("compile: " + t)
+PY
+echo "link: $(ninja -C "$BUILD" -t commands q2pro.js | tail -n 1)"
+echo "@@END@@"

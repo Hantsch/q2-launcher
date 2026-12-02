@@ -29,3 +29,29 @@ describe('the engine build spike result', () => {
     }
   })
 })
+
+describe('the engine build documentation', () => {
+  test("the concept names the build's default optimisation level", async () => {
+    const { parseArgs } = await import('./lib.mjs')
+    const concept = normalise(
+      readFileSync(join(ROOT, 'docs/concepts/integrated-demo-player.md'), 'utf-8'),
+    )
+    const section = concept.split('### 8.1')[1]?.split(/\n###? /)[0] ?? ''
+    expect(section).toContain(`-${parseArgs([]).opt}`)
+  })
+
+  test('every engine budget names its origin', () => {
+    const budgets = JSON.parse(readFileSync(join(ROOT, 'engine/budgets.json'), 'utf-8'))
+    const leaves = [
+      ...Object.entries(budgets.size),
+      ...Object.entries(budgets.time),
+      ['reference', budgets.reference],
+    ]
+    expect(leaves.length).toBeGreaterThan(1)
+    for (const [name, leaf] of leaves) {
+      expect(typeof leaf.origin, name).toBe('string')
+      expect(leaf.origin.trim(), name).not.toBe('')
+    }
+    for (const key of ['cpu', 'gpu', 'step1080pMs']) expect(budgets.reference).toHaveProperty(key)
+  })
+})

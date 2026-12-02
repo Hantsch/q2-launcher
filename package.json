@@ -51,6 +51,7 @@
     "package:linux": "npm run icon && npm run fetch:7za && npm run typecheck && npm run build && electron-builder --linux --config electron-builder.yml --publish never",
     "engine:build": "node scripts/engine/build.mjs",
     "engine:verify": "node scripts/engine/verify.mjs",
+    "engine:budget": "node scripts/engine/budget.mjs",
     "engine:data": "node scripts/engine/fetch-data.mjs",
     "engine:smoke": "node spikes/284-demo-frame-in-electron/harness.mjs",
     "verify:linux": "node scripts/verify-linux.mjs",

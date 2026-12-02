@@ -345,7 +345,12 @@ flowchart LR
 -sMAXIMUM_MEMORY=2GB -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web -sFORCE_FILESYSTEM=1`.
   - Exported functions `_main,_q2l_…`; runtime methods `FS,cwrap,HEAPU8,HEAP16`.
   - No `ASSERTIONS` in release builds.
-  - Whether `-O2` hits the validation errors mashed saw is risk R1.
+  - `-O2` is the build's default and validates, per story 281 `RESULT.md`; risk R1 is resolved.
+  - `npm run engine:build -- --debug` (or `Q2L_ENGINE_DEBUG=1`) builds unoptimised into
+    `resources/engine/debug`, which the unpackaged launcher serves.
+  - `npm run engine:budget` checks the build against `engine/budgets.json`: gzip size absolute,
+    times as factors against `.engine-test/baseline.json`; `--pin` writes the budgets from a
+    measurement.
 
 ### 8.2 Main loop and time
 
@@ -810,7 +815,7 @@ round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i
 
 | #   | Risk                                                                                            | P   | I   | Mitigation                                                                                                    | Story         |
 | --- | ----------------------------------------------------------------------------------------------- | --- | --- | ------------------------------------------------------------------------------------------------------------- | ------------- |
-| R1  | `-O2` fails WebAssembly validation as in mashed; `-O0` is too slow for 60 fps and export        | M   | H   | Pinned emsdk, try `-O1`/`-O2`, measure fps early                                                              | 281, 284, 298 |
+| R1  | `-O2` fails WebAssembly validation as in mashed; `-O0` is too slow for 60 fps and export (resolved: `-O2` validates, story 281) | M   | H   | Pinned emsdk, try `-O1`/`-O2`, measure fps early                                                              | 281, 284, 298 |
 | R2  | Game data in MEMFS (retail + mods) exhausts renderer RAM; 2 GB heap limit                       | M   | M   | Manifest cap, measurement; Worker + WORKERFS as fallback                                                      | 284           |
 | R3  | Determinism: randomness, occlusion queries, integer ms, GPU differences                         | M   | H   | Seed, flares off, golden frames under SwiftShader only, two-run self-check                                    | 285, 304      |
 | R4  | WebCodecs in Electron 43: no or crashing H.264 (Linux VA-API #55456), no AAC on Linux/Windows N | H   | M   | Runtime probe, `prefer-software` on Linux, AAC polyfill, ffmpeg tier                                          | 282, 306, 313 |

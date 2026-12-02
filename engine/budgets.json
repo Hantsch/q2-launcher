@@ -1,0 +1,33 @@
+{
+  "size": {
+    "wasmGzipBytes": {
+      "max": null,
+      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    }
+  },
+  "time": {
+    "startupMs": {
+      "maxFactor": null,
+      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    },
+    "firstFrameMs": {
+      "maxFactor": null,
+      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    },
+    "meanFrameMs": {
+      "maxFactor": null,
+      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    },
+    "step1080pMs": {
+      "maxFactor": null,
+      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    }
+  },
+  "reference": {
+    "step1080pMs": null,
+    "cpu": null,
+    "gpu": null,
+    "date": null,
+    "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+  }
+}
