@@ -36,6 +36,24 @@ vi.mock('../integrated/engine-loader', () => {
   return { engineLoader: { load: async () => host, discard() {} } }
 })
 
+// An inert integrated player: the stage is under test, not the engine behind it.
+vi.mock('../demo-player', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../demo-player')>()
+  const api = await import('@shared/replays/player-api')
+  return {
+    createDemoPlayer: (mode: 'engine' | 'integrated') =>
+      mode === 'engine'
+        ? original.createDemoPlayer(mode)
+        : {
+            mode,
+            capabilities: api.INTEGRATED_CAPABILITIES,
+            send: () => ({ ok: true, value: undefined }),
+            subscribe: () => () => {},
+            dispose: async () => {},
+          },
+  }
+})
+
 import * as client from '../client'
 
 let DemoStage: typeof import('./DemoStage').DemoStage
@@ -156,7 +174,12 @@ describe('DemoStage', () => {
     const onPlayInEngineMode = vi.fn()
     act(() => {
       const store = usePlaybackStore.getState()
-      store.beginSession('d.dm2', null, { id: 'd', archived: false, kind: 'integrated' })
+      store.beginSession('d.dm2', null, {
+        id: 'd',
+        archived: false,
+        kind: 'integrated',
+        installationId: 'i',
+      })
       store.setStageReason(
         { key: 'replays.integrated.error.dataTooLarge', params: { sizeMb: 612 } },
         true,

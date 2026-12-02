@@ -129,11 +129,20 @@ export async function stopIntegrated(): Promise<void> {
   if (token) await releaseQuietly(token)
 }
 
+const lostListeners = new Set<() => void>()
+
+/** Notified when the GL context is lost, so a frame loop outside the session can stop too. */
+export function onEngineLost(listener: () => void): () => void {
+  lostListeners.add(listener)
+  return () => lostListeners.delete(listener)
+}
+
 /**
  * The instance's GL context is gone and the loader discarded it: nothing may call into it again.
  * The session stays current so the next Play ends it and releases its token. (story 329)
  */
 export function engineLost(): void {
+  for (const listener of [...lostListeners]) listener()
   const session = current
   if (!session) return
   if (session.frame !== null) cancelAnimationFrame(session.frame)

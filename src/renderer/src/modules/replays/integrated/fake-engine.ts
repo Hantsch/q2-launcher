@@ -22,6 +22,8 @@ export interface FakeEngineCounters {
   bridgeCalls: (string | number)[][]
   /** The struct the engine would publish; the harness may set fields between frames. */
   state: FakeEngineState
+  /** The demo clock the engine publishes: real ms x speed while a demo plays unpaused, moved by seeks. */
+  readonly positionMs: number
 }
 
 export interface FakeEngineState {
@@ -80,6 +82,9 @@ const factory: EngineFactory = (args) => {
     audioTaken: 0,
     audioConsumed: 0,
     bridgeCalls: [],
+    get positionMs(): number {
+      return counters.state.positionMs
+    },
     state: {
       version: 1,
       frameSeq: 0,
@@ -109,6 +114,7 @@ const factory: EngineFactory = (args) => {
   let game = 'baseq2'
   let demoLoaded = false
   let demoEof = 0
+  let lastFrameMs: number | null = null
   let demoTimer: ReturnType<typeof setTimeout> | null = null
   const dirs = new Set<string>()
   const heap16 = new Int16Array(4096 * 2 + 16)
@@ -119,6 +125,7 @@ const factory: EngineFactory = (args) => {
     demoTimer = null
     demoLoaded = false
     demoEof = 0
+    counters.state.demoState = 0
   }
 
   const startDemo = (name: string): void => {
@@ -128,8 +135,12 @@ const factory: EngineFactory = (args) => {
     }
     clearDemo()
     demoLoaded = true
+    counters.state.positionMs = 0
+    lastFrameMs = null
     demoTimer = setTimeout(() => {
       demoEof = 1
+      // The real engine publishes the end as demo_state 3 on its next frame.
+      counters.state.demoState = 3
     }, counters.demoPlayMs)
   }
 
@@ -292,8 +303,12 @@ const factory: EngineFactory = (args) => {
     },
     _free: () => undefined,
     HEAP16: heap16,
-    _q2l_frame: () => {
+    _q2l_frame: (nowMs) => {
       counters.frames += 1
+      const s = counters.state
+      if (demoLoaded && s.paused === 0 && lastFrameMs !== null)
+        s.positionMs += Math.max(0, nowMs - lastFrameMs) * s.speed
+      lastFrameMs = nowMs
       if (demoLoaded) counters.state.frameSeq += 1
       publishState()
       paint()

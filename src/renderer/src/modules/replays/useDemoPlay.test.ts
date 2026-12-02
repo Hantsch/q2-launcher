@@ -15,17 +15,31 @@ vi.hoisted(() => {
 })
 
 const playDemo = vi.fn()
-const playIntegrated = vi.hoisted(() =>
-  vi.fn(
-    async (_args: unknown, _hooks: import('./integrated/integrated-session').IntegratedHooks) => {},
-  ),
-)
-const stopIntegrated = vi.hoisted(() => vi.fn(async () => {}))
-vi.mock('./integrated/integrated-session', () => ({
-  playIntegrated,
-  stopIntegrated,
-  setIntegratedVolume: vi.fn(),
+/** A fake player behind `createDemoPlayer`: records the commands the store sends it. */
+const fakePlayer = vi.hoisted(() => ({
+  send: vi.fn((_command: unknown) => ({ ok: true as const, value: undefined })),
+  dispose: vi.fn(async () => {}),
+  listeners: new Set<(event: unknown) => void>(),
 }))
+vi.mock('./demo-player', async () => {
+  const api = await import('@shared/replays/player-api')
+  return {
+    createDemoPlayer: (mode: 'engine' | 'integrated') => ({
+      mode,
+      capabilities:
+        mode === 'integrated' ? api.INTEGRATED_CAPABILITIES : api.ENGINE_MODE_CAPABILITIES,
+      send: (command: unknown) => fakePlayer.send(command),
+      subscribe: (listener: (event: unknown) => void) => {
+        fakePlayer.listeners.add(listener)
+        return () => fakePlayer.listeners.delete(listener)
+      },
+      dispose: () => fakePlayer.dispose(),
+    }),
+  }
+})
+const emitPlayer = (event: unknown): void => {
+  for (const listener of [...fakePlayer.listeners]) listener(event)
+}
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
     readPlaybackMode: () => new Promise(() => {}),
@@ -260,61 +274,56 @@ describe('useDemoPlay', () => {
     expect(reasonText(demo({ format: 'mvd2' }))).toContain('MVD2 demos play in engine mode for now')
   })
 
-  it('integrated mode never calls the engine-mode play', async () => {
+  it('integrated mode loads through the player and never calls the engine-mode play', async () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
+    fakePlayer.send.mockClear()
     const { result } = hook()
     expect(result.current.eligibility?.ok).toBe(true)
-    await act(() => result.current.play())
+    await act(() => result.current.play(false, 12))
     expect(playDemo).not.toHaveBeenCalled()
     const state = usePlaybackStore.getState()
-    expect(playIntegrated).toHaveBeenCalledTimes(1)
+    expect(fakePlayer.send).toHaveBeenCalledWith({
+      kind: 'load',
+      demoId: '0123456789abcdef',
+      installationId: 'q',
+      startAtMs: 12_000,
+    })
     expect(state.stageArmed).toBe(true)
     expect(state.session).toMatchObject({
       demoName: 'a.dm2',
       kind: 'integrated',
-      controlsUnavailable: { key: 'replays.player.unavailable.controlsComingSoon' },
+      controlsUnavailable: null,
     })
   })
 
   it('an integrated finish marks the session finished', async () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
-    playIntegrated.mockImplementationOnce(async (_args, hooks) => hooks.onFinished())
     const { result } = hook()
     await act(() => result.current.play())
+    act(() => emitPlayer({ kind: 'finished' }))
     const state = usePlaybackStore.getState()
     expect(state.integratedPhase).toBe('finished')
     expect(state.session?.view?.ended).toBe(true)
   })
 
-  it('an integrated session starts at the prepared level', async () => {
-    setStore({})
-    usePlaybackModeStore.setState({ mode: 'integrated' })
-    playIntegrated.mockImplementationOnce(async (_args, hooks) =>
-      hooks.onVolume?.({ percent: 55, muted: false }),
-    )
-    const { result } = hook()
-    await act(() => result.current.play())
-    expect(usePlaybackStore.getState().session?.volume).toEqual({ percent: 55, muted: false })
-  })
-
   it('an integrated refusal sets the stage reason with the engine-mode offer', async () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
-    playIntegrated.mockImplementationOnce(async (_args, hooks) =>
-      hooks.onRefused({
-        key: 'replays.integrated.error.dataTooLarge',
-        params: { sizeMb: 612 },
-        canPlayInEngineMode: true,
-      }),
-    )
     const { result } = hook()
     await act(() => result.current.play())
+    act(() =>
+      emitPlayer({
+        kind: 'error',
+        key: 'replays.integrated.error.dataTooLarge',
+        params: { sizeMb: '612' },
+      }),
+    )
     const state = usePlaybackStore.getState()
     expect(state.stageReason).toEqual({
       key: 'replays.integrated.error.dataTooLarge',
-      params: { sizeMb: 612 },
+      params: { sizeMb: '612' },
     })
     expect(state.stageEngineModeOffer).toBe(true)
     expect(state.integratedPhase).toBeNull()
@@ -324,11 +333,11 @@ describe('useDemoPlay', () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
     playDemo.mockResolvedValue(PLAYED)
-    stopIntegrated.mockClear()
+    fakePlayer.dispose.mockClear()
     const { result } = hook()
     await act(() => result.current.play())
     await act(() => result.current.playInEngineMode())
-    expect(stopIntegrated).toHaveBeenCalledTimes(1)
+    expect(fakePlayer.dispose).toHaveBeenCalledTimes(1)
     expect(usePlaybackModeStore.getState().mode).toBe('engine')
     expect(usePlaybackStore.getState().session?.kind).not.toBe('integrated')
   })

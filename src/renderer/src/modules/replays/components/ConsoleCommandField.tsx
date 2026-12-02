@@ -4,7 +4,7 @@ import type { LocalizedMessage } from '@shared/types'
 import { validateConsoleLine } from '@shared/replays/console-line'
 import { Button } from '../../../components/ui/Button'
 import { Field, Input } from '../../../components/ui/controls'
-import { consoleSend } from '../client'
+import { UNAVAILABLE_REASON_KEYS } from '@shared/replays/player-api'
 import { useLauncher } from '../../../store/useLauncher'
 import { usePlaybackStore } from '../playback-store'
 import { useSubmitting } from '../../../components/ui/useSubmitting'
@@ -22,7 +22,12 @@ export function ConsoleCommandField() {
   const live = usePlaybackStore(
     (state) => state.session !== null && state.session.view?.ended !== true,
   )
-  const unavailable = usePlaybackStore((state) => state.session?.controlsUnavailable ?? null)
+  const controlsUnavailable = usePlaybackStore(
+    (state) => state.session?.controlsUnavailable ?? null,
+  )
+  const hud = usePlaybackStore((state) => state.session?.capabilities.hud ?? true)
+  const unavailable =
+    controlsUnavailable ?? (hud ? null : { key: UNAVAILABLE_REASON_KEYS.hud as string })
   const platform = useLauncher((state) => state.appInfo?.platform ?? '')
   const showStageHint = usePlaybackStore(
     (state) =>
@@ -52,13 +57,9 @@ export function ConsoleCommandField() {
     if (!canSend) return
     setServerError(null)
     await run(async () => {
-      try {
-        const outcome = await consoleSend(line)
-        if (outcome.ok) setLine('')
-        else setServerError(outcome.error)
-      } catch {
-        setServerError({ key: 'replays.console.error.noSession' })
-      }
+      const error = await usePlaybackStore.getState().sendConsole(line)
+      if (error === null) setLine('')
+      else setServerError(error)
     })
   }
 

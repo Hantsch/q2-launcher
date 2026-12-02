@@ -6,10 +6,29 @@ import { mockClient } from '../../../test-support/mock-client'
 import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
+import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
 
 /** Story 165 D3. Stubbed client, real store - same idiom as `DemoPlayAction.test.tsx`. */
 vi.hoisted(() => {
   ;(globalThis as unknown as { q2: unknown }).q2 = { invoke: vi.fn(), on: vi.fn(() => () => {}) }
+})
+
+// An inert integrated player: the strip is under test, not the engine behind it.
+vi.mock('../demo-player', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../demo-player')>()
+  const api = await import('@shared/replays/player-api')
+  return {
+    createDemoPlayer: (mode: 'engine' | 'integrated') =>
+      mode === 'engine'
+        ? original.createDemoPlayer(mode)
+        : {
+            mode,
+            capabilities: api.INTEGRATED_CAPABILITIES,
+            send: () => ({ ok: true, value: undefined }),
+            subscribe: () => () => {},
+            dispose: async () => {},
+          },
+  }
 })
 
 const playbackTimeline = vi.fn()
@@ -350,39 +369,118 @@ describe('DemoTimeline engine without channel', () => {
 })
 
 describe('DemoTimeline integrated playback', () => {
-  it('an integrated session shows dashes and disabled controls with their reason', () => {
+  const begin = (): void =>
     act(() => {
       usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
         id: 'd1',
         archived: false,
         kind: 'integrated',
-        controlsUnavailable: { key: 'replays.player.unavailable.controlsComingSoon' },
+        installationId: 'i1',
       })
     })
+
+  it('an integrated session reads position and duration from the player and offers every control', () => {
+    begin()
     render(createElement(DemoTimeline))
-    const reason = screen.getByTestId('replays-playback-engine-reason')
-    expect(reason.textContent).toBe('Timeline controls are coming soon for integrated playback.')
-    expect(testid('position').textContent).toBe('—')
-    expect(testid('duration').textContent).toBe('—')
-    for (const id of ['toggle', 'back', 'forward', 'speed', 'seek', 'cinema', 'fullscreen']) {
+    expect(testid('duration').textContent).toBe('1:00')
+    for (const id of ['toggle', 'back', 'forward', 'speed', 'seek']) {
+      expect(testid(id).getAttribute('aria-disabled')).not.toBe('true')
+    }
+    expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+    expect((testid('volume') as HTMLInputElement).disabled).toBe(false)
+  })
+})
+
+describe('DemoTimeline frame steps and integrated view', () => {
+  const beginKind = (kind: 'engine' | 'integrated'): void =>
+    act(() => {
+      usePlaybackStore
+        .getState()
+        .beginSession(
+          'a.dm2',
+          60_000,
+          kind === 'integrated'
+            ? { id: 'd1', archived: false, kind, installationId: 'i1' }
+            : { id: 'd1', archived: false },
+        )
+    })
+  const setView = (patch: Record<string, unknown>): void =>
+    act(() =>
+      usePlaybackStore.setState((state) => ({
+        session:
+          state.session === null
+            ? null
+            : {
+                ...state.session,
+                playerView: {
+                  ...(state.session.playerView ?? INITIAL_PLAYER_VIEW),
+                  ...patch,
+                },
+              },
+      })),
+    )
+
+  it('engine mode shows the step buttons disabled with the reason as text', () => {
+    beginKind('engine')
+    render(createElement(DemoTimeline))
+    const reason = testid('step-reason')
+    expect(reason.textContent).toBe('Frame steps are only available in integrated mode.')
+    for (const id of ['step-back', 'step-forward']) {
       expect(testid(id).getAttribute('aria-disabled')).toBe('true')
       expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
     }
-    expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+    expect(playbackTimeline).not.toHaveBeenCalled()
   })
 
-  it('the volume control is enabled in an integrated session', () => {
-    act(() => {
-      usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
-        id: 'd1',
-        archived: false,
-        kind: 'integrated',
-        controlsUnavailable: { key: 'replays.player.unavailable.controlsComingSoon' },
-      })
-    })
+  it('the step keys work only while the seek bar has focus', () => {
+    beginKind('integrated')
+    setView({ paused: true, positionMs: 5000 })
+    const step = vi.fn().mockResolvedValue(null)
+    act(() => usePlaybackStore.setState({ step }))
     render(createElement(DemoTimeline))
-    expect((testid('volume') as HTMLInputElement).disabled).toBe(false)
-    expect(testid('volume').getAttribute('aria-describedby')).toBeNull()
+    fireEvent.keyDown(testid('seek'), { key: '.' })
+    expect(step).toHaveBeenLastCalledWith(1)
+    fireEvent.keyDown(testid('seek'), { key: ',' })
+    expect(step).toHaveBeenLastCalledWith(-1)
+    step.mockClear()
+    fireEvent.keyDown(testid('speed'), { key: '.' })
+    expect(step).not.toHaveBeenCalled()
+    fireEvent.click(testid('step-forward'))
+    expect(step).toHaveBeenLastCalledWith(1)
+  })
+
+  it('the step buttons stay inert while an integrated demo plays', () => {
+    beginKind('integrated')
+    setView({ paused: false })
+    const step = vi.fn().mockResolvedValue(null)
+    act(() => usePlaybackStore.setState({ step }))
+    render(createElement(DemoTimeline))
+    expect(testid('step-forward').getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByTestId('replays-timeline-step-reason')).toBeNull()
+    fireEvent.click(testid('step-forward'))
+    fireEvent.keyDown(testid('seek'), { key: '.' })
+    expect(step).not.toHaveBeenCalled()
+  })
+
+  it('integrated mode shows the engine position instead of a dash', () => {
+    beginKind('integrated')
+    setView({ positionMs: 65_000 })
+    render(createElement(DemoTimeline))
+    expect(testid('position').textContent).toBe('1:05')
+    expect(testid('duration').textContent).toBe('1:00')
+  })
+
+  it('integrated mode disables cinema and fullscreen with the reason as text', () => {
+    beginKind('integrated')
+    render(createElement(DemoTimeline))
+    const reason = testid('view-reason')
+    expect(reason.textContent).toContain('not available in integrated mode')
+    for (const id of ['cinema', 'fullscreen']) {
+      expect(testid(id).getAttribute('aria-disabled')).toBe('true')
+      expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
+    }
+    fireEvent.click(testid('fullscreen'))
+    expect(playbackTimeline).not.toHaveBeenCalled()
   })
 })
 

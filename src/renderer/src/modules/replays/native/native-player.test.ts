@@ -5,7 +5,7 @@ import type {
   ReplaysPlaybackState,
 } from '@shared/modules/replays'
 import type { PlayerCommand, PlayerEvent } from '@shared/replays/player-api'
-import { ok } from '@shared/types'
+import { ok, type Outcome } from '@shared/types'
 import { en } from '../../../i18n/bundle'
 import { createNativePlayer, type NativePlayerClient } from './native-player'
 
@@ -14,6 +14,7 @@ vi.mock('../client', () => ({
   playbackVolume: vi.fn(),
   consoleSend: vi.fn(),
   playbackStop: vi.fn(),
+  playbackDisplayRead: vi.fn(),
   onPlaybackPosition: vi.fn(),
   onPlaybackState: vi.fn(),
   onPlaybackDisplay: vi.fn(),
@@ -31,6 +32,9 @@ function fakeClient() {
     playbackVolume: vi.fn(() => Promise.resolve(ok(undefined))),
     consoleSend: vi.fn(() => Promise.resolve(ok(undefined))),
     playbackStop: vi.fn(() => Promise.resolve(ok(undefined))),
+    playbackDisplayRead: vi.fn(
+      (): Promise<Outcome<ReplaysPlaybackDisplay>> => new Promise(() => {}),
+    ),
     onPlaybackPosition: vi.fn((l: (p: ReplaysPlaybackPosition) => void) => {
       handlers.position = l
       return off.position
@@ -192,13 +196,46 @@ describe('native engine-mode player', () => {
     expect(launch).not.toHaveBeenCalled()
   })
 
-  it('a rejected IPC call surfaces as an error event', async () => {
+  it('a rejected IPC call resolves to the generic error and surfaces as an error event', async () => {
     const { player, client, events } = setup()
     client.playbackTimeline.mockRejectedValueOnce(new Error('boom'))
-    expect(player.send({ kind: 'togglePause' }).ok).toBe(true)
-    await Promise.resolve()
-    await Promise.resolve()
+    expect(await player.send({ kind: 'togglePause' })).toEqual({
+      ok: false,
+      error: { key: 'replays.timeline.error' },
+    })
     expect(events).toContainEqual({ kind: 'error', key: 'replays.timeline.error' })
+  })
+
+  it("main's refusal is what the send resolves to", async () => {
+    const { player, client } = setup()
+    const refused = { ok: false as const, error: { key: 'replays.timeline.refused' } }
+    client.playbackTimeline.mockResolvedValueOnce(refused)
+    expect(await player.send({ kind: 'seek', target: { kind: 'relative', ms: 10000 } })).toEqual(
+      refused,
+    )
+  })
+
+  it('a display event with controlsUnavailable re-announces R1Q2 capabilities', () => {
+    const { events, handlers } = setup()
+    handlers.display?.(display())
+    handlers.display?.(
+      display({ controlsUnavailable: { key: 'replays.playback.unavailable.r1q2' } }),
+    )
+    const ready = events.filter((e) => e.kind === 'ready')
+    expect(ready).toHaveLength(2)
+    expect(ready[1]).toMatchObject({ capabilities: { seek: false, hud: false } })
+  })
+
+  it('the display state read at creation announces R1Q2 capabilities', async () => {
+    const fake = fakeClient()
+    fake.client.playbackDisplayRead.mockResolvedValueOnce(
+      ok(display({ controlsUnavailable: { key: 'replays.playback.unavailable.r1q2' } })),
+    )
+    const player = createNativePlayer({ client: fake.client, launch: vi.fn() })
+    const events: PlayerEvent[] = []
+    player.subscribe((e) => events.push(e))
+    await vi.waitFor(() => expect(player.capabilities.seek).toBe(false))
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'ready', mode: 'engine' }))
   })
 
   it('load hands the start position to launch in whole seconds', () => {
@@ -216,7 +253,7 @@ describe('native engine-mode player', () => {
     expect(client.playbackStop).not.toHaveBeenCalled()
   })
 
-  it('every key the native player refuses with exists in the English locale', () => {
+  it('every key the native player refuses with exists in the English locale', async () => {
     const { player, handlers } = setup()
     const commands: PlayerCommand[] = [
       { kind: 'step', frames: 1 },
@@ -226,10 +263,12 @@ describe('native engine-mode player', () => {
       { kind: 'nonsense' } as unknown as PlayerCommand,
     ]
     handlers.display?.(display())
-    const keys = commands.map((c) => {
-      const out = player.send(c)
-      return out.ok ? null : out.error.key
-    })
+    const keys = await Promise.all(
+      commands.map(async (c) => {
+        const out = await player.send(c)
+        return out.ok ? null : out.error.key
+      }),
+    )
     expect(keys.every((k) => k !== null)).toBe(true)
     for (const key of keys) expect(textAt(key as string)).toEqual(expect.any(String))
   })

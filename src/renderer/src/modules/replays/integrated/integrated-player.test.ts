@@ -14,6 +14,7 @@ vi.mock('./integrated-session', () => ({
   stopIntegrated: vi.fn(),
   setIntegratedVolume: vi.fn(),
   pauseIntegratedAudio: vi.fn(),
+  onEngineLost: vi.fn(() => () => undefined),
 }))
 
 const counters = (): FakeEngineCounters =>
@@ -47,6 +48,7 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
   let nextId = 1
   const queue = new Map<number, () => void>()
   const hooks: IntegratedHooks[] = []
+  const lostListeners: (() => void)[] = []
   const play = vi.fn((_args: { demoId: string; installationId: string }, h: IntegratedHooks) => {
     hooks.push(h)
     return Promise.resolve()
@@ -65,6 +67,10 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
     play,
     stop,
     durationOf: () => opts.durationMs ?? 60000,
+    onLost: (listener) => {
+      lostListeners.push(listener)
+      return () => undefined
+    },
   })
   const events: PlayerEvent[] = []
   player.subscribe((e) => events.push(e))
@@ -98,12 +104,14 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
     counters().bridgeCalls.length = 0
   }
   return {
+    host,
     player,
     events,
     play,
     stop,
     hooks,
     queue,
+    loseContext: () => lostListeners.forEach((l) => l()),
     pauseLoop,
     ccall,
     runFrame,
@@ -114,6 +122,28 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
 }
 
 const kinds = (events: PlayerEvent[]): string[] => events.map((e) => e.kind)
+
+describe('integrated player volume', () => {
+  it("the remembered start volume reaches the strip's volume as a volume event", async () => {
+    const t = await setup()
+    await t.load()
+    t.hooks[0].onVolume?.({ percent: 55, muted: false })
+    expect(t.events).toContainEqual({ kind: 'volume', percent: 55, muted: false })
+  })
+})
+
+describe('integrated player lost context', () => {
+  it('a lost GL context stops the frame loop and no frame calls into the module again', async () => {
+    const t = await setup()
+    await t.started()
+    expect(t.queue.size).toBe(1)
+    t.loseContext()
+    expect(t.queue.size).toBe(0)
+    const before = counters().frames
+    t.runFrame()
+    expect(counters().frames).toBe(before)
+  })
+})
 
 describe('integrated player commands', () => {
   it('an absolute seek calls q2l_seek once with mode 1 and the milliseconds', async () => {
@@ -339,6 +369,31 @@ describe('integrated player events', () => {
     ).toEqual([500, 600])
   })
 
+  it('the frame after a seek reports its position unthrottled', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ positionMs: 500 }, 0)
+    t.player.send({ kind: 'seek', target: { kind: 'absolute', ms: 9000 } })
+    t.frameWith({ positionMs: 9000 }, 10)
+    expect(
+      t.events.filter((e) => e.kind === 'position').map((e) => 'positionMs' in e && e.positionMs),
+    ).toEqual([500, 9000])
+  })
+
+  it('a throwing engine frame stops the loop and reports an engine error once', async () => {
+    const t = await setup()
+    await t.started()
+    vi.spyOn(t.host.module, '_q2l_frame').mockImplementation(() => {
+      throw new Error('wasm trap')
+    })
+    t.runFrame()
+    t.runFrame()
+    expect(t.queue.size).toBe(0)
+    expect(t.events).toEqual([
+      { kind: 'error', key: 'replays.integrated.error.engine', params: { detail: 'wasm trap' } },
+    ])
+  })
+
   it('a rising error_seq emits the engine error key with the text as detail', async () => {
     const t = await setup()
     await t.started()
@@ -427,6 +482,17 @@ describe('integrated player end', () => {
     expect(t.stop).toHaveBeenCalledOnce()
     expect(kinds(t.events)).toEqual(['ended'])
     expect(t.player.send({ kind: 'unload' }).ok).toBe(false)
+  })
+
+  it('ended is emitted once when dispose is re-entered from the ended listener', async () => {
+    const t = await setup()
+    t.player.subscribe((e) => {
+      if (e.kind === 'ended') void t.player.dispose()
+    })
+    t.player.send({ kind: 'load', demoId: 'd1', installationId: 'i1' })
+    await t.player.dispose()
+    await flush()
+    expect(kinds(t.events).filter((k) => k === 'ended')).toHaveLength(1)
   })
 
   it('no frame runs after dispose, even one already handed to the browser or during the stop', async () => {

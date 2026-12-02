@@ -109,12 +109,13 @@ export const playerEventSchema = z.discriminatedUnion('kind', [
     positionMs: z.number(),
     durationMs: z.number().nullable(),
   }),
-  z.strictObject({ kind: z.literal('paused'), paused: z.boolean() }),
+  z.strictObject({ kind: z.literal('paused'), paused: z.boolean().nullable() }),
   z.strictObject({ kind: z.literal('seeking'), active: z.boolean() }),
   z.strictObject({ kind: z.literal('speed'), value: z.number() }),
   z.strictObject({ kind: z.literal('map'), map: z.string() }),
   z.strictObject({ kind: z.literal('pov'), pov: povInfoSchema }),
   z.strictObject({ kind: z.literal('hud'), stats: hudStatsSchema }),
+  z.strictObject({ kind: z.literal('volume'), ...replaysPlaybackVolumeSchema.shape }),
   z.strictObject({ kind: z.literal('finished') }),
   z.strictObject({
     kind: z.literal('error'),
@@ -128,7 +129,8 @@ export type PlayerEvent = z.infer<typeof playerEventSchema>
 export interface DemoPlayer {
   readonly mode: z.infer<typeof playerModeSchema>
   readonly capabilities: PlayerCapabilities
-  send(command: PlayerCommand): Outcome<void>
+  /** A transport that answers asynchronously resolves to its refusal, so the caller can roll back. */
+  send(command: PlayerCommand): Outcome<void> | Promise<Outcome<void>>
   subscribe(listener: (event: PlayerEvent) => void): () => void
   dispose(): Promise<void>
 }
@@ -237,7 +239,8 @@ export function reducePlayerView(prev: PlayerView | null, event: PlayerEvent): P
       }
     }
     case 'paused':
-      return { ...view, paused: event.paused, pauseReported: true }
+      // Null is an unknown pause state: inference from a still position resumes.
+      return { ...view, paused: event.paused ?? view.paused, pauseReported: event.paused !== null }
     case 'seeking':
       return { ...view, seeking: event.active, ended: event.active ? false : view.ended }
     case 'speed':
@@ -263,6 +266,7 @@ export function reducePlayerView(prev: PlayerView | null, event: PlayerEvent): P
     case 'ready':
     case 'loading':
     case 'hud':
+    case 'volume':
       return view
   }
 }

@@ -1,20 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PlayerEvent } from '@shared/replays/player-api'
+import { R1Q2_CAPABILITIES } from '@shared/replays/player-api'
 import { mockClient } from '../../test-support/mock-client'
 
 const handlers = vi.hoisted(() => ({
-  position: null as null | ((p: { positionMs: number | null; durationMs: number | null }) => void),
-  state: null as null | ((s: { state: 'playing' | 'finished' | 'ended' }) => void),
-  offPosition: vi.fn(),
-  offState: vi.fn(),
   display: null as null | ((p: Record<string, unknown>) => void),
   timeline: vi.fn(),
   stop: vi.fn(),
   volume: vi.fn(),
 }))
 
-const stopIntegrated = vi.hoisted(() => vi.fn(async () => {}))
-const setIntegratedVolume = vi.hoisted(() => vi.fn())
-vi.mock('./integrated/integrated-session', () => ({ stopIntegrated, setIntegratedVolume }))
+/** A fake engine-mode player: records commands, emits whatever event a test pushes. */
+const fake = vi.hoisted(() => ({
+  listeners: new Set<(event: unknown) => void>(),
+  send: vi.fn(),
+  dispose: vi.fn(async () => {}),
+  created: 0,
+  modes: [] as string[],
+}))
+
+vi.mock('./demo-player', async () => {
+  const { ENGINE_MODE_CAPABILITIES, INTEGRATED_CAPABILITIES } =
+    await import('@shared/replays/player-api')
+  return {
+    createDemoPlayer: (mode: string) => {
+      fake.created += 1
+      fake.modes.push(mode)
+      return {
+        mode,
+        capabilities: mode === 'integrated' ? INTEGRATED_CAPABILITIES : ENGINE_MODE_CAPABILITIES,
+        send: (command: unknown) => fake.send(command),
+        subscribe: (listener: (event: unknown) => void) => {
+          fake.listeners.add(listener)
+          return () => fake.listeners.delete(listener)
+        },
+        dispose: () => fake.dispose(),
+      }
+    },
+  }
+})
 
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
@@ -23,14 +47,6 @@ vi.mock('./client', (importOriginal) =>
     playbackVolume: (v: unknown) => handlers.volume(v),
     playbackDisplayRead: () => new Promise(() => {}),
     playbackTimeline: (a: unknown) => handlers.timeline(a),
-    onPlaybackPosition: (l: unknown) => {
-      handlers.position = l as typeof handlers.position
-      return handlers.offPosition
-    },
-    onPlaybackState: (l: typeof handlers.state) => {
-      handlers.state = l
-      return handlers.offState
-    },
     onPlaybackDisplay: (l: unknown) => {
       handlers.display = l as typeof handlers.display
       return () => {}
@@ -44,45 +60,136 @@ import { expected } from './optimistic-timeline'
 const okResult = { ok: true, value: undefined }
 const refused = { ok: false, error: { key: 'replays.timeline.refused' } }
 
+const emit = (event: PlayerEvent): void => {
+  for (const listener of [...fake.listeners]) listener(event)
+}
+const position = (positionMs: number, durationMs: number | null = 90_000): void =>
+  emit({ kind: 'position', positionMs, durationMs })
+
 beforeEach(() => {
   usePlaybackStore.getState().endSession()
-  handlers.offPosition.mockClear()
-  handlers.offState.mockClear()
+  fake.send.mockReset()
+  fake.send.mockReturnValue(okResult)
+  fake.dispose.mockClear()
   handlers.timeline.mockReset()
   handlers.timeline.mockResolvedValue(okResult)
 })
 afterEach(() => usePlaybackStore.getState().endSession())
 
 describe('playback store', () => {
-  it('an integrated volume change sets the audio gain and never calls playback.volume', async () => {
-    handlers.volume.mockClear()
-    setIntegratedVolume.mockClear()
+  const beginIntegrated = (): void =>
     usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
       id: 'x',
       archived: false,
       kind: 'integrated',
+      installationId: 'i1',
+      startAtS: 5,
     })
+
+  it('an integrated session loads through its player with the start position in milliseconds', () => {
+    beginIntegrated()
+    expect(fake.modes.at(-1)).toBe('integrated')
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'load',
+      demoId: 'x',
+      installationId: 'i1',
+      startAtMs: 5000,
+    })
+  })
+
+  it('an integrated volume change goes through the player and never calls playback.volume', async () => {
+    handlers.volume.mockClear()
+    beginIntegrated()
+    fake.send.mockClear()
     const v = { percent: 40, muted: false }
     expect(await usePlaybackStore.getState().setVolume(v)).toBeNull()
-    expect(setIntegratedVolume).toHaveBeenCalledWith(v)
+    expect(fake.send).toHaveBeenCalledWith({ kind: 'setVolume', percent: 40, muted: false })
     expect(handlers.volume).not.toHaveBeenCalled()
     expect(usePlaybackStore.getState().session?.volume).toEqual(v)
   })
 
-  it('stopping an integrated session ends it without the engine-mode stop', async () => {
+  it("the remembered start volume reaches the strip's volume", () => {
+    beginIntegrated()
+    expect(usePlaybackStore.getState().session?.volume).toEqual({ percent: 100, muted: false })
+    emit({ kind: 'volume', percent: 55, muted: false })
+    expect(usePlaybackStore.getState().session?.volume).toEqual({ percent: 55, muted: false })
+  })
+
+  it('stopping an integrated session disposes the player and the ended event ends the session', async () => {
     handlers.stop.mockClear()
-    stopIntegrated.mockClear()
     usePlaybackStore.getState().armStage()
-    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
-      id: 'x',
-      archived: false,
-      kind: 'integrated',
-    })
+    beginIntegrated()
+    fake.send.mockClear()
+    fake.dispose.mockImplementationOnce(async () => emit({ kind: 'ended' }))
     expect(await usePlaybackStore.getState().requestStop()).toBeNull()
-    expect(stopIntegrated).toHaveBeenCalledTimes(1)
+    expect(fake.dispose).toHaveBeenCalled()
     expect(handlers.stop).not.toHaveBeenCalled()
+    expect(fake.send).not.toHaveBeenCalled()
     expect(usePlaybackStore.getState().session).toBeNull()
     expect(usePlaybackStore.getState().stageArmed).toBe(false)
+  })
+
+  it('an integrated session never touches the optimistic timeline', async () => {
+    const timeline = await import('./optimistic-timeline')
+    const enqueue = vi.spyOn(timeline, 'enqueue')
+    const readback = vi.spyOn(timeline, 'applyReadback')
+    beginIntegrated()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    position(1000)
+    await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 5 })
+    await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 30 })
+    await usePlaybackStore.getState().step(1)
+    position(2000)
+    expect(enqueue).not.toHaveBeenCalled()
+    expect(readback).not.toHaveBeenCalled()
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'seek',
+      target: { kind: 'relative', ms: 5000 },
+    })
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'seek',
+      target: { kind: 'absolute', ms: 30_000 },
+    })
+    expect(usePlaybackStore.getState().session?.playerView?.positionMs).toBe(2000)
+    enqueue.mockRestore()
+    readback.mockRestore()
+  })
+
+  it('an integrated step sends one frame', async () => {
+    beginIntegrated()
+    fake.send.mockClear()
+    await usePlaybackStore.getState().step(-1)
+    expect(fake.send.mock.calls).toEqual([[{ kind: 'step', frames: -1 }]])
+  })
+
+  it('an integrated refusal of a command is returned to the caller', async () => {
+    beginIntegrated()
+    fake.send.mockReturnValueOnce(refused)
+    expect(await usePlaybackStore.getState().step(1)).toEqual(refused.error)
+  })
+
+  it('an integrated error before loaded offers engine mode', () => {
+    beginIntegrated()
+    emit({ kind: 'loading', progress: null })
+    expect(usePlaybackStore.getState().integratedPhase).toBe('loading')
+    emit({ kind: 'error', key: 'replays.integrated.error.loadFailed' })
+    const state = usePlaybackStore.getState()
+    expect(state.stageReason).toEqual({ key: 'replays.integrated.error.loadFailed' })
+    expect(state.stageEngineModeOffer).toBe(true)
+    expect(state.session?.playerView).toBeNull()
+  })
+
+  it('an integrated error after loaded shows in the session instead of the stage', () => {
+    beginIntegrated()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: null, pov: null })
+    expect(usePlaybackStore.getState().integratedPhase).toBe('playing')
+    emit({ kind: 'error', key: 'replays.integrated.error.engine' })
+    const state = usePlaybackStore.getState()
+    expect(state.stageReason).toBeNull()
+    expect(state.session?.playerView?.error).toEqual({
+      key: 'replays.integrated.error.engine',
+      params: undefined,
+    })
   })
 
   it('has no session until one begins, then starts at 1x with no view', () => {
@@ -95,6 +202,13 @@ describe('playback store', () => {
       speed: 1,
       fullscreen: false,
     })
+  })
+
+  it("an engine session starts from the player's capabilities and a ready event replaces them", () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    expect(usePlaybackStore.getState().session?.capabilities.seek).toBe(true)
+    emit({ kind: 'ready', mode: 'engine', capabilities: R1Q2_CAPABILITIES })
+    expect(usePlaybackStore.getState().session?.capabilities).toEqual(R1Q2_CAPABILITIES)
   })
 
   it('a display push carries controlsUnavailable into the session', () => {
@@ -170,21 +284,46 @@ describe('playback store', () => {
 
   it('position events feed the reducer; the known duration wins, an unchanged position reads paused', () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
-    handlers.position?.({ positionMs: 1000, durationMs: 5000 })
+    position(1000, 5000)
     expect(usePlaybackStore.getState().session?.view).toMatchObject({
       positionMs: 1000,
       durationMs: 90_000,
       paused: false,
     })
-    handlers.position?.({ positionMs: 1000, durationMs: 5000 })
+    position(1000, 5000)
     expect(usePlaybackStore.getState().session?.view?.paused).toBe(false)
-    handlers.position?.({ positionMs: 1000, durationMs: 5000 })
+    position(1000, 5000)
     expect(usePlaybackStore.getState().session?.view?.paused).toBe(true)
+  })
+
+  it('an unknown engine pause state re-enables the still-position inference', () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(1000)
+    emit({ kind: 'paused', paused: false })
+    emit({ kind: 'paused', paused: null })
+    position(1500)
+    position(1500)
+    position(1500)
+    expect(usePlaybackStore.getState().session?.view?.paused).toBe(true)
+  })
+
+  it("the engine's paused event pauses the view at once and wins over the still inference", () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(1000)
+    emit({ kind: 'paused', paused: true })
+    expect(usePlaybackStore.getState().session?.view?.paused).toBe(true)
+    position(1250)
+    expect(usePlaybackStore.getState().session?.view?.paused).toBe(true)
+    emit({ kind: 'paused', paused: false })
+    position(1500)
+    position(1500)
+    position(1500)
+    expect(usePlaybackStore.getState().session?.view?.paused).toBe(false)
   })
 
   it('falls back to the engine duration when the demo has no known one', () => {
     usePlaybackStore.getState().beginSession('a.dm2', null)
-    handlers.position?.({ positionMs: 0, durationMs: 42_000 })
+    position(0, 42_000)
     expect(usePlaybackStore.getState().session?.view?.durationMs).toBe(42_000)
   })
 
@@ -194,21 +333,28 @@ describe('playback store', () => {
     expect(usePlaybackStore.getState().session?.speed).toBe(4)
   })
 
-  it('finished marks the view ended and keeps the session; ended clears it and unsubscribes', () => {
+  it("the session ends on the player's ended event and disposes the player", () => {
     usePlaybackStore.getState().beginSession('a.dm2', 1000)
-    handlers.state?.({ state: 'finished' })
+    emit({ kind: 'finished' })
     expect(usePlaybackStore.getState().session?.view?.ended).toBe(true)
-    handlers.state?.({ state: 'ended' })
+    emit({ kind: 'ended' })
     expect(usePlaybackStore.getState().session).toBeNull()
-    expect(handlers.offPosition).toHaveBeenCalled()
-    expect(handlers.offState).toHaveBeenCalled()
+    expect(fake.dispose).toHaveBeenCalledTimes(1)
+    expect(fake.listeners.size).toBe(0)
+  })
+
+  it('a new session disposes the previous player', () => {
+    usePlaybackStore.getState().beginSession('a.dm2', null)
+    usePlaybackStore.getState().beginSession('b.dm2', null)
+    expect(fake.dispose).toHaveBeenCalledTimes(1)
+    expect(fake.listeners.size).toBe(1)
   })
 
   it('ignores positions without a session and null positions', () => {
     usePlaybackStore.getState().applyPosition(500, null)
     expect(usePlaybackStore.getState().session).toBeNull()
     usePlaybackStore.getState().beginSession('a.dm2', null)
-    handlers.position?.({ positionMs: null, durationMs: null })
+    usePlaybackStore.getState().applyPosition(null, null)
     expect(usePlaybackStore.getState().session?.view).toBeNull()
   })
 
@@ -217,6 +363,26 @@ describe('playback store', () => {
     usePlaybackStore.getState().setSpeed(2)
     usePlaybackStore.getState().beginSession('b.dm2', null)
     expect(usePlaybackStore.getState().session?.speed).toBe(1)
+  })
+
+  it('volume, console and stop of an engine session are player commands', async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    expect(await usePlaybackStore.getState().setVolume({ percent: 40, muted: true })).toBeNull()
+    expect(await usePlaybackStore.getState().sendConsole('fov 110')).toBeNull()
+    expect(await usePlaybackStore.getState().requestStop()).toBeNull()
+    expect(fake.send.mock.calls.map(([c]) => c)).toEqual([
+      { kind: 'setVolume', percent: 40, muted: true },
+      { kind: 'console', line: 'fov 110' },
+      { kind: 'unload' },
+    ])
+    expect(usePlaybackStore.getState().session?.stopping).toBe(true)
+  })
+
+  it('a refused stop clears the stopping flag and returns the refusal', async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    fake.send.mockResolvedValue(refused)
+    expect(await usePlaybackStore.getState().requestStop()).toEqual(refused.error)
+    expect(usePlaybackStore.getState().session?.stopping).toBe(false)
   })
 })
 
@@ -227,19 +393,48 @@ describe('optimistic timeline in the store', () => {
   const sess = () => usePlaybackStore.getState().session!
   const now = () => Date.now()
 
+  it('an engine session steers through its native player', async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(10_000)
+    await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: -60 })
+    await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 41 })
+    await usePlaybackStore.getState().sendTimeline({ kind: 'togglePause' })
+    await usePlaybackStore.getState().sendTimeline({ kind: 'speed', value: 2 })
+    expect(fake.send.mock.calls.map(([c]) => c)).toEqual([
+      { kind: 'seek', target: { kind: 'relative', ms: -60_000 } },
+      { kind: 'seek', target: { kind: 'absolute', ms: 41_000 } },
+      { kind: 'togglePause' },
+      { kind: 'setSpeed', value: 2 },
+    ])
+    expect(handlers.timeline).not.toHaveBeenCalled()
+  })
+
+  it('a refused engine command rolls the optimistic chain back and returns the refusal', async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(10_000)
+    let answer: (r: typeof refused) => void = () => {}
+    fake.send.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const pending = usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 60 })
+    expect(expected(sess().optimistic, now()).positionMs).toBe(60_000)
+    answer(refused)
+    expect(await pending).toEqual({ key: 'replays.timeline.refused' })
+    expect(expected(sess().optimistic, now()).positionMs).toBe(10_000)
+    expect(sess().optimistic.position).toHaveLength(0)
+  })
+
   it('a disagreeing position event replaces the expected position', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
-    handlers.position?.({ positionMs: 10_000, durationMs: 90_000 })
+    position(10_000)
     await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 60 })
     expect(expected(sess().optimistic, now()).positionMs).toBe(60_000)
-    handlers.position?.({ positionMs: 20_000, durationMs: 90_000 })
+    position(20_000)
     expect(expected(sess().optimistic, now()).positionMs).toBe(20_000)
     expect(sess().optimistic.position).toHaveLength(0)
   })
 
   it('waiting appears after 1 s and clears on give-up after 5 s', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
-    handlers.position?.({ positionMs: 10_000, durationMs: 90_000 })
+    position(10_000)
     await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 60 })
     vi.advanceTimersByTime(999)
     expect(sess().waiting.has('position')).toBe(false)
@@ -253,7 +448,7 @@ describe('optimistic timeline in the store', () => {
 
   it('a refused speed reverts to the confirmed speed', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
-    handlers.timeline.mockResolvedValue(refused)
+    fake.send.mockReturnValue(refused)
     const error = await usePlaybackStore.getState().sendTimeline({ kind: 'speed', value: 4 })
     expect(error).toEqual({ key: 'replays.timeline.refused' })
     expect(expected(sess().optimistic, now()).speed).toBe(1)
@@ -269,23 +464,26 @@ describe('optimistic timeline in the store', () => {
 
   it('a refused position jump reverts to the confirmed position; a throw reports the generic error', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
-    handlers.position?.({ positionMs: 10_000, durationMs: 90_000 })
-    handlers.timeline.mockResolvedValue({ ok: false, error: { key: 'replays.timeline.refused' } })
+    position(10_000)
+    fake.send.mockResolvedValue(refused)
     expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 10 })).toEqual({
       key: 'replays.timeline.refused',
     })
     expect(expected(sess().optimistic, now()).positionMs).toBe(10_000)
-    handlers.timeline.mockRejectedValue(new Error('boom'))
+    fake.send.mockImplementation(() => {
+      throw new Error('boom')
+    })
     expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 10 })).toEqual({
       key: 'replays.timeline.error',
     })
     expect(expected(sess().optimistic, now()).positionMs).toBe(10_000)
   })
 
-  it('fullscreen bypasses the chains', async () => {
+  it('fullscreen bypasses the chains and the player', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
     await usePlaybackStore.getState().sendTimeline({ kind: 'fullscreen' })
     expect(handlers.timeline).toHaveBeenCalledWith({ kind: 'fullscreen' })
+    expect(fake.send).not.toHaveBeenCalled()
     expect(sess().optimistic.nextId).toBe(1)
   })
 })
@@ -296,24 +494,25 @@ describe('start position', () => {
       .getState()
       .beginSession('a.dm2', 90_000, { id: 'd1', archived: false, startAtS: 41 })
     expect(usePlaybackStore.getState().session).toMatchObject({ demoId: 'd1', pendingSeekS: 41 })
+    expect(fake.send).not.toHaveBeenCalled()
 
-    // A sample without a position says nothing about the engine taking commands yet.
-    handlers.position?.({ positionMs: null, durationMs: null })
-    expect(handlers.timeline).not.toHaveBeenCalled()
+    position(0)
+    position(250)
+    emit({ kind: 'paused', paused: false })
 
-    handlers.position?.({ positionMs: 0, durationMs: 90_000 })
-    handlers.position?.({ positionMs: 250, durationMs: 90_000 })
-
-    expect(handlers.timeline).toHaveBeenCalledTimes(1)
-    expect(handlers.timeline).toHaveBeenCalledWith({ kind: 'seekTo', seconds: 41 })
+    expect(fake.send).toHaveBeenCalledTimes(1)
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'seek',
+      target: { kind: 'absolute', ms: 41_000 },
+    })
     expect(usePlaybackStore.getState().session?.pendingSeekS).toBeNull()
   })
 
   it('a session without a start position sends nothing on its positions', () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000, { id: 'd1', archived: true })
-    handlers.position?.({ positionMs: 0, durationMs: 90_000 })
+    position(0)
 
-    expect(handlers.timeline).not.toHaveBeenCalled()
+    expect(fake.send).not.toHaveBeenCalled()
     expect(usePlaybackStore.getState().session).toMatchObject({ demoId: 'd1', archived: true })
   })
 })

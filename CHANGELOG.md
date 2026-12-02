@@ -14,7 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
-- Demos can play inside the launcher, with sound (experimental), switchable in Settings.
+- Demos can play inside the launcher, with sound, seek, speed and frame steps (experimental), switchable in Settings.
 
 ### Changed
 

@@ -133,6 +133,38 @@ describe('fake engine bridge', () => {
   })
 })
 
+describe('fake engine clock', () => {
+  it('the position advances by real ms x speed only while a demo plays unpaused', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw.FS.writeFile('/q2/baseq2/demos/a.dm2', new Uint8Array(1))
+
+    raw._q2l_frame(1000)
+    raw._q2l_frame(1500)
+    expect(counters().positionMs).toBe(0)
+
+    runConsole(raw, 'demo a.dm2')
+    raw._q2l_frame(2000)
+    raw._q2l_frame(2100)
+    expect(counters().positionMs).toBe(100)
+
+    raw._q2l_set_speed(2)
+    raw._q2l_frame(2200)
+    expect(counters().positionMs).toBe(300)
+
+    raw._q2l_set_paused(1)
+    raw._q2l_frame(3200)
+    expect(counters().positionMs).toBe(300)
+
+    raw._q2l_seek(0, 100)
+    expect(counters().positionMs).toBe(400)
+    raw._q2l_seek(1, 5000)
+    expect(counters().positionMs).toBe(5000)
+  })
+})
+
 describe('fake engine console', () => {
   const boot = async (print: (t: string) => void) => {
     vi.stubGlobal('requestAnimationFrame', () => 1)

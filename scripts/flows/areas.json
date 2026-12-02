@@ -959,6 +959,7 @@
       ],
       "flows": [
         "replays-integrated-canvas",
+        "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-playback-mode",
         "replays-stage"

@@ -16,7 +16,13 @@ vi.mock('../client', (importOriginal) =>
   }),
 )
 
-vi.mock('./integrated-session', () => ({ engineLost: vi.fn(), closeIntegratedAudio: vi.fn() }))
+vi.mock('./integrated-session', () => ({
+  engineLost: vi.fn(),
+  onEngineLost: vi.fn(() => () => undefined),
+  closeIntegratedAudio: vi.fn(),
+  playIntegrated: vi.fn(),
+  stopIntegrated: vi.fn(),
+}))
 
 let frames: Map<number, FrameRequestCallback>
 let nextFrame: number
@@ -85,7 +91,7 @@ describe('EngineCanvas', () => {
       true,
     )
     expect(host.canvas.hasAttribute('tabindex')).toBe(false)
-    expect(host.resumeLoop).toHaveBeenCalledOnce()
+    expect(host.resumeLoop).not.toHaveBeenCalled()
     expect([host.canvas.width, host.canvas.height]).toEqual([600, 450])
     expect(host.resize).toHaveBeenCalledTimes(1)
 

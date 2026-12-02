@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ENGINE_MODE_CAPABILITIES,
+  INTEGRATED_CAPABILITIES,
+  R1Q2_CAPABILITIES,
+} from '@shared/replays/player-api'
+import { controlAvailability, type ControlAvailabilityInput } from './control-availability'
+
+const base: ControlAvailabilityInput = {
+  mode: 'engine',
+  capabilities: ENGINE_MODE_CAPABILITIES,
+  controlsReason: null,
+  paused: false,
+  ended: false,
+  fullscreen: false,
+}
+
+describe('controlAvailability', () => {
+  it('an R1Q2 session disables every steering control from its capabilities', () => {
+    const result = controlAvailability({
+      ...base,
+      capabilities: R1Q2_CAPABILITIES,
+      controlsReason: { key: 'replays.playback.r1q2' },
+    })
+    for (const control of Object.values(result)) {
+      expect(control).toEqual({ enabled: false, reasonKey: 'replays.playback.r1q2' })
+    }
+  })
+
+  it('engine mode disables the step with its reason', () => {
+    expect(controlAvailability(base).step).toEqual({
+      enabled: false,
+      reasonKey: 'replays.player.unavailable.stepEngineMode',
+    })
+  })
+
+  it('integrated mode allows a step only while paused', () => {
+    const integrated = {
+      ...base,
+      mode: 'integrated' as const,
+      capabilities: INTEGRATED_CAPABILITIES,
+    }
+    expect(controlAvailability({ ...integrated, paused: true }).step.enabled).toBe(true)
+    expect(controlAvailability({ ...integrated, paused: false }).step.enabled).toBe(false)
+    expect(controlAvailability({ ...integrated, paused: true, ended: true }).step.enabled).toBe(
+      false,
+    )
+  })
+})

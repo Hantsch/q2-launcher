@@ -4,21 +4,28 @@ import {
   type PlaybackView,
   type TimelineAction,
 } from '@shared/replays/timeline'
-import type { LocalizedMessage } from '@shared/types'
+import { fail, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { PlayerMode } from '@shared/replays/player-mode'
+import {
+  type DemoPlayer,
+  type PlayerCapabilities,
+  type PlayerCommand,
+  type PlayerEvent,
+  type PlayerView,
+  reducePlayerView,
+} from '@shared/replays/player-api'
 import type { CinemaAvailability } from '@shared/replays/cinema'
 import type { ReplaysPlaybackDisplay } from '@shared/modules/replays'
 import {
+  consoleSend,
   onPlaybackDisplay,
-  onPlaybackPosition,
-  onPlaybackState,
   playbackCinema,
   playbackDisplayRead,
   playbackStop,
   playbackVolume,
   playbackTimeline,
 } from './client'
-import { setIntegratedVolume, stopIntegrated } from './integrated/integrated-session'
+import { createDemoPlayer } from './demo-player'
 import {
   applyReadback,
   confirmSpeed,
@@ -39,8 +46,9 @@ import {
  * When a session begins: on `demo.play` success (`useDemoPlay` calls `beginSession`), not on the
  * first position event. Only the play action knows the demo's name and its 138 `durationMs`, and
  * the strip should appear the moment the launch is accepted rather than up to 250 ms later.
- * Position events that arrive without a session are ignored; the session ends on a `state: ended`
- * event (or an explicit `endSession`). Event subscriptions live exactly as long as the session.
+ * Position events that arrive without a session are ignored; the session ends on the player's
+ * `ended` event (or an explicit `endSession`). Subscriptions and the engine-mode player live exactly
+ * as long as the session.
  */
 /** Story 187: how the running demo is shown. */
 export type PlaybackMode = 'preview' | 'cinema' | 'fullscreen'
@@ -63,8 +71,10 @@ export interface PlaybackSession {
   pendingSeekS: number | null
   /** The playing demo's 138 `durationMs`; wins over the engine's own figure in the reducer. */
   knownDurationMs: number | null
-  /** Null until the first position sample arrives. */
+  /** Null until the first position sample arrives. For an integrated session a mirror of `playerView`. */
   view: PlaybackView | null
+  /** The player's folded events; set for integrated sessions only, which never use `optimistic`. */
+  playerView: PlayerView | null
   /** Last speed the user set; 1x at session start. Local only - the engine has no read-back. */
   speed: number
   /** Game volume as main holds it; the level survives muting so unmute can restore it. (story 237) */
@@ -79,6 +89,8 @@ export interface PlaybackSession {
   cinemaAvailability: CinemaAvailability
   /** Why the engine takes no channel commands (an i18n key), or null; set for R1Q2 sessions. */
   controlsUnavailable: { key: string } | null
+  /** What the player can do: its capabilities at session start, then those of its latest `ready`. */
+  capabilities: PlayerCapabilities
   /** Story 173: a stop was requested; the session still ends only on `state: ended`. */
   stopping: boolean
   /** Story 184: the expected timeline - last readback plus commands still in flight. */
@@ -121,6 +133,10 @@ interface PlaybackStoreState {
   requestStop: () => Promise<LocalizedMessage | null>
   /** Story 184: sends a timeline action optimistically; resolves to the refusal to show, or null. */
   sendTimeline: (action: TimelineAction) => Promise<LocalizedMessage | null>
+  /** Steps one frame forward or back while paused (integrated); resolves to the refusal, or null. */
+  step: (frames: 1 | -1) => Promise<LocalizedMessage | null>
+  /** Sends one console line to the playing demo; resolves to the refusal to show, or null. */
+  sendConsole: (line: string) => Promise<LocalizedMessage | null>
   setSpeed: (speed: number) => void
   /** Sets the game volume optimistically; resolves to the refusal to show, or null. (story 237) */
   setVolume: (volume: PlaybackVolume) => Promise<LocalizedMessage | null>
@@ -140,6 +156,8 @@ export interface SessionDemo {
   id: string
   archived: boolean
   startAtS?: number
+  /** Required to load a demo into the integrated player. */
+  installationId?: string
   kind?: PlayerMode
   controlsUnavailable?: { key: string }
 }
@@ -149,7 +167,58 @@ type DisplayUpdate = Pick<ReplaysPlaybackDisplay, 'fullscreen'> &
   Partial<Omit<ReplaysPlaybackDisplay, 'fullscreen'>>
 
 let unsubscribers: Array<() => void> = []
+/** The session's player; null outside one. */
+let player: DemoPlayer | null = null
+/** The engine's last reported pause state this session; null until it reported one. */
+let enginePaused: boolean | null = null
 let timers = new Set<ReturnType<typeof setTimeout>>()
+
+function disposePlayer(): void {
+  const p = player
+  player = null
+  enginePaused = null
+  if (p) void p.dispose()
+}
+
+type SteeringAction = Exclude<TimelineAction, { kind: 'fullscreen' }>
+type SpeedStep = Extract<PlayerCommand, { kind: 'setSpeed' }>['value']
+
+function toCommand(action: SteeringAction): PlayerCommand {
+  switch (action.kind) {
+    case 'togglePause':
+      return { kind: 'togglePause' }
+    case 'jump':
+      return { kind: 'seek', target: { kind: 'relative', ms: action.deltaS * 1000 } }
+    case 'seekTo':
+      return { kind: 'seek', target: { kind: 'absolute', ms: Math.round(action.seconds * 1000) } }
+    case 'speed':
+      // The timeline schema refines its speed to the same steps; the player re-validates it.
+      return { kind: 'setSpeed', value: action.value as SpeedStep }
+  }
+}
+
+/** Sends through the session's player, or straight to main when there is none (a cinema session). */
+async function sendCommand(
+  command: PlayerCommand,
+  direct: () => Promise<Outcome<void>>,
+  thrownKey = 'replays.timeline.error',
+): Promise<LocalizedMessage | null> {
+  try {
+    // `send` may answer synchronously or with a promise; either way a refusal comes back here.
+    const result = await (player ? Promise.resolve(player.send(command)) : direct())
+    return result.ok ? null : result.error
+  } catch {
+    return { key: thrownKey }
+  }
+}
+
+const mirrorOf = (pv: PlayerView): PlaybackView => ({
+  positionMs: pv.positionMs,
+  durationMs: pv.durationMs,
+  paused: pv.paused,
+  ended: pv.ended,
+  stillCount: pv.stillCount,
+})
 
 function clearTimers(): void {
   for (const t of timers) clearTimeout(t)
@@ -175,6 +244,23 @@ function update(
     let optimistic = fn(s.session.optimistic)
     if (dropStale) optimistic = giveUp(optimistic, now)
     return { session: { ...s.session, optimistic, waiting: waiting(optimistic, now) } }
+  })
+}
+
+/**
+ * The engine reports a pause change after the position of the same sample, so the view takes it
+ * at once instead of on the next position; that position's stale pause reads as a stale readback.
+ */
+function applyEnginePaused(set: SetState, paused: boolean): void {
+  set((s) => {
+    const view = s.session?.view
+    if (s.session === null || !view || view.paused === paused) return s
+    const now = Date.now()
+    const next = { ...view, paused }
+    const optimistic = applyReadback(s.session.optimistic, next, now)
+    return {
+      session: { ...s.session, view: next, optimistic, waiting: waiting(optimistic, now) },
+    }
   })
 }
 
@@ -234,8 +320,11 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   beginSession: (demoName, knownDurationMs, demo) => {
     unsubscribeAll()
     clearTimers()
+    disposePlayer()
     const optimistic = createTimeline({ view: null, durationMs: knownDurationMs }, Date.now())
     const integrated = demo?.kind === 'integrated'
+    // Created before the display subscription below: both listen to the display event.
+    const next = createDemoPlayer(integrated ? 'integrated' : 'engine')
     set({
       // An integrated session has no armStage call of its own: the canvas needs the stage.
       ...(integrated ? { stageArmed: true } : {}),
@@ -245,9 +334,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         demoName,
         demoId: demo?.id ?? null,
         archived: demo?.archived ?? false,
-        pendingSeekS: demo?.startAtS ?? null,
+        pendingSeekS: integrated ? null : (demo?.startAtS ?? null),
         knownDurationMs,
         view: null,
+        playerView: null,
         speed: 1,
         volume: { percent: 100, muted: false },
         fullscreen: false,
@@ -255,19 +345,108 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         mode: 'preview',
         cinemaAvailability: { available: true },
         controlsUnavailable: demo?.controlsUnavailable ?? null,
+        capabilities: next.capabilities,
         stopping: false,
         optimistic,
         waiting: new Set(),
       },
     })
+    player = next
+    let loaded = false
+    const fold = (event: PlayerEvent): void =>
+      set((s) => {
+        if (s.session === null) return s
+        const playerView = reducePlayerView(s.session.playerView, event)
+        return { session: { ...s.session, playerView, view: mirrorOf(playerView) } }
+      })
+    const onIntegratedEvent = (event: PlayerEvent): void => {
+      switch (event.kind) {
+        case 'ready': {
+          const { capabilities } = event
+          set((s) => (s.session === null ? s : { session: { ...s.session, capabilities } }))
+          return
+        }
+        case 'loading':
+          get().setIntegratedPhase('loading')
+          return
+        case 'loaded':
+          loaded = true
+          get().setIntegratedPhase('playing')
+          fold(event)
+          return
+        case 'finished':
+          get().setIntegratedPhase('finished')
+          fold(event)
+          return
+        case 'error':
+          if (loaded) {
+            fold(event)
+            return
+          }
+          get().setIntegratedPhase(null)
+          get().setStageReason(
+            { key: event.key, ...(event.params ? { params: event.params } : {}) },
+            true,
+          )
+          return
+        case 'ended':
+          get().endSession()
+          return
+        case 'hud':
+          return
+        case 'volume': {
+          const volume = { percent: event.percent, muted: event.muted }
+          set((s) => (s.session === null ? s : { session: { ...s.session, volume } }))
+          return
+        }
+        default:
+          fold(event)
+      }
+    }
+    const onEvent = (event: PlayerEvent): void => {
+      switch (event.kind) {
+        case 'ready': {
+          const { capabilities } = event
+          set((s) => (s.session === null ? s : { session: { ...s.session, capabilities } }))
+          return
+        }
+        case 'position':
+          get().applyPosition(event.positionMs, event.durationMs, enginePaused)
+          return
+        case 'paused':
+          enginePaused = event.paused
+          if (event.paused !== null) applyEnginePaused(set, event.paused)
+          return
+        case 'finished':
+          get().applyState('finished')
+          return
+        case 'ended':
+          get().endSession()
+          return
+      }
+    }
     unsubscribers = [
-      onPlaybackPosition((p) => get().applyPosition(p.positionMs, p.durationMs, p.paused)),
-      onPlaybackState((s) => get().applyState(s.state)),
+      next.subscribe(integrated ? onIntegratedEvent : onEvent),
       onPlaybackDisplay((p) => get().applyDisplay(p)),
     ]
     // The display event only fires on change; read the state the session starts in (cinema availability).
     // Main knows no integrated session, so there is no display state to read for one.
-    if (integrated) return
+    if (integrated) {
+      const { id, installationId, startAtS } = demo
+      void (async () => {
+        const result = await sendCommand(
+          {
+            kind: 'load',
+            demoId: id,
+            installationId: installationId ?? '',
+            ...(startAtS !== undefined ? { startAtMs: startAtS * 1000 } : {}),
+          },
+          () => Promise.resolve(fail('replays.playback.error.noSession')),
+        )
+        if (result !== null && get().session !== null) get().setStageReason(result, true)
+      })()
+      return
+    }
     void playbackDisplayRead()
       .then((result) => {
         if (result.ok && get().session !== null) get().applyDisplay(result.value)
@@ -277,6 +456,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   endSession: () => {
     unsubscribeAll()
     clearTimers()
+    disposePlayer()
     set({
       session: null,
       stageArmed: false,
@@ -291,21 +471,14 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     const setStopping = (stopping: boolean): void =>
       set((s) => (s.session === null ? s : { session: { ...s.session, stopping } }))
     if (get().session?.kind === 'integrated') {
-      // Main knows no integrated session and sends no `ended` event for one. (story 291)
-      await stopIntegrated()
-      get().endSession()
+      // Disposing makes the player emit `ended` last, which ends the session.
+      await player?.dispose()
       return null
     }
     setStopping(true)
-    try {
-      const result = await playbackStop()
-      if (result.ok) return null
-      setStopping(false)
-      return result.error
-    } catch {
-      setStopping(false)
-      return { key: 'replays.timeline.error' }
-    }
+    const error = await sendCommand({ kind: 'unload' }, () => playbackStop())
+    if (error !== null) setStopping(false)
+    return error
   },
   sendTimeline: async (action) => {
     // The game window is the launcher's to toggle; it has no chain and no readback.
@@ -319,6 +492,12 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     }
     const current = get().session
     if (current === null) return null
+    if (current.kind === 'integrated') {
+      const error = await sendCommand(toCommand(action), () => playbackTimeline(action))
+      if (error !== null) return error
+      if (action.kind === 'speed' && get().session !== null) get().setSpeed(action.value)
+      return null
+    }
     const { state, id } = enqueue(current.optimistic, action, Date.now())
     update(set, () => state)
     scheduleReevaluation(set)
@@ -326,12 +505,8 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       update(set, (o) => refuse(o, id))
       return error
     }
-    try {
-      const result = await playbackTimeline(action)
-      if (!result.ok) return fail(result.error)
-    } catch {
-      return fail({ key: 'replays.timeline.error' })
-    }
+    const error = await sendCommand(toCommand(action), () => playbackTimeline(action))
+    if (error !== null) return fail(error)
     if (action.kind === 'speed') {
       update(set, (o) => confirmSpeed(o, id))
       if (get().session !== null) get().setSpeed(action.value)
@@ -341,18 +516,19 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   setSpeed: (speed) => set((s) => (s.session === null ? s : { session: { ...s.session, speed } })),
   setVolume: async (volume) => {
     set((s) => (s.session === null ? s : { session: { ...s.session, volume } }))
-    if (get().session?.kind === 'integrated') {
-      // The launcher's own audio output is the only volume; main holds no game for it. (story 293)
-      setIntegratedVolume(volume)
-      return null
-    }
-    try {
-      const result = await playbackVolume(volume)
-      return result.ok ? null : result.error
-    } catch {
-      return { key: 'replays.timeline.error' }
-    }
+    const { percent, muted } = volume
+    return sendCommand({ kind: 'setVolume', percent, muted }, () => playbackVolume(volume))
   },
+  step: (frames) =>
+    sendCommand({ kind: 'step', frames }, () =>
+      Promise.resolve(fail('replays.playback.error.noSession')),
+    ),
+  sendConsole: (line) =>
+    sendCommand(
+      { kind: 'console', line },
+      () => consoleSend(line),
+      'replays.console.error.noSession',
+    ),
   applyPosition: (positionMs, engineDurationMs, enginePaused = null) => {
     // Read inside `set`, so a position racing another one cannot send the seek twice.
     let seekS = null as number | null

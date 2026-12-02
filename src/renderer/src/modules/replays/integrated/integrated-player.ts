@@ -13,6 +13,7 @@ import { engineLoader } from './engine-loader'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
 import { readState, type EngineState } from './engine-state'
 import {
+  onEngineLost,
   pauseIntegratedAudio,
   playIntegrated,
   setIntegratedVolume,
@@ -48,9 +49,15 @@ export interface IntegratedPlayerDeps {
   play(args: { demoId: string; installationId: string }, hooks: IntegratedHooks): Promise<void>
   stop(): Promise<void>
   durationOf(demoId: string): number | null
+  /** The GL context is gone: nothing may call into the module again. */
+  onLost(listener: () => void): () => void
 }
 
-export type IntegratedPlayer = DemoPlayer & { latestPosition(): number | null }
+export type IntegratedPlayer = Omit<DemoPlayer, 'send'> & {
+  /** The engine answers in-process: every outcome is known synchronously. */
+  send(command: PlayerCommand): Outcome<void>
+  latestPosition(): number | null
+}
 
 const defaultDeps: IntegratedPlayerDeps = {
   now: () => performance.now(),
@@ -60,6 +67,7 @@ const defaultDeps: IntegratedPlayerDeps = {
   play: playIntegrated,
   stop: stopIntegrated,
   durationOf: () => null,
+  onLost: onEngineLost,
 }
 
 type Control = Exclude<PlayerCommand, { kind: 'load' | 'unload' }>
@@ -94,6 +102,8 @@ export function createIntegratedPlayer(
   let durationMs: number | null = null
   let latest: number | null = null
   let lastPosition: { at: number; positionMs: number } | null = null
+  // A seek or step was sent: the next diffed frame reports its position past the throttle.
+  let positionDue = false
 
   const emit = (event: PlayerEvent): void => {
     if (ended) return
@@ -123,10 +133,12 @@ export function createIntegratedPlayer(
     }
     // Compared with the last emitted value, not the last read one: a change swallowed by the
     // throttle still goes out on a later frame.
+    const due = positionDue
+    positionDue = false
     if (
       lastPosition !== null &&
       s.positionMs !== lastPosition.positionMs &&
-      at - lastPosition.at >= POSITION_INTERVAL_MS
+      (due || at - lastPosition.at >= POSITION_INTERVAL_MS)
     ) {
       lastPosition = { at, positionMs: s.positionMs }
       emit({ kind: 'position', positionMs: s.positionMs, durationMs })
@@ -142,8 +154,19 @@ export function createIntegratedPlayer(
     // A callback that fires after its cancel, or while stop is awaited, must not step the engine.
     if (closed || !mod) return
     const at = deps.now()
-    // `_q2l_frame` takes absolute real time like the host loop it replaces; a throw stops the loop.
-    mod._q2l_frame(Math.floor(at))
+    // `_q2l_frame` takes absolute real time like the host loop it replaces; a throw stops the loop
+    // and is reported once, so a frozen picture never goes unexplained.
+    try {
+      mod._q2l_frame(Math.floor(at))
+    } catch (error) {
+      snapshot = null
+      emit({
+        kind: 'error',
+        key: ENGINE_ERROR,
+        params: { detail: error instanceof Error ? error.message : String(error) },
+      })
+      return
+    }
     // Rescheduled before any listener runs, so a dispose from a listener cancels this request.
     frame = deps.requestFrame(tick)
     if (snapshot === null) return
@@ -155,6 +178,14 @@ export function createIntegratedPlayer(
     diff(prev, s, at)
   }
 
+  // A lost context ends the loop for good: the module is unusable until a new load.
+  const unsubscribeLost = deps.onLost(() => {
+    if (frame !== null) deps.cancelFrame(frame)
+    frame = null
+    module = null
+    snapshot = null
+  })
+
   const startLoop = (): void => {
     if (frame === null) frame = deps.requestFrame(tick)
   }
@@ -162,6 +193,9 @@ export function createIntegratedPlayer(
   const hooksFor = (gen: number, startAtMs: number | undefined): IntegratedHooks => ({
     onLoading: () => {
       if (live(gen)) emit({ kind: 'loading', progress: null })
+    },
+    onVolume: ({ percent, muted }) => {
+      if (live(gen)) emit({ kind: 'volume', percent, muted })
     },
     onPlaying: () => {
       const mod = module
@@ -196,6 +230,7 @@ export function createIntegratedPlayer(
     snapshot = null
     latest = null
     lastPosition = null
+    positionDue = false
     durationMs = deps.durationOf(command.demoId)
     emit({ kind: 'ready', mode: 'integrated', capabilities: INTEGRATED_CAPABILITIES })
     deps.loadEngine().then(
@@ -221,11 +256,15 @@ export function createIntegratedPlayer(
   const end = (): Promise<void> => {
     if (ending) return ending
     closed = true
+    unsubscribeLost()
     generation += 1
     snapshot = null
     if (frame !== null) deps.cancelFrame(frame)
     frame = null
-    ending = (async () => {
+    // `ended` can fire before the IIFE returns, so a re-entrant `end()` needs a promise already.
+    let settled: () => void = () => {}
+    ending = new Promise<void>((resolve) => (settled = resolve))
+    void (async () => {
       if (playStarted) {
         try {
           await deps.stop()
@@ -236,6 +275,7 @@ export function createIntegratedPlayer(
       if (accepted) emit({ kind: 'ended' })
       ended = true
       listeners.clear()
+      settled()
     })()
     return ending
   }
@@ -255,6 +295,7 @@ export function createIntegratedPlayer(
         break
       case 'seek': {
         const { target } = command
+        positionDue = true
         if (target.kind === 'relative') mod._q2l_seek(0, target.ms)
         else if (target.kind === 'absolute') mod._q2l_seek(1, target.ms)
         else mod._q2l_seek(2, target.percent)
@@ -265,6 +306,7 @@ export function createIntegratedPlayer(
         break
       case 'step':
         if (!isPaused()) return fail(STEP_WHILE_PLAYING)
+        positionDue = true
         mod._q2l_seek(0, command.frames * STEP_MS)
         break
       case 'setVolume':

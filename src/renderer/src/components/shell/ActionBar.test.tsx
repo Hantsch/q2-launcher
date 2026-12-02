@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Installation, Job } from '@shared/types'
 import { DEFAULT_SETTINGS } from '@shared/types'
+import { ENGINE_MODE_CAPABILITIES } from '@shared/replays/player-api'
 import { initI18n } from '../../i18n'
 import { useLauncher } from '../../store/useLauncher'
 import { usePlaybackStore } from '../../modules/replays/playback-store'
@@ -146,12 +147,14 @@ describe('ActionBar', () => {
         pendingSeekS: null,
         knownDurationMs: null,
         view: null,
+        playerView: null,
         speed: 1,
         volume: { percent: 100, muted: false },
         mode: 'preview',
         kind: 'engine',
         cinemaAvailability: { available: true },
         controlsUnavailable: null,
+        capabilities: ENGINE_MODE_CAPABILITIES,
         fullscreen: false,
         stopping: false,
         optimistic: createTimeline({ view: null }, 0),
@@ -187,12 +190,14 @@ describe('ActionBar', () => {
         pendingSeekS: null,
         knownDurationMs: null,
         view: null,
+        playerView: null,
         speed: 1,
         volume: { percent: 100, muted: false },
         mode: 'preview',
         kind: 'engine',
         cinemaAvailability: { available: true },
         controlsUnavailable: null,
+        capabilities: ENGINE_MODE_CAPABILITIES,
         fullscreen: false,
         stopping: false,
         optimistic: createTimeline({ view: null }, 0),

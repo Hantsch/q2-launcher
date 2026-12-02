@@ -13,7 +13,9 @@ export interface EngineCanvasProps {
  * Hosts the loader-owned engine canvas inside the stage. The canvas and its WebGL
  * context outlive this component: unmounting only pauses, disconnects and detaches, so a remount
  * re-attaches the same instance. The drawing buffer has one owner - this component - and is kept
- * at CSS size x devicePixelRatio. The canvas gets no tabindex: the engine receives no keys. (story 290)
+ * at CSS size x devicePixelRatio. The canvas gets no tabindex: the engine receives no keys. It never
+ * resumes the host loop: the integrated player owns the one frame loop of a session, and outside a
+ * session there is nothing to draw. (story 290)
  */
 export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
   const { t } = useTranslation()
@@ -86,7 +88,6 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
         loaded.canvas.className = 'block h-full w-full'
         loaded.canvas.addEventListener('webglcontextlost', onContextLost)
         container.appendChild(loaded.canvas)
-        loaded.resumeLoop()
         fitBuffer()
       },
       () => {

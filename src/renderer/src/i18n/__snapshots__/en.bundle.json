@@ -3111,7 +3111,6 @@
         "lockedWhilePlaying": "Stop the demo to switch"
       },
       "unavailable": {
-        "controlsComingSoon": "Timeline controls are coming soon for integrated playback.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
@@ -3119,6 +3118,7 @@
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "viewIntegratedMode": "Cinema and fullscreen are not available in integrated mode yet.",
         "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO."
       }
     },
@@ -3235,6 +3235,8 @@
       "stateFinished": "Finished",
       "statePaused": "Paused",
       "statePlaying": "Playing",
+      "stepBack": "Step back one frame",
+      "stepForward": "Step forward one frame",
       "volume": {
         "label": "Game volume",
         "mute": "Mute",

@@ -10,9 +10,12 @@ import {
   RotateCcw,
   RotateCw,
   Square,
+  StepBack,
+  StepForward,
 } from 'lucide-react'
 import type { LocalizedMessage } from '@shared/types'
 import type { DemoRow } from '@shared/modules/replays'
+import { R1Q2_CAPABILITIES } from '@shared/replays/player-api'
 import { SIDECAR_LIMITS } from '@shared/replays/sidecar'
 import {
   JUMP_STEP_S,
@@ -27,7 +30,9 @@ import { Select } from '../../../components/ui/controls'
 import { useOverlayRegistration } from '../../../lib/overlay-registry'
 import { cn } from '../../../lib/cn'
 import { usePlaybackStore } from '../playback-store'
+import { controlAvailability, type SteeringControl } from '../control-availability'
 import type { RowPatcher } from '../demo-editor-store'
+import { UnavailableHint } from './UnavailableHint'
 import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
 import {
@@ -86,6 +91,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const requestStop = usePlaybackStore((state) => state.requestStop)
   const setCinema = usePlaybackStore((state) => state.setCinema)
   const setVolume = usePlaybackStore((state) => state.setVolume)
+  const step = usePlaybackStore((state) => state.step)
   const [error, setError] = useState<LocalizedMessage | null>(null)
   // The native speed popup paints above the page (and the game window): park the game while it is open.
   const [speedOpen, setSpeedOpen] = useState(false)
@@ -95,50 +101,76 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const cinemaReasonId = useId()
   const commentReasonId = useId()
   const engineReasonId = useId()
+  const seekReasonId = useId()
+  const stepReasonId = useId()
+  const viewReasonId = useId()
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
   const optimistic = session?.optimistic
   const shown = useExpectedTimeline(
     optimistic ?? createEmpty,
-    session !== null && !session.fullscreen && !(session.view?.ended ?? false),
+    session !== null &&
+      !session.fullscreen &&
+      session.kind !== 'integrated' &&
+      !(session.view?.ended ?? false),
   )
 
   if (session === null) return null
 
   const engineReason = session.controlsUnavailable
-  const locked = engineReason !== null
-  const lock = locked ? { 'aria-disabled': true as const, 'aria-describedby': engineReasonId } : {}
+  const integrated = session.kind === 'integrated'
+  // An integrated session has no optimistic timeline: the player's own view is the truth.
+  const pv = session.playerView
   const view = session.view
   const durationMs = view?.durationMs ?? session.knownDurationMs
   const hasDuration = durationMs !== null && durationMs > 0
-  const displayedMs = shown.positionMs
+  const displayedMs = integrated ? (pv?.positionMs ?? 0) : shown.positionMs
   const positionMs = displayedMs
-  const paused = shown.paused
+  const paused = integrated ? (pv?.paused ?? false) : shown.paused
+  const shownError = error ?? pv?.error ?? null
+  const speedShown = integrated ? (pv?.speed ?? 1) : shown.speed
   const fullscreen = session.fullscreen
   const inCinema = session.mode === 'cinema'
   const cinemaReason = session.cinemaAvailability.available
     ? null
     : session.cinemaAvailability.reason
   const ended = view?.ended ?? false
+  // The display event that reports the engine reason reaches the store before the player's `ready`.
+  const locked = engineReason !== null && !integrated
+  const availability = controlAvailability({
+    mode: session.kind,
+    capabilities: locked ? R1Q2_CAPABILITIES : session.capabilities,
+    controlsReason: engineReason,
+    paused,
+    ended,
+    fullscreen,
+  })
+  // R1Q2 case of the helper: one combined reason line stands for every control.
+  const gate = (control: SteeringControl) =>
+    availability[control].enabled
+      ? {}
+      : {
+          'aria-disabled': true as const,
+          ...(locked ? { 'aria-describedby': engineReasonId } : {}),
+        }
+  const viewReasonKey = availability.cinema.reasonKey
+  const showViewReason = !locked && !fullscreen && integrated && viewReasonKey !== null
+  const showStepReason = !locked && !fullscreen && !integrated
   // Leaving cinema is always possible; entering needs availability and a demo that has not ended.
-  const cinemaBlocked = locked || (!inCinema && (cinemaReason !== null || ended))
-  const integrated = session.kind === 'integrated'
-  const positionText = integrated
-    ? t('common.label.noValue')
-    : locked
-      ? t('replays.timeline.durationUnknown')
-      : formatPlaybackPosition(positionMs)
-  const durationText = integrated
-    ? t('common.label.noValue')
-    : hasDuration
-      ? formatPlaybackPosition(durationMs)
-      : t('replays.timeline.durationUnknown')
+  const cinemaBlocked =
+    !availability.cinema.enabled || (!inCinema && (cinemaReason !== null || ended))
+  const positionText = locked
+    ? t('replays.timeline.durationUnknown')
+    : formatPlaybackPosition(positionMs)
+  const durationText = hasDuration
+    ? formatPlaybackPosition(durationMs)
+    : t('replays.timeline.durationUnknown')
   const durationS = hasDuration ? Math.floor(durationMs / 1000) : 0
   const positionS = Math.min(durationS, Math.floor(positionMs / 1000))
   const fraction = hasDuration ? Math.min(1, positionMs / durationMs) : 0
 
-  async function send(action: TimelineAction): Promise<boolean> {
-    if (locked) return false
+  async function send(action: TimelineAction, control: SteeringControl): Promise<boolean> {
+    if (!availability[control].enabled) return false
     setError(null)
     const refusal = await sendTimeline(action)
     if (refusal) setError(refusal)
@@ -168,11 +200,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const showMarks = canComment && hasDuration && !fullscreen && comments.length > 0
 
   async function startComment(): Promise<void> {
-    if (!canComment || fullscreen || locked || commentReason !== null) return
+    if (!canComment || fullscreen || !availability.comment.enabled || commentReason !== null) return
     // Pinned to what the strip shows at the click, before the pause round-trip moves the clock.
     const clicked = hasDuration ? Math.min(durationMs, displayedMs) : displayedMs
     const atMs = Math.max(0, Math.round(clicked))
-    if (!paused && !ended && !(await send({ kind: 'togglePause' }))) return
+    if (!paused && !ended && !(await send({ kind: 'togglePause' }, 'toggle'))) return
     setComposing({ demoId: demo.id, atMs })
   }
 
@@ -188,9 +220,10 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   async function enterFullscreen(): Promise<void> {
+    if (!availability.fullscreen.enabled) return
     // A paused demo would sit frozen behind the fullscreen window with no visible way to resume.
-    if (paused && !(await send({ kind: 'togglePause' }))) return
-    await send({ kind: 'fullscreen' })
+    if (paused && !(await send({ kind: 'togglePause' }, 'toggle'))) return
+    await send({ kind: 'fullscreen' }, 'fullscreen')
   }
 
   async function changeVolume(volume: { percent: number; muted: boolean }): Promise<void> {
@@ -207,14 +240,30 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   function handleSeekClick(event: MouseEvent<HTMLDivElement>): void {
-    if (!hasDuration || fullscreen || locked) return
+    if (!hasDuration || fullscreen || !availability.seek.enabled) return
     const rect = event.currentTarget.getBoundingClientRect()
     const clickFraction = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0
-    void send({ kind: 'seekTo', seconds: seekSecondsForFraction(clickFraction, durationMs) })
+    void send(
+      { kind: 'seekTo', seconds: seekSecondsForFraction(clickFraction, durationMs) },
+      'seek',
+    )
+  }
+
+  async function stepFrame(frames: 1 | -1): Promise<void> {
+    if (!availability.step.enabled) return
+    setError(null)
+    const refusal = await step(frames)
+    if (refusal) setError(refusal)
   }
 
   function handleSeekKey(event: KeyboardEvent<HTMLDivElement>): void {
-    if (!hasDuration || fullscreen || locked) return
+    if (fullscreen) return
+    if ((event.key === '.' || event.key === ',') && availability.step.enabled) {
+      event.preventDefault()
+      void stepFrame(event.key === '.' ? 1 : -1)
+      return
+    }
+    if (!hasDuration || !availability.seek.enabled) return
     let action: TimelineAction | null = null
     switch (event.key) {
       case 'ArrowLeft':
@@ -238,7 +287,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     }
     if (action === null) return
     event.preventDefault()
-    void send(action)
+    void send(action, action.kind === 'jump' ? 'jump' : 'seek')
   }
 
   const stateText = ended
@@ -267,12 +316,12 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             position: positionText,
             duration: durationText,
           })}
-          aria-disabled={!hasDuration || fullscreen || locked}
+          aria-disabled={!hasDuration || fullscreen || !availability.seek.enabled}
           onClick={handleSeekClick}
           onKeyDown={handleSeekKey}
           className={cn(
             'group relative flex h-5 items-center rounded-sm',
-            hasDuration && !fullscreen && !locked
+            hasDuration && !fullscreen && availability.seek.enabled
               ? 'cursor-pointer'
               : 'cursor-not-allowed opacity-60',
             FOCUS_RING,
@@ -280,7 +329,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           data-testid="replays-timeline-seek"
           data-position-ms={Math.round(displayedMs)}
           {...busy('seek')}
-          {...lock}
+          {...gate('seek')}
         >
           <div className="pointer-events-none relative h-1.5 w-full rounded-full bg-line-strong transition-[height] group-hover:h-2.5">
             <div
@@ -299,7 +348,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           <CommentMarks
             comments={comments}
             durationMs={durationMs}
-            onSeek={(seconds) => void send({ kind: 'seekTo', seconds })}
+            onSeek={(seconds) => void send({ kind: 'seekTo', seconds }, 'seek')}
             focusRing={FOCUS_RING}
           />
         )}
@@ -317,11 +366,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           size="lg"
           label={paused ? t('common.action.play') : t('replays.timeline.pause')}
           disabled={fullscreen}
-          onClick={() => void send({ kind: 'togglePause' })}
+          onClick={() => void send({ kind: 'togglePause' }, 'toggle')}
           className={FOCUS_RING}
           data-testid="replays-timeline-toggle"
           {...busy('pause')}
-          {...lock}
+          {...gate('toggle')}
         >
           {paused ? <Play className="size-7" /> : <Pause className="size-7" />}
         </IconButton>
@@ -329,11 +378,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           size="lg"
           label={t('replays.timeline.back')}
           disabled={fullscreen}
-          onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S })}
+          onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S }, 'jump')}
           className={FOCUS_RING}
           data-testid="replays-timeline-back"
           {...busy('seek')}
-          {...lock}
+          {...gate('jump')}
         >
           <RotateCcw className="size-6" />
         </IconButton>
@@ -341,14 +390,39 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           size="lg"
           label={t('replays.timeline.forward')}
           disabled={fullscreen}
-          onClick={() => void send({ kind: 'jump', deltaS: JUMP_STEP_S })}
+          onClick={() => void send({ kind: 'jump', deltaS: JUMP_STEP_S }, 'jump')}
           className={FOCUS_RING}
           data-testid="replays-timeline-forward"
           {...busy('seek')}
-          {...lock}
+          {...gate('jump')}
         >
           <RotateCw className="size-6" />
         </IconButton>
+        {(['back', 'forward'] as const).map((direction) => {
+          const blocked = !availability.step.enabled
+          return (
+            <IconButton
+              key={direction}
+              size="lg"
+              label={t(
+                direction === 'back' ? 'replays.timeline.stepBack' : 'replays.timeline.stepForward',
+              )}
+              disabled={fullscreen}
+              // Stays focusable when unavailable so its reason is reachable.
+              aria-disabled={blocked || undefined}
+              aria-describedby={locked ? engineReasonId : showStepReason ? stepReasonId : undefined}
+              onClick={() => void stepFrame(direction === 'back' ? -1 : 1)}
+              className={cn(FOCUS_RING, blocked && 'cursor-not-allowed opacity-45')}
+              data-testid={`replays-timeline-step-${direction}`}
+            >
+              {direction === 'back' ? (
+                <StepBack className="size-6" />
+              ) : (
+                <StepForward className="size-6" />
+              )}
+            </IconButton>
+          )
+        })}
         {!fullscreen && (
           <span className="ml-2 text-base text-ink tabular-nums">
             <span data-testid="replays-timeline-position">{positionText}</span>
@@ -385,7 +459,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <Select
           disabled={fullscreen}
           aria-label={t('replays.timeline.speed')}
-          value={String(shown.speed)}
+          value={String(speedShown)}
           onMouseDown={() => setSpeedOpen(true)}
           onKeyDown={(event) => {
             if ((event.altKey && event.key === 'ArrowDown') || event.key === 'F4')
@@ -395,7 +469,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           onChange={(event) => {
             setSpeedOpen(false)
             const value = Number(event.target.value)
-            void send({ kind: 'speed', value })
+            void send({ kind: 'speed', value }, 'speed')
           }}
           options={SPEED_STEPS.map((step) => ({
             value: String(step),
@@ -404,7 +478,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           className={cn('h-11! w-24', FOCUS_RING)}
           data-testid="replays-timeline-speed"
           {...busy('speed')}
-          {...lock}
+          {...gate('speed')}
         />
         {canComment && (
           <IconButton
@@ -413,14 +487,15 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             label={t('replays.comments.add')}
             disabled={fullscreen}
             // Stays focusable when refused so its reason is reachable.
-            aria-disabled={commentReason !== null || locked || undefined}
+            aria-disabled={commentReason !== null || !availability.comment.enabled || undefined}
             aria-describedby={
               locked ? engineReasonId : commentReason !== null ? commentReasonId : undefined
             }
             onClick={() => void startComment()}
             className={cn(
               FOCUS_RING,
-              (commentReason !== null || locked) && 'cursor-not-allowed opacity-45',
+              (commentReason !== null || !availability.comment.enabled) &&
+                'cursor-not-allowed opacity-45',
             )}
             data-testid="replays-timeline-add-comment"
           >
@@ -440,9 +515,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               aria-describedby={
                 locked
                   ? engineReasonId
-                  : cinemaReason !== null && !inCinema
-                    ? cinemaReasonId
-                    : undefined
+                  : showViewReason
+                    ? viewReasonId
+                    : cinemaReason !== null && !inCinema
+                      ? cinemaReasonId
+                      : undefined
               }
               onClick={() => void toggleCinema()}
               className={cn(FOCUS_RING, cinemaBlocked && 'cursor-not-allowed opacity-45')}
@@ -458,8 +535,12 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               label={t('common.label.fullscreen')}
               disabled={ended}
               onClick={() => void enterFullscreen()}
-              {...lock}
-              className={FOCUS_RING}
+              {...gate('fullscreen')}
+              aria-describedby={locked ? engineReasonId : showViewReason ? viewReasonId : undefined}
+              className={cn(
+                FOCUS_RING,
+                !availability.fullscreen.enabled && 'cursor-not-allowed opacity-45',
+              )}
               data-testid="replays-timeline-fullscreen"
             >
               <Maximize2 className="size-6" />
@@ -483,40 +564,50 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         </p>
       )}
       {locked && (
-        <p
+        <UnavailableHint
           id={engineReasonId}
-          className="text-xs text-ink-muted"
-          data-testid="replays-playback-engine-reason"
-        >
-          {t(engineReason.key)}
-        </p>
+          reasonKey={engineReason.key}
+          testId="replays-playback-engine-reason"
+        />
+      )}
+      {showViewReason && (
+        <UnavailableHint
+          id={viewReasonId}
+          reasonKey={viewReasonKey}
+          testId="replays-timeline-view-reason"
+        />
+      )}
+      {showStepReason && (
+        <UnavailableHint
+          id={stepReasonId}
+          reasonKey="replays.player.unavailable.stepEngineMode"
+          testId="replays-timeline-step-reason"
+        />
       )}
       {!locked && cinemaReason !== null && !fullscreen && !inCinema && (
-        <p
+        <UnavailableHint
           id={cinemaReasonId}
-          className="text-xs text-ink-muted"
-          data-testid="replays-timeline-cinema-reason"
-        >
-          {t(cinemaReason.key)}
-        </p>
+          reasonKey={cinemaReason.key}
+          testId="replays-timeline-cinema-reason"
+        />
       )}
       {!locked && canComment && commentReason !== null && !fullscreen && (
-        <p
+        <UnavailableHint
           id={commentReasonId}
-          className="text-xs text-ink-muted"
-          data-testid="replays-timeline-comment-reason"
-        >
-          {t(commentReason)}
-        </p>
+          reasonKey={commentReason}
+          testId="replays-timeline-comment-reason"
+        />
       )}
       {!locked && !hasDuration && !fullscreen && (
-        <p className="text-xs text-ink-muted" data-testid="replays-timeline-seek-reason">
-          {t('replays.timeline.seekNeedsDuration')}
-        </p>
+        <UnavailableHint
+          id={seekReasonId}
+          reasonKey="replays.timeline.seekNeedsDuration"
+          testId="replays-timeline-seek-reason"
+        />
       )}
-      {error && (
+      {shownError && (
         <p className="text-xs text-danger" role="alert" data-testid="replays-timeline-error">
-          {t(error.key, error.params)}
+          {t(shownError.key, shownError.params)}
         </p>
       )}
     </section>

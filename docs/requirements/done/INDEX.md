@@ -400,3 +400,4 @@ second roadmap.
 - 295 — Engine-mode playback runs behind the player API · S39 · engine-mode DemoPlayer adapter maps commands and playback pushes onto the player API; not yet wired into the UI
 - 296 — Integrated playback runs behind the player API · S39 · DemoPlayer adapter owns the engine frame loop and diffs the state struct into typed events; not yet wired into the UI
 - 293 — Integrated playback has sound · S39 · AudioWorklet output on the web sound driver, volume as audio gain, level remembered via integrated.volumeRemember; manual: sync with retail demo
+- 297 — The timeline steers both modes through the player API · S39 · store on DemoPlayer, capability-driven strip, step buttons and a new integrated-timeline flow

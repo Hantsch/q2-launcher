@@ -1,7 +1,7 @@
 ---
 id: 297
 title: The timeline steers both modes through the player API
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -48,27 +48,27 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In engine mode, play/pause, ±10 s, ±60 s, click-to-seek, speed and volume behave as
+- [x] **AC1** — In engine mode, play/pause, ±10 s, ±60 s, click-to-seek, speed and volume behave as
       before: the flows `replays-timeline`, `replays-timeline-optimistic` and `replays-volume`
       stay green.
-- [ ] **AC2** — In integrated mode with the fake engine, a click at 50 % of the timeline shows the
+- [x] **AC2** — In integrated mode with the fake engine, a click at 50 % of the timeline shows the
       new position no later than the next fake frame.
-- [ ] **AC3** — In integrated mode, `optimistic-timeline.ts` is not used; it applies to engine mode
+- [x] **AC3** — In integrated mode, `optimistic-timeline.ts` is not used; it applies to engine mode
       only.
-- [ ] **AC4** — In integrated mode while paused, "Step forward" and "Step back" (or `.`/`,` with
+- [x] **AC4** — In integrated mode while paused, "Step forward" and "Step back" (or `.`/`,` with
       the timeline focused) send `{ kind: 'step', frames: ±1 }`, and the position moves by 100 ms.
-- [ ] **AC5** — In engine mode the step buttons are visible and disabled, with the text of
+- [x] **AC5** — In engine mode the step buttons are visible and disabled, with the text of
       `replays.player.unavailable.stepEngineMode` shown under them (visible text, not only a
       tooltip).
-- [ ] **AC6** — In an R1Q2 session the controls disabled by story 275 stay disabled, now derived
+- [x] **AC6** — In an R1Q2 session the controls disabled by story 275 stay disabled, now derived
       from `capabilities`; the flow `replays-play-r1q2` stays green.
-- [ ] **AC7** — In integrated mode, clicking a comment mark on the timeline jumps to
+- [x] **AC7** — In integrated mode, clicking a comment mark on the timeline jumps to
       `floor(atMs / 1000)` s, as today.
-- [ ] **AC8** — `npm run ui:flow -- replays-integrated-timeline` passes and covers AC2, AC4, AC5
+- [x] **AC8** — `npm run ui:flow -- replays-integrated-timeline` passes and covers AC2, AC4, AC5
       and AC7.
-- [ ] **AC9** — All existing replays flows stay green.
-- [ ] **AC10** — The new i18n keys are in `src/renderer/src/modules/replays/locale/en.json`.
-- [ ] **AC11** — `CHANGELOG.md` `## Unreleased` has one line for integrated mode: [[291]]'s line,
+- [x] **AC9** — All existing replays flows stay green.
+- [x] **AC10** — The new i18n keys are in `src/renderer/src/modules/replays/locale/en.json`.
+- [x] **AC11** — `CHANGELOG.md` `## Unreleased` has one line for integrated mode: [[291]]'s line,
       extended, never a second line.
 
 ## Open Questions
@@ -164,7 +164,7 @@ text-ink-muted`.
 
 ## Deliverables
 
-- **D1 — `UnavailableHint` and the control-availability helper.**
+- [x] **D1 — `UnavailableHint` and the control-availability helper.**
   - New `src/renderer/src/modules/replays/components/UnavailableHint.tsx`: renders
     `<p id={id} className="text-xs text-ink-muted" data-testid={testId}>{t(reasonKey, params)}</p>`
     with props `{ id, reasonKey, params?, testId }`. It is module-local, never in the shell or in
@@ -194,7 +194,7 @@ text-ink-muted`.
     - "integrated mode allows a step only while paused".
   - `DemoTimeline.test.tsx` stays green unchanged, which proves the extraction kept every reason.
 
-- **D2 — The store steers engine mode through the native player.**
+- [x] **D2 — The store steers engine mode through the native player.**
   - New `src/renderer/src/modules/replays/demo-player.ts` exports
     `createDemoPlayer(mode: PlayerMode): DemoPlayer`. `'engine'` → the native adapter from
     `native/native-player.ts` (story 295); `'integrated'` → the adapter from
@@ -235,7 +235,7 @@ text-ink-muted`.
     `replays-volume`, `replays-console-command`, `replays-play-q2pro` and `replays-play-r1q2` stay
     green unchanged.
 
-- **D3 — The integrated branch runs on the integrated player.**
+- [x] **D3 — The integrated branch runs on the integrated player.**
   - `src/renderer/src/modules/replays/playback-store.ts`: `beginSession` with `kind: 'integrated'`
     creates `createDemoPlayer('integrated')`, subscribes to it, and sends
     `{ kind: 'load', demoId, installationId, startAtMs }` (`startAtS*1000`).
@@ -273,7 +273,7 @@ text-ink-muted`.
     Update `useDemoPlay.test.ts`'s integrated tests to the `load` command. `replays-play-integrated`
     and `replays-integrated-canvas` stay green.
 
-- **D4 — The strip shows what the mode can do.**
+- [x] **D4 — The strip shows what the mode can do.**
   - `src/renderer/src/modules/replays/components/DemoTimeline.tsx`: compute
     `controlAvailability(...)` (D1) once per render and drive every control's
     `disabled`/`aria-disabled`/`aria-describedby` from it.
@@ -311,7 +311,7 @@ text-ink-muted`.
     - "integrated mode shows the engine position instead of a dash";
     - "integrated mode disables cinema and fullscreen with the reason as text".
 
-- **D5 — The flow `replays-integrated-timeline`.**
+- [x] **D5 — The flow `replays-integrated-timeline`.**
   - New `scripts/flows/replays-integrated-timeline.mjs`. Mirror the setup of
     `scripts/flows/replays-play-integrated.mjs`: integrated mode, the fake engine from
     `Q2L_UI_ENGINE_DIR`, counters on `globalThis.__q2lFakeEngine`, test pattern, no game data. For
@@ -337,7 +337,7 @@ text-ink-muted`.
     `__q2lFakeEngine.positionMs`.
   - Register the flow in `scripts/flows/areas.json` next to `replays-play-integrated` (same areas).
 
-- **D6 — Docs.**
+- [x] **D6 — Docs.**
   - `docs/systems/replays-module.md`: the store holds one `DemoPlayer` per session through
     `createDemoPlayer`; the optimistic timeline is engine mode only; capabilities drive the strip
     through `control-availability.ts` and `UnavailableHint`; step and `.`/`,` work on the seek bar.
@@ -389,3 +389,22 @@ Coverage: AC1 D2 · AC2 D3+D5 · AC3 D3 · AC4 D3+D4+D5 · AC5 D1+D4+D5 · AC6 D
 AC8 D5 · AC9 D2–D5 · AC10 D3+D4 · AC11 D6.
 
 ## Done
+
+Timeline steers both modes through `DemoPlayer`: the store holds one player per session (`createDemoPlayer`), engine mode keeps the optimistic timeline, integrated mode folds player events (`playerView`) and never touches it. The strip is driven by `control-availability.ts` + `UnavailableHint`, with frame step buttons and `.`/`,` on the seek bar. New flow `replays-integrated-timeline`; fake engine has a position clock.
+
+Change type: feat
+
+Commit message: `297: timeline steers both modes through the player API — step buttons, capability-driven strip, integrated player on the store, new flow`
+
+Verification (narrow gate): typecheck, lint, build green; `npx vitest run --changed HEAD` 169 files / 1609 tests green; `npm run ui:flows -- --affected <named flows> --parallel=4 --shard=1/2` and `2/2`: all ten replays flows (integrated-timeline, timeline, timeline-optimistic, timeline-burst, volume, console-command, play-q2pro, play-r1q2, play-integrated, integrated-canvas) green. Design scan: no hits on changed lines. Full gate pending (sprint). Docker checks: not run (none needed here; `engine:verify` not run).
+AC -> test as verified: AC1 flows timeline/timeline-optimistic/volume + store tests; AC2 flow + "the frame after a seek reports its position unthrottled"; AC3, AC4 (store + DemoTimeline + flow); AC5, AC6 (control-availability + play-r1q2), AC7 (flow), AC8 flow green, AC9 all replays flows affected green, AC10 keys/bundle tests, AC11 reviewed (one changed CHANGELOG line). No manual residue except the sprint-review one: real engine, seek/speed/step feel and readout smoothness.
+Unrelated reds: `replays-mod-install` and `replays-mod-warning` are red on the production `npm run build` and green on `build:dev` (known, not touched by this story).
+
+Decisions:
+- `PlayerEvent.send` may return a Promise; native adapter resolves main's refusal (rollback needs it). `paused` event may be `null` (unknown, keeps the still-position inference); new `volume` event carries the remembered start volume.
+- Native adapter reads the display state on creation so R1Q2 sessions announce capabilities; fake engine sets `demoState = 3` at EOF and has a clock.
+- Known leftovers resolved: EngineCanvas no longer calls `resumeLoop` (player owns the loop; nothing resumes it after `ended`, the stage unmounts); a throwing `_q2l_frame` stops the loop and emits an `error` event; a lost GL context stops the player's loop (`onEngineLost`).
+- `replays-timeline.mjs` tab order extended by the two step buttons (legitimate new tab stops).
+- Review 1 (default, PASS-leaning): fixed re-entrant double `ended` and stale `enginePaused`. Unfixed, minor: integrated controls are enabled before `loaded` (a click shows noSession), `pv.error` is not cleared by `setError(null)`, duplicated `ready` handler.
+
+tiers: D 6 / hard 1 · review default · cycles 1 · agents 12

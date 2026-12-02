@@ -5,7 +5,6 @@ import type { PlayerMode } from '@shared/replays/player-mode'
 import { demoPlayEligibility, type DemoPlayEligibility } from '@shared/replays/demo-play'
 import { useLauncher } from '../../store/useLauncher'
 import { playDemo } from './client'
-import { playIntegrated, stopIntegrated } from './integrated/integrated-session'
 import { usePlaybackModeStore } from './playback-mode-store'
 import { usePlaybackStore, type StageRect } from './playback-store'
 
@@ -87,34 +86,14 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
         : eligibility
     if (!target.ok) return
     if (runMode === 'integrated') {
-      // No engine launch and no IPC to main: the in-launcher engine plays the demo. (story 291)
-      const playback = usePlaybackStore.getState()
-      playback.beginSession(demo.fileName, demo.durationMs, {
+      // No engine launch and no IPC to main: the session's integrated player loads the demo.
+      usePlaybackStore.getState().beginSession(demo.fileName, demo.durationMs, {
         id: demo.id,
         archived: demo.archiveEntry !== null,
         kind: 'integrated',
-        controlsUnavailable: { key: 'replays.player.unavailable.controlsComingSoon' },
+        installationId: target.installationId,
         ...(startAtS !== undefined ? { startAtS } : {}),
       })
-      await playIntegrated(
-        { demoId: demo.id, installationId: target.installationId },
-        {
-          onVolume: (volume) => void playback.setVolume(volume),
-          onLoading: () => playback.setIntegratedPhase('loading'),
-          onPlaying: () => playback.setIntegratedPhase('playing'),
-          onFinished: () => {
-            playback.setIntegratedPhase('finished')
-            playback.applyState('finished')
-          },
-          onRefused: (reason) => {
-            playback.setIntegratedPhase(null)
-            playback.setStageReason(
-              { key: reason.key, ...(reason.params ? { params: reason.params } : {}) },
-              true,
-            )
-          },
-        },
-      )
       return
     }
     setError(null)
@@ -176,7 +155,6 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
   }
 
   async function playInEngineMode(): Promise<void> {
-    await stopIntegrated()
     usePlaybackStore.getState().endSession()
     await usePlaybackModeStore.getState().set('engine')
     if (usePlaybackModeStore.getState().mode !== 'engine') return

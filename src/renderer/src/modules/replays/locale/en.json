@@ -87,6 +87,8 @@
       "pause": "Pause",
       "back": "Back 10 seconds",
       "forward": "Forward 10 seconds",
+      "stepBack": "Step back one frame",
+      "stepForward": "Step forward one frame",
       "cinema": {
         "label": "Cinema controls",
         "enter": "Cinema mode",
@@ -184,8 +186,8 @@
       "unavailable": {
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
-        "controlsComingSoon": "Timeline controls are coming soon for integrated playback.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "viewIntegratedMode": "Cinema and fullscreen are not available in integrated mode yet.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",

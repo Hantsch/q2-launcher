@@ -21,6 +21,7 @@ import {
   onPlaybackDisplay,
   onPlaybackPosition,
   onPlaybackState,
+  playbackDisplayRead,
   playbackStop,
   playbackTimeline,
   playbackVolume,
@@ -31,6 +32,7 @@ export interface NativePlayerClient {
   playbackVolume(volume: { percent: number; muted: boolean }): Promise<Outcome<void>>
   consoleSend(line: string): Promise<Outcome<void>>
   playbackStop(): Promise<Outcome<void>>
+  playbackDisplayRead(): Promise<Outcome<ReplaysPlaybackDisplay>>
   onPlaybackPosition(listener: (payload: ReplaysPlaybackPosition) => void): () => void
   onPlaybackState(listener: (payload: ReplaysPlaybackState) => void): () => void
   onPlaybackDisplay(listener: (payload: ReplaysPlaybackDisplay) => void): () => void
@@ -41,10 +43,13 @@ export const nativePlayerClient: NativePlayerClient = {
   playbackVolume,
   consoleSend,
   playbackStop,
+  playbackDisplayRead,
   onPlaybackPosition,
   onPlaybackState,
   onPlaybackDisplay,
 }
+
+type Sent = Outcome<void> | Promise<Outcome<void>>
 
 export interface NativePlayerDeps {
   client: NativePlayerClient
@@ -78,10 +83,14 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
     for (const listener of [...listeners]) listener(event)
   }
 
-  const run = (call: () => Promise<Outcome<void>>): Outcome<void> => {
+  // Main's refusal is both resolved (the sender rolls back) and emitted (listeners see the error).
+  const run = (
+    call: () => Promise<Outcome<void>>,
+    thrownKey = 'replays.timeline.error',
+  ): Promise<Outcome<void>> =>
     call().then(
       (outcome) => {
-        if (outcome.ok) return
+        if (outcome.ok) return outcome
         const { key, params } = outcome.error
         emit(
           params
@@ -92,27 +101,29 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
               }
             : { kind: 'error', key },
         )
+        return outcome
       },
-      () => emit({ kind: 'error', key: 'replays.timeline.error' }),
+      () => {
+        emit({ kind: 'error', key: thrownKey })
+        return fail(thrownKey)
+      },
     )
-    return ok(undefined)
-  }
 
-  const timeline = (action: TimelineAction): Outcome<void> =>
+  const timeline = (action: TimelineAction): Promise<Outcome<void>> =>
     run(() => client.playbackTimeline(action))
 
-  const gated = (feature: PlayerFeature, act: () => Outcome<void>): Outcome<void> => {
+  const gated = (feature: PlayerFeature, act: () => Sent): Sent => {
     const reason = unavailableReason(capabilities, feature)
     return reason ? fail(reason) : act()
   }
 
-  const togglePause = (): Outcome<void> => {
+  const togglePause = (): Sent => {
     const result = timeline({ kind: 'togglePause' })
     expectedPaused = !expectedPaused
     return result
   }
 
-  const seek = (target: Extract<PlayerCommand, { kind: 'seek' }>['target']): Outcome<void> => {
+  const seek = (target: Extract<PlayerCommand, { kind: 'seek' }>['target']): Sent => {
     if (target.kind === 'absolute') {
       return timeline({ kind: 'seekTo', seconds: Math.max(0, Math.round(target.ms / 1000)) })
     }
@@ -133,7 +144,7 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
     })
   }
 
-  const dispatch = (command: PlayerCommand): Outcome<void> => {
+  const dispatch = (command: PlayerCommand): Sent => {
     switch (command.kind) {
       case 'load': {
         const { demoId, installationId, startAtMs } = command
@@ -165,14 +176,29 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
       case 'step':
         return gated('step', () => fail('replays.player.error.notImplemented'))
       case 'console':
-        return run(() => client.consoleSend(command.line))
+        return run(() => client.consoleSend(command.line), 'replays.console.error.noSession')
       case 'unload':
         return run(() => client.playbackStop())
     }
   }
 
+  let detached = false
   const detach = (): void => {
+    detached = true
     for (const off of offs.splice(0)) off()
+  }
+
+  function applyDisplay(d: ReplaysPlaybackDisplay): void {
+    const next = d.controlsUnavailable ? R1Q2_CAPABILITIES : ENGINE_MODE_CAPABILITIES
+    if (!readySent || next !== capabilities) {
+      readySent = true
+      capabilities = next
+      emit({ kind: 'ready', mode: 'engine', capabilities })
+    }
+    if (d.speed !== lastEmittedSpeed) {
+      lastEmittedSpeed = d.speed
+      emit({ kind: 'speed', value: d.speed })
+    }
   }
 
   offs.push(
@@ -182,12 +208,10 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
         lastDurationMs = p.durationMs
         emit({ kind: 'position', positionMs: p.positionMs, durationMs: p.durationMs })
       }
-      if (p.paused !== null) {
-        expectedPaused = p.paused
-        if (p.paused !== lastEmittedPaused) {
-          lastEmittedPaused = p.paused
-          emit({ kind: 'paused', paused: p.paused })
-        }
+      if (p.paused !== null) expectedPaused = p.paused
+      if (p.paused !== lastEmittedPaused && (p.paused !== null || lastEmittedPaused !== null)) {
+        lastEmittedPaused = p.paused
+        emit({ kind: 'paused', paused: p.paused })
       }
     }),
     client.onPlaybackState((s) => {
@@ -198,18 +222,15 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
         detach()
       }
     }),
-    client.onPlaybackDisplay((d) => {
-      const next = d.controlsUnavailable ? R1Q2_CAPABILITIES : ENGINE_MODE_CAPABILITIES
-      if (!readySent || next !== capabilities) {
-        readySent = true
-        capabilities = next
-        emit({ kind: 'ready', mode: 'engine', capabilities })
-      }
-      if (d.speed !== lastEmittedSpeed) {
-        lastEmittedSpeed = d.speed
-        emit({ kind: 'speed', value: d.speed })
-      }
-    }),
+    client.onPlaybackDisplay(applyDisplay),
+  )
+  // Main pushes the display only on change, so an R1Q2 session that never changes it is recognised
+  // only from the state read at creation.
+  client.playbackDisplayRead().then(
+    (result) => {
+      if (result.ok && !detached) applyDisplay(result.value)
+    },
+    () => {},
   )
 
   return {

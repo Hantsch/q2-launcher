@@ -81,6 +81,7 @@ const validEvents: unknown[] = [
   { kind: 'map', map: 'q2dm2' },
   { kind: 'pov', pov: { clientNum: 3, name: 'Bob' } },
   { kind: 'hud', stats: { health: 100, armor: 50, ammo: 10, frags: 2 } },
+  { kind: 'volume', percent: 55, muted: false },
   { kind: 'finished' },
   { kind: 'error', key: 'replays.player.err' },
   { kind: 'error', key: 'replays.player.err', params: { a: 'b' } },

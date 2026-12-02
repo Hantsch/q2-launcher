@@ -106,3 +106,28 @@
 - 2026-12-02 11:41 · 293 · verify · started
 - 2026-12-02 12:04 · 293 · verify · done
 - 2026-12-02 12:04 · 293 · story · done
+- 2026-12-02 12:04 · 297 · build · started
+- 2026-12-02 12:05 · 297 · D1 UnavailableHint + control-availability · started
+- 2026-12-02 12:07 · 297 · D1 UnavailableHint + control-availability · done
+- 2026-12-02 12:07 · 297 · D2 store on native player · started
+- 2026-12-02 12:15 · 297 · D2 store on native player · done
+- 2026-12-02 12:15 · 297 · D3 integrated branch · started
+- 2026-12-02 12:20 · 297 · D3 integrated branch · done
+- 2026-12-02 12:20 · 297 · D3b integrated volume start level · started
+- 2026-12-02 12:23 · 297 · D3b integrated volume start level · done
+- 2026-12-02 12:23 · 297 · D4 strip shows what the mode can do · started
+- 2026-12-02 12:25 · 297 · D4 strip shows what the mode can do · done
+- 2026-12-02 12:25 · 297 · D5 flow replays-integrated-timeline · started
+- 2026-12-02 12:30 · 297 · D5 flow replays-integrated-timeline · done
+- 2026-12-02 12:30 · 297 · D6 docs + changelog · started
+- 2026-12-02 12:31 · 297 · D6 docs + changelog · done
+- 2026-12-02 12:31 · 297 · verify · started
+- 2026-12-02 12:44 · 297 · verify · blocked: replays-timeline, replays-play-integrated, replays-integrated-canvas red (mod flows + burst flaky)
+- 2026-12-02 12:44 · 297 · D7 fix red flows · started
+- 2026-12-02 12:50 · 297 · D7 fix red flows · done
+- 2026-12-02 12:50 · 297 · review 1 · started
+- 2026-12-02 12:52 · 297 · review 1 · done
+- 2026-12-02 12:52 · 297 · D8 review fixes · started
+- 2026-12-02 12:56 · 297 · D8 review fixes · done
+- 2026-12-02 12:56 · 297 · verify 2 · started
+- 2026-12-02 13:10 · 297 · story · done
