@@ -107,6 +107,7 @@
   "overrides": {
     "node-gyp": {
       "undici": "^8.12.3"
-    }
+    },
+    "tar": "^8.0.5"
   }
 }
