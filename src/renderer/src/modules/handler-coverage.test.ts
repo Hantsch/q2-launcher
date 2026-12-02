@@ -42,6 +42,11 @@ const GROUPS: Group[] = [
 // Handlers with no renderer client call; read by `scripts/flows/servers-join.mjs`.
 const FLOW_ONLY: Record<string, string[]> = { servers: ['historyRead'] }
 
+// Main-only plumbing whose renderer client lands with the export UI (story 303).
+const NO_CLIENT_YET: Record<string, string[]> = {
+  replays: ['exportOpen', 'exportWrite', 'exportFinish', 'exportAbort'],
+}
+
 describe('renderer module clients', () => {
   it("every handler constant is referenced by its module's client", () => {
     const missing: string[] = []
@@ -54,6 +59,7 @@ describe('renderer module clients', () => {
       const source = stripComments(raw)
       for (const key of Object.keys(handlers)) {
         if (FLOW_ONLY[module]?.includes(key)) continue
+        if (NO_CLIENT_YET[module]?.includes(key)) continue
         if (!new RegExp(`${name}[.]${key}(?![A-Za-z0-9_])`).test(source))
           missing.push(`${name}.${key}`)
       }

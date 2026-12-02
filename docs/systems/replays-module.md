@@ -124,6 +124,10 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
   may read (realpath + `dev`/`ino`/size) and answers `{ token, gameDir, files, demo, volumePercent }`. One token is active: a new prepare
   replaces it; refuses over the data limit, and refuses (`gameDirOutside`) when a game dir or one of its files links outside its
   root. A read is served from an opened handle whose identity matches the pin, never re-opened by path. `integratedRelease` — takes `{ token }`, drops it when active, else a no-op. `integratedVolumeRemember` (`integrated.volumeRemember`) — takes `{ percent }` (0-100) and stores it as the next start level.
+- `exportOpen` / `exportWrite` / `exportFinish` / `exportAbort` — stream an export into a file the user picks: `exportOpen` takes
+  `{ demoId, suggestedName }`, shows the save dialog in main and answers a handle (or `{ cancelled }`), never a path. Bytes go to
+  `<target>.part` and replace the target only on `exportFinish`; writes of one handle are serialised in call order. A failed write,
+  `exportAbort` or a launcher quit deletes the `.part` file.
 - `playbackVolume` — sets the running game's `s_volume` (percent + mute; mute sends 0, latest value wins while a line is in
   flight).
 - `playbackTimeline` / `playbackConsoleSend` / `playbackStage` / `playbackStop` / `playbackCinema` / `playbackDisplayRead` —

@@ -184,3 +184,20 @@
 - 2026-12-02 14:11 · 301 · review 1 · started
 - 2026-12-02 14:13 · 301 · review 1 · done
 - 2026-12-02 14:13 · 301 · story · done
+- 2026-12-02 14:13 · 299 · build · started
+- 2026-12-02 14:13 · 299 · D1 shared export-sink contract · started
+- 2026-12-02 14:13 · 299 · D2 pickSaveFile + harness stub · started
+- 2026-12-02 14:15 · 299 · D1 shared export-sink contract · done
+- 2026-12-02 14:15 · 299 · D2 pickSaveFile + harness stub · done
+- 2026-12-02 14:15 · 299 · D3 export sink (hard) · started
+- 2026-12-02 14:18 · 299 · D3 export sink (hard) · done
+- 2026-12-02 14:18 · 299 · D4 channels wiring locale doc · started
+- 2026-12-02 14:19 · 299 · D4 channels wiring locale doc · done
+- 2026-12-02 14:19 · 299 · verify · started
+- 2026-12-02 14:21 · 299 · verify · blocked: 3 vitest reds (replays index.test sidecar classification, renderer handler-coverage, i18n bundle snapshot)
+- 2026-12-02 14:21 · 299 · D5 fix verify reds · started
+- 2026-12-02 14:22 · 299 · D5 fix verify reds · done
+- 2026-12-02 14:22 · 299 · verify · done
+- 2026-12-02 14:22 · 299 · review 1 · started
+- 2026-12-02 14:23 · 299 · review 1 · done
+- 2026-12-02 14:24 · 299 · story · done

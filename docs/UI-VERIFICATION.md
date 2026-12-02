@@ -923,7 +923,8 @@ Four things about it are worth knowing before changing it:
   `src/main/services/content/source.ts`) and is _refused_ unless it is a `127.0.0.1` origin, so it
   can never redirect a run somewhere public; the production package schema stays https-only and the
   harness path selects a separately named `harnessLoopbackManifestPackageSchema` rather than
-  widening it. `Q2L_UI_PICK_FOLDER` is what `installations:pickFolder` answers instead of opening a
+  widening it. `Q2L_UI_SAVE_FILE` is the path `DialogService.pickSaveFile` answers instead of a
+  native save dialog (unset or empty is a cancel). `Q2L_UI_PICK_FOLDER` is what `installations:pickFolder` answers instead of opening a
   native OS dialog (`src/main/ipc/installations.ts`) — a `path.delimiter`-joined list walked one
   entry per call with the last entry repeating, because this flow picks twice. It is needed at all
   because the wizard's target step has no typeable field (`PathPicker`'s input is `readOnly`).

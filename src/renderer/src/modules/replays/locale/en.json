@@ -5,6 +5,12 @@
     },
     "export": {
       "error": {
+        "unknownHandle": "This export is no longer open. Start it again.",
+        "unknownDemo": "That demo is no longer in the library.",
+        "diskFull": "The disk is full. The partial video was deleted.",
+        "writeFailed": "The video could not be written. The partial file was deleted.",
+        "openFailed": "The video file could not be created there. Choose another location.",
+        "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
       }
     },

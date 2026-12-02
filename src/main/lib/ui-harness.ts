@@ -63,6 +63,7 @@ export type UiHarnessVar =
   | 'Q2L_UI_VISIBLE'
   | 'Q2L_UI_PICK_FOLDER'
   | 'Q2L_UI_PICK_FILES'
+  | 'Q2L_UI_SAVE_FILE'
   | 'Q2L_UI_CONTENT_REPO_BASE'
   | 'Q2L_UI_HARNESS_STORE_SOURCES'
   | 'Q2L_UI_STEAM_EXECUTABLE'
@@ -121,6 +122,19 @@ export function uiHarnessPickedFolders(harness: UiHarness): string[] | undefined
   const raw = harness.read(UI_HARNESS_PICK_FOLDER_ENV)
   if (raw === undefined || raw.length === 0) return []
   return raw.split(delimiter).filter((path) => path.length > 0)
+}
+
+/** The file a harness-stubbed save dialog answers with; the harness cannot drive a native dialog. */
+export const UI_HARNESS_SAVE_FILE_ENV = 'Q2L_UI_SAVE_FILE' satisfies UiHarnessVar
+
+/**
+ * The path a harness-stubbed save dialog answers with: `undefined` - gate closed, open the real
+ * dialog; `null` - gate open but no file named, a cancel; else the path (not validated here).
+ */
+export function uiHarnessSaveFile(harness: UiHarness): string | null | undefined {
+  if (!harness.enabled) return undefined
+  const raw = harness.read(UI_HARNESS_SAVE_FILE_ENV)
+  return raw === undefined || raw.length === 0 ? null : raw
 }
 
 /**

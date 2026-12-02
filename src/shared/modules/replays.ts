@@ -11,6 +11,12 @@ import { playerModeSchema, type PlayerMode } from '../replays/player-mode'
 import type { NameTemplatesView } from '../replays/name-templates'
 import { sidecarFieldsSchema, type SidecarFields } from '../replays/sidecar'
 import { timelineActionSchema } from '../replays/timeline'
+import {
+  replaysExportHandleSchema,
+  replaysExportOpenSchema,
+  replaysExportWriteSchema,
+  type ReplaysExportOpenResult,
+} from '../replays/export-sink'
 import { absolutePathSchema } from '../schemas'
 import type { CinemaAvailability } from '../replays/cinema'
 import type { DomainResult } from '../types'
@@ -95,6 +101,14 @@ export const REPLAYS_HANDLERS = {
   demoPlay: 'demo.play',
   /** Pins the files the in-app engine may read and answers a token plus a manifest. */
   integratedPrepare: 'integrated.prepare',
+  /** Asks for a save location and opens an export file; answers a handle, never a path. */
+  exportOpen: 'export.open',
+  /** Writes one chunk of an open export at a byte position, by handle. */
+  exportWrite: 'export.write',
+  /** Completes an export: the partial file replaces the picked target. */
+  exportFinish: 'export.finish',
+  /** Abandons an export and deletes its partial file. */
+  exportAbort: 'export.abort',
   /** Drops the active integrated session's token. */
   integratedRelease: 'integrated.release',
   /** Remembers the level the in-app player ended at (percent 0-100). */
@@ -800,6 +814,10 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.demoPlay]: replaysDemoPlaySchema,
   [REPLAYS_HANDLERS.integratedPrepare]: replaysIntegratedPrepareSchema,
   [REPLAYS_HANDLERS.integratedRelease]: replaysIntegratedReleaseSchema,
+  [REPLAYS_HANDLERS.exportOpen]: replaysExportOpenSchema,
+  [REPLAYS_HANDLERS.exportWrite]: replaysExportWriteSchema,
+  [REPLAYS_HANDLERS.exportFinish]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportAbort]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
@@ -942,6 +960,10 @@ export type ReplaysContract = {
       ReplaysIntegratedReleaseResult
     >
     [REPLAYS_HANDLERS.integratedVolumeRemember]: ReplaysHandler<'integrated.volumeRemember', void>
+    [REPLAYS_HANDLERS.exportOpen]: ReplaysHandler<'export.open', ReplaysExportOpenResult>
+    [REPLAYS_HANDLERS.exportWrite]: ReplaysHandler<'export.write', void>
+    [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>
+    [REPLAYS_HANDLERS.exportAbort]: ReplaysHandler<'export.abort', void>
     [REPLAYS_HANDLERS.playbackTimeline]: ReplaysHandler<'playback.timeline', void>
     [REPLAYS_HANDLERS.playbackVolume]: ReplaysHandler<'playback.volume', void>
     [REPLAYS_HANDLERS.playbackConsoleSend]: ReplaysHandler<'playback.consoleSend', void>

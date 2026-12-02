@@ -2864,7 +2864,13 @@
     },
     "export": {
       "error": {
-        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height."
+        "diskFull": "The disk is full. The partial video was deleted.",
+        "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "openFailed": "The video file could not be created there. Choose another location.",
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
+        "unknownDemo": "That demo is no longer in the library.",
+        "unknownHandle": "This export is no longer open. Start it again.",
+        "writeFailed": "The video could not be written. The partial file was deleted."
       }
     },
     "extraFolders": {

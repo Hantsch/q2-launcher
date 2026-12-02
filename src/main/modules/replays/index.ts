@@ -21,6 +21,7 @@ import {
   createDemoPlay,
   launcherSweepDirs,
 } from './demo-play'
+import { createExportSink } from './export-sink'
 import { createIntegratedSession } from './integrated-session'
 import { isDirectory } from '../../lib/fs-utils'
 import { createDemoBulkTags } from './demo-bulk-tags'
@@ -570,6 +571,20 @@ export const replaysModule: MainModule = {
         volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT,
       })
     })
+    // The renderer names a demo by id and gets a handle back; the picked path stays in main.
+    const exportSink = createExportSink({
+      pickSaveFile: (name) =>
+        app.dialog.pickSaveFile({
+          defaultName: name,
+          filters: [{ name: 'MP4', extensions: ['mp4'] }],
+        }),
+      demoKnown: (id) => Promise.resolve(scanService.resolveFile(id) !== undefined),
+    })
+    onDispose(() => exportSink.abortAll())
+    handle(REPLAYS_HANDLERS.exportOpen, (payload) => exportSink.open(payload))
+    handle(REPLAYS_HANDLERS.exportWrite, (payload) => exportSink.write(payload))
+    handle(REPLAYS_HANDLERS.exportFinish, (payload) => exportSink.finish(payload))
+    handle(REPLAYS_HANDLERS.exportAbort, (payload) => exportSink.abort(payload))
     handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>
       integratedSession.release(payload.token),
     )

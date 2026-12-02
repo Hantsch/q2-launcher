@@ -28,7 +28,7 @@ file; in engine mode export is disabled and says why.
 - [x] 298 — The engine ships optimized within budgets
 - [x] 300 — The engine renders frame by frame in step mode
 - [x] 301 — Exports render at their own resolution
-- [ ] 299 — Exports stream to a picked file
+- [x] 299 — Exports stream to a picked file
 - [ ] 302 — Video encoding picks the best encoder
 - [ ] 303 — I export a demo range as video
 

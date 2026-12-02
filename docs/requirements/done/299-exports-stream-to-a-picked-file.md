@@ -1,7 +1,7 @@
 ---
 id: 299
 title: Exports stream to a file the user picked
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -35,29 +35,29 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `export.open({ demoId, suggestedName: 'final-q2dm1.mp4' })` answers `{ handle }`
+- [x] **AC1** — `export.open({ demoId, suggestedName: 'final-q2dm1.mp4' })` answers `{ handle }`
       once the user picks a location in the save dialog.
-- [ ] **AC2** — Dismissing the save dialog answers `{ cancelled: true }`.
-- [ ] **AC3** — The response schema of `export.open` has no path field (type test).
-- [ ] **AC4** — Chunks written with `export.write({ handle, position, bytes })` in any order,
+- [x] **AC2** — Dismissing the save dialog answers `{ cancelled: true }`.
+- [x] **AC3** — The response schema of `export.open` has no path field (type test).
+- [x] **AC4** — Chunks written with `export.write({ handle, position, bytes })` in any order,
       including a jump back to position 0, produce, after `export.finish`, a file whose bytes equal
       the written chunks.
-- [ ] **AC5** — `export.abort({ handle })` deletes the partial file.
-- [ ] **AC6** — After an abort, a further `write` on that handle returns
+- [x] **AC5** — `export.abort({ handle })` deletes the partial file.
+- [x] **AC6** — After an abort, a further `write` on that handle returns
       `fail('replays.export.error.unknownHandle')`.
-- [ ] **AC7** — An unknown, expired or foreign handle, a `position < 0` or `bytes` over 64 MiB is
+- [x] **AC7** — An unknown, expired or foreign handle, a `position < 0` or `bytes` over 64 MiB is
       refused (zod schema or check), and nothing is written.
-- [ ] **AC8** — Quitting the app with an open handle deletes the partial file first (shutdown
+- [x] **AC8** — Quitting the app with an open handle deletes the partial file first (shutdown
       hook).
-- [ ] **AC9** — A failing write with `ENOSPC` returns `fail('replays.export.error.diskFull')`, and
+- [x] **AC9** — A failing write with `ENOSPC` returns `fail('replays.export.error.diskFull')`, and
       the partial file is deleted.
-- [ ] **AC10** — Under the UI harness (`Q2L_UI_HARNESS=1`), `export.open` opens no dialog and takes
+- [x] **AC10** — Under the UI harness (`Q2L_UI_HARNESS=1`), `export.open` opens no dialog and takes
       its target from `Q2L_UI_SAVE_FILE`.
-- [ ] **AC11** — `npx vitest run src/main/modules/handler-coverage.test.ts` passes, with the new
+- [x] **AC11** — `npx vitest run src/main/modules/handler-coverage.test.ts` passes, with the new
       handlers registered and the preload allowlist in sync.
-- [ ] **AC12** — The `replays.export.error.*` keys are in
+- [x] **AC12** — The `replays.export.error.*` keys are in
       `src/renderer/src/modules/replays/locale/en.json`.
-- [ ] **AC13** — The handler list in `docs/systems/replays-module.md` is extended.
+- [x] **AC13** — The handler list in `docs/systems/replays-module.md` is extended.
 
 ## Open Questions
 
@@ -135,11 +135,11 @@ exists), so the contract and its handlers land together in step 4.
   - `type ReplaysExportOpenResult = { handle: string } | { cancelled: true }` — never a path.
   - `EXPORT_ERROR_KEYS` (readonly tuple): `replays.export.error.unknownHandle`, `.unknownDemo`,
     `.diskFull`, `.writeFailed`, `.openFailed`, `.finishFailed`.
-  Tests (behaviour names, no ids): a negative position, a fractional position, a 64 MiB + 1 byte
-  chunk, an empty chunk, a non-uuid handle and a path-shaped `suggestedName` (`../x.mp4`,
-  `C:\x.mp4`) are refused; a 64 MiB chunk at position 0 is accepted; a type test
-  (`expectTypeOf`) that no member of `ReplaysExportOpenResult` has a `path`, `dir`, `file` or
-  `target` key.
+    Tests (behaviour names, no ids): a negative position, a fractional position, a 64 MiB + 1 byte
+    chunk, an empty chunk, a non-uuid handle and a path-shaped `suggestedName` (`../x.mp4`,
+    `C:\x.mp4`) are refused; a 64 MiB chunk at position 0 is accepted; a type test
+    (`expectTypeOf`) that no member of `ReplaysExportOpenResult` has a `path`, `dir`, `file` or
+    `target` key.
 
 - **D2 — `DialogService.pickSaveFile` with a harness stub.** Files: `src/main/services/dialog.ts`,
   `src/main/services/dialog.test.ts`, `src/main/lib/ui-harness.ts` (+ `ui-harness.test.ts` if it
@@ -150,11 +150,11 @@ exists), so the contract and its handlers land together in step 4.
   - `pickSaveFile({ defaultName, filters }): Promise<string | null>` — mirror `pickFolder`: harness
     branch first via `resolveUiHarness(process.env)` (no dialog; `path.resolve` the value), else
     `dialog.showSaveDialog(window?, { defaultPath: join(app.getPath('videos'), defaultName),
-    filters, properties: ['createDirectory', 'showOverwriteConfirmation'] })`; `null` on
+filters, properties: ['createDirectory', 'showOverwriteConfirmation'] })`; `null` on
     `canceled` or empty `filePath`.
-  Tests in `dialog.test.ts` (mirror the existing `pickFolder` describe): the harness path is
-  answered without a dialog; an empty `Q2L_UI_SAVE_FILE` is a cancel without a dialog; outside the
-  harness the save dialog gets the Videos default path and the MP4 filter, and a cancel is `null`.
+    Tests in `dialog.test.ts` (mirror the existing `pickFolder` describe): the harness path is
+    answered without a dialog; an empty `Q2L_UI_SAVE_FILE` is a cancel without a dialog; outside the
+    harness the save dialog gets the Videos default path and the MP4 filter, and a cancel is `null`.
 
 - **D3 — The export sink.** New `src/main/modules/replays/export-sink.ts` and
   `src/main/modules/replays/export-sink.test.ts` (temp dir via `installTempDir` from
@@ -163,8 +163,8 @@ exists), so the contract and its handlers land together in step 4.
   from D1's `EXPORT_ERROR_KEYS`, written as `fail('replays.export.error.…')` literals (the
   `src/main/error-keys.test.ts` scanner reads literals).
   - `createExportSink(deps)` with `deps = { pickSaveFile(defaultName): Promise<string | null>,
-    demoKnown(demoId): Promise<boolean>, fs?: { open, write, close, rename, unlink } (defaults to
-    `node:fs/promises`-based fd ops), newHandle?: () => string (default `crypto.randomUUID`) }`.
+demoKnown(demoId): Promise<boolean>, fs?: { open, write, close, rename, unlink } (defaults to
+`node:fs/promises`-based fd ops), newHandle?: () => string (default `crypto.randomUUID`) }`.
   - `open({ demoId, suggestedName })`: unknown demo → `fail('replays.export.error.unknownDemo')`
     (no dialog); dialog `null` → `ok({ cancelled: true })`; else open `<target>.part` with flag
     `'w'` (failure → `openFailed`), store `{ target, partPath, fd, queue: Promise.resolve() }`
@@ -180,14 +180,14 @@ exists), so the contract and its handlers land together in step 4.
   - `abort({ handle })`: unknown → `ok(undefined)` no-op; else remove from map, await the queue,
     close, unlink `.part` (ignore `ENOENT`), `ok(undefined)`.
   - `abortAll()`: aborts every open handle; resolves when all `.part` files are gone.
-  Tests (behaviour names): chunks written out of order, including a jump back to position 0, give a
-  file equal to the expected bytes after finish, and no `.part` remains; finish called while writes
-  are still in flight waits for them; a dismissed dialog answers cancelled and creates no file; an
-  unknown demo opens no dialog; abort deletes the partial file and a later write on that handle is
-  `unknownHandle`; abort issued while writes are in flight leaves no file; an unknown, finished or
-  never-issued handle is refused and the directory is unchanged; a write failing with `ENOSPC`
-  (injected `fs.write`) answers `diskFull` and deletes the partial file; abortAll with two open
-  handles deletes both partial files.
+    Tests (behaviour names): chunks written out of order, including a jump back to position 0, give a
+    file equal to the expected bytes after finish, and no `.part` remains; finish called while writes
+    are still in flight waits for them; a dismissed dialog answers cancelled and creates no file; an
+    unknown demo opens no dialog; abort deletes the partial file and a later write on that handle is
+    `unknownHandle`; abort issued while writes are in flight leaves no file; an unknown, finished or
+    never-issued handle is refused and the directory is unchanged; a write failing with `ENOSPC`
+    (injected `fs.write`) answers `diskFull` and deletes the partial file; abortAll with two open
+    handles deletes both partial files.
 
 - **D4 — Channels, wiring, locale, systems doc.** Files: `src/shared/modules/replays.ts`,
   `src/shared/modules/replays.test.ts`, `src/main/modules/replays/index.ts`,
@@ -199,17 +199,17 @@ exists), so the contract and its handlers land together in step 4.
     `REPLAYS_PATH_PAYLOAD_HANDLERS` — the existing "no replays handler payload carries a
     filesystem path" test must stay green with them in.
   - `index.ts`: build `createExportSink({ pickSaveFile: (name) => app.dialog.pickSaveFile({
-    defaultName: name, filters: [{ name: 'MP4', extensions: ['mp4'] }] }), demoKnown: <resolve via
-    scanService.resolveFile(id), as createIntegratedSession is fed> })`, register the four
+defaultName: name, filters: [{ name: 'MP4', extensions: ['mp4'] }] }), demoKnown: <resolve via
+scanService.resolveFile(id), as createIntegratedSession is fed> })`, register the four
     `handle(...)` calls next to `integratedPrepare`, and `onDispose(() => exportSink.abortAll())`.
   - `en.json`: the six `replays.export.error.*` keys under the file's existing nested shape, plain
     user wording (e.g. diskFull: "The disk is full. The partial video was deleted.").
   - `replays-module.md` `## Handlers`: one bullet for `exportOpen`/`exportWrite`/`exportFinish`/
     `exportAbort` — handle not path, `.part` then rename, per-handle serialised writes, cleanup on
     abort/failure/quit.
-  Proof: `npx vitest run src/main/modules/handler-coverage.test.ts src/shared/modules/replays.test.ts src/main/error-keys.test.ts`
-  plus `npm run check:docs`. If `error-keys.test.ts` does not reach `src/main/modules/replays/`
-  literals, add `EXPORT_ERROR_KEYS` to its imported key lists.
+    Proof: `npx vitest run src/main/modules/handler-coverage.test.ts src/shared/modules/replays.test.ts src/main/error-keys.test.ts`
+    plus `npm run check:docs`. If `error-keys.test.ts` does not reach `src/main/modules/replays/`
+    literals, add `EXPORT_ERROR_KEYS` to its imported key lists.
 
 ## Model Hints
 
@@ -230,8 +230,30 @@ exists), so the contract and its handlers land together in step 4.
 - AC8 → unit `src/main/modules/replays/export-sink.test.ts` › "abortAll deletes every open handle's partial file" (wired through `onDispose`, which `disposeModules` runs in the held `before-quit`)
 - AC9 → unit `src/main/modules/replays/export-sink.test.ts` › "a write failing with ENOSPC answers diskFull and deletes the partial file"
 - AC10 → unit `src/main/services/dialog.test.ts` › "pickSaveFile answers the harness file without opening a dialog"; and › "pickSaveFile is a cancel when the harness names no file"
-- AC11 → unit `src/main/modules/handler-coverage.test.ts` (existing, unchanged)
+- AC11 → unit `src/main/modules/handler-coverage.test.ts` (existing, unchanged); the renderer `handler-coverage.test.ts` skips the four handlers via `NO_CLIENT_YET` until 303
 - AC12 → unit `src/main/error-keys.test.ts` (existing — every `fail('…')` literal must resolve in `en.json`)
 - AC13 → docs `npm run check:docs` (handler list); content checked by the D4 review
 
 ## Done
+
+Exports now stream into a user-picked file through a main-owned handle: `export.open/write/finish/abort`
+write `<target>.part` with positioned, per-handle serialised writes, rename on finish, delete on abort,
+failure or quit. The renderer never sees a path; `DialogService.pickSaveFile` has a `Q2L_UI_SAVE_FILE` harness stub.
+
+Change type: chore
+
+Commit: `299: exports stream to a picked file - export.open/write/finish/abort sink (.part + rename), pickSaveFile + Q2L_UI_SAVE_FILE, replays.export.error keys`
+
+Verification (narrow gate): build, typecheck, lint green; `npx vitest run --changed HEAD` green (236 files, 2532 passed) after one fix round
+(index.test.ts payloadFor entries, renderer handler-coverage `NO_CLIENT_YET`, en.bundle.json snapshot). AC1-AC12 mapped tests ran and passed as listed
+under Acceptance Tests; no e2e mapped. `npm run check:docs` red on 19 broken `../concepts/integrated-demo-player.md` links in `docs/requirements/done/292-300` (earlier stories, not this one; advisory lane); AC13 content checked by review. Docker not needed, nothing skipped.
+Review (default, 1 cycle): PASS.
+
+Decisions:
+
+- Helpers return `Outcome` (`@shared/types/common`), not `DomainResult`.
+- Renderer handler-coverage test got a `NO_CLIENT_YET` allowlist for the four handlers (client arrives with 303); AC11's main test is unchanged.
+- Unfixed minor review findings: `abort` rethrows a non-ENOENT unlink error (matches spec); a second open on the same target reopens and truncates the first `.part`, and `abortAll` during an open dialog leaves an empty `.part` (both outside the spec, no TECH-DEBT row filed).
+- Weak spots noted: the in-flight abort test only discriminates on Windows; `onDispose` wiring is untested directly.
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 8
