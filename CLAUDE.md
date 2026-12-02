@@ -74,12 +74,12 @@ Two TS projects: `tsconfig.node.json` (main/preload/shared) and
 These rules live in this repository as project skills, so they apply to everyone who works here —
 no plugin needed. Installed and updated with `/tech-rules:setup` (plugin `tech-rules@hantsch`).
 
-| Read before                                                       | Skill                                        |
-| ----------------------------------------------------------------- | -------------------------------------------- |
-| any code change                                                   | `/karpathy`                                  |
-| writing or moving a test, touching a test config or a CI workflow | `/test-gates`                                |
+| Read before                                                       | Skill                                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| any code change                                                   | `/karpathy`                                                |
+| writing or moving a test, touching a test config or a CI workflow | `/test-gates`                                              |
 | touching `src/renderer`                                           | `/renderer-guidelines`, `/design-tokens`, `/design-system` |
-| main / preload / renderer, IPC, `webPreferences`                  | `/electron-arch`, `/typed-ipc`, `/ui-verify` |
+| main / preload / renderer, IPC, `webPreferences`                  | `/electron-arch`, `/typed-ipc`, `/ui-verify`               |
 
 `/test-review` reviews the test suite and writes a report; `/release-prep` runs every test lane
 before a release; `/solution-architect` decides the project's stage, gates and release strategy.

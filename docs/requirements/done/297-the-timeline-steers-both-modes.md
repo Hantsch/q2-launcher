@@ -13,9 +13,9 @@ mode cannot do stays visible, disabled, and says why.
 
 Context:
 
-- [concept §9.1](../concepts/integrated-demo-player.md),
-  [concept §9.2](../concepts/integrated-demo-player.md) (capability table, i18n reasons),
-  [concept §9.5](../concepts/integrated-demo-player.md) (switching modes).
+- [concept §9.1](../../concepts/integrated-demo-player.md),
+  [concept §9.2](../../concepts/integrated-demo-player.md) (capability table, i18n reasons),
+  [concept §9.5](../../concepts/integrated-demo-player.md) (switching modes).
 - Today: `src/renderer/src/modules/replays/playback-store.ts` (`usePlaybackStore`,
   `PlaybackSession`, `PlaybackMode = 'preview' | 'cinema' | 'fullscreen'`). The existing
   `PlaybackMode` means the presentation, not engine/integrated; do not confuse it with
@@ -187,7 +187,7 @@ text-ink-muted`.
     - `volume` follows `capabilities.volume`, `console` follows `capabilities.hud`, and
       `speed`/`seek`/`jump`/`toggle` follow `capabilities.seek`/`speed`;
     - integrated `cinema`/`fullscreen` → disabled, reason `replays.player.unavailable.viewIntegratedMode`.
-    Types come from `@shared/replays/player-api` and `@shared/replays/player-mode`.
+      Types come from `@shared/replays/player-api` and `@shared/replays/player-mode`.
   - Test `src/renderer/src/modules/replays/control-availability.test.ts`:
     - "an R1Q2 session disables every steering control from its capabilities";
     - "engine mode disables the step with its reason";
@@ -229,8 +229,8 @@ text-ink-muted`.
     - "an engine session steers through its native player" (jump → relative seek, seekTo → absolute ms);
     - "a refused engine command rolls the optimistic chain back and returns the refusal";
     - "the session ends on the player's ended event and disposes the player".
-    Update `ConsoleCommandField.test.tsx` to the store call. The existing `DemoTimeline.test.tsx`,
-    `CinemaOverlay.test.tsx` and `useDemoPlay.test.ts` stay green.
+      Update `ConsoleCommandField.test.tsx` to the store call. The existing `DemoTimeline.test.tsx`,
+      `CinemaOverlay.test.tsx` and `useDemoPlay.test.ts` stay green.
   - Engine flows `replays-timeline`, `replays-timeline-optimistic`, `replays-timeline-burst`,
     `replays-volume`, `replays-console-command`, `replays-play-q2pro` and `replays-play-r1q2` stay
     green unchanged.
@@ -270,8 +270,8 @@ text-ink-muted`.
       and positions);
     - "an integrated step sends one frame";
     - "an integrated error before loaded offers engine mode".
-    Update `useDemoPlay.test.ts`'s integrated tests to the `load` command. `replays-play-integrated`
-    and `replays-integrated-canvas` stay green.
+      Update `useDemoPlay.test.ts`'s integrated tests to the `load` command. `replays-play-integrated`
+      and `replays-integrated-canvas` stay green.
 
 - [x] **D4 — The strip shows what the mode can do.**
   - `src/renderer/src/modules/replays/components/DemoTimeline.tsx`: compute
@@ -302,8 +302,8 @@ text-ink-muted`.
       integrated mode yet.";
     - `replays.player.unavailable.stepEngineMode` = "Frame steps are only available in integrated
       mode." (only if 292/295 did not already add it).
-    No value may repeat another key's value (`keys.test.ts`). Update
-    `src/renderer/src/i18n/__snapshots__/en.bundle.json`.
+      No value may repeat another key's value (`keys.test.ts`). Update
+      `src/renderer/src/i18n/__snapshots__/en.bundle.json`.
   - Tests in `DemoTimeline.test.tsx`:
     - "engine mode shows the step buttons disabled with the reason as text";
     - "the step keys work only while the seek bar has focus" (`.` on the seek slider steps, `.` on
@@ -401,6 +401,7 @@ AC -> test as verified: AC1 flows timeline/timeline-optimistic/volume + store te
 Unrelated reds: `replays-mod-install` and `replays-mod-warning` are red on the production `npm run build` and green on `build:dev` (known, not touched by this story).
 
 Decisions:
+
 - `PlayerEvent.send` may return a Promise; native adapter resolves main's refusal (rollback needs it). `paused` event may be `null` (unknown, keeps the still-position inference); new `volume` event carries the remembered start volume.
 - Native adapter reads the display state on creation so R1Q2 sessions announce capabilities; fake engine sets `demoState = 3` at EOF and has a clock.
 - Known leftovers resolved: EngineCanvas no longer calls `resumeLoop` (player owns the loop; nothing resumes it after `ended`, the stage unmounts); a throwing `_q2l_frame` stops the loop and emits an `error` event; a lost GL context stops the player's loop (`onEngineLost`).

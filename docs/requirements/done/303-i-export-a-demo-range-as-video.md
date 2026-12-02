@@ -12,9 +12,9 @@ the progress and can cancel at any time. In engine mode I see why export is not 
 
 Context:
 
-- [concept §10.3](../concepts/integrated-demo-player.md) (range export: seek, 500 ms pre-roll, end
-  at `toMs` or `eof`), [concept §10.6](../concepts/integrated-demo-player.md) (progress and
-  cancel), [concept §9.2](../concepts/integrated-demo-player.md) (export only in integrated mode,
+- [concept §10.3](../../concepts/integrated-demo-player.md) (range export: seek, 500 ms pre-roll, end
+  at `toMs` or `eof`), [concept §10.6](../../concepts/integrated-demo-player.md) (progress and
+  cancel), [concept §9.2](../../concepts/integrated-demo-player.md) (export only in integrated mode,
   visible reason).
 - Comment marks: `src/renderer/src/modules/replays/components/TimelineComments.tsx`,
   `src/shared/replays/demo-comments.ts`.
@@ -136,11 +136,11 @@ D4 (export state and lock).
 - **D1 — Pure export config.** In `src/shared/replays/export-config.ts` (created by [[301]] with
   `validateExportSize`; create it if absent) add, pure (no node/DOM):
   - `type ExportResolution = '1080p' | '720p'`, `ExportFps = 60 | 30`, `ExportAspect = '16:9' |
-    '4:3'`; `EXPORT_DEFAULTS = { range: { kind: 'whole' }, resolution: '1080p', fps: 60, aspect:
-    '16:9' }`.
+'4:3'`; `EXPORT_DEFAULTS = { range: { kind: 'whole' }, resolution: '1080p', fps: 60, aspect:
+'16:9' }`.
   - `exportSize(resolution, aspect)` → 1920×1080 / 1440×1080 / 1280×720 / 960×720.
   - `type ExportRangeSelection = { kind: 'whole' } | { kind: 'fromCurrent'; positionMs } | { kind:
-    'betweenComments'; fromAtMs; toAtMs } | { kind: 'fromTo'; fromMs; toMs }`.
+'betweenComments'; fromAtMs; toAtMs } | { kind: 'fromTo'; fromMs; toMs }`.
   - `resolveExportRange(selection, comments: readonly SidecarComment[], durationMs: number | null)`
     → `Outcome<{ fromMs: number; toMs: number | null }>` (`null` = until `eof`). Rules: whole →
     `{0, null}`; fromCurrent → `{positionMs, null}`; betweenComments → both `atMs` must be in
@@ -154,9 +154,9 @@ D4 (export state and lock).
   - Tests in `src/shared/replays/export-config.test.ts` (one `it` per behaviour, see Acceptance
     Tests): every range kind, clamping, the comment-missing and empty-range failures, swapped comment
     order, unknown duration, the four sizes, frame counts (10–20 s at 30 fps = 300), file names.
-  `SidecarComment` is `{ atMs, text }` from `src/shared/replays/sidecar.ts`; `Outcome`/`fail` from
-  the shared outcome helper the module already uses. Keys go into
-  `src/renderer/src/modules/replays/locale/en.json`.
+    `SidecarComment` is `{ atMs, text }` from `src/shared/replays/sidecar.ts`; `Outcome`/`fail` from
+    the shared outcome helper the module already uses. Keys go into
+    `src/renderer/src/modules/replays/locale/en.json`.
 
 - **D2 — `export.reveal` through the handle.** Contract-first: add `exportReveal: 'export.reveal'` to
   `REPLAYS_HANDLERS` in `src/shared/modules/replays.ts` with a zod payload `{ handle: string }`
@@ -174,7 +174,7 @@ D4 (export state and lock).
 
 - **D3 — Range export in the controller.** In `src/renderer/src/modules/replays/export/export-controller.ts`
   ([[302]]) the run takes `{ range: { fromMs, toMs | null }, width, height, fps, durationMs, signal:
-  AbortSignal, onProgress }` (extend 302's signature; keep its existing tests green). Sequence: send
+AbortSignal, onProgress }` (extend 302's signature; keep its existing tests green). Sequence: send
   `pause`, absolute `seek` to `max(0, fromMs − 500)`, wait until `seeking` is false; capture begin;
   step uncaptured until engine time ≥ `fromMs` (the 500 ms pre-roll, no `VideoFrame`); then frame `i`
   steps to `fromMs + round((i+1)·1000/fps)` cumulative so the first captured frame shows `fromMs`
@@ -196,7 +196,7 @@ D4 (export state and lock).
   back to idle), runs D3's controller, `finish` → done with the handle; `cancel()` aborts the
   controller's `AbortController`; on every terminal state it sends `pause` and an absolute `seek` to
   the recorded position through the session's `DemoPlayer`; `reveal()` calls `exportReveal({ handle
-  })`. In `components/DemoTimeline.tsx` read `locked`: every timeline control (play/pause, jumps,
+})`. In `components/DemoTimeline.tsx` read `locked`: every timeline control (play/pause, jumps,
   seek bar, speed, step, comment marks) is disabled and a visible note
   `replays.export.timelineLocked` ("Timeline locked while exporting") shows under the bar. Tests in
   `export/useExport.test.ts`: "a cancelled export leaves playback paused where it was", "a
@@ -210,7 +210,7 @@ D4 (export state and lock).
   decoder exported next to it, with a unit test "the position strip reads back the painted time" in
   `integrated/fake-engine.test.ts`. New `scripts/lib/mp4-probe.mjs` (or extend [[302]]'s read-back
   helper if it already lives in `scripts/lib/`): `videoPacketCount(path)` and `firstFrameRgba(page,
-  path)` — Mediabunny `Input` in Node yields the decoder config and first packet, `page.evaluate`
+path)` — Mediabunny `Input` in Node yields the decoder config and first packet, `page.evaluate`
   decodes it with `VideoDecoder` onto an `OffscreenCanvas` and returns RGBA. Ensure the integrated
   replays fixture demo has a known duration ≥ 30 s (`scripts/lib/fixture.mjs`,
   `writeReplaysIntegratedFixture`).

@@ -17,8 +17,8 @@ speed depends on it.
 
 Context:
 
-- [concept §8.1](../concepts/integrated-demo-player.md) (link flags), risk R1 in
-  [concept §11](../concepts/integrated-demo-player.md), success criterion K6.
+- [concept §8.1](../../concepts/integrated-demo-player.md) (link flags), risk R1 in
+  [concept §11](../../concepts/integrated-demo-player.md), success criterion K6.
 - [[281]] found the highest working optimization level (`spikes/281-engine-build/RESULT.md`). [[284]]
   measured fps, RAM and load time.
 - Constraints:
@@ -94,7 +94,7 @@ command, and pins the measured numbers.
    SwiftShader Electron run measuring the five AC4 numbers; pure `budget-check.mjs` compares them
    with `engine/budgets.json` and the baseline.
 4. **Parity + reference** (D4): `--parity` (release vs debug frame hashes), `--renderer=gpu
-   --reference` (writes the reference block with CPU/GPU).
+--reference` (writes the reference block with CPU/GPU).
 5. **Pin numbers + docs** (D5): run baseline, budgets, parity and reference on this machine;
    commit `engine/budgets.json` with an origin per value; concept §8.1 names `-O2`; record the
    CPU/GPU in `## Done`.
@@ -136,7 +136,7 @@ Order: D1 → D2 → D3 → D4 → D5. D2 is independent of D3/D4.
 
 - **D3 — `npm run engine:budget` measures the engine and checks the budgets.**
   Files: `scripts/engine/budget.mjs` (CLI; `package.json` script `"engine:budget": "node
-  scripts/engine/budget.mjs"`), `scripts/engine/budget/main.mjs` + `page.js` (Electron side; open the
+scripts/engine/budget.mjs"`), `scripts/engine/budget/main.mjs` + `page.js` (Electron side; open the
   window with `spikes/lib/engine-window.mjs`, launch with `launchElectron` and inputs from
   `resolveEngineInputs` in `spikes/lib/engine-launch.mjs`; mirror the step loop of
   `spikes/285-deterministic-step/` — `Module.pauseMainLoop()` before stepping, `_q2l_step(ms)`,
@@ -171,13 +171,13 @@ Order: D1 → D2 → D3 → D4 → D5. D2 is independent of D3/D4.
   or none; print "parity: N/N equal" and exit 1 naming the first differing frame. `--renderer=gpu`
   drops the SwiftShader switches. `--reference` (requires `--renderer=gpu`) measures `step1080pMs` and
   writes `reference: { step1080pMs, cpu: os.cpus()[0].model, gpu: <app.getGPUInfo('basic') device
-  string>, date, origin }` into `engine/budgets.json`, failing when `step1080pMs > 1000/60`.
+string>, date, origin }` into `engine/budgets.json`, failing when `step1080pMs > 1000/60`.
   Tests: unit `scripts/engine/budget-check.test.mjs` › "frame hashes that differ name the first
   differing frame", › "equal frame hashes report N/N equal".
 
 - **D5 — The numbers are measured on this machine, committed and documented.**
   Run on this dev machine: `npm run engine:build`, `npm run engine:build -- --debug`, `npm run
-  engine:budget -- --baseline`, `npm run engine:budget`, `npm run engine:budget -- --parity`,
+engine:budget -- --baseline`, `npm run engine:budget`, `npm run engine:budget -- --parity`,
   `npm run engine:budget -- --renderer=gpu --reference`, `npm run engine:verify`.
   Files: `engine/budgets.json` (`size.wasmGzipBytes.max` = measured + 25 % rounded up to 0.1 MB;
   `time.<metric>.maxFactor` = 1.25 for the four times; `reference` from D4; every value has an

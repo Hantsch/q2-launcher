@@ -249,3 +249,5 @@
 - 2026-12-02 16:26 · 303 · verify · done
 - 2026-12-02 16:26 · 303 · story · done
 - 2026-12-02 16:26 · gate · short-suites · started
+- 2026-12-02 16:31 · gate · e2e-all · started
+- 2026-12-02 16:46 · gate · e2e-all · relaunch after stale build · started

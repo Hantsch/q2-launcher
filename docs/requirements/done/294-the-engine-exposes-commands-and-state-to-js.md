@@ -14,8 +14,8 @@ rendered frame).
 
 Context:
 
-- [concept §9.3](../concepts/integrated-demo-player.md) (C bridge, `q2l_state_t`, "state struct
-  instead of callbacks"), [concept §8.2](../concepts/integrated-demo-player.md) (main loop).
+- [concept §9.3](../../concepts/integrated-demo-player.md) (C bridge, `q2l_state_t`, "state struct
+  instead of callbacks"), [concept §8.2](../../concepts/integrated-demo-player.md) (main loop).
 - Engine functions (Q2PRO source, read-only under `vendor/q2pro/`):
   - `Cbuf_AddText`, `Cmd_ExecuteString` (`src/common/cmd.c`).
   - `CL_Pause_f`, `CL_CheckForPause`, `CL_DemoPos_m` (`src/client/main.c`).
@@ -109,7 +109,7 @@ upfront: AC13 runs in the bridge smoke and its result is recorded (see Decisions
   `callMain` (`EngineCanvas.tsx` resumes the loop on attach), and nothing may run before
   `Qcommon_Init`.
 - **The host keeps starting the engine with `callMain`.** Web `main` becomes `return q2l_init(argc,
-  argv)` without `emscripten_set_main_loop`; Emscripten marshals `argv`, and with `EXIT_RUNTIME`
+argv)` without `emscripten_set_main_loop`; Emscripten marshals `argv`, and with `EXIT_RUNTIME`
   off a returning `main` keeps the runtime alive — no change to [[291]]'s start path.
 - **The renderer host drives the frame loop until [[296]] takes it over.** Removing the main loop
   would freeze [[291]]'s integrated playback, so `EngineHost.resumeLoop`/`pauseLoop` start/stop a
@@ -128,7 +128,7 @@ upfront: AC13 runs in the bridge smoke and its result is recorded (see Decisions
   `q2l_play_demo`; `ERR_DISCONNECT`/`ERR_RECONNECT` are normal stops and `ERR_FATAL` ends the
   runtime (failure messages are [[312]]).
 - **`demo_state` mapping.** 4 if the error mark is set; else 3 if `cls.demo.playback &&
-  cls.demo.eof`; 2 if playback and `cls.state == ca_active`; 1 if playback and not yet active; 0
+cls.demo.eof`; 2 if playback and `cls.state == ca_active`; 1 if playback and not yet active; 0
   otherwise.
 - **`paused` is the effective pause (`sv_paused`)**, set by `q2l_set_paused` through `cl_paused`
   2/0 plus `CL_CheckForPause()` — the same path as `CL_Pause_f`, without the console.
@@ -190,22 +190,22 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
   `src/unix/q2l_step.c` (as left by 0007/0008/0010).
   Content:
   - `q2l_state_t` exactly as concept §9.3: `uint32 version, frame_seq; int32 demo_state,
-    position_ms, frames_read; float file_progress; int32 paused, seeking; float speed; int32
-    pov_client; int16 stats[4]; uint32 error_seq; char map[64], pov_name[32], error[256]`.
+position_ms, frames_read; float file_progress; int32 paused, seeking; float speed; int32
+pov_client; int16 stats[4]; uint32 error_seq; char map[64], pov_name[32], error[256]`.
     Expected offsets 0,4,8,12,16,20,24,28,32,36,40,48,52,116,148, `sizeof` 404 — each pinned by
     `_Static_assert(offsetof(...) == N, ...)`. `version` = 1.
   - Layout JSON shape: `{ "version": 1, "size": 404, "fields": { "<name>": { "offset": n,
-    "type": "u32"|"i32"|"f32"|"i16"|"char", "count": n } } }` (`count` 1 for scalars, 4 for
+"type": "u32"|"i32"|"f32"|"i16"|"char", "count": n } } }` (`count` 1 for scalars, 4 for
     `stats`, byte length for strings). [[296]]'s reader test reads this file.
   - State writer (static, after every frame, also after a longjmp): `frame_seq++`;
     `demo_state` 4 if the error mark is set, else 3 if `cls.demo.playback && cls.demo.eof`, 2 if
     playback and `cls.state == ca_active`, 1 if playback, else 0; `position_ms = frames_read*100 +
-    clamp(cl.time − cl.servertime, 0, 99)` — never raw `cl.time` (a seek shifts
+clamp(cl.time − cl.servertime, 0, 99)` — never raw `cl.time` (a seek shifts
     `cl.serverdelta`); `frames_read = cls.demo.frames_read`; `file_progress =
-    cls.demo.file_progress`; `paused = sv_paused->integer != 0`; `seeking` = 1 while a seek is
+cls.demo.file_progress`; `paused = sv_paused->integer != 0`; `seeking` = 1 while a seek is
     pending, else 0; `speed = timescale` value; `pov_client = cl.frame.clientNum`; `pov_name`
     from `cl.clientinfo[clientNum].name`; `stats` from `cl.frame.ps.stats[STAT_HEALTH,
-    STAT_ARMOR, STAT_AMMO, STAT_FRAGS]`; `map` from `cl.mapname` — strings via `Q_strlcpy`.
+STAT_ARMOR, STAT_AMMO, STAT_FRAGS]`; `map` from `cl.mapname` — strings via `Q_strlcpy`.
   - Shared frame helper (non-static, declared once, e.g. in a small `src/unix/q2l_bridge.h`):
     the body of today's `q2l_step` (async work, `com_localTime`/`com_localTime2`,
     `com_framenum++`, `Sys_RunConsole`, `NET_UpdateStats`, `SV_Frame`, `CL_Frame`), preceded by
@@ -227,7 +227,7 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
     touches `scr_showpause`.
   - `q2l_set_speed(f)` → `Cvar_SetValue` `timescale`; `q2l_set_volume(f)` → `s_volume` clamped
     0..1; `q2l_set_cvar(name, value)` → `Cvar_Set` only for `scr_draw2d, scr_chathud, crosshair,
-    scr_demobar, scr_showpause, s_volume, timescale`, else `Com_WPrintf` a warning and return.
+scr_demobar, scr_showpause, s_volume, timescale`, else `Com_WPrintf` a warning and return.
   - `q2l_play_demo(vpath)`: refuse `"`, `;`, `$`, `\n`, `\r` with a warning; else clear the error
     mark and the pending seek, run `demo "<vpath>"` synchronously under `setjmp` like
     `q2l_console`.
@@ -238,14 +238,14 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
     `_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state`
     to `-sEXPORTED_FUNCTIONS`; keep every existing export and runtime method.
   - `npm run engine:build` must succeed (Docker); `npm run engine:verify` stays green.
-  Test (`scripts/engine/bridge-patch.test.mjs`, runs in `npm test`):
+    Test (`scripts/engine/bridge-patch.test.mjs`, runs in `npm test`):
   - "the bridge exports every control function and the state" — the added
     `-sEXPORTED_FUNCTIONS=` line contains all ten `_q2l_*` names of AC1.
   - "the engine runs no own main loop" — `emscripten_set_main_loop` is among removed lines and
     in no added or context line; the `q2l_frame` body contains no `NET_Sleep`,
     `Sys_Milliseconds` or `while`.
   - "the state layout file matches the C static asserts" — every `_Static_assert(offsetof(
-    q2l_state_t, X) == N` and the `sizeof` assert in the patch equal `engine/q2l_state_layout.json`.
+q2l_state_t, X) == N` and the `sizeof` assert in the patch equal `engine/q2l_state_layout.json`.
   - "an engine error is recorded before the longjmp" — the `common.c` hunk calls the hook in
     the `ERR_DROP` path before `longjmp(com_abortframe`.
 
@@ -262,10 +262,10 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
     so the host loop drives it exactly like the real engine. Its standalone design (no runtime
     imports) stays.
   - Systems doc: the host ticks `_q2l_frame` per animation frame; the engine has no own loop.
-  Tests: `engine-module.test.ts` › "the host loop calls q2l_frame once per animation frame and
-  stops on pause" (stub `requestAnimationFrame`/`cancelAnimationFrame`, drive frames by hand —
-  no real rAF, no clock); update `fake-engine.test.ts` for the host-driven paint. Regression:
-  flow `scripts/flows/replays-play-integrated.mjs` stays green.
+    Tests: `engine-module.test.ts` › "the host loop calls q2l_frame once per animation frame and
+    stops on pause" (stub `requestAnimationFrame`/`cancelAnimationFrame`, drive frames by hand —
+    no real rAF, no clock); update `fake-engine.test.ts` for the host-driven paint. Regression:
+    flow `scripts/flows/replays-play-integrated.mjs` stays green.
 
 - **D3 — `npm run engine:smoke -- --bridge` proves the bridge on the real wasm.**
   Files: `spikes/284-demo-frame-in-electron/harness.mjs` (flag `--bridge`, launches the bridge
@@ -276,7 +276,7 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
   calling `engine._q2l_frame(Math.floor(ts))`, since the engine has no own loop any more), and
   `spikes/284-demo-frame-in-electron/README.md` (flag row + `bridge.json` fields).
   The bridge page boots like `app/boot.js` (shareware data, `move-fire.dm2`, `+set
-  scr_showpause 0 +set cl_autopause 0 +set cl_demowait 1 +set s_enable 0`), drives `_q2l_frame`
+scr_showpause 0 +set cl_autopause 0 +set cl_demowait 1 +set s_enable 0`), drives `_q2l_frame`
   per rAF, reads the struct from `HEAPU8` at `_q2l_state()` with the offsets from
   `engine/q2l_state_layout.json` (served or inlined by `bridge-main.mjs`), and runs these checks
   in order, each a boolean plus the observed values in `results/bridge.json`:
@@ -306,10 +306,10 @@ Order: D1 → D2 → D3 (D3 needs both: the real build and a host-driven loop pa
   - `ac11`: `q2l_play_demo('move-fire.dm2')`; within 5 s `demo_state` 2 and `frames_read` rising.
   - `ac12`: `q2l_set_cvar('fov','10')` → `fov` unchanged (read back through `q2l_console('fov')`
     output via `print`) and a warning line seen; `q2l_set_cvar('crosshair','0')` changes it.
-  Exit 0 iff `ac1`, `ac3`–`ac12` are true and no CSP violation or uncaught engine error; `ac13`
-  only recorded. Hard timeout 120 s; the app always quits. Default `npm run engine:smoke` still
-  exits 0.
-  Test: the command itself (engine lane, needs Docker build + `npm run engine:data`).
+    Exit 0 iff `ac1`, `ac3`–`ac12` are true and no CSP violation or uncaught engine error; `ac13`
+    only recorded. Hard timeout 120 s; the app always quits. Default `npm run engine:smoke` still
+    exits 0.
+    Test: the command itself (engine lane, needs Docker build + `npm run engine:data`).
 
 ## Model Hints
 
@@ -355,6 +355,7 @@ Change type: feat
 Commit message: `294: engine bridge — q2l_* commands, q2l_state_t, own frame loop, host rAF tick, bridge smoke`
 
 Decisions:
+
 - `position_ms` uses `frames_read*100 + clamp(cl.time - (cl.servertime - CL_FRAMETIME), 0, 99)`: `CL_SetClientTime` keeps `cl.time <= cl.servertime`, so the planned `cl.time - cl.servertime` is always 0. The two formula mentions above are superseded.
 - Signatures chosen: `q2l_seek(int mode, double value)`, `q2l_set_speed(float)`, `q2l_set_volume(float)`. `HEAPU8` was already exported; nothing added.
 - `q2l_step` and `q2l_frame` both write state after a longjmp.

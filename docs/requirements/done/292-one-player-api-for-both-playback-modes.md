@@ -14,7 +14,7 @@ changes.
 
 Context:
 
-- [concept §9.1](../concepts/integrated-demo-player.md) (API types), [concept §9.2](../concepts/integrated-demo-player.md) (capabilities per mode).
+- [concept §9.1](../../concepts/integrated-demo-player.md) (API types), [concept §9.2](../../concepts/integrated-demo-player.md) (capabilities per mode).
 - Reused, not duplicated: `src/shared/replays/timeline.ts` (`SPEED_STEPS`, `JUMP_STEP_S`,
   `PAGE_STEP_S`, `reducePlaybackView`, `PlaybackView`, `formatPlaybackPosition`),
   `src/shared/replays/demo-control.ts` (`SeekTarget` in seconds, `demoSeekCommand` — the native
@@ -122,7 +122,7 @@ adapters are [[295]]/[[296]], UI is [[297]]. Purity is enforced by the existing
   `@shared/replays/console-line`. Move the `describe('checkLine', …)` block from
   `protocol.test.ts` to `src/shared/replays/console-line.test.ts` unchanged. No re-export from
   `protocol.ts`. Acceptance: `npx vitest run src/shared/replays/console-line.test.ts
-  src/main/modules/replays/playback-channel` green, `npm run typecheck` green.
+src/main/modules/replays/playback-channel` green, `npm run typecheck` green.
 
 - **D2 — `player-api.ts`: commands, events, capabilities, reasons.** New file
   `src/shared/replays/player-api.ts` (pure: zod and other `src/shared` imports only), types and
@@ -168,20 +168,20 @@ adapters are [[295]]/[[296]], UI is [[297]]. Purity is enforced by the existing
     feature returns `null`.
 
 - **D3 — `reducePlayerView`.** In `src/shared/replays/player-api.ts`: `type PlayerView =
-  { positionMs; durationMs: number | null; paused; seeking; ended; speed; map: string | null;
-  pov: PovInfo | null; error: { key; params? } | null; stillCount: number; pauseReported: boolean }`,
+{ positionMs; durationMs: number | null; paused; seeking; ended; speed; map: string | null;
+pov: PovInfo | null; error: { key; params? } | null; stillCount: number; pauseReported: boolean }`,
   `INITIAL_PLAYER_VIEW` (0, null, false, false, false, 1, null, null, null, 0, false) and
   `reducePlayerView(prev: PlayerView | null, event: PlayerEvent): PlayerView` (null prev = initial;
   pure, returns a new object). Rules: `position` sets `positionMs`, `durationMs` only when positive,
   `stillCount` +1 if unchanged else 0, and — only while `pauseReported` is false — `paused =
-  stillCount >= STILL_SAMPLES_FOR_PAUSE`; `paused` event sets `paused` and `pauseReported: true`;
+stillCount >= STILL_SAMPLES_FOR_PAUSE`; `paused` event sets `paused` and `pauseReported: true`;
   `seeking` sets `seeking` and on `active: true` clears `ended`; `speed` sets `speed`; `loaded` sets
   `map`, positive `durationMs`, `pov`, clears `ended` and `error`; `map`/`pov` set theirs;
   `finished` and `ended` set `ended: true`; `error` sets `{ key, params }`; `ready`, `loading`,
   `hud` return `prev` unchanged. In `src/shared/replays/timeline.ts` only add `export` to
   `STILL_SAMPLES_FOR_PAUSE`; `reducePlaybackView` stays untouched (removed in [[297]]). Tests in
   `src/shared/replays/player-api.test.ts`: a folded sequence (`events.reduce(reducePlayerView,
-  null)`) covering every view field, and the pause pair: still positions infer pause without
+null)`) covering every view field, and the pause pair: still positions infer pause without
   `paused` events; after `{ kind: 'paused', paused: false }` still positions keep `paused: false`.
 
 ## Model Hints
@@ -218,6 +218,7 @@ Change type: refactor
 Commit message: `292: player-api contract — commands/events/capabilities schemas, reducePlayerView, checkLine to shared`
 
 Decisions:
+
 - `en.bundle.json` snapshot regenerated (`vitest -u`, bundle.test.ts only): it pins the merged English bundle and the six new keys are the only change.
 - Review 1 PASS; test-strength findings fixed (event schema parse table, `loaded` map/pov observable, `paused: true` report sticks) — tests only, none weakened.
 - `ENGINE_MODE_CAPABILITIES`/`R1Q2`/`INTEGRATED` and key/mode suffix per Decisions (Sprint); no changelog entry (internal contract).

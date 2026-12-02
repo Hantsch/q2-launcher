@@ -1,6 +1,6 @@
 ---
 sprint: S39
-status: in-progress # planned | in-progress | done
+status: done # planned | in-progress | done
 branch: dev # set by /sprint
 milestone: 12.3 — One player API, sound; 12.4 — Video export without sound
 ---
@@ -46,4 +46,8 @@ file; in engine mode export is disabled and says why.
 
 ## Regression gate
 
-<!-- Filled by `/sprint` phase 2b. -->
+Ran on 07d03c10 (dev), Windows, no Docker.
+
+- `npm run build` green (<1 min). `npm test`: 2 reds from 303 (legacy lint directive, CRLF worktree files), fixed in 07d03c10. `build:dev` + `ui:verify` green (~2 min, 62 screens, 0 critical/serious axe).
+- `e2e-all` (4 workers): first launch lost to a stale build (environment, 15 min). Relaunch: 186/187 in 23.4 min; `news-feed` flaky (green on confirmation), quarantined as TD-079.
+- Linux check and the engine lane did not run (advisory / no Docker).

@@ -13,9 +13,9 @@ through the same `DemoPlayer` interface as integrated mode. The UI then knows on
 
 Context:
 
-- [concept §9.4](../concepts/integrated-demo-player.md) (the command → channel mapping table),
-  [concept §9.2](../concepts/integrated-demo-player.md) (capabilities per mode),
-  [concept §6](../concepts/integrated-demo-player.md) (today's playback).
+- [concept §9.4](../../concepts/integrated-demo-player.md) (the command → channel mapping table),
+  [concept §9.2](../../concepts/integrated-demo-player.md) (capabilities per mode),
+  [concept §6](../../concepts/integrated-demo-player.md) (today's playback).
 - Today's channels stay unchanged:
   - main: `src/main/modules/replays/playback-control.ts`, `playback-timeline.ts`,
     `playback-volume.ts`, `playback-console.ts`, `playback-stop.ts`,
@@ -144,11 +144,11 @@ Context:
 ## Deliverables
 
 - [x] **D1 — Native `DemoPlayer` adapter for engine mode, with its tests.** Files:
-  `src/renderer/src/modules/replays/native/native-player.ts` (new),
-  `src/renderer/src/modules/replays/native/native-player.test.ts` (new),
-  `src/renderer/src/modules/replays/locale/en.json`, the snapshot of
-  `src/renderer/src/i18n/bundle.test.ts`, and `docs/systems/replays-module.md`. Do not touch
-  `src/main/**`, `client.ts`, `useDemoPlay.ts`, `playback-store.ts` or `scripts/lib/stub-engine.cjs`.
+      `src/renderer/src/modules/replays/native/native-player.ts` (new),
+      `src/renderer/src/modules/replays/native/native-player.test.ts` (new),
+      `src/renderer/src/modules/replays/locale/en.json`, the snapshot of
+      `src/renderer/src/i18n/bundle.test.ts`, and `docs/systems/replays-module.md`. Do not touch
+      `src/main/**`, `client.ts`, `useDemoPlay.ts`, `playback-store.ts` or `scripts/lib/stub-engine.cjs`.
 
   **Shared contract.** Import from `@shared/replays/player-api` (story 292): `DemoPlayer`,
   `PlayerCommand`, `PlayerEvent`, `PlayerCapabilities`, `playerCommandSchema`,
@@ -159,11 +159,11 @@ Context:
 
   **Exports.**
   - `interface NativePlayerClient { playbackTimeline; playbackVolume; consoleSend; playbackStop;
-    onPlaybackPosition; onPlaybackState; onPlaybackDisplay }`. The signatures are exactly those in
+onPlaybackPosition; onPlaybackState; onPlaybackDisplay }`. The signatures are exactly those in
     `src/renderer/src/modules/replays/client.ts`.
   - `nativePlayerClient: NativePlayerClient`, built from those client.ts functions.
   - `createNativePlayer(deps: { client: NativePlayerClient; launch: (req: { demoId: string;
-    installationId: string; startAtS?: number }) => Promise<Outcome<void>> }): DemoPlayer`.
+installationId: string; startAtS?: number }) => Promise<Outcome<void>> }): DemoPlayer`.
 
   **`send(cmd)` is synchronous.**
   1. After `ended`, return `fail('replays.playback.error.noSession')`.
@@ -176,20 +176,20 @@ Context:
   4. A capability-gated command whose capability is false returns
      `fail(unavailableReason(this.capabilities, feature))` and makes no IPC call.
 
-  | Command | Action |
-  | --- | --- |
-  | `load` | `launch({ demoId, installationId, startAtS: Math.round(startAtMs / 1000) })`. Omit `startAtS` when `startAtMs` is absent. |
-  | `togglePause` | `playbackTimeline({ kind: 'togglePause' })`, then flip the expected pause state. |
-  | `pause` | Send `togglePause` only when the expected state is "playing", else nothing. |
-  | `play` | Send `togglePause` only when the expected state is "paused", else nothing. |
-  | `seek` | Gate: `seek`. `relative` with ms ∈ {±10000, ±60000} → `{ kind: 'jump', deltaS: ms / 1000 }`. Other `relative` → `seekTo` `Math.max(0, Math.round((lastPositionMs + ms) / 1000))`. `absolute` → `seekTo` `Math.max(0, Math.round(ms / 1000))`. `percent` → `seekTo` `Math.round(percent / 100 * lastDurationMs / 1000)`. Missing position or duration → `fail('replays.player.error.notSeekableYet')`. |
-  | `setSpeed` | Gate: `speed`. `playbackTimeline({ kind: 'speed', value })`. |
-  | `setVolume` | Gate: `volume`. `playbackVolume({ percent, muted })`. |
-  | `setHud` | Gate: `hud`. Otherwise `fail('replays.player.error.notImplemented')`; the HUD lines are story 310. |
-  | `setPov` | `fail('replays.player.error.notImplemented')`. |
-  | `step` | Gate: `step`, which is always false in engine mode, so it returns `replays.player.unavailable.stepEngineMode`. |
-  | `console` | `consoleSend(line)`. |
-  | `unload` | `playbackStop()`. |
+  | Command       | Action                                                                                                                                                                                                                                                                                                                                                                                                |
+  | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `load`        | `launch({ demoId, installationId, startAtS: Math.round(startAtMs / 1000) })`. Omit `startAtS` when `startAtMs` is absent.                                                                                                                                                                                                                                                                             |
+  | `togglePause` | `playbackTimeline({ kind: 'togglePause' })`, then flip the expected pause state.                                                                                                                                                                                                                                                                                                                      |
+  | `pause`       | Send `togglePause` only when the expected state is "playing", else nothing.                                                                                                                                                                                                                                                                                                                           |
+  | `play`        | Send `togglePause` only when the expected state is "paused", else nothing.                                                                                                                                                                                                                                                                                                                            |
+  | `seek`        | Gate: `seek`. `relative` with ms ∈ {±10000, ±60000} → `{ kind: 'jump', deltaS: ms / 1000 }`. Other `relative` → `seekTo` `Math.max(0, Math.round((lastPositionMs + ms) / 1000))`. `absolute` → `seekTo` `Math.max(0, Math.round(ms / 1000))`. `percent` → `seekTo` `Math.round(percent / 100 * lastDurationMs / 1000)`. Missing position or duration → `fail('replays.player.error.notSeekableYet')`. |
+  | `setSpeed`    | Gate: `speed`. `playbackTimeline({ kind: 'speed', value })`.                                                                                                                                                                                                                                                                                                                                          |
+  | `setVolume`   | Gate: `volume`. `playbackVolume({ percent, muted })`.                                                                                                                                                                                                                                                                                                                                                 |
+  | `setHud`      | Gate: `hud`. Otherwise `fail('replays.player.error.notImplemented')`; the HUD lines are story 310.                                                                                                                                                                                                                                                                                                    |
+  | `setPov`      | `fail('replays.player.error.notImplemented')`.                                                                                                                                                                                                                                                                                                                                                        |
+  | `step`        | Gate: `step`, which is always false in engine mode, so it returns `replays.player.unavailable.stepEngineMode`.                                                                                                                                                                                                                                                                                        |
+  | `console`     | `consoleSend(line)`.                                                                                                                                                                                                                                                                                                                                                                                  |
+  | `unload`      | `playbackStop()`.                                                                                                                                                                                                                                                                                                                                                                                     |
 
   The expected pause state starts as "playing". It is overwritten by every pushed `paused` that is
   not `null`; a `null` leaves it alone, and the adapter makes no still-position inference.
@@ -280,6 +280,7 @@ Verification (narrow gate): build, typecheck, lint green; `npx vitest run --chan
 AC → test: AC1–AC9 and AC13 → the named tests in `native-player.test.ts`, passed; AC10 → native dir run; AC11 → both flows; AC12 → empty diff. No manual residue.
 
 Decisions:
+
 - `native-player.test.ts` uses `vi.mock('../client')` stubs only so the module imports under vitest (client.ts touches `window`); the injected fake client is what is driven.
 - `unavailable.stepEngineMode` already existed (292, wording "Frame steps are only available in integrated mode."); only `error.notImplemented`, `error.invalidCommand`, `error.notSeekableYet` were added.
 - `emit` drops all events after `ended` (also covers a late IPC rejection); `setHud` is refused with `notImplemented` for any `hud` value once the capability gate passes.

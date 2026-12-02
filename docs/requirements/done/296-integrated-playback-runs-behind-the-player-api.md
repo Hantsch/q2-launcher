@@ -13,9 +13,9 @@ about `q2l_*` calls or console syntax.
 
 Context:
 
-- [concept §9.1](../concepts/integrated-demo-player.md) (types),
-  [concept §9.3](../concepts/integrated-demo-player.md) (exports, `q2l_state_t`, "state struct
-  instead of callbacks"), [concept §7](../concepts/integrated-demo-player.md) (architecture).
+- [concept §9.1](../../concepts/integrated-demo-player.md) (types),
+  [concept §9.3](../../concepts/integrated-demo-player.md) (exports, `q2l_state_t`, "state struct
+  instead of callbacks"), [concept §7](../../concepts/integrated-demo-player.md) (architecture).
 - Contract from [[292]]: `src/shared/replays/player-api.ts` (`PlayerCommand`, `PlayerEvent`,
   `PlayerCapabilities`, `DemoPlayer`).
 - Exports and state layout from [[294]]. Engine host and canvas from [[290]]/[[291]] under

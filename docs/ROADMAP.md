@@ -2,8 +2,8 @@
 
 ## Where we stand
 
-_As of 2026-10-31._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1 and 12.2 done (S38).
-S38 (stories 281–291) is on `dev` ([S38 review](sprints/done/S38/review.md)): the engine builds as WebAssembly and a demo plays in the launcher stage in integrated mode (experimental, engine mode stays default). All spikes came back viable. Next: `/sprint S39` — milestones 12.3 and 12.4 (player API, sound, video export) plus the S38 findings (329); the 1 GiB cap stays.
+_As of 2026-12-02._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39).
+S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. Next: cut 12.5–12.7 (sound export, fallbacks, packaging) after that.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327 reaches users only then), the S37 manual residue ([testplan](sprints/done/S37/testplan.md)), pushing `dev` and the S36 manual residue ([testplan](sprints/done/S36/testplan.md)), 234 AC3 GitHub half, the manual residue in the S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md) testplans.
 
 ## Phase overview
@@ -21,7 +21,7 @@ Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_communit
 | 9 — Game browser (server list, detail, watchlist, observing)      | 7/7        | done        |
 | 10 — Demo browser (library, metadata, remote-controlled playback) | 10/10      | done        |
 | 11 — Codebase health (reviews 2026-10-01 and 2026-10-27)          | 6/6        | done        |
-| 12 — Integrated demo player (WASM) and MP4 export                 | 2/7        | in progress |
+| 12 — Integrated demo player (WASM) and MP4 export                 | 4/7        | in progress |
 
 ## Current phase
 
@@ -31,9 +31,9 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | --------- | -------------------------------------------- | --------------- | --------------------------------- | ------------------------------------------------------------- |
 | 12.1      | Toolchain and spikes (281–285)               | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism |
 | 12.2      | Playback in the canvas (286–291)             | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode       |
-| 12.3      | One player API, sound (292–297)              | planned         | [S39](sprints/S39/sprint.md)      | Both modes behind one API; integrated playback gets sound     |
-| 12.4      | Video export without sound (298–303)         | planned         | [S39](sprints/S39/sprint.md)      | MP4 export of a range from integrated mode                    |
-| 12.5–12.7 | Sound export, fallbacks, packaging (304–319) | not cut         | —                                 | Cut after S39                                                 |
+| 12.3      | One player API, sound (292–297)              | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound     |
+| 12.4      | Video export without sound (298–303)         | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane unrun (no Docker), see TD-080                     |
+| 12.5–12.7 | Sound export, fallbacks, packaging (304–319) | not cut         | —                                 | Cut next                                                      |
 
 ## Open / unprioritised
 

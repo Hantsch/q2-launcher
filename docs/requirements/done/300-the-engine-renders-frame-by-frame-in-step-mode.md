@@ -13,10 +13,10 @@ and of whether the window is visible.
 
 Context:
 
-- [concept §8.2](../concepts/integrated-demo-player.md): `q2l_step`, forced refresh,
+- [concept §8.2](../../concepts/integrated-demo-player.md): `q2l_step`, forced refresh,
   `cls.active`, `cl_async 1`, `r_maxfps 0`, integer-ms cadence, `Q_srand(seed)`.
-- [concept §10.1](../concepts/integrated-demo-player.md) (step mode), risks R3 and R12 in
-  [concept §11](../concepts/integrated-demo-player.md).
+- [concept §10.1](../../concepts/integrated-demo-player.md) (step mode), risks R3 and R12 in
+  [concept §11](../../concepts/integrated-demo-player.md).
 - Spike result: `spikes/285-deterministic-step/RESULT.md` (determinism, the cvar that turns flares
   off, causes of deviations).
 - Engine code to patch: `Qcommon_Frame` (`src/common/common.c`), `CL_Frame`,
@@ -159,8 +159,8 @@ Order: D1 and D4 are independent; D2 → D3; D5 after D1, D2 (export names) and 
     `scripts/engine/integrated-host-patch.test.mjs`): "the step never reads the host clock" (no
     added `Sys_Milliseconds`/`NET_Sleep` in `q2l_step`), "capture restores every cvar it forces"
     (each forced cvar has a matching restore in `q2l_capture_end`), "the patch states its purpose".
-  Acceptance: `npm run engine:build` succeeds; the test is green; D3's harness run is the
-  behavioural proof.
+    Acceptance: `npm run engine:build` succeeds; the test is green; D3's harness run is the
+    behavioural proof.
 
 - **D3 — Capture harness.** Adapt `spikes/285-deterministic-step/` (`harness.mjs`, `main.mjs`,
   `app/boot.js`, `README.md`) to [[294]]'s loop-less engine (no `pauseMainLoop`; reach the start via
@@ -174,8 +174,8 @@ Order: D1 and D4 are independent; D2 → D3; D5 after D1, D2 (export names) and 
     `position_ms` and `frame_seq` deltas and fails unless they are exactly 1000 and 60.
   - `--minimised`: minimises the window, times 120 steps, restores, times 120 more, prints both and
     the ratio (no pass/fail — AC9 is manual residue).
-  Acceptance: `npm run engine:data && node spikes/285-deterministic-step/harness.mjs --frames 120
-  --runs 2` prints `hashes equal: 120/120`, the position delta 1000 and frame_seq delta 60, exit 0.
+    Acceptance: `npm run engine:data && node spikes/285-deterministic-step/harness.mjs --frames 120
+--runs 2` prints `hashes equal: 120/120`, the position delta 1000 and frame_seq delta 60, exit 0.
 
 - **D4 — Throttle channel.** Contract-first: `window:exportThrottle` with payload
   `{ active: boolean }` in `src/shared/ipc.ts`, zod schema `windowExportThrottleSchema` in
@@ -191,7 +191,7 @@ Order: D1 and D4 are independent; D2 → D3; D5 after D1, D2 (export names) and 
 
 - **D5 — `EngineCapture` in the integrated player.** New
   `src/renderer/src/modules/replays/integrated/engine-capture.ts`: interface `EngineCapture
-  { begin(seed, width, height): Promise<void>; step(ms): { frameSeq }; end(): Promise<void> }` for the
+{ begin(seed, width, height): Promise<void>; step(ms): { frameSeq }; end(): Promise<void> }` for the
   `ExportController` only — not part of `DemoPlayer`. Created by [[296]]'s
   `integrated/integrated-player.ts` (e.g. `player.capture()`), which: on `begin` pauses, stops its rAF
   loop, invokes `window:exportThrottle { active: true }` (through the renderer's typed invoke, as

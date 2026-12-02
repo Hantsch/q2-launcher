@@ -49,6 +49,7 @@ docs/
 - Once a concept is fully implemented (all stories done): `git mv` it to `systems/` and update
   its status line — checked in the `/sprint` review (phase 3) and
   `/roadmap check`.
+- The `/sprint` review checks that every story touching a module also touched that module's systems doc under `systems/`.
 - Status tables do not belong in this index — only in the roadmap.
 - The roadmap is compacted, not archived: `/roadmap check` removes paid tech-debt lines and
   collapses finished phases to one row per milestone. Git and the sprint reviews are the

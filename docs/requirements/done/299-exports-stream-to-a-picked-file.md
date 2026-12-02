@@ -13,9 +13,9 @@ it addresses the target through a handle that main hands out.
 
 Context:
 
-- [concept §10.5](../concepts/integrated-demo-player.md) (streaming to disk),
-  [concept §10.6](../concepts/integrated-demo-player.md) (progress and cancel),
-  [concept §7](../concepts/integrated-demo-player.md) (handle instead of path).
+- [concept §10.5](../../concepts/integrated-demo-player.md) (streaming to disk),
+  [concept §10.6](../../concepts/integrated-demo-player.md) (progress and cancel),
+  [concept §7](../../concepts/integrated-demo-player.md) (handle instead of path).
 - CLAUDE.md: IPC is contract-first (`src/shared/modules/replays.ts`, zod schemas), and paths from
   the renderer are never trusted.
 - Dialogs: `src/main/services/dialog.ts` (`DialogService`, harness stub via `Q2L_UI_HARNESS` and

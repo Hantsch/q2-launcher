@@ -12,7 +12,7 @@ playback feels no worse than in engine mode.
 
 Context:
 
-- [concept §8.4](../concepts/integrated-demo-player.md) (audio). Spike result and patch: `spikes/286-dma-audio-pull/RESULT.md`, driver
+- [concept §8.4](../../concepts/integrated-demo-player.md) (audio). Spike result and patch: `spikes/286-dma-audio-pull/RESULT.md`, driver
   `snddma_web`.
 - Volume today: `src/renderer/src/modules/replays/components/VolumeControl.tsx`, main side
   `src/main/modules/replays/playback-volume.ts`; persisted level `demoVolume` in
@@ -118,90 +118,90 @@ Builds after [[296]] (integrated adapter, `paused` events) and [[294]] (exports)
 ## Deliverables
 
 - [x] **D1 — Audio ring and worklet.** New `src/renderer/src/modules/replays/integrated/audio-ring.ts`:
-  a pure class (no DOM) holding planar stereo Float32 blocks; `push(left, right)`,
-  `pull(outL, outR)` fills one quantum (128 frames): silence until 2048 frames are buffered
-  (prebuffer), then samples × `gain`; a quantum that gets fewer than 128 frames after the prebuffer
-  filled outputs the rest as silence and counts one under-run; `setGain(g)` applies from the next
-  `pull`; exposes `consumedFrames` and `underruns`. New
-  `integrated/audio-worklet.ts`: `registerProcessor('q2l-audio', …)` wrapping the ring; port in:
-  `{ type: 'block', left, right }` (transferred `Float32Array`s, 1024 frames),
-  `{ type: 'gain', value }`; port out every 4th quantum: `{ type: 'status', consumedFrames,
-  underruns, buffered }`. It imports only `audio-ring.ts`. AudioWorklet globals are not in the DOM
-  lib: declare `AudioWorkletProcessor`/`registerProcessor` in a local `audio-worklet-env.d.ts`.
-  Tests in `integrated/audio-ring.test.ts`: "a gain change applies to the very next quantum",
-  "an empty ring after the prebuffer counts one under-run and plays silence", "nothing counts as an
-  under-run before the prebuffer fills".
+      a pure class (no DOM) holding planar stereo Float32 blocks; `push(left, right)`,
+      `pull(outL, outR)` fills one quantum (128 frames): silence until 2048 frames are buffered
+      (prebuffer), then samples × `gain`; a quantum that gets fewer than 128 frames after the prebuffer
+      filled outputs the rest as silence and counts one under-run; `setGain(g)` applies from the next
+      `pull`; exposes `consumedFrames` and `underruns`. New
+      `integrated/audio-worklet.ts`: `registerProcessor('q2l-audio', …)` wrapping the ring; port in:
+      `{ type: 'block', left, right }` (transferred `Float32Array`s, 1024 frames),
+      `{ type: 'gain', value }`; port out every 4th quantum: `{ type: 'status', consumedFrames,
+underruns, buffered }`. It imports only `audio-ring.ts`. AudioWorklet globals are not in the DOM
+      lib: declare `AudioWorkletProcessor`/`registerProcessor` in a local `audio-worklet-env.d.ts`.
+      Tests in `integrated/audio-ring.test.ts`: "a gain change applies to the very next quantum",
+      "an empty ring after the prebuffer counts one under-run and plays silence", "nothing counts as an
+      under-run before the prebuffer fills".
 - [x] **D2 — Audio output.** New `src/renderer/src/modules/replays/integrated/audio-output.ts`:
-  `createAudioOutput({ createContext = () => new AudioContext({ sampleRate: 48000 }) })` returns
-  `{ start(module), setVolume({ percent, muted }), pause(paused), close(), stats() }`. Created
-  synchronously (it constructs the context at once); `start` loads the worklet with
-  `import workletUrl from './audio-worklet.ts?worker&url'` (bundled into the renderer output,
-  served from `'self'`), creates the `AudioWorkletNode` (`outputChannelCount: [2]`), connects to
-  `destination`. Pump on each `status` message: `module._q2l_audio_consumed(consumedFrames)`, then
-  while `buffered` < 4096 frames `n = module._q2l_audio_take(ptr, 1024)` into one buffer
-  `_malloc`'d once (1024 × 4 bytes), read `HEAP16` at `ptr >> 1`, de-interleave S16LE to planar
-  Float32 (`/ 32768`) and post transferred; one priming take on start. **Units:** take/consumed
-  count stereo frames (4 bytes each), never mono samples. `setVolume` posts
-  `{ type: 'gain', value: muted ? 0 : percent / 100 }` at once and remembers the last unmuted
-  percent and whether it changed. `pause(true)` → `context.suspend()`, `pause(false)` →
-  `resume()`. `close()` is idempotent: stops the pump, `port.close()`, `node.disconnect()`,
-  `context.close()`, `_free`. Any failure in construct/`addModule`/node creation turns the output
-  into a silent no-op (playback continues, no refusal). Test hook `globalThis.__q2lAudio =
-  { underruns, consumedFrames, gain, state }` only when `'__q2lFakeEngine' in globalThis` (mirror
-  `engine-loader.ts`'s `__q2lEngineConsole` gate). Extend `RawEngineModule` in
-  `integrated/engine-module.ts` with `_q2l_audio_take`, `_q2l_audio_consumed`, `_malloc`, `_free`,
-  `HEAP16`. Tests in `integrated/audio-output.test.ts` with a fake `AudioContext`/`AudioWorkletNode`
-  and a fake module: "close disconnects the worklet, closes its port and closes the context" (AC5),
-  "pause suspends the context and resume resumes it" (AC4), "a volume change posts the new gain at
-  once; mute posts 0 and keeps the level" (AC2), "a status message reports consumption before it
-  takes, in frames", "a context that cannot start leaves playback silent without throwing".
+      `createAudioOutput({ createContext = () => new AudioContext({ sampleRate: 48000 }) })` returns
+      `{ start(module), setVolume({ percent, muted }), pause(paused), close(), stats() }`. Created
+      synchronously (it constructs the context at once); `start` loads the worklet with
+      `import workletUrl from './audio-worklet.ts?worker&url'` (bundled into the renderer output,
+      served from `'self'`), creates the `AudioWorkletNode` (`outputChannelCount: [2]`), connects to
+      `destination`. Pump on each `status` message: `module._q2l_audio_consumed(consumedFrames)`, then
+      while `buffered` < 4096 frames `n = module._q2l_audio_take(ptr, 1024)` into one buffer
+      `_malloc`'d once (1024 × 4 bytes), read `HEAP16` at `ptr >> 1`, de-interleave S16LE to planar
+      Float32 (`/ 32768`) and post transferred; one priming take on start. **Units:** take/consumed
+      count stereo frames (4 bytes each), never mono samples. `setVolume` posts
+      `{ type: 'gain', value: muted ? 0 : percent / 100 }` at once and remembers the last unmuted
+      percent and whether it changed. `pause(true)` → `context.suspend()`, `pause(false)` →
+      `resume()`. `close()` is idempotent: stops the pump, `port.close()`, `node.disconnect()`,
+      `context.close()`, `_free`. Any failure in construct/`addModule`/node creation turns the output
+      into a silent no-op (playback continues, no refusal). Test hook `globalThis.__q2lAudio =
+{ underruns, consumedFrames, gain, state }` only when `'__q2lFakeEngine' in globalThis` (mirror
+      `engine-loader.ts`'s `__q2lEngineConsole` gate). Extend `RawEngineModule` in
+      `integrated/engine-module.ts` with `_q2l_audio_take`, `_q2l_audio_consumed`, `_malloc`, `_free`,
+      `HEAP16`. Tests in `integrated/audio-output.test.ts` with a fake `AudioContext`/`AudioWorkletNode`
+      and a fake module: "close disconnects the worklet, closes its port and closes the context" (AC5),
+      "pause suspends the context and resume resumes it" (AC4), "a volume change posts the new gain at
+      once; mute posts 0 and keeps the level" (AC2), "a status message reports consumption before it
+      takes, in frames", "a context that cannot start leaves playback silent without throwing".
 - [x] **D3 — Session wiring and fake-engine sound.** `integrated/integrated-session.ts`: replace
-  `s_enable 0` in `SESSION_CVARS` with `s_enable 1`, `s_driver web`, `s_khz 48`, `s_volume 1`,
-  `s_auto_focus 0`; `playIntegrated` creates the audio output before its first `await`, calls
-  `start(module)` once the demo command ran, routes the integrated player's `paused` events
-  ([[296]]) to `pause`, and `stopIntegrated` closes it; export `setIntegratedVolume(volume)` and
-  `closeIntegratedAudio()` that act on the current output (no output → no-op). If [[296]]'s adapter
-  maps `setVolume` to `q2l_set_volume`, re-point it to `setIntegratedVolume`.
-  `integrated/EngineCanvas.tsx`: its unmount also calls `closeIntegratedAudio()`.
-  `integrated/fake-engine.ts`: add `_q2l_audio_take`/`_q2l_audio_consumed`/`_malloc`/`_free`/`HEAP16`
-  painting a deterministic 440 Hz tone up to `consumed + 4800` frames (returns 0 while the fake is
-  paused); counters `audioTaken`, `audioConsumed`. Tests: `integrated/integrated-session.test.ts`
-  › "a session starts the engine with the web sound driver at 48 kHz" (asserts the `+set` args),
-  › "stop closes the audio output"; `integrated/EngineCanvas.test.tsx` › "leaving the view closes
-  the audio output". Flow step in `scripts/flows/replays-play-integrated.mjs`: after the first Play,
-  wait 10 s (set the fake's `demoPlayMs` long enough), then read `__q2lAudio`: `underruns` ≤ 1,
-  `consumedFrames` ≥ 8 × 48000, the fake's `audioTaken` > 0, `mainArgs` contain `s_driver web` and
-  `s_khz 48`; after Stop `__q2lAudio.state` is `'closed'`.
+      `s_enable 0` in `SESSION_CVARS` with `s_enable 1`, `s_driver web`, `s_khz 48`, `s_volume 1`,
+      `s_auto_focus 0`; `playIntegrated` creates the audio output before its first `await`, calls
+      `start(module)` once the demo command ran, routes the integrated player's `paused` events
+      ([[296]]) to `pause`, and `stopIntegrated` closes it; export `setIntegratedVolume(volume)` and
+      `closeIntegratedAudio()` that act on the current output (no output → no-op). If [[296]]'s adapter
+      maps `setVolume` to `q2l_set_volume`, re-point it to `setIntegratedVolume`.
+      `integrated/EngineCanvas.tsx`: its unmount also calls `closeIntegratedAudio()`.
+      `integrated/fake-engine.ts`: add `_q2l_audio_take`/`_q2l_audio_consumed`/`_malloc`/`_free`/`HEAP16`
+      painting a deterministic 440 Hz tone up to `consumed + 4800` frames (returns 0 while the fake is
+      paused); counters `audioTaken`, `audioConsumed`. Tests: `integrated/integrated-session.test.ts`
+      › "a session starts the engine with the web sound driver at 48 kHz" (asserts the `+set` args),
+      › "stop closes the audio output"; `integrated/EngineCanvas.test.tsx` › "leaving the view closes
+      the audio output". Flow step in `scripts/flows/replays-play-integrated.mjs`: after the first Play,
+      wait 10 s (set the fake's `demoPlayMs` long enough), then read `__q2lAudio`: `underruns` ≤ 1,
+      `consumedFrames` ≥ 8 × 48000, the fake's `audioTaken` > 0, `mainArgs` contain `s_driver web` and
+      `s_khz 48`; after Stop `__q2lAudio.state` is `'closed'`.
 - [x] **D4 — Level contract and main handler.** `src/shared/modules/replays.ts`:
-  `ReplaysIntegratedPrepareResult` gains `volumePercent: number`; new handler
-  `integratedVolumeRemember: 'integrated.volumeRemember'` with schema
-  `z.object({ percent: z.number().int().min(0).max(100) }).strict()` in the payload-schema map and
-  `ReplaysHandler<'integrated.volumeRemember', void>` in the handler type map.
-  `src/main/modules/replays/index.ts`: the prepare handler adds
-  `volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT`; the new
-  handler calls `rememberDemoVolume(app.state, percent)`. Tests in the existing replays main tests
-  (where `integrated.prepare` is tested): "prepare answers the remembered demo volume, else 70",
-  "volumeRemember stores the level"; schema table test in `src/shared/modules/replays.test.ts`:
-  "volumeRemember rejects a level above 100 or a fraction".
+      `ReplaysIntegratedPrepareResult` gains `volumePercent: number`; new handler
+      `integratedVolumeRemember: 'integrated.volumeRemember'` with schema
+      `z.object({ percent: z.number().int().min(0).max(100) }).strict()` in the payload-schema map and
+      `ReplaysHandler<'integrated.volumeRemember', void>` in the handler type map.
+      `src/main/modules/replays/index.ts`: the prepare handler adds
+      `volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT`; the new
+      handler calls `rememberDemoVolume(app.state, percent)`. Tests in the existing replays main tests
+      (where `integrated.prepare` is tested): "prepare answers the remembered demo volume, else 70",
+      "volumeRemember stores the level"; schema table test in `src/shared/modules/replays.test.ts`:
+      "volumeRemember rejects a level above 100 or a fraction".
 - [x] **D5 — Volume in the integrated UI, docs.** `src/renderer/src/modules/replays/client.ts`:
-  `integratedVolumeRemember(percent)`. `playback-store.ts`: `setVolume` for an integrated session
-  updates the session's volume and calls `setIntegratedVolume`, never `playback.volume`;
-  `useDemoPlay.ts`/`integrated-session.ts` hand the prepare's `volumePercent` to the store
-  (session volume `{ percent, muted: false }`) and to the output (`setVolume`); in
-  `integrated-session.ts`, `closeIntegratedAudio`/`stopIntegrated` call
-  `integratedVolumeRemember` with the output's last unmuted level only when it changed
-  (fire-and-forget, a failure is swallowed).
-  `components/DemoTimeline.tsx`: `VolumeControl` is disabled only by `fullscreen` in an integrated
-  session (the "controls coming soon" lock no longer applies to it, nor its `describedBy`);
-  engine mode unchanged. No new component; `VolumeControl` as is (design system: timeline strip
-  unchanged). Tests: `playback-store.test.ts` › "an integrated volume change sets the audio gain
-  and never calls playback.volume", › "an integrated session starts at the prepared level". Flow
-  step in `scripts/flows/replays-play-integrated.mjs`: the volume slider is enabled, set it to 40
-  (`replays-timeline-volume`), `__q2lAudio.gain` is 0.4, Stop, Play again →
-  `replays-timeline-volume-label` reads 40 %. Update `docs/systems/replays-module.md` (integrated
-  sound, `integrated.volumeRemember`, `demoVolume` now written by both modes, remove "no sound
-  yet") and fold "with sound" into the unreleased CHANGELOG entry "Demos can play inside the
-  launcher (experimental)…".
+      `integratedVolumeRemember(percent)`. `playback-store.ts`: `setVolume` for an integrated session
+      updates the session's volume and calls `setIntegratedVolume`, never `playback.volume`;
+      `useDemoPlay.ts`/`integrated-session.ts` hand the prepare's `volumePercent` to the store
+      (session volume `{ percent, muted: false }`) and to the output (`setVolume`); in
+      `integrated-session.ts`, `closeIntegratedAudio`/`stopIntegrated` call
+      `integratedVolumeRemember` with the output's last unmuted level only when it changed
+      (fire-and-forget, a failure is swallowed).
+      `components/DemoTimeline.tsx`: `VolumeControl` is disabled only by `fullscreen` in an integrated
+      session (the "controls coming soon" lock no longer applies to it, nor its `describedBy`);
+      engine mode unchanged. No new component; `VolumeControl` as is (design system: timeline strip
+      unchanged). Tests: `playback-store.test.ts` › "an integrated volume change sets the audio gain
+      and never calls playback.volume", › "an integrated session starts at the prepared level". Flow
+      step in `scripts/flows/replays-play-integrated.mjs`: the volume slider is enabled, set it to 40
+      (`replays-timeline-volume`), `__q2lAudio.gain` is 0.4, Stop, Play again →
+      `replays-timeline-volume-label` reads 40 %. Update `docs/systems/replays-module.md` (integrated
+      sound, `integrated.volumeRemember`, `demoVolume` now written by both modes, remove "no sound
+      yet") and fold "with sound" into the unreleased CHANGELOG entry "Demos can play inside the
+      launcher (experimental)…".
 
 ## Model Hints
 
