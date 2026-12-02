@@ -35,7 +35,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 
 - `modules/replays.ts` — handler map, events, schemas and the typed `ReplaysContract`.
 - `replays/` — `sidecar.ts`, `list-sort.ts`, `list-filter.ts`, `name-template.ts`, `name-templates.ts`, `demo-comments.ts`,
-  `demo-rename.ts`, `demo-play.ts`, `player-mode.ts`, `demo-control.ts`, `timeline.ts`, `console-line.ts`, `cinema.ts`; `demos/` —
+  `demo-rename.ts`, `demo-play.ts`, `player-mode.ts`, `demo-control.ts`, `timeline.ts`, `console-line.ts`, `cinema.ts`, `player-api.ts` (the transport-independent player contract); `demos/` —
   header, frame and readability readers.
 
 **Renderer** (`src/renderer/src/modules/replays/`)

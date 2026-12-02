@@ -3104,8 +3104,14 @@
       },
       "unavailable": {
         "controlsComingSoon": "Timeline controls are coming soon for integrated playback.",
+        "exportEngineMode": "Export is only available in integrated mode.",
+        "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
-        "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail."
+        "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
+        "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
+        "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
+        "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO."
       }
     },
     "rename": {

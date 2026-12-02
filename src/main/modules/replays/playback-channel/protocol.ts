@@ -1,5 +1,4 @@
 import { ARMPOS_CVAR, BACK_TO_WINDOW_CFG, SESSION_CVAR } from '@shared/replays/demo-guard'
-import { fail, ok, type Outcome } from '@shared/types'
 
 /**
  * Story 164: the Q2PRO console protocol - pure, no node, no electron. The launcher makes the game
@@ -54,20 +53,6 @@ export function parseDemoPos(text: string): number | null {
   const tenth = Number(m[4])
   const seconds = m[3] === undefined ? a * 60 + b : a * 3600 + b * 60 + Number(m[3])
   return seconds * 1000 + tenth * 100
-}
-
-/**
- * A console line the launcher may hand to the game: non-empty, no control characters. `"`, `;`, `$`
- * and `//` are legal console syntax - the line only ever sits alone in its own cfg (Windows) or on
- * stdin (Linux), never inside a quoted string.
- */
-export function checkLine(line: string): Outcome<void> {
-  if (line.length === 0) return fail('replays.playback.error.invalidCommand')
-  for (let i = 0; i < line.length; i++) {
-    const code = line.charCodeAt(i)
-    if (code < 0x20 || code === 0x7f) return fail('replays.playback.error.invalidCommand')
-  }
-  return ok(undefined)
 }
 
 /**

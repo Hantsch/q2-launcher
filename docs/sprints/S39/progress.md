@@ -44,3 +44,19 @@
 - 2026-12-02 10:28 · 294 · verify 2 · started
 - 2026-12-02 10:29 · 294 · verify 2 · done
 - 2026-12-02 10:29 · 294 · story · done
+- 2026-12-02 10:29 · 292 · build · started
+- 2026-12-02 10:29 · 292 · D1 checkLine to shared · started
+- 2026-12-02 10:29 · 292 · D1 checkLine to shared · done
+- 2026-12-02 10:29 · 292 · D2 player-api contract · started
+- 2026-12-02 10:31 · 292 · D2 player-api contract · done
+- 2026-12-02 10:31 · 292 · D3 reducePlayerView · started
+- 2026-12-02 10:51 · 292 · D3 reducePlayerView · done
+- 2026-12-02 10:51 · 292 · verify · started
+- 2026-12-02 10:52 · 292 · verify · done
+- 2026-12-02 10:52 · 292 · review 1 · started
+- 2026-12-02 10:53 · 292 · review 1 · done
+- 2026-12-02 10:53 · 292 · fix 1 test strength · started
+- 2026-12-02 10:54 · 292 · fix 1 test strength · done
+- 2026-12-02 10:54 · 292 · verify 2 · started
+- 2026-12-02 10:54 · 292 · verify 2 · done
+- 2026-12-02 10:54 · 292 · story · done

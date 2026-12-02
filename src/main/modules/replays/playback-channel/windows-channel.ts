@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
+import { checkLine } from '@shared/replays/console-line'
 import { fail, ok, type Outcome } from '@shared/types'
 import { createListenerSet } from '../../../lib/listeners'
 import type { Logger } from '../../../lib/logger'
@@ -22,7 +23,6 @@ import {
   buildEnterFullscreenLines,
   buildLoopCfg,
   buildStopFile,
-  checkLine,
   commandCfgName,
   CONTROL_CFG_NAME,
   type EngineLine,

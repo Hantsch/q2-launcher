@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONSOLE_LINE_MAX, validateConsoleLine } from './console-line'
+import { CONSOLE_LINE_MAX, checkLine, validateConsoleLine } from './console-line'
 
 describe('validateConsoleLine', () => {
   it('a single printable line up to 255 chars is accepted and trimmed', () => {
@@ -42,5 +42,26 @@ describe('validateConsoleLine', () => {
   it('quotes, semicolons and $ are accepted', () => {
     const line = 'echo "a"; set x $y // note'
     expect(validateConsoleLine(line)).toEqual({ ok: true, line })
+  })
+})
+
+describe('checkLine', () => {
+  it('accepts console commands', () => {
+    for (const l of ['seek +10', 'seek 50%', 'cmd chase 3', 'pause; timescale 2'])
+      expect(checkLine(l).ok).toBe(true)
+  })
+  it('accepts quotes, semicolons and dollar signs as legal console syntax', () => {
+    for (const l of ['say "x"', 'bind x "+attack"', 'echo a; echo b', 'echo $cl_demopos // c']) {
+      expect(checkLine(l)).toEqual({ ok: true, value: undefined })
+    }
+  })
+
+  it('rejects empty, newlines and control characters', () => {
+    for (const l of ['', 'a\nb', 'a\rb', '\u0007', 'a\u007fb']) {
+      expect(checkLine(l)).toEqual({
+        ok: false,
+        error: { key: 'replays.playback.error.invalidCommand' },
+      })
+    }
   })
 })

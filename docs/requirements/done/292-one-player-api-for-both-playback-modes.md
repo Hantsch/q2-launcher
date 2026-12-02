@@ -1,7 +1,7 @@
 ---
 id: 292
 title: One player API for both playback modes
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -30,24 +30,24 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `src/shared/replays/player-api.ts` exports types and zod schemas for
+- [x] **AC1** — `src/shared/replays/player-api.ts` exports types and zod schemas for
       `PlayerCommand`, `PlayerEvent`, `PlayerCapabilities`, `HudOptions`, `PovInfo`, `HudStats`,
       the ms-based `SeekTarget` and the `DemoPlayer` interface as in concept §9.1.
-- [ ] **AC2** — `PlayerMode` is re-exported from `player-mode.ts`, not redefined.
-- [ ] **AC3** — `playerCommandSchema` rejects a speed outside `SPEED_STEPS`, `step` with 2, a
+- [x] **AC2** — `PlayerMode` is re-exported from `player-mode.ts`, not redefined.
+- [x] **AC3** — `playerCommandSchema` rejects a speed outside `SPEED_STEPS`, `step` with 2, a
       negative absolute position, a percent above 100 and a console line with control characters,
       and accepts valid commands (table test).
-- [ ] **AC4** — `reducePlayerView(prev, event)` folds a sequence of `PlayerEvent`s into a
+- [x] **AC4** — `reducePlayerView(prev, event)` folds a sequence of `PlayerEvent`s into a
       `PlayerView` with `positionMs`, `durationMs`, `paused`, `seeking`, `ended`, `speed`, `map`,
       `pov` and `error`.
-- [ ] **AC5** — `paused` in the view comes from `paused` events; the still-position inference
+- [x] **AC5** — `paused` in the view comes from `paused` events; the still-position inference
       applies only when an adapter reports no pause state.
-- [ ] **AC6** — `ENGINE_MODE_CAPABILITIES`, `R1Q2_CAPABILITIES` and `INTEGRATED_CAPABILITIES`
+- [x] **AC6** — `ENGINE_MODE_CAPABILITIES`, `R1Q2_CAPABILITIES` and `INTEGRATED_CAPABILITIES`
       match the table in concept §9.2 (snapshot test).
-- [ ] **AC7** — `unavailableReason(capabilities, feature)` returns an i18n key
+- [x] **AC7** — `unavailableReason(capabilities, feature)` returns an i18n key
       `replays.player.unavailable.<feature><Mode>` for a missing feature, and every such key exists
       in `src/renderer/src/modules/replays/locale/en.json` (test compares the key list).
-- [ ] **AC8** — `player-api.ts` imports no node, DOM or electron module (`src/architecture.test.ts`
+- [x] **AC8** — `player-api.ts` imports no node, DOM or electron module (`src/architecture.test.ts`
       green); `npm run typecheck` and `npm run lint` are green.
 
 ## Open Questions
@@ -210,3 +210,19 @@ Review: → default
   preload module" (existing) plus `npm run typecheck` and `npm run lint` in `/build`'s verify (D2)
 
 ## Done
+
+Summary: `src/shared/replays/player-api.ts` is the transport-independent player contract (commands, events, capabilities, HUD/POV types, `DemoPlayer`, three capability sets, `unavailableReason`, `reducePlayerView`). `checkLine` moved to shared; six unavailable-reason keys added to `en.json`.
+
+Change type: refactor
+
+Commit message: `292: player-api contract — commands/events/capabilities schemas, reducePlayerView, checkLine to shared`
+
+Decisions:
+- `en.bundle.json` snapshot regenerated (`vitest -u`, bundle.test.ts only): it pins the merged English bundle and the six new keys are the only change.
+- Review 1 PASS; test-strength findings fixed (event schema parse table, `loaded` map/pov observable, `paused: true` report sticks) — tests only, none weakened.
+- `ENGINE_MODE_CAPABILITIES`/`R1Q2`/`INTEGRATED` and key/mode suffix per Decisions (Sprint); no changelog entry (internal contract).
+
+Verification (narrow gate; full regression gate pending at sprint end): `npm run build`, `typecheck`, `lint` green; `npx vitest run --changed HEAD` green after the snapshot update; after the review fix `vitest run src/shared/replays src/architecture.test.ts src/renderer/src/i18n src/main/modules/replays` 1030 passed. No e2e criterion mapped; `ui:flows` not run. Docker checks: not run (unavailable).
+AC → test: AC1 "a valid command of every kind parses" + "a valid event of every kind parses"; AC2 "player-api re-exports the player mode from player-mode"; AC3 "playerCommandSchema rejects out-of-range commands"; AC4 "a sequence of player events folds into the view"; AC5 "a reported pause state wins over a still position" + "a still position reads as paused when no pause state is reported"; AC6 "the capability sets match the mode table"; AC7 "every unavailable reason is a translated key" + "a present feature has no unavailable reason"; AC8 `src/architecture.test.ts` shared-purity test + typecheck + lint — all passed. No manual residue.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 7
