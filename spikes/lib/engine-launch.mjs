@@ -16,23 +16,35 @@ export function makeFail(prefix) {
   }
 }
 
-/** A retail install (Q2L_SPIKE_Q2DIR) wins over the shareware cache; nothing is downloaded. */
-export function resolveEngineInputs(fail) {
-  const engineDir = join(REPO_ROOT, 'resources', 'engine')
+/**
+ * A retail install (Q2L_SPIKE_Q2DIR) wins over the shareware cache; nothing is downloaded.
+ * `allowRetail: false` ignores Q2L_SPIKE_Q2DIR: golden frames are recorded on the shareware data
+ * only, so a retail install must not change what is drawn.
+ */
+export function resolveEngineInputs(
+  fail,
+  {
+    allowRetail = true,
+    engineDir = join(REPO_ROOT, 'resources', 'engine'),
+    cacheDir = resolveCacheDir(),
+  } = {},
+) {
   for (const file of ['q2pro.js', 'q2pro.wasm']) {
     if (!existsSync(join(engineDir, file)))
       fail(`resources/engine/${file} is missing - run npm run engine:build`)
   }
-  const retailDir = process.env.Q2L_SPIKE_Q2DIR ? resolve(process.env.Q2L_SPIKE_Q2DIR) : null
+  const retailDir =
+    allowRetail && process.env.Q2L_SPIKE_Q2DIR ? resolve(process.env.Q2L_SPIKE_Q2DIR) : null
   let dataDir
   if (retailDir) {
     if (!existsSync(join(retailDir, 'baseq2', 'pak0.pak')))
       fail(`Q2L_SPIKE_Q2DIR=${retailDir} has no baseq2/pak0.pak`)
     dataDir = retailDir
   } else {
-    const cacheDir = resolveCacheDir()
     if (!existsSync(join(cacheDir, 'baseq2', 'pak0.pak')))
-      fail(`no Q2L_SPIKE_Q2DIR and no shareware cache at ${cacheDir} - run npm run engine:data`)
+      fail(
+        `${allowRetail ? 'no Q2L_SPIKE_Q2DIR and ' : ''}no shareware cache at ${cacheDir} - run npm run engine:data`,
+      )
     dataDir = cacheDir
   }
   const paks = readdirSync(join(dataDir, 'baseq2'))

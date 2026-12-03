@@ -10,9 +10,9 @@
       "version": 1,
       "frame_seq": 69,
       "demo_state": 2,
-      "position_ms": 1426,
-      "frames_read": 14,
-      "file_progress": 0.03399386629462242,
+      "position_ms": 1284,
+      "frames_read": 12,
+      "file_progress": 0.028272945433855057,
       "paused": 0,
       "seeking": 0,
       "speed": 1,
@@ -26,28 +26,28 @@
   },
   "ac5": {
     "pass": true,
-    "samples": 39,
-    "maxDeviation": 0.9300000000000068
+    "samples": 40,
+    "maxDeviation": 0.8499999999999943
   },
   "ac6": {
     "pass": true,
-    "position": 11426,
-    "positions": [11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426]
+    "position": 11285,
+    "positions": [11285, 11285, 11285, 11285, 11285, 11285, 11285, 11285, 11285, 11285]
   },
   "ac7": {
     "pass": true,
-    "pauseChange": 0.053019602993012185,
+    "pauseChange": 0.05255704656483829,
     "restoreChange": 0
   },
   "ac8": {
     "pass": true,
     "sawSeeking": true,
-    "position": 20042
+    "position": 20002
   },
   "ac9": {
     "pass": true,
-    "relativePosition": 15042,
-    "percentPosition": 13542,
+    "relativePosition": 15002,
+    "percentPosition": 13502,
     "percentProgress": 0.5009534955024719
   },
   "ac13": {
