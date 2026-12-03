@@ -978,9 +978,12 @@
         "src/renderer/src/modules/replays/export/**",
         "src/main/modules/replays/integrated-session.ts",
         "src/main/modules/replays/export-sink.ts",
-        "src/main/services/engine-data-port.ts"
+        "src/main/services/engine-data-port.ts",
+        "src/shared/aac-polyfill-flag.ts"
       ],
       "flows": [
+        "replays-export-audio-polyfill",
+        "replays-export-audio-unavailable",
         "replays-integrated-canvas",
         "replays-integrated-export",
         "replays-integrated-export-dialog",

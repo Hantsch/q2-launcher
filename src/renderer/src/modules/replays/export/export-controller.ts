@@ -1,5 +1,6 @@
 import {
   AudioSample,
+  AudioSampleSource,
   Mp4OutputFormat,
   Output,
   StreamTarget,
@@ -16,7 +17,11 @@ import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { EngineCapture } from '../integrated/engine-capture'
 import {
   chooseVideoEncoder,
+  DEFAULT_AAC_BITRATE,
   exportBitrate,
+  selectAudioTier,
+  type AudioFlags,
+  type AudioProbe,
   type AvcProfile,
   type EncoderProbe,
   type HardwareAcceleration,
@@ -32,6 +37,7 @@ export type ExportMediabunny = Pick<
   | 'VideoSampleSource'
   | 'VideoSample'
   | 'AudioSample'
+  | 'AudioSampleSource'
 >
 
 export const MEDIABUNNY: ExportMediabunny = {
@@ -41,6 +47,7 @@ export const MEDIABUNNY: ExportMediabunny = {
   VideoSampleSource,
   VideoSample,
   AudioSample,
+  AudioSampleSource,
 }
 
 /** The renderer side of the export.open/write/finish/abort handlers. */
@@ -202,6 +209,8 @@ export type ExportProgress = {
   elapsedMs: number
   etaMs: number | null
   encoder: ExportEncoder
+  /** Which AAC encoder runs; null when the export has no sound. */
+  audioEncoder: 'webcodecs' | 'polyfill' | null
 }
 
 export type RangeExportResult =
@@ -214,7 +223,9 @@ export type RangeExportDeps = Omit<ExportDeps, 'capture'> & {
   /** The player refuses every command while a capture runs, so all of them bracket it. */
   player: { send(command: PlayerCommand): Outcome<void> }
   now?: () => number
-  /** Opens the audio track on `output`; required when `audio` is on. */
+  audioProbe: () => Promise<AudioProbe>
+  audioFlags: AudioFlags
+  /** Opens the audio track on `output`; defaults to an AAC source at the default bitrate. */
   audioTrack?: (output: MbOutput) => {
     add(sample: InstanceType<ExportMediabunny['AudioSample']>): Promise<void>
   }
@@ -240,12 +251,22 @@ export type RangeExportOptions = {
   onProgress: (progress: ExportProgress) => void
 }
 
+const NO_AUDIO_ENCODER_KEY = 'replays.export.error.noAudioEncoder'
 const PRE_ROLL_MS = 500
 const PROGRESS_INTERVAL_MS = 250
 const EMPTY_RANGE: LocalizedMessage = { key: 'replays.export.error.emptyRange' }
 
 const defaultNextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+/** Mediabunny rejects tracks added after `start`, so this runs before it. */
+function defaultAudioTrack(mb: ExportMediabunny): NonNullable<RangeExportDeps['audioTrack']> {
+  return (output) => {
+    const source = new mb.AudioSampleSource({ codec: 'aac', bitrate: DEFAULT_AAC_BITRATE })
+    output.addAudioTrack(source)
+    return { add: (sample) => source.add(sample) }
+  }
+}
 
 function sendOrThrow(player: RangeExportDeps['player'], command: PlayerCommand): void {
   const sent = player.send(command)
@@ -268,10 +289,18 @@ export async function runRangeExport(
   const now = deps.now ?? (() => performance.now())
   const nextFrame = deps.nextFrame ?? defaultNextFrame
   const { range, fps, signal } = opts
-  if (opts.audio && !deps.audioTrack) throw new Error('audio export needs an audioTrack')
 
   const choice = chooseVideoEncoder(await deps.probe(), deps.platform)
   if (choice.tier === 'unavailable') return { kind: 'failed', key: choice.reasonKey }
+
+  // The tier is settled before the save dialog: no sound encoder means no file is opened.
+  let audioEncoder: ExportProgress['audioEncoder'] = null
+  if (opts.audio) {
+    const audioChoice = selectAudioTier(await deps.audioProbe(), deps.audioFlags)
+    if (audioChoice.tier === 'unavailable') return { kind: 'failed', key: audioChoice.reasonKey }
+    if (audioChoice.tier === 'ffmpeg') return { kind: 'failed', key: NO_AUDIO_ENCODER_KEY }
+    audioEncoder = audioChoice.tier
+  }
 
   const opened = await deps.sink.open({ demoId: opts.demoId, suggestedName: opts.suggestedName })
   if (!opened.ok) return { kind: 'failed', ...opened.error }
@@ -300,7 +329,7 @@ export async function runRangeExport(
   try {
     const track = createOutput(mb, deps.sink, handle, choice, opts)
     output = track.output
-    const audio = opts.audio ? deps.audioTrack!(output) : null
+    const audio = opts.audio ? (deps.audioTrack ?? defaultAudioTrack(mb))(output) : null
     await output.start()
 
     sendOrThrow(deps.player, { kind: 'pause' })
@@ -346,7 +375,7 @@ export async function runRangeExport(
       const elapsedMs = at - startedAt
       const etaMs =
         of !== null && frames > 0 ? Math.round((elapsedMs / frames) * (of - frames)) : null
-      opts.onProgress({ frame: frames, frames: of, elapsedMs, etaMs, encoder })
+      opts.onProgress({ frame: frames, frames: of, elapsedMs, etaMs, encoder, audioEncoder })
     }
 
     for (let i = 0; total === null || i < total; i++) {

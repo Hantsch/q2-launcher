@@ -417,3 +417,4 @@ second roadmap.
 - 331 — The title bar survives the minimum window width · S41 · icon-only nav below xl keeps Settings and the window controls in view at 940 px; flow pins it
 - 304 — Golden frames guard the engine's picture · S42 · `npm run test:engine` checks SwiftShader golden frames with a determinism self-check; `verify:release` runs it.
 - 305 — Audio is captured per step · S42 · patch 0013 + per-step takeAudio give the export exactly 48·ms frames per step as timestamped AudioSamples (off until 306); lane case and --dump-wav prove it.
+- 306 — Exports have AAC sound with a fallback chain · S42 · AAC via WebCodecs, then a build-flagged built-in polyfill, else Sound is disabled with a visible reason; engine case aac-tiers and two flows pin it.

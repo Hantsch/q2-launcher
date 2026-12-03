@@ -17,6 +17,7 @@ import {
   replaysExportWriteSchema,
   type ReplaysExportOpenResult,
 } from '../replays/export-sink'
+import type { ForcedAudioTier } from '../replays/export-audio-flags'
 import { absolutePathSchema } from '../schemas'
 import type { CinemaAvailability } from '../replays/cinema'
 import type { DomainResult } from '../types'
@@ -111,6 +112,8 @@ export const REPLAYS_HANDLERS = {
   exportAbort: 'export.abort',
   /** Shows a finished export's file in the file manager, by its handle. */
   exportReveal: 'export.reveal',
+  /** The audio tier forced for tests, or null; always null in release builds. */
+  exportAudioFlags: 'export.audioFlags',
   /** Drops the active integrated session's token. */
   integratedRelease: 'integrated.release',
   /** Remembers the level the in-app player ended at (percent 0-100). */
@@ -662,6 +665,12 @@ export type ReplaysPlaybackCinemaPayload = z.infer<typeof replaysPlaybackCinemaS
 /** `playback.display.read` takes an empty object. */
 export const replaysPlaybackDisplayReadSchema = z.object({}).strict()
 
+export const replaysExportAudioFlagsSchema = z.object({}).strict()
+
+export interface ReplaysExportAudioFlags {
+  forceAudioTier: ForcedAudioTier | null
+}
+
 /** What `demo.play` reports about the stage - `null` when no rect was sent. */
 export type ReplaysStageResult = DomainResult<Record<never, never>>
 export interface ReplaysDemoPlayResult {
@@ -821,6 +830,7 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.exportFinish]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportAbort]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportReveal]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportAudioFlags]: replaysExportAudioFlagsSchema,
   [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
@@ -968,6 +978,10 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>
     [REPLAYS_HANDLERS.exportAbort]: ReplaysHandler<'export.abort', void>
     [REPLAYS_HANDLERS.exportReveal]: ReplaysHandler<'export.reveal', void>
+    [REPLAYS_HANDLERS.exportAudioFlags]: ReplaysHandler<
+      'export.audioFlags',
+      ReplaysExportAudioFlags
+    >
     [REPLAYS_HANDLERS.playbackTimeline]: ReplaysHandler<'playback.timeline', void>
     [REPLAYS_HANDLERS.playbackVolume]: ReplaysHandler<'playback.volume', void>
     [REPLAYS_HANDLERS.playbackConsoleSend]: ReplaysHandler<'playback.consoleSend', void>

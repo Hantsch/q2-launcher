@@ -2866,6 +2866,10 @@
       "aspect": {
         "label": "Aspect ratio"
       },
+      "audioEncoder": {
+        "polyfill": "AAC (built-in)",
+        "webcodecs": "AAC (system)"
+      },
       "cancelled": "The export was cancelled.",
       "done": "Done",
       "encoder": {
@@ -2877,6 +2881,7 @@
         "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound.",
         "openFailed": "The video file could not be created there. Choose another location.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
         "unknownDemo": "That demo is no longer in the library.",
@@ -2890,6 +2895,7 @@
       "markOption": "{{time}} — {{text}}",
       "preparing": "Preparing the export…",
       "progress": {
+        "audioEncoder": "Sound encoder",
         "encoder": "Encoder",
         "eta": "Time left",
         "frameOnly": "frame {{frame}}",
@@ -2912,6 +2918,9 @@
         "label": "Resolution"
       },
       "reveal": "Show in folder",
+      "sound": {
+        "label": "Sound"
+      },
       "start": "Start",
       "timelineLocked": "Timeline locked while exporting",
       "title": "Export video",

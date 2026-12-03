@@ -34,3 +34,28 @@
 - 2026-12-03T21:57:40 · 305 · review 1 · started
 - 2026-12-03T21:59:06 · 305 · review 1 · done
 - 2026-12-03T21:59:16 · 305 · story · done
+- 2026-12-03T22:00:54 · 306 · build · started
+- 2026-12-03T22:01:15 · 306 · D1 Audio tier selection and probe · started
+- 2026-12-03T22:02:26 · 306 · D1 Audio tier selection and probe · done
+- 2026-12-03T22:02:26 · 306 · D2 Polyfill module behind build flag · started
+- 2026-12-03T22:05:51 · 306 · D2 Polyfill module behind build flag · done
+- 2026-12-03T22:05:51 · 306 · D3 CSP worker-src · started
+- 2026-12-03T22:05:51 · 306 · D4 Forced audio tier flag · started
+- 2026-12-03T22:07:15 · 306 · D3 · done
+- 2026-12-03T22:07:15 · 306 · D4 · done
+- 2026-12-03T22:07:15 · 306 · D5 Controller AAC · started
+- 2026-12-03T22:08:31 · 306 · D5 Controller AAC · done
+- 2026-12-03T22:08:31 · 306 · D6 Dialog Sound · started
+- 2026-12-03T22:11:56 · 306 · D6 Dialog Sound · done
+- 2026-12-03T22:11:56 · 306 · D7 Flows · started
+- 2026-12-03T22:17:13 · 306 · D7 Flows · done
+- 2026-12-03T22:17:14 · 306 · D8 Engine lane aac-tiers · started
+- 2026-12-03T22:20:08 · 306 · D8 Engine lane aac-tiers · done
+- 2026-12-03T22:20:08 · 306 · verify · started
+- 2026-12-03T22:50:37 · 306 · verify · blocked: story flows red after release build; rerun
+- 2026-12-03T23:00:59 · 306 · verify · done
+- 2026-12-03T23:00:59 · 306 · review 1 · started
+- 2026-12-03T23:03:11 · 306 · review 1 · done
+- 2026-12-03T23:03:11 · 306 · review fix 1 · started
+- 2026-12-03T23:15:35 · 306 · review fix 1 · done
+- 2026-12-03T23:15:48 · 306 · story · done

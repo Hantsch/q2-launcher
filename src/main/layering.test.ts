@@ -62,7 +62,7 @@ describe('spawn/network layering', () => {
     expect(PRODUCTION_CSP).toContain("connect-src 'self'")
     expect(PRODUCTION_CSP).not.toContain("'unsafe-eval'")
     expect(PRODUCTION_CSP).toBe(
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:",
     )
   })
 })

@@ -10,6 +10,8 @@ import {
   type ReplaysContract,
   type ExtraFoldersResult,
 } from '@shared/modules/replays'
+import { DEV_MODULES } from '@shared/dev-modules'
+import { forcedAudioTier } from '@shared/replays/export-audio-flags'
 import { EMPTY_DEMO_LIST_FILTER, normalizeDemoListFilter } from '@shared/replays/list-filter'
 import { uiHarnessIntegratedDataLimit, type UiHarness } from '../../lib/ui-harness'
 import { defineModule } from '../define-module'
@@ -587,6 +589,14 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.exportFinish, (payload) => exportSink.finish(payload))
     handle(REPLAYS_HANDLERS.exportAbort, (payload) => exportSink.abort(payload))
     handle(REPLAYS_HANDLERS.exportReveal, (payload) => exportSink.reveal(payload))
+    handle(REPLAYS_HANDLERS.exportAudioFlags, () =>
+      ok({
+        forceAudioTier: forcedAudioTier(
+          app.harness.read('Q2L_EXPORT_FORCE_AUDIO_TIER'),
+          DEV_MODULES,
+        ),
+      }),
+    )
     handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>
       integratedSession.release(payload.token),
     )

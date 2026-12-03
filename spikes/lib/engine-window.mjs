@@ -38,6 +38,7 @@ export const env = {
  * - onGone(reason): the renderer process died
  * - switches: [name, value?][] Chromium command-line switches (e.g. autoplay-policy)
  * - wasmCsp (default true): add 'wasm-unsafe-eval' to script-src
+ * - extraCsp: a directive appended to the policy (e.g. a worker-src)
  * - headers: extra response headers on every scheme response (COOP/COEP)
  * - extraFiles: { '/path': { path, type } } servable beside the fixed table (e.g. worklet.js)
  * - jsonRoutes: { '/path': string } served as application/json (config)
@@ -55,6 +56,7 @@ export function startEngineWindow(options) {
     onGone,
     switches = [],
     wasmCsp = true,
+    extraCsp = '',
     headers: extraHeaders = {},
     extraFiles = {},
     jsonRoutes = {},
@@ -67,9 +69,10 @@ export function startEngineWindow(options) {
   }
   for (const [name, value] of switches) app.commandLine.appendSwitch(name, value)
 
-  const csp = wasmCsp
+  const baseCsp = wasmCsp
     ? PRODUCTION_CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
     : PRODUCTION_CSP
+  const csp = extraCsp ? `${baseCsp}; ${extraCsp}` : baseCsp
 
   // Every servable file is fixed here; the renderer only ever names a key or an index, never a path.
   const appFiles = {

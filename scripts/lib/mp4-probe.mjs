@@ -15,6 +15,33 @@ async function openVideoTrack(path) {
   return { input, track }
 }
 
+/** The file's primary audio track as `{ codec, sampleRate, numberOfChannels, durationS }`, or null without one. */
+export async function audioTrackInfo(path) {
+  const input = new Input({ source: new FilePathSource(path), formats: ALL_FORMATS })
+  try {
+    const track = await input.getPrimaryAudioTrack()
+    if (!track) return null
+    return {
+      codec: track.codec,
+      sampleRate: track.sampleRate,
+      numberOfChannels: track.numberOfChannels,
+      durationS: await track.computeDuration(),
+    }
+  } finally {
+    input.dispose()
+  }
+}
+
+/** The file's primary video track duration in seconds. */
+export async function videoDurationS(path) {
+  const { input, track } = await openVideoTrack(path)
+  try {
+    return await track.computeDuration()
+  } finally {
+    input.dispose()
+  }
+}
+
 export async function videoPacketCount(path) {
   const { input, track } = await openVideoTrack(path)
   try {

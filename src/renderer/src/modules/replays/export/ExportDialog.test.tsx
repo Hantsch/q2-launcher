@@ -15,7 +15,11 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  probe.mockResolvedValue({ tier: 'webcodecs', hardwareAcceleration: 'prefer-hardware' })
+  probe.mockResolvedValue({
+    tier: 'webcodecs',
+    hardwareAcceleration: 'prefer-hardware',
+    audio: { tier: 'webcodecs' },
+  })
   useExportStore.getState().reset()
 })
 
@@ -83,6 +87,7 @@ describe('ExportDialog', () => {
     probe.mockResolvedValue({
       tier: 'unavailable',
       reasonKey: 'replays.export.unavailable.noH264',
+      audio: { tier: 'webcodecs' },
     })
     await renderDialog()
     expect((screen.getByTestId('replays-export-start') as HTMLButtonElement).disabled).toBe(true)
@@ -98,8 +103,52 @@ describe('ExportDialog', () => {
     const start = screen.getByTestId('replays-export-start') as HTMLButtonElement
     expect(start.disabled).toBe(true)
 
-    await act(async () => resolve({ tier: 'webcodecs', hardwareAcceleration: 'prefer-hardware' }))
+    await act(async () =>
+      resolve({
+        tier: 'webcodecs',
+        hardwareAcceleration: 'prefer-hardware',
+        audio: { tier: 'webcodecs' },
+      }),
+    )
     expect(start.disabled).toBe(false)
+  })
+
+  it('without an AAC encoder Sound is disabled with its reason as text', async () => {
+    probe.mockResolvedValue({
+      tier: 'webcodecs',
+      hardwareAcceleration: 'prefer-hardware',
+      audio: { tier: 'unavailable', reasonKey: 'replays.export.error.noAudioEncoder' },
+    })
+    await renderDialog()
+    const sound = screen.getByTestId('replays-export-sound') as HTMLButtonElement
+    expect(sound.disabled).toBe(true)
+    expect(sound.getAttribute('aria-checked')).toBe('false')
+    const reason = screen.getByTestId('replays-export-sound-reason')
+    expect(reason.textContent).toMatch(/exported without sound/)
+    expect(sound.getAttribute('aria-describedby')).toBe(reason.id)
+    expect((screen.getByTestId('replays-export-start') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('offers Sound switched on when an encoder is available', async () => {
+    await renderDialog()
+    expect(screen.getByTestId('replays-export-sound').getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByTestId('replays-export-sound-reason')).toBeNull()
+  })
+
+  it('the audio encoder shows during progress', async () => {
+    useExportStore.setState({
+      phase: 'running',
+      progress: {
+        frame: 1,
+        frames: 10,
+        elapsedMs: 1,
+        etaMs: 1,
+        encoder: { profile: 'high', hardwareAcceleration: 'prefer-hardware' },
+        audioEncoder: 'polyfill',
+      } as never,
+    })
+    await renderDialog()
+    expect(screen.getByTestId('replays-export-audio-encoder').textContent).toBe('AAC (built-in)')
   })
 
   it('shows frames, percent, ETA and encoder while running', async () => {
@@ -111,6 +160,7 @@ describe('ExportDialog', () => {
         elapsedMs: 1000,
         etaMs: 75_000,
         encoder: { profile: 'high', hardwareAcceleration: 'prefer-hardware' },
+        audioEncoder: null,
       } as never,
     })
     await act(async () => {

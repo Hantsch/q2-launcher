@@ -8,6 +8,7 @@ import {
   type DiscoveredDemo,
   type ExtraFoldersResult,
   type ReplaysDemoPlayResult,
+  type ReplaysExportAudioFlags,
   type ReplaysIntegratedPrepareResult,
   type ReplaysDemosMoveResult,
   type ReplaysModWarning,
@@ -371,6 +372,10 @@ export function exportOpen(req: {
   suggestedName: string
 }): Promise<Outcome<ReplaysExportOpenResult>> {
   return client.call(REPLAYS_HANDLERS.exportOpen, req)
+}
+
+export function exportAudioFlags(): Promise<Outcome<ReplaysExportAudioFlags>> {
+  return client.call(REPLAYS_HANDLERS.exportAudioFlags, {})
 }
 
 export function exportWrite(req: {

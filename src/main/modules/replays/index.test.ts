@@ -846,6 +846,7 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.exportFinish]: { handle: '00000000-0000-4000-8000-000000000000' },
         [REPLAYS_HANDLERS.exportAbort]: { handle: '00000000-0000-4000-8000-000000000000' },
         [REPLAYS_HANDLERS.exportReveal]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportAudioFlags]: {},
         [REPLAYS_HANDLERS.playbackTimeline]: { kind: 'togglePause' },
         [REPLAYS_HANDLERS.playbackVolume]: { percent: 70, muted: false },
         [REPLAYS_HANDLERS.playbackConsoleSend]: { line: 'echo hi' },

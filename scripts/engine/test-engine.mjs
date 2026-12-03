@@ -1,10 +1,11 @@
 // `npm run test:engine` plays every demo under tests/engine/demos/ twice in the built engine on
 // SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
-// then runs the audio-capture case: every capture step yields exactly its own sound frames.
+// then runs the audio-capture case (every capture step yields exactly its own sound frames) and the
+// aac-tiers case (the native and the software AAC encoder give the same audio length).
 // Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame, a missing
-// golden or an audio frame-count mismatch, 2 on a usage or setup error. (story 304, story 305)
+// golden or an audio frame-count mismatch, 2 on a usage or setup error. (story 304, story 305, story 306)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers>] [--break-frame <n>] [--update]
 //
 // --update records the golden file from a run whose two plays agree; --break-frame inverts a block
 // of that frame in both plays to show what a failure looks like.
@@ -15,10 +16,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import sharp from 'sharp'
 import { makeFail, resolveEngineInputs } from '../../spikes/lib/engine-launch.mjs'
 import { REPO_ROOT } from './data.mjs'
 import {
+  AAC_TIERS_CASE,
   AUDIO_CAPTURE_CASE,
   GOLDEN_SETUP,
   buildGolden,
@@ -28,10 +31,12 @@ import {
   exitCode,
   flipRows,
   parseArgs,
+  SOUND_CASES,
   pngPlan,
   summaryLine,
 } from './golden.mjs'
 import { readUpstream } from './lib.mjs'
+import { audioTrackInfo, videoDurationS } from '../lib/mp4-probe.mjs'
 
 const fail = makeFail('test:engine')
 const UPDATE_COMMAND = 'npm run test:engine -- --update'
@@ -39,7 +44,11 @@ const DEMOS_DIR = join(REPO_ROOT, 'tests', 'engine', 'demos')
 const GOLDEN_DIR = join(REPO_ROOT, 'tests', 'engine', 'golden')
 const MAIN = fileURLToPath(new URL('./golden/main.mjs', import.meta.url))
 const AUDIO_MAIN = fileURLToPath(new URL('./page/audio-capture-main.mjs', import.meta.url))
+const AAC_MAIN = fileURLToPath(new URL('./page/aac-tiers-main.mjs', import.meta.url))
+const AAC_ENTRY = fileURLToPath(new URL('./page/aac-codec-entry.mjs', import.meta.url))
 const AUDIO_DEMO = 'move-fire'
+// One AAC frame: what an encoder may pad or cut at either end of a track.
+const AAC_TOLERANCE_S = 1024 / 48000
 const { width, height } = GOLDEN_SETUP
 
 let args
@@ -59,12 +68,13 @@ const available = readdirSync(DEMOS_DIR)
 if (available.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
-if (args.only !== undefined && args.only !== AUDIO_CAPTURE_CASE && !available.includes(args.only))
-  fail(`unknown case ${args.only} - the cases are ${[...available, AUDIO_CAPTURE_CASE].join(', ')}`)
+if (args.only !== undefined && !SOUND_CASES.includes(args.only) && !available.includes(args.only))
+  fail(`unknown case ${args.only} - the cases are ${[...available, ...SOUND_CASES].join(', ')}`)
 const picked = args.only ?? args.demo
-const demos = picked === undefined ? available : picked === AUDIO_CAPTURE_CASE ? [] : [picked]
+const demos = picked === undefined ? available : SOUND_CASES.includes(picked) ? [] : [picked]
 // A golden recording or a single demo leaves the sound out.
 const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args.update)
+const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
 
 // Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
 function runElectron(env, main = MAIN) {
@@ -212,6 +222,74 @@ if (runAudio) {
   )
 }
 
+/** Exports the demo once per AAC tier, each in its own Electron page, and compares the lengths. */
+async function runAacTiersCase() {
+  const demo = available.includes(AUDIO_DEMO) ? AUDIO_DEMO : available[0]
+  console.log(`test:engine: ${AAC_TIERS_CASE}: ${demo}`)
+  const outDir = join(REPO_ROOT, '.engine-test', AAC_TIERS_CASE)
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  const codec = join(outDir, 'codec.js')
+  await build({
+    entryPoints: [AAC_ENTRY],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    minify: true,
+    outfile: codec,
+    logLevel: 'silent',
+  })
+  const files = {}
+  for (const tier of ['native', 'polyfill']) {
+    const out = join(outDir, `${tier}.mp4`)
+    const code = await runElectron(
+      {
+        Q2L_SPIKE_ENGINE_DIR: engineDir,
+        Q2L_SPIKE_PAKS: JSON.stringify(paks),
+        Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
+        Q2L_AUDIO_DEMO: demo,
+        Q2L_AAC_TIER: tier,
+        Q2L_AAC_OUT: out,
+        Q2L_AAC_CODEC: codec,
+      },
+      AAC_MAIN,
+    )
+    if (code !== 0) return fail(`${AAC_TIERS_CASE}: the ${tier} export failed (exit ${code})`)
+    if (existsSync(out)) files[tier] = out
+    // Only the native tier may be absent (host without WebCodecs AAC); the software tier must always export.
+    else if (tier === 'native') {
+      console.log(`test:engine: ${AAC_TIERS_CASE}: skipped, no native AAC encoder on this host`)
+      return 0
+    } else return fail(`${AAC_TIERS_CASE}: the ${tier} export wrote no file`)
+  }
+  const lengths = {}
+  for (const [tier, path] of Object.entries(files)) {
+    const audio = await audioTrackInfo(path)
+    if (!audio) return failures([`the ${tier} file has no audio track`])
+    lengths[tier] = { audio: audio.durationS, video: await videoDurationS(path) }
+  }
+  const { native, polyfill } = lengths
+  console.log(
+    `test:engine: ${AAC_TIERS_CASE}: audio ${native.audio.toFixed(4)} s native, ${polyfill.audio.toFixed(4)} s software; video ${native.video.toFixed(4)} s, ${polyfill.video.toFixed(4)} s`,
+  )
+  const problems = []
+  if (Math.abs(native.audio - polyfill.audio) > AAC_TOLERANCE_S)
+    problems.push('both AAC tiers give the same audio length: native and software differ')
+  for (const [tier, { audio, video }] of Object.entries(lengths))
+    if (Math.abs(audio - video) > AAC_TOLERANCE_S)
+      problems.push(
+        `audio and video lengths match on each tier: ${tier} audio ${audio} s, video ${video} s`,
+      )
+  return failures(problems)
+}
+
+function failures(problems) {
+  for (const problem of problems) console.error(`test:engine: ${AAC_TIERS_CASE}: ${problem}`)
+  return problems.length === 0 ? 0 : 1
+}
+
+const aacCode = runAacTiers ? await runAacTiersCase() : 0
+
 for (const result of results) console.log(`test:engine: ${result.demo}: ${summaryLine(result)}`)
 if (audioCode !== 0) console.error(`test:engine: ${AUDIO_CAPTURE_CASE}: failed (exit ${audioCode})`)
-process.exit(Math.max(exitCode(results), audioCode === 0 ? 0 : 1))
+process.exit(Math.max(exitCode(results), audioCode === 0 ? 0 : 1, aacCode))

@@ -1,5 +1,7 @@
 import { join } from 'node:path'
 
+import { AAC_POLYFILL } from '../../shared/aac-polyfill-flag'
+
 import { isSafeNewsImageFileName } from './news-image-paths'
 import type { UiHarness } from './ui-harness'
 
@@ -24,6 +26,14 @@ export const RENDERER_INDEX_URL = `${RENDERER_ORIGIN}/index.html`
 export const RENDERER_CINEMA_URL = `${RENDERER_ORIGIN}/cinema.html`
 
 /**
+ * The polyfill's encoder runs in a blob Worker, so only a build that ships it may name `blob:` as a
+ * worker source; any other build keeps its policy byte-for-byte (story 306).
+ */
+export function cspFor(base: string, opts: { aacPolyfill: boolean }): string {
+  return opts.aacPolyfill ? `${base}; worker-src 'self' blob:` : base
+}
+
+/**
  * Defence in depth for the renderer: a strict CSP, no permission grants, and no navigation away
  * from our own content. The renderer is local, trusted code - these are the guardrails that keep
  * it that way if a dependency turns hostile.
@@ -32,7 +42,7 @@ export const RENDERER_CINEMA_URL = `${RENDERER_ORIGIN}/cinema.html`
  * 'unsafe-inline'` is a deliberate dev-only allowance - Vite/React Fast Refresh injects
  * `<style>` blocks for HMR - and is not drift from `PRODUCTION_CSP` below.
  */
-export const DEV_CSP =
+const DEV_CSP_BASE =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: http://localhost:* http://127.0.0.1:*"
 
 /**
@@ -43,8 +53,11 @@ export const DEV_CSP =
  */
 // Invariant: only 'wasm-unsafe-eval' is allowed here, never 'unsafe-eval' - the engine's
 // WebAssembly is compiled in the launcher document, which must not gain string-eval (story 288).
-export const PRODUCTION_CSP =
+const PRODUCTION_CSP_BASE =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+export const DEV_CSP = cspFor(DEV_CSP_BASE, { aacPolyfill: AAC_POLYFILL })
+export const PRODUCTION_CSP = cspFor(PRODUCTION_CSP_BASE, { aacPolyfill: AAC_POLYFILL })
 
 export interface ResolveRendererSourceInput {
   isDev: boolean

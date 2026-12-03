@@ -14,6 +14,10 @@ export const HASH_EVERY = 15
 // The lane case that pulls the sound of a capture instead of hashing frames. (story 305)
 export const AUDIO_CAPTURE_CASE = 'audio-capture'
 
+// The lane case that exports the same capture with each AAC encoder tier. (story 306)
+export const AAC_TIERS_CASE = 'aac-tiers'
+export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE]
+
 const USAGE =
   'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update]'
 
@@ -29,7 +33,7 @@ export function parseArgs(argv) {
     } else if (arg === '--only') {
       const value = argv[++i]
       if (!value || value.startsWith('--'))
-        throw new Error(`--only needs a demo name or ${AUDIO_CAPTURE_CASE}. ${USAGE}`)
+        throw new Error(`--only needs a demo name or ${SOUND_CASES.join(' or ')}. ${USAGE}`)
       out.only = value
     } else if (arg === '--break-frame') {
       const value = argv[++i]
@@ -43,8 +47,8 @@ export function parseArgs(argv) {
     throw new Error(`--update cannot be combined with --break-frame. ${USAGE}`)
   if (out.only !== undefined && out.demo !== undefined)
     throw new Error(`--only cannot be combined with --demo. ${USAGE}`)
-  if (out.only === AUDIO_CAPTURE_CASE && (out.update || out.breakFrame !== undefined))
-    throw new Error(`${AUDIO_CAPTURE_CASE} records no golden and draws no frames. ${USAGE}`)
+  if (SOUND_CASES.includes(out.only) && (out.update || out.breakFrame !== undefined))
+    throw new Error(`${out.only} records no golden and draws no frames. ${USAGE}`)
   return out
 }
 

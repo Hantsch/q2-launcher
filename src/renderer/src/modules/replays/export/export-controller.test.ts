@@ -54,6 +54,7 @@ function harness(
   const outputs: FakeOutput[] = []
   const formats: unknown[] = []
   const sources: unknown[] = []
+  const audioSources: unknown[] = []
 
   class FakeOutput {
     calls: string[] = []
@@ -62,6 +63,9 @@ function harness(
     }
     addVideoTrack(): void {
       this.calls.push('addVideoTrack')
+    }
+    addAudioTrack(): void {
+      this.calls.push('addAudioTrack')
     }
     async start(): Promise<void> {
       this.calls.push('start')
@@ -95,6 +99,12 @@ function harness(
       return opts.add ? opts.add(sample, samples.length - 1) : Promise.resolve()
     }
   }
+  class FakeAudioSource {
+    constructor(readonly config: unknown) {
+      audioSources.push(config)
+    }
+    async add(): Promise<void> {}
+  }
   class RecordingSample implements FakeSample {
     closed = false
     constructor(readonly frame: FakeFrame) {
@@ -111,6 +121,7 @@ function harness(
     StreamTarget: FakeTarget,
     VideoSampleSource: FakeSource,
     VideoSample: RecordingSample,
+    AudioSampleSource: FakeAudioSource,
     AudioSample: class {
       constructor(init: FakeAudioSample) {
         Object.assign(this, init)
@@ -171,7 +182,7 @@ function harness(
     createFrame,
     mediabunny,
   }
-  return { deps, events, frames, samples, outputs, formats, sources, capture, sink }
+  return { deps, events, frames, samples, outputs, formats, sources, audioSources, capture, sink }
 }
 
 type FakeAudioSample = {
@@ -423,6 +434,8 @@ function rangeHarness(
     ...h.deps,
     capture,
     player,
+    audioProbe: async () => ({ webcodecs: true, polyfill: false }),
+    audioFlags: { polyfill: true, ffmpeg: false, force: null },
     audioTrack: () => ({
       add: async (sample) => {
         audioAdds.push(sample as unknown as FakeAudioSample)
@@ -685,10 +698,48 @@ describe('range export audio', () => {
     expect(t.sink.abort).toHaveBeenCalled()
   })
 
-  it('sound without an audio track is refused before the save dialog', async () => {
+  it('with WebCodecs AAC the export reports the webcodecs audio encoder', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const progress: ExportProgress[] = []
+    await runRangeExport(t.deps, opts60({ onProgress: (p) => progress.push(p) }))
+    expect(progress.length).toBeGreaterThan(0)
+    expect(progress.every((p) => p.audioEncoder === 'webcodecs')).toBe(true)
+  })
+
+  it('without WebCodecs AAC it reports the polyfill', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const progress: ExportProgress[] = []
+    await runRangeExport(
+      { ...t.deps, audioProbe: async () => ({ webcodecs: false, polyfill: true }) },
+      opts60({ onProgress: (p) => progress.push(p) }),
+    )
+    expect(progress.every((p) => p.audioEncoder === 'polyfill')).toBe(true)
+  })
+
+  it('with sound off the progress reports no audio encoder', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const progress: ExportProgress[] = []
+    await runRangeExport(t.deps, rangeOpts({ onProgress: (p) => progress.push(p) }))
+    expect(progress.every((p) => p.audioEncoder === null)).toBe(true)
+  })
+
+  it('sound without an audio tier fails with noAudioEncoder before the save dialog', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const result = await runRangeExport(
+      { ...t.deps, audioProbe: async () => ({ webcodecs: false, polyfill: false }) },
+      opts60(),
+    )
+    expect(result).toEqual({ kind: 'failed', key: 'replays.export.error.noAudioEncoder' })
+    expect(t.sink.open).not.toHaveBeenCalled()
+  })
+
+  it('the AAC track is created at 192 kbit/s before the output starts', async () => {
     const t = rangeHarness({ demoEndMs: 60_000 })
     const { audioTrack: _unused, ...deps } = t.deps
-    await expect(runRangeExport(deps, opts60())).rejects.toThrow()
-    expect(t.sink.open).not.toHaveBeenCalled()
+    await runRangeExport(deps, opts60())
+    expect(t.audioSources).toEqual([{ codec: 'aac', bitrate: 192_000 }])
+    const calls = t.outputs[0].calls
+    expect(calls.indexOf('addAudioTrack')).toBeGreaterThanOrEqual(0)
+    expect(calls.indexOf('addAudioTrack')).toBeLessThan(calls.indexOf('start'))
   })
 })

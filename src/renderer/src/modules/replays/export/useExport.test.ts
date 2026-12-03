@@ -36,6 +36,7 @@ const OPTIONS = {
   fps: 60 as const,
   demoId: 'd1',
   demoFileName: 'final.dm2',
+  audio: true,
 }
 
 function setup(run: ExportEnv['run']) {
@@ -57,6 +58,8 @@ function setup(run: ExportEnv['run']) {
     platform: () => 'win32',
     positionMs: () => 4200,
     probe: async () => ({}) as EncoderProbe,
+    audioProbe: async () => ({ webcodecs: true, polyfill: false }),
+    audioFlags: async () => ({ polyfill: false, ffmpeg: false, force: null }),
     run,
     sink: {} as never,
     reveal: vi.fn(),
@@ -103,9 +106,23 @@ describe('export state', () => {
     }
     const { actions } = setup(async (_deps, opts) => {
       observe()
-      opts.onProgress({ frame: 1, frames: 10, elapsedMs: 1, etaMs: 1, encoder: {} as never })
+      opts.onProgress({
+        frame: 1,
+        frames: 10,
+        elapsedMs: 1,
+        etaMs: 1,
+        encoder: {} as never,
+        audioEncoder: null,
+      })
       observe()
-      opts.onProgress({ frame: 10, frames: 10, elapsedMs: 2, etaMs: 0, encoder: {} as never })
+      opts.onProgress({
+        frame: 10,
+        frames: 10,
+        elapsedMs: 2,
+        etaMs: 0,
+        encoder: {} as never,
+        audioEncoder: null,
+      })
       observe()
       return { kind: 'done', handle: 'h', frames: 10 }
     })
@@ -143,6 +160,20 @@ describe('export state', () => {
     await actions.start(OPTIONS)
 
     expect(restore).toBe(2)
+  })
+})
+
+describe('the Sound choice', () => {
+  it('the Sound choice reaches the export', async () => {
+    const audio: boolean[] = []
+    const { actions } = setup(async (_deps, opts) => {
+      audio.push(opts.audio)
+      return { kind: 'done', handle: 'h', frames: 1 }
+    })
+    await actions.start(OPTIONS)
+    await actions.start({ ...OPTIONS, audio: false })
+
+    expect(audio).toEqual([true, false])
   })
 })
 

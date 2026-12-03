@@ -13,7 +13,7 @@ warnOnNodeMismatch({ root: __dirname })
 export default defineConfig({
   plugins: [react()],
   // Tests exercise the dev-only modules; the release shape has its own tests that mock the constant.
-  define: { __Q2L_DEV_MODULES__: 'true' },
+  define: { __Q2L_DEV_MODULES__: 'true', __Q2L_AAC_POLYFILL__: 'true' },
   resolve: {
     alias: {
       '@shared': resolve(__dirname, 'src/shared'),

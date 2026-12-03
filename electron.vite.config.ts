@@ -5,10 +5,15 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 
 /**
  * The dev-only modules (`src/shared/dev-modules.ts`) are in `npm run dev` and `npm run build:dev`
- * (what ui:flow / ui:verify run against); `build` and `package:*` leave them out.
+ * (what ui:flow / ui:verify run against); `build` and `package:*` leave them out. The AAC encoder
+ * polyfill (`src/shared/aac-polyfill-flag.ts`) follows the same split unless
+ * `Q2L_EXPORT_AAC_POLYFILL=1` opts a release-mode build in.
  */
 const define = (mode: string): Record<string, string> => ({
   __Q2L_DEV_MODULES__: JSON.stringify(mode === 'development'),
+  __Q2L_AAC_POLYFILL__: JSON.stringify(
+    mode === 'development' || process.env.Q2L_EXPORT_AAC_POLYFILL === '1',
+  ),
 })
 
 /**

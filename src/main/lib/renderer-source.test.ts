@@ -6,6 +6,7 @@ import {
   type EngineDataEntry,
   type EngineDataSource,
   DEV_CSP,
+  cspFor,
   ENGINE_DATA_PATH_PREFIX,
   ENGINE_FILE_NAMES,
   ENGINE_PATH_PREFIX,
@@ -71,7 +72,7 @@ describe('PRODUCTION_CSP', () => {
     // Pinned verbatim, so relaxing any directive for an image feature later fails right here
     // instead of quietly widening the renderer's reach.
     expect(PRODUCTION_CSP).toBe(
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:",
     )
   })
 
@@ -90,6 +91,21 @@ describe('PRODUCTION_CSP', () => {
     const tokens = (directive ?? '').split(/\s+/).slice(1)
     expect(tokens).toEqual(["'self'", "'wasm-unsafe-eval'"])
     expect(tokens).not.toContain("'unsafe-eval'")
+  })
+})
+
+describe('cspFor', () => {
+  const base =
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+  it('a build without the AAC polyfill keeps the pinned production CSP', () => {
+    expect(cspFor(base, { aacPolyfill: false })).toBe(base)
+    expect(cspFor(base, { aacPolyfill: false })).not.toContain('worker-src')
+  })
+
+  it("a polyfill build adds only worker-src 'self' blob:", () => {
+    expect(cspFor(base, { aacPolyfill: true })).toBe(`${base}; worker-src 'self' blob:`)
+    expect(cspFor(base, { aacPolyfill: true })).not.toContain("'unsafe-eval'")
   })
 })
 
@@ -406,7 +422,7 @@ describe('createRendererProtocolHandler news-image route', () => {
     // `img-src 'self'` would then have needed widening. Nothing here may relax the policy, and
     // both the served image and the 404 carry exactly the same header the document does.
     expect(PRODUCTION_CSP).toBe(
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:",
     )
     expect(NEWS_IMAGE_PATH_PREFIX).toBe('/news-image/')
 

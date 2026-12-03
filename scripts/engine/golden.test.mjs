@@ -143,6 +143,7 @@ describe('parseArgs', () => {
 
   it('--only selects one case, a demo or the audio capture', () => {
     expect(parseArgs(['--only', 'audio-capture'])).toEqual({ update: false, only: 'audio-capture' })
+    expect(parseArgs(['--only', 'aac-tiers'])).toEqual({ update: false, only: 'aac-tiers' })
     expect(parseArgs(['--only', 'd', '--update'])).toEqual({ update: true, only: 'd' })
     expect(() => parseArgs(['--only'])).toThrow(/--only/)
     expect(() => parseArgs(['--only', 'd', '--demo', 'd'])).toThrow(/--demo/)
@@ -153,6 +154,7 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--only', 'audio-capture', '--break-frame', '15'])).toThrow(
       /audio-capture/,
     )
+    expect(() => parseArgs(['--only', 'aac-tiers', '--update'])).toThrow(/aac-tiers/)
   })
 })
 

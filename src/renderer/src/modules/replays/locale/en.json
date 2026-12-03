@@ -26,14 +26,17 @@
       "resolution": { "label": "Resolution" },
       "fps": { "label": "Frame rate", "option": "{{value}} fps" },
       "aspect": { "label": "Aspect ratio" },
+      "sound": { "label": "Sound" },
       "progress": {
         "frameOnly": "frame {{frame}}",
         "framesOf": "{{frame}} / {{total}}",
         "percent": "Progress",
         "eta": "Time left",
-        "encoder": "Encoder"
+        "encoder": "Encoder",
+        "audioEncoder": "Sound encoder"
       },
       "encoder": { "webcodecs": "H.264 ({{profile}}, {{acceleration}})" },
+      "audioEncoder": { "webcodecs": "AAC (system)", "polyfill": "AAC (built-in)" },
       "cancelled": "The export was cancelled.",
       "timelineLocked": "Timeline locked while exporting",
       "unavailable": {
@@ -49,7 +52,8 @@
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
         "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",
-        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range."
+        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
+        "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound."
       }
     },
     "planned": {

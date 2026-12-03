@@ -13,7 +13,7 @@ import type { SidecarComment } from '@shared/replays/sidecar'
 import { formatPlaybackPosition } from '@shared/replays/timeline'
 import { Button } from '../../../components/ui/Button'
 import { Modal } from '../../../components/ui/Modal'
-import { Field, Input, Select } from '../../../components/ui/controls'
+import { Field, Input, Select, Switch } from '../../../components/ui/controls'
 import { KeyValue } from '../../../components/ui/primitives'
 import { ProgressBar } from '../../../components/ui/ProgressBar'
 import { Radio, RadioGroup } from '../../../components/ui/RadioGroup'
@@ -64,6 +64,7 @@ export function ExportDialog({
   const marksAvailable = marks.length >= 2
   const marksReasonId = useId()
   const unavailableId = useId()
+  const soundReasonId = useId()
 
   const [rangeKind, setRangeKind] = useState<RangeKind>(EXPORT_DEFAULTS.range.kind)
   const [fromS, setFromS] = useState('0')
@@ -74,6 +75,7 @@ export function ExportDialog({
   const [fps, setFps] = useState(EXPORT_DEFAULTS.fps)
   const [aspect, setAspect] = useState(EXPORT_DEFAULTS.aspect)
   const [rangeError, setRangeError] = useState<string | null>(null)
+  const [sound, setSound] = useState(true)
   const [probe, setProbe] = useState<ExportProbeResult | null>(null)
 
   const size = exportSize(resolution, aspect)
@@ -94,6 +96,8 @@ export function ExportDialog({
   }, [exporter, size.width, size.height, fps])
 
   const unavailableKey = probe?.tier === 'unavailable' ? probe.reasonKey : null
+  const soundReasonKey = probe?.audio.tier === 'unavailable' ? probe.audio.reasonKey : null
+  const soundOn = sound && soundReasonKey === null
 
   function selection(): ExportRangeSelection {
     switch (rangeKind) {
@@ -124,6 +128,7 @@ export function ExportDialog({
       fps,
       demoId: demo.id,
       demoFileName: demo.fileName,
+      audio: soundOn,
     })
   }
 
@@ -299,6 +304,21 @@ export function ExportDialog({
                 />
               ))}
             </RadioGroup>
+            <Switch
+              checked={soundOn}
+              onChange={setSound}
+              label={t('replays.export.sound.label')}
+              disabled={soundReasonKey !== null}
+              describedBy={soundReasonKey !== null ? soundReasonId : undefined}
+              testId="replays-export-sound"
+            />
+            {soundReasonKey !== null && (
+              <UnavailableHint
+                id={soundReasonId}
+                reasonKey={soundReasonKey}
+                testId="replays-export-sound-reason"
+              />
+            )}
             {unavailableKey !== null && (
               <UnavailableHint
                 id={unavailableId}
@@ -346,6 +366,13 @@ export function ExportDialog({
                       })}
                     </span>
                   </KeyValue>
+                  {progress.audioEncoder !== null && (
+                    <KeyValue label={t('replays.export.progress.audioEncoder')}>
+                      <span data-testid="replays-export-audio-encoder">
+                        {t(`replays.export.audioEncoder.${progress.audioEncoder}`)}
+                      </span>
+                    </KeyValue>
+                  )}
                 </>
               )}
             </div>

@@ -453,6 +453,9 @@ flowchart LR
   - `npm run test:engine -- --only audio-capture` checks it in the built engine: after begin, 300
     steps at the 60 fps cadence each take exactly `48·ms` frames (816 or 768), 240000 in total,
     and a 100-frame take after a 17 ms step leaves 716 for the next.
+  - `--only aac-tiers` exports the same 5 s twice, once per AAC encoder tier (the browser's own, then
+    the software one registered in a fresh page), and asserts the audio lengths agree within one AAC
+    frame and match the video length; without a native AAC encoder it prints why and skips.
   - This needs `cls.active` (otherwise mixahead is clamped to ≥ 0.125) and one refresh per step,
     because `S_Update` only runs on refresh frames [V: q2pro:client/main.c `CL_Frame`].
 - **Sound:** `s_enable 1` with `s_driver web` and `s_khz 48`; gain is applied in the AudioWorklet [V: q2pro:sound/main.c `S_Init`].

@@ -41,3 +41,36 @@ export function chooseVideoEncoder(probe: EncoderProbe, platform: string): Video
 export function exportBitrate(width: number, height: number, fps: number): number {
   return Math.round((16_000_000 * width * height * fps) / (1920 * 1080 * 60))
 }
+
+export const AAC_BITRATES = [96_000, 128_000, 160_000, 192_000] as const
+export type AacBitrate = (typeof AAC_BITRATES)[number]
+export const DEFAULT_AAC_BITRATE: AacBitrate = 192_000
+export const AAC_CODEC_STRING = 'mp4a.40.2'
+
+export type AudioTierName = 'webcodecs' | 'polyfill' | 'ffmpeg'
+export type AudioProbe = { webcodecs: boolean; polyfill: boolean }
+export type AudioFlags = {
+  polyfill: boolean
+  ffmpeg: boolean
+  force: 'webcodecs' | 'polyfill' | 'none' | null
+}
+export type AudioTierChoice =
+  | { tier: AudioTierName }
+  | { tier: 'unavailable'; reasonKey: 'replays.export.error.noAudioEncoder' }
+
+const NO_AUDIO_ENCODER = {
+  tier: 'unavailable',
+  reasonKey: 'replays.export.error.noAudioEncoder',
+} as const
+
+// A forced tier never falls back: a refusal is the point of forcing it.
+export function selectAudioTier(probe: AudioProbe, flags: AudioFlags): AudioTierChoice {
+  const polyfill = probe.polyfill && flags.polyfill
+  if (flags.force === 'webcodecs') return probe.webcodecs ? { tier: 'webcodecs' } : NO_AUDIO_ENCODER
+  if (flags.force === 'polyfill') return polyfill ? { tier: 'polyfill' } : NO_AUDIO_ENCODER
+  if (flags.force === 'none') return NO_AUDIO_ENCODER
+  if (probe.webcodecs) return { tier: 'webcodecs' }
+  if (polyfill) return { tier: 'polyfill' }
+  if (flags.ffmpeg) return { tier: 'ffmpeg' }
+  return NO_AUDIO_ENCODER
+}

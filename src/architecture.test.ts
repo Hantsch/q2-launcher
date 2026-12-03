@@ -619,11 +619,30 @@ describe('architecture', () => {
       const lines = (TEXT.get(file) ?? '').split('\n')
       lines.forEach((line, index) => {
         if (!line.includes(evalToken) || /^\s*(\/\/|\*|\/\*)/.test(line)) return
-        const inDevCsp = /\bDEV_CSP\s*=/.test(`${lines[index - 1] ?? ''}\n${line}`)
+        const inDevCsp = /\bDEV_CSP_BASE\s*=/.test(`${lines[index - 1] ?? ''}\n${line}`)
         if (file !== cspFile || !inDevCsp) offenders.push(`${file}:${index + 1}`)
       })
     }
     expect(offenders).toEqual([])
+  })
+
+  it('only export/aac-polyfill.ts imports @mediabunny/aac-encoder, dynamically, behind AAC_POLYFILL', () => {
+    // A static import, or a dynamic one behind a runtime check, would put the encoder chunk into a
+    // release bundle while every test stays green (story 306).
+    const polyfillFile = `${RENDERER_MODULES}/replays/export/aac-polyfill.ts`
+    const specifier = String.raw`['"]@mediabunny/aac-encoder(?:/[\w./-]+)?['"]`
+    const staticImport = new RegExp(String.raw`(?:from\s+|import\s+|require\s*\(\s*)` + specifier)
+    const dynamicImport = String.raw`import\s*\(\s*` + specifier
+    const code = (file: string): string => stripComments(TEXT.get(file) ?? '')
+
+    expect(SOURCES.filter((file) => staticImport.test(code(file)))).toEqual([])
+    expect(SOURCES.filter((file) => new RegExp(dynamicImport).test(code(file)))).toEqual([
+      polyfillFile,
+    ])
+    expect(code(polyfillFile).match(new RegExp(dynamicImport, 'g'))).toHaveLength(1)
+    expect(code(polyfillFile)).toMatch(
+      new RegExp(String.raw`AAC_POLYFILL\s*\?\s*\(\)\s*=>\s*` + dynamicImport),
+    )
   })
 
   it('a thinned module entry stays within its line cap', () => {
