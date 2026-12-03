@@ -1,7 +1,7 @@
 ---
 sprint: S42
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress
+branch: dev # set by /sprint
 milestone: 12.5 — Sound export, A/V sync, options
 ---
 
