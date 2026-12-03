@@ -125,7 +125,7 @@ export function PlaytimeTile() {
 function StatBlock({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex flex-col items-center gap-0.5 rounded-sm border border-line bg-panel px-1.5 py-1.5">
-      <span className={cn('numeric text-base leading-none text-ink', tone)}>{value}</span>
+      <span className={cn('numeric text-lg leading-none text-ink', tone)}>{value}</span>
       <span className="stencil text-center text-2xs leading-tight">{label}</span>
     </div>
   )

@@ -44,7 +44,7 @@ export function ModTile({
         </span>
       </span>
       <span className="flex w-full flex-1 flex-col gap-2 px-5 pt-4 pb-5">
-        <span className="w-full truncate font-display text-lg tracking-[0.06em] text-ink uppercase">
+        <span className="w-full truncate font-display text-lg tracking-title text-ink uppercase">
           {mod.name ?? mod.gameDir}
         </span>
         <span className="numeric w-full truncate text-xs text-ink-muted">{mod.gameDir}/</span>
@@ -62,7 +62,7 @@ export function ModTile({
   return (
     <article
       className={cn(
-        'panel group flex h-full min-w-0 flex-col overflow-hidden rounded-lg',
+        'panel group flex h-full min-w-0 flex-col overflow-hidden rounded-md',
         'transition-[border-color,box-shadow] duration-[--dur-base] ease-[--ease-out-quart]',
         selected
           ? 'edge-flame border-flame-500 shadow-[var(--shadow-flame)]'

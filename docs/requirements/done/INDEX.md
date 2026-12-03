@@ -411,3 +411,4 @@ second roadmap.
 - 347 — Tests run on the shipped Node and waits have one budget · S40 · Node 24 pin with warn/refuse, 10 s wait budget, 60 s timeouts, margin list (first run: 0 over 20 s)
 - 345 — The sprint gate runs the release check's shape · S40 · check:runner runs ci.yml's checks under the runner env; sprint-gate row and profile test key use it
 - 336 — One page header for every screen · S41 · eight screens use the kit PageHeader, flow page-header-geometry and a scan test pin it
+- 344 — Design token cleanup · S41 · off-scale type, tracking, radius and shadow literals are tokens; scan ratchet test pins zero hits

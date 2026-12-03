@@ -29,7 +29,7 @@ export function PlannedModuleView({ module }: { module: ModuleManifest }) {
         />
 
         <Panel className="stripes-hazard space-y-2 p-4">
-          <h2 className="font-display text-sm tracking-[0.08em] text-flame-300 uppercase">
+          <h2 className="font-display text-sm tracking-label text-flame-300 uppercase">
             {t('module.planned.title', { module: t(module.titleKey) })}
           </h2>
           <p className="text-xs leading-relaxed text-ink-dim">{t('module.planned.body')}</p>

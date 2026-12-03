@@ -117,7 +117,7 @@ export function ActionBar() {
 
         <div className="min-w-0 space-y-1">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="truncate font-display text-sm tracking-[0.08em] text-ink uppercase">
+            <div className="truncate font-display text-sm tracking-title text-ink uppercase">
               {installation?.name ?? t('common.label.noInstallationSelected')}
             </div>
             {installation && (
@@ -241,7 +241,7 @@ ${installation.activeGameDir}`}
           </PlayButton>
         </div>
         {appVersion && (
-          <span className="stencil text-2xs tracking-[0.2em]">
+          <span className="stencil text-2xs tracking-label">
             {t('actionbar.buildLabel', { version: appVersion })}
           </span>
         )}

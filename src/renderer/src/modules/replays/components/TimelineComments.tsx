@@ -76,7 +76,7 @@ export function CommentMarks({
         <div
           aria-hidden="true"
           className={cn(
-            'absolute top-full z-10 mt-1 max-w-96 rounded-sm border border-line-strong bg-panel px-2 py-1 text-xs text-ink shadow-md',
+            'absolute top-full z-10 mt-1 max-w-96 rounded-sm border border-line-strong bg-panel px-2 py-1 text-xs text-ink shadow-popover',
             bubbleAlign(fractionOf(active.atMs)),
           )}
           style={{ left: `${fractionOf(active.atMs) * 100}%` }}

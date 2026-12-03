@@ -406,7 +406,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           )
         })}
         {!fullscreen && (
-          <span className="ml-2 text-base text-ink tabular-nums">
+          <span className="ml-2 text-sm text-ink tabular-nums">
             <span data-testid="replays-timeline-position">{positionText}</span>
             {' / '}
             <span data-testid="replays-timeline-duration">{durationText}</span>

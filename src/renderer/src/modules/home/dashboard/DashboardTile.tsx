@@ -179,7 +179,7 @@ export function DashboardTile({
               data-testid="dashboard-tile-render-error"
               className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center"
             >
-              <h2 className="min-w-0 shrink-0 truncate font-display text-xs tracking-[0.08em] text-ink-dim uppercase">
+              <h2 className="min-w-0 shrink-0 truncate font-display text-xs tracking-label text-ink-dim uppercase">
                 {title}
               </h2>
               <p className="text-sm text-ink-dim">{t('home.dashboard.tileFrame.renderError')}</p>

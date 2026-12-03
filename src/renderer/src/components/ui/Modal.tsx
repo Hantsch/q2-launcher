@@ -162,7 +162,7 @@ export function Modal({
         */}
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0 space-y-1">
-            <h2 className="truncate font-display text-base tracking-[0.08em] text-ink uppercase">
+            <h2 className="truncate font-display text-lg tracking-title text-ink uppercase">
               {title}
             </h2>
             {description && <p className="text-xs leading-relaxed text-ink-dim">{description}</p>}

@@ -747,7 +747,7 @@ export function SettingsTab() {
   return (
     <div className="mx-auto max-w-[1000px] space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-sm tracking-[0.06em] text-ink uppercase">
+        <h3 className="font-display text-sm tracking-title text-ink uppercase">
           {t('common.label.settings')}
         </h3>
         <div className="flex items-center gap-3">
@@ -905,7 +905,7 @@ export function SettingsTab() {
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {grip}
-                    <span className="truncate font-display text-xs tracking-[0.06em] text-ink-dim uppercase">
+                    <span className="truncate font-display text-xs tracking-label text-ink-dim uppercase">
                       {groupLabel(group)}
                     </span>
                   </div>
@@ -1031,7 +1031,7 @@ export function SettingsTab() {
                               >
                                 <div className="flex min-w-0 items-center gap-2">
                                   <DragHandle attributes={attributes} listeners={listeners} />
-                                  <span className="truncate font-display text-2xs tracking-[0.06em] text-ink-faint uppercase">
+                                  <span className="truncate font-display text-2xs tracking-label text-ink-faint uppercase">
                                     {sub.subsection.name}
                                   </span>
                                 </div>

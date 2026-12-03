@@ -132,7 +132,7 @@ export function DemoFolderRow({ folder, onOpen, onRename, onContextMenu }: DemoF
           onClick={() => onRename(folder)}
           onDoubleClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
-          className="flex size-6 shrink-0 items-center justify-center rounded text-ink-dim hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-flame-500 disabled:opacity-40 disabled:hover:bg-transparent"
+          className="flex size-6 shrink-0 items-center justify-center rounded-sm text-ink-dim hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-flame-500 disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <RenameGlyph />
         </button>

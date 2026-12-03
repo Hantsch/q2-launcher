@@ -39,7 +39,7 @@ export function BulkActionBar(props: BulkActionBarProps) {
 
   return (
     <div
-      className="mb-3 space-y-2 rounded border border-line bg-panel/60 px-3 py-2"
+      className="mb-3 space-y-2 rounded-md border border-line bg-panel/60 px-3 py-2"
       data-testid="replays-bulk-bar"
       aria-busy={busy !== null}
     >

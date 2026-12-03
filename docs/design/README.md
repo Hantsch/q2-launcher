@@ -56,7 +56,7 @@ reference's [tokens screen](#the-reference) shows every token with its role.
 its selected option as a primary button, a second flame block next to the real primary action
 (open question 2).
 
-### DS-T2 Type scale — partly
+### DS-T2 Type scale — in code
 
 Six steps. Size comes from the step; the face from the role (DS-T3).
 
@@ -70,11 +70,7 @@ Six steps. Size comes from the step; the face from the role (DS-T3).
 | hero       | `text-display-xl`       | 56  | decorative display text (mod watermark)                    |
 
 Exceptions: `text-keycap` (8 px) for keyboard-panel legends only (already tested); the wordmark in
-`TitleBar.tsx`/`BootSplash.tsx` is a brand mark, not text on the scale. Off the scale today:
-`text-base` (16: dialog and settings-section titles, tile numbers, `Button size="lg"`), `text-xl`
-(20: library stat values, planned-module title), `text-compact` (13: nav tabs, cvar names),
-`text-display-sm`/`text-display` (wordmark). Each moves to the nearest step: titles → `lg`
-(open question 1), numbers → `lg`, `compact` → `xs` or `sm`.
+`TitleBar.tsx`/`BootSplash.tsx` is a brand mark, not text on the scale.
 
 ### DS-T3 Font families — in code
 
@@ -82,12 +78,11 @@ Exceptions: `text-keycap` (8 px) for keyboard-panel legends only (already tested
 `font-sans` (Inter) — everything readable. `numeric`/`font-mono` (JetBrains Mono, tabular) — paths,
 versions, sizes, times, cvar names, map names. Headings default to display via the base layer.
 
-### DS-T4 Letter spacing — planned
+### DS-T4 Letter spacing — in code
 
-Two steps, as tokens in `@theme` (added with this document, not used yet): `tracking-title`
+Two steps, as tokens in `@theme`: `tracking-title`
 (0.06em) for display titles, `tracking-label` (0.16em, the `.stencil` value) for labels, badges
-and nav. The wordmark keeps its own. Today 12 distinct literals (`tracking-[0.06em]` ×18,
-`0.04em` ×9, `0.08em` ×8, `0.14em` ×4 …); each becomes one of the two tokens.
+and nav. The wordmark keeps its own.
 
 ### DS-T5 Spacing — in code
 
@@ -97,19 +92,18 @@ padding · `8` column gap. View widths: `max-w-5xl` collection pages, `max-w-4xl
 `max-w-3xl` reading columns. Arbitrary lengths left: 4 (`ConfigView` `92rem`, `SettingsTab`
 `1000px`, `ReplaysView` `32rem`, `NavJobBadge` `1.1rem`).
 
-### DS-T6 Radius — partly
+### DS-T6 Radius — in code
 
 Sharp and machined. `rounded-xs` (1 px) check mark · `rounded-sm` (2 px) controls, badges, rows,
 chips · `rounded-md` (3 px) panels, cards, dialogs · `rounded-full` dots, switch, radio. Never
-`rounded`, `rounded-lg` or larger (6 hits: mod tiles, demo breadcrumb/drag zone/folder row, bulk bar).
+`rounded`, `rounded-lg` or larger.
 
-### DS-T7 Borders and elevation — partly
+### DS-T7 Borders and elevation — in code
 
-Hairline `border-line` on panels, `border-line-strong` on controls and raised surfaces. Three
+Hairline `border-line` on panels, `border-line-strong` on controls and raised surfaces. Four
 shadows, all tokens: `shadow-panel` (`.panel`, resting), `shadow-popover` (`.panel-raised`:
-dialogs, menus, toasts), `shadow-flame` (the active item glow). No Tailwind default shadows and no
-literal shadow (6 hits: the nav/rail flame glow and the primary button's inner edge carry `rgb()`
-literals; demo drag zone, tag input and timeline comments use `shadow-lg`/`shadow-md`).
+dialogs, menus, toasts), `shadow-flame` (the active item glow), `shadow-edge` (the primary
+button's inner highlight). No Tailwind default shadows and no literal shadow.
 
 ### DS-T8 Motion — partly
 
@@ -263,7 +257,6 @@ itself: the title bar (68 px: wordmark, the module nav, Downloads and Settings u
 window controls), the installation rail (76 px, left), the action bar (96 px, bottom: active
 installation, its facts, the `PlayButton`). Only the middle pane changes between screens; nothing
 moves the PLAY button. Below `xl` the nav shows icons only; Settings and the window controls never shrink.
-Gaps: the nav and rail glow are literal `rgb()` shadows (DS-T7).
 
 ### DS-A1 Collection page — partly
 
@@ -397,8 +390,8 @@ are 1280 and 940.
 2. **The selected segment competes with the primary action.** `SegmentedControl` paints its
    selection as a `primary` button (Servers: "Online" beside "Join"). Recommendation: give it the
    tab look (flame-900 tint, flame-200 text) so flame fill stays the one action.
-3. **Letter spacing: two steps enough?** Recommendation: yes — `tracking-title` 0.06em and
-   `tracking-label` 0.16em; 0.04em/0.08em titles and 0.12/0.14em labels move to them.
+3. **Letter spacing: two steps enough?** Decided: yes — titles use `tracking-title` (0.06em),
+   labels `tracking-label` (0.16em).
 4. **Stat values: 20 → 18 px?** Recommendation: the title step (18 px) in `StatTile`.
 5. **The cinema overlay fits no archetype.** It is a transparent HUD over the game in its own
    window. Recommendation: name it DS-A7 "overlay HUD" with its own reference when the replay
@@ -439,13 +432,13 @@ in the script's `ALLOW` table (keycap step, wordmark, the crash fallback, a chat
 
 | Rule   | Hits | Files | Checks                                              |
 | ------ | ---- | ----- | --------------------------------------------------- |
-| DS-T1  | 3    | 3     | colour literal, palette class                       |
-| DS-T2  | 12   | 12    | size off the scale, arbitrary size                  |
+| DS-T1  | 0    | 0     | colour literal, palette class                       |
+| DS-T2  | 0    | 0     | size off the scale, arbitrary size                  |
 | DS-T3  | 0    | 0     | font family literal                                 |
-| DS-T4  | 45   | 30    | letter-spacing literal                              |
+| DS-T4  | 0    | 0     | letter-spacing literal                              |
 | DS-T5  | 4    | 4     | arbitrary spacing/size                              |
-| DS-T6  | 6    | 6     | radius off the tiers                                |
-| DS-T7  | 6    | 6     | shadow outside the tokens                           |
+| DS-T6  | 0    | 0     | radius off the tiers                                |
+| DS-T7  | 0    | 0     | shadow outside the tokens                           |
 | DS-T8  | 5    | 3     | duration/easing literal                             |
 | DS-T10 | 0    | 0     | z-index off the layers                              |
 | DS-C1  | 72   | 56    | raw `<button>` (53), own look on a kit control (19) |

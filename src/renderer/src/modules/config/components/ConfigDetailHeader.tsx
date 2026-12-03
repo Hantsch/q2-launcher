@@ -83,7 +83,7 @@ export function ConfigDetailHeader({
         className="flex min-w-0 flex-1 flex-col items-center justify-center"
       >
         <div className="flex h-5 min-w-0 items-center gap-2">
-          <h2 className="min-w-0 truncate font-display text-sm tracking-[0.06em] text-ink uppercase">
+          <h2 className="min-w-0 truncate font-display text-sm tracking-title text-ink uppercase">
             {profile.name}
           </h2>
           <UnsavedIndicator profile={profile} />

@@ -208,7 +208,7 @@ export function CinemaOverlay() {
             >
               <FastForward className="size-6" />
             </IconButton>
-            <span className="ml-2 text-base text-ink tabular-nums">
+            <span className="ml-2 text-sm text-ink tabular-nums">
               <span data-testid="cinema-position">{positionText}</span>
               {' / '}
               <span data-testid="cinema-duration">{durationText}</span>

@@ -39,7 +39,7 @@ function CrumbButton({ crumb, last, droppable, onOpen }: CrumbButtonProps) {
       aria-current={last ? 'page' : undefined}
       onClick={() => onOpen(ref)}
       className={cn(
-        'min-h-6 rounded px-1.5 text-ink-dim hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-flame-500 aria-[current=page]:text-ink',
+        'min-h-6 rounded-sm px-1.5 text-ink-dim hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-flame-500 aria-[current=page]:text-ink',
         isOver && 'bg-flame-900/20 text-ink outline-2 outline-flame-500',
       )}
     >

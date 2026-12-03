@@ -160,7 +160,7 @@ function StatTile({ label, value, tone }: { label: string; value: string; tone?:
   return (
     <Panel className="space-y-1 p-3">
       <SectionLabel className="text-2xs">{label}</SectionLabel>
-      <div className={cn('numeric text-xl leading-none text-ink', tone)}>{value}</div>
+      <div className={cn('numeric text-lg leading-none text-ink', tone)}>{value}</div>
     </Panel>
   )
 }
@@ -218,7 +218,7 @@ function InstallationRow({ installation }: { installation: Installation }) {
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-display text-sm tracking-[0.08em] text-ink uppercase">
+            <h2 className="truncate font-display text-sm tracking-label text-ink uppercase">
               {installation.name}
             </h2>
             <EngineBadge engineKind={installation.engineKind} />

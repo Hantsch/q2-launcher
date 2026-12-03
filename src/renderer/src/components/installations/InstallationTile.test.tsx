@@ -85,7 +85,7 @@ describe('InstallationTile', () => {
       expect.arrayContaining(['grid', 'place-items-center', 'rounded-md', 'border', 'size-12']),
     )
     expect(classesOf(text)).toEqual(
-      expect.arrayContaining(['font-display', 'font-semibold', 'text-base', 'text-flame-300']),
+      expect.arrayContaining(['font-display', 'font-semibold', 'text-lg', 'text-flame-300']),
     )
   })
 

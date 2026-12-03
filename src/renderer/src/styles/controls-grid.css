@@ -225,7 +225,7 @@
 .ctrl-colhead span {
   font-family: var(--font-display);
   font-size: var(--text-2xs);
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-ink-muted);
 }
@@ -253,7 +253,7 @@
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: var(--text-2xs);
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-ink-dim);
 }
@@ -320,7 +320,7 @@
 
 /* --- action label + its command in mono as a secondary label ------------ */
 .ctrl-label {
-  font-size: var(--text-compact);
+  font-size: var(--text-xs);
   color: var(--color-ink);
 }
 
@@ -409,7 +409,7 @@
 
 .ctrl-slot-empty {
   font-family: var(--font-display);
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-label);
   font-size: var(--text-2xs);
   text-transform: uppercase;
 }
@@ -445,7 +445,7 @@
 .ctrl-cap {
   font-family: var(--font-display);
   font-size: var(--text-2xs);
-  letter-spacing: 0.1em;
+  letter-spacing: var(--tracking-label);
   padding: 0 4px;
   color: var(--color-ink-dim);
   background: var(--color-raised);
@@ -631,7 +631,7 @@
   padding-inline: 8px;
   font-family: var(--font-display);
   font-size: var(--text-2xs);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-warning);
   background: color-mix(in srgb, var(--color-warning) 12%, transparent);

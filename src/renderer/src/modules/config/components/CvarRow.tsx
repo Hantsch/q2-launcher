@@ -433,7 +433,7 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
     >
       <div className="min-w-0">
         <div className="flex items-baseline gap-2">
-          <span id={labelId} className="truncate font-mono text-compact text-ink">
+          <span id={labelId} className="truncate font-mono text-xs text-ink">
             {name}
           </span>
           {edited && (

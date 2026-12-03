@@ -114,7 +114,7 @@ export function EngineStep({
                 {isSelected && <Check className="size-3.5" strokeWidth={3} />}
               </span>
               <div className="min-w-0">
-                <p className="font-display text-sm tracking-[0.04em] text-ink uppercase">
+                <p className="font-display text-sm tracking-label text-ink uppercase">
                   {engineLabel(option.engine)}
                 </p>
                 <p className="text-xs text-ink-muted">

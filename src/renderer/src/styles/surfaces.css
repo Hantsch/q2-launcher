@@ -202,7 +202,7 @@
   font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-label);
 }
 
 /* --- failed microtag ---------------------------------------------------
@@ -221,7 +221,7 @@
   font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-label);
 }
 
 /* --- mod card banner ------------------------------------------------------
@@ -258,7 +258,7 @@
   font-size: var(--text-display-xl);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-title);
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--color-flame-500);
@@ -273,7 +273,7 @@
   font-family: var(--font-display);
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tracking-label);
   font-size: var(--text-2xs);
   line-height: 1;
   color: var(--color-ink-muted);
@@ -300,7 +300,7 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-flame-ink);
   background: linear-gradient(180deg, var(--color-flame-400) 0%, var(--color-flame-600) 100%);

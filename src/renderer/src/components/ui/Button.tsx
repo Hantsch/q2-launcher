@@ -6,7 +6,7 @@ type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-flame-500 text-flame-ink border-flame-300 hover:bg-flame-400 active:translate-y-px shadow-[0_1px_0_rgb(255_255_255/0.3)_inset]',
+    'bg-flame-500 text-flame-ink border-flame-300 hover:bg-flame-400 active:translate-y-px shadow-edge',
   neutral: 'bg-raised text-ink border-line-strong hover:bg-hover active:bg-active',
   ghost: 'bg-transparent text-ink-dim border-transparent hover:bg-hover hover:text-ink',
   danger: 'bg-transparent text-danger border-danger/40 hover:bg-danger/10',
@@ -17,7 +17,7 @@ const SIZES: Record<ButtonSize, string> = {
   sm: 'h-7 px-2.5 text-xs gap-1.5',
   md: 'h-9 px-3.5 text-sm gap-2',
   // Matches `.btn-play`'s 3.25rem height, for controls that sit in a row with a PlayButton.
-  lg: 'h-13 px-5 text-base gap-2',
+  lg: 'h-13 px-5 text-sm gap-2',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

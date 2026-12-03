@@ -158,7 +158,7 @@ function NavItem({
       aria-current={active ? 'page' : undefined}
       className={cn(
         'no-drag relative flex items-center gap-1.5 px-3 xl:px-4',
-        'font-display text-compact font-medium tracking-[0.14em] uppercase',
+        'font-display text-xs font-medium tracking-label uppercase',
         'transition-colors duration-[--dur-fast]',
         active ? 'text-ink' : 'text-ink-muted hover:text-ink-dim',
       )}
@@ -171,7 +171,7 @@ function NavItem({
           in the product instead of hidden in a file. */}
       {planned && <span className="size-1 rounded-full bg-ink-faint" />}
       {active && (
-        <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-[0_0_10px_rgb(255_138_31/0.6)]" />
+        <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-flame" />
       )}
     </button>
   )

@@ -23,3 +23,20 @@
 - 2026-12-03 12:45 · 336 · review 1 · started
 - 2026-12-03 12:46 · 336 · review 1 · done
 - 2026-12-03 12:46 · 336 · story · done
+- 2026-12-03T12:47:01 · 344 · build · started
+- 2026-12-03 12:47 · 344 · D1 Tokens and kit · started
+- 2026-12-03 12:50 · 344 · D1 Tokens and kit · done
+- 2026-12-03 12:50 · 344 · D2 Shell chrome and style sheets · started
+- 2026-12-03 12:50 · 344 · D3 Config home mods servers · started
+- 2026-12-03 12:50 · 344 · D4 Downloads and views · started
+- 2026-12-03 12:51 · 344 · D2 Shell chrome and style sheets · done
+- 2026-12-03 12:51 · 344 · D3 Config home mods servers · done
+- 2026-12-03 12:51 · 344 · D4 Downloads and views · done
+- 2026-12-03 12:51 · 344 · D5 Replays, ratchet test, docs · started
+- 2026-12-03 12:53 · 344 · D5 Replays, ratchet test, docs · done
+- 2026-12-03 12:53 · 344 · verify · started
+- 2026-12-03 13:02 · 344 · verify · blocked: DropToggles.test
+- 2026-12-03 13:17 · 344 · verify · done
+- 2026-12-03 13:17 · 344 · review 1 · started
+- 2026-12-03 13:19 · 344 · review 1 · done
+- 2026-12-03 13:19 · 344 · story · done

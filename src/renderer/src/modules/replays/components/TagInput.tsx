@@ -148,7 +148,7 @@ export function TagInput({
           <ul
             role="listbox"
             id={listboxId}
-            className="absolute z-10 mt-1 w-full rounded-sm border border-line-strong bg-panel shadow-lg"
+            className="absolute z-10 mt-1 w-full rounded-sm border border-line-strong bg-panel shadow-popover"
           >
             {suggestions.map((suggestion, index) => (
               <li

@@ -19,7 +19,7 @@ const SIZE_CLASSES: Record<InstallationTileSize, string> = {
 const TEXT_SIZE_CLASSES: Record<InstallationTileSize, string> = {
   rail: 'text-lg tracking-tight',
   card: 'text-sm',
-  actionBar: 'text-base text-flame-300',
+  actionBar: 'text-lg text-flame-300',
 }
 
 /**

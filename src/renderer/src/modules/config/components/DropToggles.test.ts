@@ -58,14 +58,14 @@ describe('DropToggles', () => {
     // differ" was true of a pure hue swap too, which is exactly what the AC forbids. `Button.tsx`'s
     // `primary` and `ghost` variants differ in *shape*, not just hue - `primary` draws a visible
     // border (`border-flame-300` against `ghost`'s `border-transparent`) and an inset top
-    // highlight (`shadow-[...inset]`) that `ghost` has no shadow at all for. Those two are what a
+    // highlight (`shadow-edge`) that `ghost` has no shadow at all for. Those two are what a
     // user perceives without colour vision, so those two are what this pins.
     const pressed = ammoButton.className.split(/\s+/)
     const unpressed = messageButton.className.split(/\s+/)
     expect(pressed).toContain('border-flame-300')
     expect(unpressed).toContain('border-transparent')
-    expect(pressed.some((cls) => cls.startsWith('shadow-['))).toBe(true)
-    expect(unpressed.some((cls) => cls.startsWith('shadow-['))).toBe(false)
+    expect(pressed.some((cls) => cls === 'shadow-edge')).toBe(true)
+    expect(unpressed.some((cls) => cls === 'shadow-edge')).toBe(false)
   })
 
   it('calls onToggleAmmo/onToggleMessage with the flipped state on click', () => {

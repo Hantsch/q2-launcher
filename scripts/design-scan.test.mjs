@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { metrics, parseAddedLines, scanText, stripComments, surfaceFiles } from './design-scan.mjs'
+import { ALLOW, metrics, parseAddedLines, scanText, stripComments, surfaceFiles } from './design-scan.mjs'
 
 const MODULE = 'src/renderer/src/modules/demo/DemoView.tsx'
 const KIT = 'src/renderer/src/components/ui/Thing.tsx'
@@ -154,5 +154,30 @@ describe('design-scan', () => {
     expect(files).toContain('src/renderer/src/styles/index.css')
     expect(files).toContain('src/renderer/src/i18n/locales/en.shell.json')
     expect(files.some((f) => /\.test\.tsx?$/.test(f))).toBe(false)
+  })
+
+  test('the renderer surface has no colour, type, letter-spacing, radius or shadow hits', () => {
+    const tokenRules = ['DS-T1', 'DS-T2', 'DS-T4', 'DS-T6', 'DS-T7']
+    const list = surfaceFiles().flatMap((f) =>
+      scanText(f, readFileSync(f, 'utf8'))
+        .hits.filter((h) => tokenRules.includes(h.rule))
+        .map((h) => `${f}:${h.line} ${h.rule}`),
+    )
+    expect(list).toEqual([])
+  })
+
+  test('only the keycap step and the wordmark are allowed off the token scale', () => {
+    const tokenRules = ['DS-T1', 'DS-T2', 'DS-T4', 'DS-T6', 'DS-T7']
+    const allowed = ALLOW.filter((a) => tokenRules.includes(a.rule)).map(
+      (a) => `${a.rule} ${a.path.split('/').pop()} ${a.match}`,
+    )
+    expect(allowed.sort()).toEqual(
+      [
+        'DS-T2 OverviewKeyboardPanel.tsx /text-keycap/',
+        'DS-T2 TitleBar.tsx /text-(xl|display|lg)\\b/',
+        'DS-T2 BootSplash.tsx /text-display-sm/',
+        'DS-T4  /tracking-\\[0\\.(18|3|38)em\\]/',
+      ].sort(),
+    )
   })
 })

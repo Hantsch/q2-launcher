@@ -25,7 +25,7 @@ export function SettingsSection({
   return (
     <Panel id={id} className={cn('scroll-mt-6 space-y-4 p-5', className)} {...rest}>
       <header className="space-y-0.5">
-        <h2 className="font-display text-base tracking-[0.06em] text-ink uppercase">{title}</h2>
+        <h2 className="font-display text-lg tracking-title text-ink uppercase">{title}</h2>
         {description && <p className="text-xs text-ink-muted">{description}</p>}
       </header>
       {children}

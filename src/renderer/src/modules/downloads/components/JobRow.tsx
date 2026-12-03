@@ -38,7 +38,7 @@ export function JobRow({ job, fading = false, onCancel }: JobRowProps) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-display text-sm tracking-[0.04em] text-ink">
+            <span className="truncate font-display text-sm tracking-title text-ink">
               {t(job.labelKey, job.labelParams ?? {})}
             </span>
             <Badge tone={statusTone(job.status)}>{t(`jobs.status.${job.status}`)}</Badge>
