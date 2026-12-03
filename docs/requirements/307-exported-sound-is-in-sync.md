@@ -156,9 +156,9 @@ An offset the first real run finds is reported to 305/306 as a fix, never absorb
     byte = ms (default 0), entity = `ent >> 3`, channel = `ent & 7`, `null` without `SND_ENT`.
   - `extractSoundEvents(bytes: Uint8Array): DemoSoundEvent[]` — feeds a `createDm2FrameCounter`
     with the hooks; buffers events until the block's `svc_frame` and stamps them `timeMs = frameIndex
-    × DEMO_FRAME_MS + offsetMs` (0-based frame index); events in a frameless block take the next
+× DEMO_FRAME_MS + offsetMs` (0-based frame index); events in a frameless block take the next
     frame. `DemoSoundEvent = { timeMs, frame, kind: 'sound' | 'muzzleflash' | 'muzzleflash2', entity,
-    channel, name, volume, attenuation, offsetMs, fromPov }`; `name` from `CS_SOUNDS + index`
+channel, name, volume, attenuation, offsetMs, fromPov }`; `name` from `CS_SOUNDS + index`
     configstrings (null for muzzle flashes and unknown indices); muzzle flashes: attenuation 1, volume
     0.2 with `MZ_SILENCED` (bit 128) else 1; `fromPov = entity === playernum + 1` (playernum from
     `dm2-header.ts`'s parse). Pure (`src/shared` rules); never throws — a failed count returns the
@@ -195,7 +195,7 @@ An offset the first real run finds is reported to 305/306 as a fix, never absorb
   - `pair(expected, onsetsMs)` — one-to-one, greedy by ascending |Δ| over candidates within
     `PAIR_WINDOW_MS`; Δ = detected − expected.
   - `judge({ expected, onsetsMs, audioDurationMs, videoDurationMs, videoTimestampsUs, fps,
-    injectedOffsetMs })` → report object: `pairs`, `unpairedRequired` (each with `fileMs`, `kind`,
+injectedOffsetMs })` → report object: `pairs`, `unpairedRequired` (each with `fileMs`, `kind`,
     `name`, `attenuation`, `volume`), `medianDeltaMs` (signed, required pairs), `maxDeltaMs` (|Δ|,
     required pairs), `trackDeltaMs`, `cfr: { ok, firstBadIndex }` (strictly increasing and every gap
     = round(1e6/fps) ± 1 µs), `failures: string[]`, `pass`. Failures: a required pair over
@@ -219,7 +219,7 @@ An offset the first real run finds is reported to 305/306 as a fix, never absorb
   - Export `tests/engine/demos/move-fire.dm2`, range 4 000–20 000 ms, 1280×720, 30 fps, seed 1,
     sound on, into `.engine-test/av-sync/move-fire.mp4`.
   - `import-ts.mjs`: `importTs(path)` bundles a TS entry with esbuild `buildSync({ bundle: true,
-    format: 'esm', platform: 'neutral', write: false })` and imports it from a `data:` URL (the
+format: 'esm', platform: 'neutral', write: false })` and imports it from a `data:` URL (the
     `transformSync` pattern of `mp4-probe.mjs`, bundled because `dm2-sounds.ts` has imports). Loads
     `extractSoundEvents` and `detectOnsets`.
   - `mp4-probe.mjs` additions: `trackDurations(path)` → `{ audioMs, videoMs }` via Mediabunny

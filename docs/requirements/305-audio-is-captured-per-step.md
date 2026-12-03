@@ -84,7 +84,7 @@ Context:
   `AudioSampleSource` track and turns it on, 308 makes it the user's option.
 - **Only `runRangeExport` captures audio; the legacy fixed-count `exportFrames` stays video-only** —
   the range exporter is the only user path (`useExport`).
-- **Real-time output is *held* during a capture, not closed** — `AudioOutput.hold(true)` suspends
+- **Real-time output is _held_ during a capture, not closed** — `AudioOutput.hold(true)` suspends
   the context and makes worklet status messages call neither `_q2l_audio_consumed` nor
   `_q2l_audio_take`; closing would need a new context and module wiring for a player left paused.
 - **The worklet's pre-capture tail (≤ 4096 frames) is not flushed on release** — the player
@@ -128,116 +128,96 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       that is not a non-negative integer (`q2l_step` takes an `int`). Pure: no node, DOM or
       electron (`src/shared/` rule). Mirror `src/shared/replays/step-cadence.ts` and its test.
       Tests in `src/shared/replays/audio-frames.test.ts`: "a step of ms milliseconds is 48·ms frames
-      at 48 kHz" (17 → 816, 16 → 768, 0 → 0) and "any rate other than 48 kHz throws" (44100,
-      22050) plus fractional/negative ms throwing.
+      at 48 kHz" (17 → 816, 16 → 768, 0 → 0) and "any rate other than 48 kHz throws" (44100, 22050) plus fractional/negative ms throwing.
 
-- [ ] **D2 — Engine: capture begin owns the sound settings; the `audio-capture` lane case.**
-      - New `engine/patches/0013-web-capture-takes-the-sound-per-step.patch`, applied after 0012
-        (`git format-patch` style like 0012, a commit message stating the why). In
-        `src/unix/q2l_step.c`: add `{ "s_khz", "48" }` and `{ "s_mixahead", "0" }` to
-        `q2l_capture_cvars` (saved on the first begin, forced, restored by end like the others).
-        As the **last** statement of `q2l_capture_begin` call `q2l_audio_capture(1)` (it drops what
-        was painted so far and puts the play position on `s_paintedtime`; anything begin itself ran
-        — the queued-seek flush — must not reach the host). In `q2l_capture_end` call
-        `q2l_audio_capture(0)` before the cvar restore. Declare `q2l_audio_capture` in
-        `inc/client/sound/dma.h` under `__EMSCRIPTEN__` next to the 0008 hooks; guard calls with
-        `#if USE_SNDDMA` like 0008 does in `q2l_step.c`. Do not edit 0001–0012.
-      - Patch test `scripts/engine/audio-capture-patch.test.mjs`, mirroring
-        `scripts/engine/capture-step-patch.test.mjs` (`fileSection`/`addedIn`/`body` helpers — copy
-        the three small helpers; there is no shared module for them yet): "capture begin forces 48 kHz
-        and no mix-ahead and switches the driver to capture last", "capture end switches the driver
-        back".
-      - Run `npm run engine:build` (Docker) so the artefact carries 0013.
-      - Lane case: in `scripts/engine/test-engine.mjs` (created by story 304; its test page beside
-        it) add a case `audio-capture` and, if 304 has none, `--only <case>` selecting one case.
-        Boot the engine with `+set s_enable 1 +set s_driver web +set s_khz 48`, play
-        `tests/engine/demos/move-fire.dm2` (fallback: the first test demo), warm up until 3
-        consecutive steps render a frame (spike 286's `warmupSteps`), `q2l_capture_begin(1, 0, 0)`,
-        then 300 steps of the 60 fps cadence (`round((i+1)·1000/60) − round(i·1000/60)`). After each
-        step call `_q2l_audio_take` into a `_malloc`'d scratch of `0x8000` frames and require
-        exactly `48·ms` frames (fails naming step, ms, expected, got); require the total to equal
-        `48 × Σms` (= 240 000). Then one more `q2l_step(17)` and `take(dst, 100)` → 100, a second
-        take with the full scratch → 716, a third → 0. Then `q2l_capture_end`. Prints
-        `audio-capture: 300/300 steps exact, 240000 frames, split take 100+716` and exits non-zero
-        on any mismatch. Prior art: `spikes/286-dma-audio-pull/app/boot.js` (capture mode).
-      - Concept `docs/concepts/integrated-demo-player.md`: §10.1's bullet "Sound (`s_mixahead`, the
-        DMA driver's capture switch) is not part of the engine's capture begin" becomes what 0013
-        does; §8.4 "Capture" names the begin/end switch and `s_khz`/`s_mixahead` in the cvar table;
-        add any finding from the lane run that differs.
+- [ ] **D2 — Engine: capture begin owns the sound settings; the `audio-capture` lane case.** - New `engine/patches/0013-web-capture-takes-the-sound-per-step.patch`, applied after 0012
+      (`git format-patch` style like 0012, a commit message stating the why). In
+      `src/unix/q2l_step.c`: add `{ "s_khz", "48" }` and `{ "s_mixahead", "0" }` to
+      `q2l_capture_cvars` (saved on the first begin, forced, restored by end like the others).
+      As the **last** statement of `q2l_capture_begin` call `q2l_audio_capture(1)` (it drops what
+      was painted so far and puts the play position on `s_paintedtime`; anything begin itself ran
+      — the queued-seek flush — must not reach the host). In `q2l_capture_end` call
+      `q2l_audio_capture(0)` before the cvar restore. Declare `q2l_audio_capture` in
+      `inc/client/sound/dma.h` under `__EMSCRIPTEN__` next to the 0008 hooks; guard calls with
+      `#if USE_SNDDMA` like 0008 does in `q2l_step.c`. Do not edit 0001–0012. - Patch test `scripts/engine/audio-capture-patch.test.mjs`, mirroring
+      `scripts/engine/capture-step-patch.test.mjs` (`fileSection`/`addedIn`/`body` helpers — copy
+      the three small helpers; there is no shared module for them yet): "capture begin forces 48 kHz
+      and no mix-ahead and switches the driver to capture last", "capture end switches the driver
+      back". - Run `npm run engine:build` (Docker) so the artefact carries 0013. - Lane case: in `scripts/engine/test-engine.mjs` (created by story 304; its test page beside
+      it) add a case `audio-capture` and, if 304 has none, `--only <case>` selecting one case.
+      Boot the engine with `+set s_enable 1 +set s_driver web +set s_khz 48`, play
+      `tests/engine/demos/move-fire.dm2` (fallback: the first test demo), warm up until 3
+      consecutive steps render a frame (spike 286's `warmupSteps`), `q2l_capture_begin(1, 0, 0)`,
+      then 300 steps of the 60 fps cadence (`round((i+1)·1000/60) − round(i·1000/60)`). After each
+      step call `_q2l_audio_take` into a `_malloc`'d scratch of `0x8000` frames and require
+      exactly `48·ms` frames (fails naming step, ms, expected, got); require the total to equal
+      `48 × Σms` (= 240 000). Then one more `q2l_step(17)` and `take(dst, 100)` → 100, a second
+      take with the full scratch → 716, a third → 0. Then `q2l_capture_end`. Prints
+      `audio-capture: 300/300 steps exact, 240000 frames, split take 100+716` and exits non-zero
+      on any mismatch. Prior art: `spikes/286-dma-audio-pull/app/boot.js` (capture mode). - Concept `docs/concepts/integrated-demo-player.md`: §10.1's bullet "Sound (`s_mixahead`, the
+      DMA driver's capture switch) is not part of the engine's capture begin" becomes what 0013
+      does; §8.4 "Capture" names the begin/end switch and `s_khz`/`s_mixahead` in the cvar table;
+      add any finding from the lane run that differs.
 
-- [ ] **D3 — `engine:smoke --dump-wav` writes a debug WAV.**
-      - Extract `wav(pcm)` from `spikes/286-dma-audio-pull/main.mjs:23-39` into
-        `scripts/lib/wav.mjs` as `wavBytes(pcm: Int16Array, sampleRate: number, channels = 2):
-        Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
-        `scripts/lib/wav.test.mjs`: "the header declares 48 kHz stereo 16-bit and the data length
-        of the samples".
-      - `spikes/284-demo-frame-in-electron/harness.mjs`: accept `--dump-wav` (only together with
-        `--capture`, else `fail(...)` like the existing `--bridge` check); pass it to the page like
-        `Q2L_SPIKE_CAPTURE`. `app/boot.js`: with dump-wav, boot with
-        `s_enable 1 s_driver web s_khz 48` instead of `s_enable 0`; steps follow the 60 fps cadence
-        (inline formula as in D2) instead of the fixed 17 ms; after each step take all frames (loop
-        `_q2l_audio_take` into a `0x8000`-frame scratch until it returns less than asked) and
-        collect them. `main.mjs`: write `.engine-test/capture-<W>x<H>.wav` with `wavBytes`, print
-        `wav: <path> <frames> frames, <s.sss> s` and exit non-zero unless frames = 48 × Σms.
-        Without `--dump-wav` the smoke behaves exactly as before.
-      - Run `npm run engine:smoke -- --capture 1280x720 --frames 300 --dump-wav` once and record
-        its `wav:` line (5.000 s) in `## Done`.
+- [ ] **D3 — `engine:smoke --dump-wav` writes a debug WAV.** - Extract `wav(pcm)` from `spikes/286-dma-audio-pull/main.mjs:23-39` into
+      `scripts/lib/wav.mjs` as `wavBytes(pcm: Int16Array, sampleRate: number, channels = 2):
+      Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
+      `scripts/lib/wav.test.mjs`: "the header declares 48 kHz stereo 16-bit and the data length
+      of the samples". - `spikes/284-demo-frame-in-electron/harness.mjs`: accept `--dump-wav` (only together with
+      `--capture`, else `fail(...)` like the existing `--bridge` check); pass it to the page like
+      `Q2L_SPIKE_CAPTURE`. `app/boot.js`: with dump-wav, boot with
+      `s_enable 1 s_driver web s_khz 48` instead of `s_enable 0`; steps follow the 60 fps cadence
+      (inline formula as in D2) instead of the fixed 17 ms; after each step take all frames (loop
+      `_q2l_audio_take` into a `0x8000`-frame scratch until it returns less than asked) and
+      collect them. `main.mjs`: write `.engine-test/capture-<W>x<H>.wav` with `wavBytes`, print
+      `wav: <path> <frames> frames, <s.sss> s` and exit non-zero unless frames = 48 × Σms.
+      Without `--dump-wav` the smoke behaves exactly as before. - Run `npm run engine:smoke -- --capture 1280x720 --frames 300 --dump-wav` once and record
+      its `wav:` line (5.000 s) in `## Done`.
 
 - [ ] **D4 — Integrated layer: real-time sound held during a capture; capture reads the audio.**
-      Files under `src/renderer/src/modules/replays/integrated/`:
-      - `audio-output.ts`: add `hold(held: boolean)` to `AudioOutput`. While held the context is
-        suspended and `onStatus` returns before `_q2l_audio_consumed` and `fill()` (a status already
-        queued in the port must not drain the capture buffer); release only clears the gate — the
-        context stays suspended until the existing `pause(false)` resumes it. Tests in
-        `audio-output.test.ts` (reuse its fake `AudioContext`/`AudioWorkletNode`/module): "a held
-        output never takes or reports consumption, even for a status already queued", "after release
-        the next status pumps again".
-      - `integrated-session.ts`: export `holdIntegratedAudio(held: boolean)` next to
-        `pauseIntegratedAudio` (`audio?.hold(held)`).
-      - `engine-capture.ts`: add `holdAudio(held)` to `CaptureHost` (wired to
-        `holdIntegratedAudio` where the host is built); `begin` holds before `_q2l_capture_begin`,
-        `finish` releases after `_q2l_capture_end` (also on the refused-begin path). Add
-        `takeAudio(): Int16Array` to `EngineCapture`: on first use `_malloc` a scratch of `0x8000`
-        frames (4 bytes each), reused for the capture and freed in `finish`; loop
-        `_q2l_audio_take(ptr, 0x8000)` until it returns fewer than asked, re-reading `module.HEAP16`
-        after every take (memory growth replaces it), and return a fresh interleaved copy of exactly
-        the frames taken. Tests in `engine-capture.test.ts`: "begin holds the real-time sound and the
-        end releases it", "takeAudio returns everything painted since the last take, across several
-        takes".
-      - `fake-engine.ts`: while between `_q2l_capture_begin` and `_q2l_capture_end`, each
-        `_q2l_step(ms)` appends exactly `48·ms` frames of its 440 Hz tone (continuing its phase) to a
-        capture queue that `_q2l_audio_take(ptr, max)` drains up to `max` frames, ignoring pause and
-        `consumed`; begin empties the queue. Outside a capture it behaves as today. Test in
-        `fake-engine.test.ts`: "while capturing, each step yields exactly 48 frames per ms".
-      - `docs/systems/replays-module.md` "Capture (step mode)" paragraph: begin holds the real-time
-        sound, `takeAudio`, end releases.
+      Files under `src/renderer/src/modules/replays/integrated/`: - `audio-output.ts`: add `hold(held: boolean)` to `AudioOutput`. While held the context is
+      suspended and `onStatus` returns before `_q2l_audio_consumed` and `fill()` (a status already
+      queued in the port must not drain the capture buffer); release only clears the gate — the
+      context stays suspended until the existing `pause(false)` resumes it. Tests in
+      `audio-output.test.ts` (reuse its fake `AudioContext`/`AudioWorkletNode`/module): "a held
+      output never takes or reports consumption, even for a status already queued", "after release
+      the next status pumps again". - `integrated-session.ts`: export `holdIntegratedAudio(held: boolean)` next to
+      `pauseIntegratedAudio` (`audio?.hold(held)`). - `engine-capture.ts`: add `holdAudio(held)` to `CaptureHost` (wired to
+      `holdIntegratedAudio` where the host is built); `begin` holds before `_q2l_capture_begin`,
+      `finish` releases after `_q2l_capture_end` (also on the refused-begin path). Add
+      `takeAudio(): Int16Array` to `EngineCapture`: on first use `_malloc` a scratch of `0x8000`
+      frames (4 bytes each), reused for the capture and freed in `finish`; loop
+      `_q2l_audio_take(ptr, 0x8000)` until it returns fewer than asked, re-reading `module.HEAP16`
+      after every take (memory growth replaces it), and return a fresh interleaved copy of exactly
+      the frames taken. Tests in `engine-capture.test.ts`: "begin holds the real-time sound and the
+      end releases it", "takeAudio returns everything painted since the last take, across several
+      takes". - `fake-engine.ts`: while between `_q2l_capture_begin` and `_q2l_capture_end`, each
+      `_q2l_step(ms)` appends exactly `48·ms` frames of its 440 Hz tone (continuing its phase) to a
+      capture queue that `_q2l_audio_take(ptr, max)` drains up to `max` frames, ignoring pause and
+      `consumed`; begin empties the queue. Outside a capture it behaves as today. Test in
+      `fake-engine.test.ts`: "while capturing, each step yields exactly 48 frames per ms". - `docs/systems/replays-module.md` "Capture (step mode)" paragraph: begin holds the real-time
+      sound, `takeAudio`, end releases.
 
 - [ ] **D5 — Export: per-step `AudioSample`s with engine-time timestamps.**
-      `src/renderer/src/modules/replays/export/export-controller.ts`:
-      - `RangeExportOptions` gets `audio: boolean`; `RangeExportDeps` gets
-        `audioTrack?: (output) => { add(sample: AudioSample): Promise<void> }` (306 will supply the
-        `AudioSampleSource`); `ExportMediabunny` adds `AudioSample` to its `Pick`.
-      - `audio: false` → never call `capture.takeAudio` and never call `audioTrack`. `audio: true`
-        without `audioTrack` is a programming error (throw before the save dialog).
-      - `audio: true`: open the track after `output` is created; after the pre-roll loop call
-        `capture.takeAudio()` once and drop it; in the frame loop, for every step whose frame is
-        encoded (not the `ended` step) call `takeAudio()` right after the video frame is taken,
-        require `pcm.length / 2 === audioFramesForStep(stepMs, AUDIO_SAMPLE_RATE)` (D1) or throw an
-        `Error` naming step and counts (the existing failure path ends the export), and for a
-        non-empty take `await track.add(new mb.AudioSample({ data: pcm, format: 's16',
-        numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
-        `cumulativeMs` is the sum of the `stepMs` of the encoded steps before this one (0 for frame
-        0); then add `stepMs`.
-      - `useExport.ts`: pass `audio: false` (until 306).
-      - Tests in `export-controller.test.ts`, extending its existing fake capture with a
-        `takeAudio` that returns `48·ms` frames per step (and a spy): "with sound, each step becomes
-        an s16 stereo 48 kHz sample stamped at the engine time so far" (also asserts `stepped ms`
-        17/16/17 → stamps 0, 17 000, 33 000 µs via `Math.round(timestamp·1e6)`), "60 steps leave no
-        gap between consecutive samples" (`round((t_i + frames_i/48000)·1e6) === round(t_{i+1}·1e6)`
-        and total = `48 × Σms`), "with sound off, no audio is taken and no track is opened",
-        "pre-roll audio never reaches the track", "a short take fails the export".
-      - `docs/systems/replays-module.md` `export/` line: `export-controller.ts` takes the step's
-        audio when asked.
+      `src/renderer/src/modules/replays/export/export-controller.ts`: - `RangeExportOptions` gets `audio: boolean`; `RangeExportDeps` gets
+      `audioTrack?: (output) => { add(sample: AudioSample): Promise<void> }` (306 will supply the
+      `AudioSampleSource`); `ExportMediabunny` adds `AudioSample` to its `Pick`. - `audio: false` → never call `capture.takeAudio` and never call `audioTrack`. `audio: true`
+      without `audioTrack` is a programming error (throw before the save dialog). - `audio: true`: open the track after `output` is created; after the pre-roll loop call
+      `capture.takeAudio()` once and drop it; in the frame loop, for every step whose frame is
+      encoded (not the `ended` step) call `takeAudio()` right after the video frame is taken,
+      require `pcm.length / 2 === audioFramesForStep(stepMs, AUDIO_SAMPLE_RATE)` (D1) or throw an
+      `Error` naming step and counts (the existing failure path ends the export), and for a
+      non-empty take `await track.add(new mb.AudioSample({ data: pcm, format: 's16',
+      numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
+      `cumulativeMs` is the sum of the `stepMs` of the encoded steps before this one (0 for frame
+      0); then add `stepMs`. - `useExport.ts`: pass `audio: false` (until 306). - Tests in `export-controller.test.ts`, extending its existing fake capture with a
+      `takeAudio` that returns `48·ms` frames per step (and a spy): "with sound, each step becomes
+      an s16 stereo 48 kHz sample stamped at the engine time so far" (also asserts `stepped ms`
+      17/16/17 → stamps 0, 17 000, 33 000 µs via `Math.round(timestamp·1e6)`), "60 steps leave no
+      gap between consecutive samples" (`round((t_i + frames_i/48000)·1e6) === round(t_{i+1}·1e6)`
+      and total = `48 × Σms`), "with sound off, no audio is taken and no track is opened",
+      "pre-roll audio never reaches the track", "a short take fails the export". - `docs/systems/replays-module.md` `export/` line: `export-controller.ts` takes the step's
+      audio when asked.
 
 ## Model Hints
 

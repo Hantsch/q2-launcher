@@ -152,7 +152,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
 ## Deliverables
 
 - [ ] **D1 — `window:setFullScreen` channel.** Add `'window:setFullScreen': { req: { enter: boolean };
-      res: void }` to the window-chrome block of `src/shared/ipc.ts` (and its channel list, next to
+    res: void }` to the window-chrome block of `src/shared/ipc.ts` (and its channel list, next to
       `'window:exportThrottle'`). Add `windowSetFullScreenSchema` to `src/shared/ipc-schemas.ts`,
       mirroring `windowExportThrottleSchema` (`z.object({ enter: z.boolean() }).strict()` or that
       schema's exact shape). In `src/main/ipc/window.ts` register the handler: it calls
@@ -249,22 +249,16 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       `page.evaluate(() => ({ ...globalThis.__q2lFakeEngine }))` into
       `scripts/lib/fake-engine.mjs` as `fakeEngineCounters(page)` and switch
       `replays-integrated-canvas.mjs` (`counters`) and `replays-play-integrated.mjs`
-      (`engineState`) onto it. Steps, named exactly:
-      1. "Cinema makes the canvas fill the whole window" — Play, click `replays-timeline-cinema`;
-         the canvas's bounding rect equals the window's inner size; `cinema-root[data-mode="cinema"]`.
-      2. "integrated cinema opens no second window" — `app.evaluate` →
-         `BrowserWindow.getAllWindows().length === 1`.
-      3. "the cinema controls lie over the canvas and fade after inactivity" — `cinema-controls`
-         visible over the canvas; one `sleep(3_500)`, then `data-controls="hidden"`.
-      4. "Space in cinema pauses and no key reaches the engine" — mouse move, `keyboard.press('Space')`
-         → fake engine `state.paused === 1`, `keyEvents === 0`; Space again resumes.
-      5. "Fullscreen, F11 and a double-click on the picture enter fullscreen; Escape and a second
-         double-click leave it" — each entry gives `data-mode="fullscreen"`, each leave
-         `data-mode="cinema"`.
-      6. "stage, cinema, stage reports each canvas size to the engine and playback goes on" —
-         from the stage: enter cinema → `resizes` grew and `lastResize` equals canvas CSS size ×
-         DPR; Escape → stage → `resizes` grew again and `lastResize` equals the stage size;
-         `instances === 1`, one `mainArgs` entry, and `positionMs` still advances.
+      (`engineState`) onto it. Steps, named exactly: 1. "Cinema makes the canvas fill the whole window" — Play, click `replays-timeline-cinema`;
+      the canvas's bounding rect equals the window's inner size; `cinema-root[data-mode="cinema"]`. 2. "integrated cinema opens no second window" — `app.evaluate` →
+      `BrowserWindow.getAllWindows().length === 1`. 3. "the cinema controls lie over the canvas and fade after inactivity" — `cinema-controls`
+      visible over the canvas; one `sleep(3_500)`, then `data-controls="hidden"`. 4. "Space in cinema pauses and no key reaches the engine" — mouse move, `keyboard.press('Space')`
+      → fake engine `state.paused === 1`, `keyEvents === 0`; Space again resumes. 5. "Fullscreen, F11 and a double-click on the picture enter fullscreen; Escape and a second
+      double-click leave it" — each entry gives `data-mode="fullscreen"`, each leave
+      `data-mode="cinema"`. 6. "stage, cinema, stage reports each canvas size to the engine and playback goes on" —
+      from the stage: enter cinema → `resizes` grew and `lastResize` equals canvas CSS size ×
+      DPR; Escape → stage → `resizes` grew again and `lastResize` equals the stage size;
+      `instances === 1`, one `mainArgs` entry, and `positionMs` still advances.
 - [ ] **D7 — Docs.** `docs/systems/replays-module.md`: line ~45 ("cinema and fullscreen are disabled
       with a visible reason") and line ~107 ("but no cinema or fullscreen") now say: integrated
       cinema is a full-window layer of the main window (`FullWindowLayer`) hosting
