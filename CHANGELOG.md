@@ -24,6 +24,7 @@ version section when a release actually ships.
 
 ### Fixed
 
+- At the smallest window size the title bar keeps Settings and the window buttons in view.
 - A watchlist re-check started while browsing LAN no longer stays pending.
 - Unsaved config edits no longer reach disk from an address-book add or switch bind; alias flags survive restarts.
 - Demo playback: play, stop and quitting always end in a clear state.

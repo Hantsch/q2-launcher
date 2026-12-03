@@ -262,8 +262,8 @@ Shared by every screen, one implementation (`components/shell/`), so its referen
 itself: the title bar (68 px: wordmark, the module nav, Downloads and Settings utility buttons,
 window controls), the installation rail (76 px, left), the action bar (96 px, bottom: active
 installation, its facts, the `PlayButton`). Only the middle pane changes between screens; nothing
-moves the PLAY button. Gaps: at 940 px the title bar's utility buttons are cut off (`mods@940x620`);
-the nav and rail glow are literal `rgb()` shadows (DS-T7).
+moves the PLAY button. Below `xl` the nav shows icons only; Settings and the window controls never shrink.
+Gaps: the nav and rail glow are literal `rgb()` shadows (DS-T7).
 
 ### DS-A1 Collection page — partly
 
@@ -403,8 +403,7 @@ are 1280 and 940.
 5. **The cinema overlay fits no archetype.** It is a transparent HUD over the game in its own
    window. Recommendation: name it DS-A7 "overlay HUD" with its own reference when the replay
    module is next reworked; until then it is judged against the tokens only.
-6. **The title bar at 940 px.** The utility buttons are cut off at the minimum width.
-   Recommendation: the nav labels collapse to icons below `lg`, as the wordmark already shrinks.
+6. **The title bar at 940 px.** Answered: the nav shows icons only below `xl` (story 331).
 
 ## The reference
 
@@ -502,7 +501,7 @@ gaps, **mixed** = kit plus hand-built shapes, **own** = mostly hand-built.
 
 | Screen           | Files                                                                                                                                                                                                                                                                    | Archetype         | Kit   | Main gaps                                                                                                                                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell chrome     | `components/shell/*` (`TitleBar`, `InstallationRail`, `ActionBar`, `UpdatePopover`, `NavJobBadge`), `ui/Toasts`                                                                                                                                                          | A0                | mixed | raw nav and rail buttons; literal glow shadows; ActionBar select asks for 24 px, renders 36; utility buttons cut off at 940                                                                                                            |
+| Shell chrome     | `components/shell/*` (`TitleBar`, `InstallationRail`, `ActionBar`, `UpdatePopover`, `NavJobBadge`), `ui/Toasts`                                                                                                                                                          | A0                | mixed | raw nav and rail buttons; literal glow shadows; ActionBar select asks for 24 px, renders 36                                                                                                            |
 | Home             | `modules/home/HomeView`, `NewsHero`, `components/Slide*`, `dashboard/*`                                                                                                                                                                                                  | A5                | mixed | 5 raw carousel buttons; raw tile buttons; `text-base` tile values; tracking literals ; review: hero pushes the tiles under the action bar, tiles misaligned                                                                            |
 | Library          | `views/LibraryView`, `components/installations/{ChecksList,RunnerSection,EngineSection}`                                                                                                                                                                                 | A1                | kit   | hand-built header and StatTile (20 px); runner pills; `Select h-7` override                                                                                                                                                            |
 | Config list      | `modules/config/components/ConfigListScreen`, `InstallationProfilesPanel`                                                                                                                                                                                                | A1                | mixed | hand-built header; raw row buttons (SelectableRow) ; review: wrong frame (`max-w-[92rem]`), list is not cards                                                                                                                          |

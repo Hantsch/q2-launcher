@@ -1,2 +1,12 @@
 - 2026-12-03T11:51:03 · refine · 331 336 344 341 335 · started
 - 2026-12-03T11:56:23 · 331 · build · started
+- 2026-12-03 11:56 · 331 · D1 title bar fits 940 · started
+- 2026-12-03 11:58 · 331 · D1 title bar fits 940 · blocked: PARTIAL, 1024 step red; re-dispatching once
+- 2026-12-03 11:58 · 331 · D1 title bar fits 940 (retry) · started
+- 2026-12-03 12:00 · 331 · D1 title bar fits 940 (retry) · done
+- 2026-12-03 12:00 · 331 · verify · started
+- 2026-12-03 12:09 · 331 · verify · blocked: affected-flow slices exceed call limit; running named flow alone
+- 2026-12-03 12:11 · 331 · verify · blocked: affected slices not observable (call moved to background at 180s)
+- 2026-12-03 12:11 · 331 · review 1 · started
+- 2026-12-03 12:14 · 331 · review 1 · done
+- 2026-12-03 12:14 · 331 · story · blocked: e2e-story affected slices not observable
