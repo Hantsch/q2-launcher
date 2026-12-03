@@ -1,7 +1,7 @@
 ---
 sprint: S41
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress
+branch: dev
 milestone: design baseline A — chrome, headers, type and kit sizes
 ---
 
