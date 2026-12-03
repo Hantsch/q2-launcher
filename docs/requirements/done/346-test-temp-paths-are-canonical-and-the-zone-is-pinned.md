@@ -10,7 +10,7 @@ created: 2026-12-02
 
 A unit test must pass on any Windows TEMP: an 8.3 short name, a junction, or a long path. It must also pass in any zone. Otherwise the path class that broke S37's release check comes back.
 
-Today ([solution review 2026-12-02](../architecture/2026-12-02-solution-review.md)):
+Today ([solution review 2026-12-02](../../architecture/2026-12-02-solution-review.md)):
 
 - 93 test files call `mkdtemp` directly (83 under `src/`, 10 under `scripts/`), and 95 of 111 temp-using tests never canonicalise.
 - `installTempDir` (`src/test-support/temp-dir.ts:15`) does not canonicalise.

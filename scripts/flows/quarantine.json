@@ -140,9 +140,9 @@
     "platform": "linux"
   },
   {
-    "flow": "news-feed",
-    "reason": "flaky: phase 2 sometimes sees /engines/manifest.json and /gamedata/manifest.json requests besides news/*; green on the in-runner confirmation",
-    "story": "S39",
-    "since": "S39"
+    "flow": "replays-play-r1q2",
+    "reason": "flaky: main.log sometimes never shows +demomap within the step's wait; green on the in-runner confirmation",
+    "story": "S40",
+    "since": "S40"
   }
 ]

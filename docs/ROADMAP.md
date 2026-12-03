@@ -2,8 +2,8 @@
 
 ## Where we stand
 
-_As of 2026-12-02._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39).
-S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. All open stories are planned: S40 debt gate (345–347), S41 design A (331, 335, 336, 341, 344), S42–S44 milestones 12.5–12.7, S45–S46 design B and C (332–334, 337–340, 342, 343). Next: `/sprint S40`.
+_As of 2026-12-03._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39).
+S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. S40 (stories 345–347, debt) is on `dev` ([S40 review](sprints/done/S40/review.md)): tests run on canonical temp paths, a pinned zone and Node 24 parity with one wait budget, and `npm run check:runner` is the sprint gate's unit step; install Node 24.22.1 before the release check. All open stories are planned: S41 design A (331, 335, 336, 341, 344), S42–S44 milestones 12.5–12.7, S45–S46 design B and C (332–334, 337–340, 342, 343). Next: `/sprint S41`.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327 reaches users only then), the S37 manual residue ([testplan](sprints/done/S37/testplan.md)), pushing `dev` and the S36 manual residue ([testplan](sprints/done/S36/testplan.md)), 234 AC3 GitHub half, the manual residue in the S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md) testplans.
 
 ## Stage

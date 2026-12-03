@@ -74,3 +74,8 @@
 - 2026-12-03 10:22 · 345 · review 1 · done
 - 2026-12-03 10:22 · 345 · story · done
 - 2026-12-03 10:22:35 · gate · short-suites · started
+- 2026-12-03 10:27:31 · gate · short-suites · done
+- 2026-12-03 10:27:31 · gate · ui-verify+e2e-all · started
+- 2026-12-03 11:00:19 · gate · ui-verify+e2e-all · done (red)
+- 2026-12-03 11:03:16 · gate · e2e-all (relaunch, dev build) · started
+- 2026-12-03 11:29:19 · gate · e2e-all · done (green)

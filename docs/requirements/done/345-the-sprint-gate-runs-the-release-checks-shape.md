@@ -10,7 +10,7 @@ created: 2026-12-02
 
 The maintainer needs a green sprint gate to mean a green release check, so no fix commit lands after a sprint's gate. Today the sprint gate and `verify:release` run different steps in different environments.
 
-Today ([solution review 2026-12-02](../architecture/2026-12-02-solution-review.md)):
+Today ([solution review 2026-12-02](../../architecture/2026-12-02-solution-review.md)):
 
 - Each of S37, S38 and S39 needed a fix commit after a green gate: `b8907371` (TEMP path), `adfecc1a` (format), `9e56e161` (audit).
 - The profile's `test` (`.claude/ai-scrum.md`) is `npm test`, with no `format:check` and no `npm audit`.

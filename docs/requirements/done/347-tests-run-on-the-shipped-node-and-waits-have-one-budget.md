@@ -10,7 +10,7 @@ created: 2026-12-02
 
 A green gate has to prove the product that ships. That means it runs on the Node major in `.node-version`, and it must not time out on a busy machine because a wait used the runner's 1 s default.
 
-Today ([solution review 2026-12-02](../architecture/2026-12-02-solution-review.md)):
+Today ([solution review 2026-12-02](../../architecture/2026-12-02-solution-review.md)):
 
 - Local Node is v26.1.0 against `.node-version` 22.22.2, and nothing warns.
 - `testTimeout` is 20 s (`vitest.config.ts:40`) against the 60 s that `test-gates` asks for.
