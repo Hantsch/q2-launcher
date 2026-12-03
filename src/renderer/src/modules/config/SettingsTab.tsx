@@ -785,7 +785,8 @@ export function SettingsTab() {
           onChange={(event) => setFilter(event.target.value)}
           placeholder={t('config.settings.header.filterPlaceholder')}
           aria-label={t('config.settings.header.filterPlaceholder')}
-          className="h-8 min-w-40 flex-1"
+          size="sm"
+          className="min-w-40 flex-1"
         />
         <Switch
           checked={editedOnly}

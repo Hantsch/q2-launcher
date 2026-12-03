@@ -12,6 +12,10 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Fixed
+
+- Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
+
 ### Added
 
 - Demos can play inside the launcher, with sound, seek, speed and frame steps (experimental), switchable in Settings.

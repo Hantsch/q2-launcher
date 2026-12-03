@@ -238,6 +238,7 @@ export function MultiSelect({
           data-testid={testId}
           className={cn(
             FIELD_BASE,
+            'h-9 px-2.5 text-sm',
             'cursor-pointer truncate pr-8 text-left focus-visible:ring-2 focus-visible:ring-flame-600',
           )}
           onClick={() => (open ? closePanel() : openPanel())}

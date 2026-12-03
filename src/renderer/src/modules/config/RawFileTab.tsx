@@ -162,16 +162,10 @@ export function RawFileTab() {
           review fix, the same "reduced padding" compaction the story's own plan already called for
           in this spot: two one-line rows cost a whole extra row of chrome that 30 visible code lines
           at 1280x800 cannot spare. Wraps at the narrower viewport instead of clipping. */}
-      {/* Story 061: this row is one of the two levers the header's new line budget funds itself
-          out of (story 061's Decisions). Its two
-          `IconButton`s and the section-header-style `Select` below are forced to 24px (`size-6`/
-          `h-6`, CLAUDE.md's deviation table) - one size step below the app's usual 28px dense
-          floor - because 28px alone (plus the `.cfg-code--fill` padding cut in `config-syntax.css`)
-          still fell 3px short of the flow's required margin. Each override needs a trailing `!`:
-          `IconButton`'s own `size-7`/`Select`'s `FIELD_BASE` `h-9` are utility classes too, and
-          `cn()` here is a plain `clsx` with no `tailwind-merge` dedup, so without `!` the winner is
-          whichever rule Tailwind happens to emit later in the stylesheet, not the one written last
-          in this file. */}
+      {/* The IconButtons are forced to 24px (`size-6!`), one step below the dense 28px floor, to
+          keep the header's line budget; the trailing `!` is needed because `cn()` is a plain
+          `clsx` with no dedup against the button's own `size-7`. The section select uses
+          `size="xs"` (24px). */}
       <div
         className="flex flex-wrap items-center gap-x-4 gap-y-1.5"
         data-testid="config-raw-toolbar-row"
@@ -288,7 +282,8 @@ export function RawFileTab() {
               onChange={(event) =>
                 void changeSectionHeaderStyle(event.target.value as 'dashes' | 'brackets' | 'plain')
               }
-              className="h-6! w-auto text-xs"
+              size="xs"
+              className="w-auto"
               disabled={rawDraft.active}
               options={[
                 { value: 'dashes', label: t('config.raw.sectionHeaderStyleDashes') },

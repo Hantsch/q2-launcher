@@ -115,11 +115,12 @@ setting set them to 0. Motion shows a state change, never decorates. Literals le
 ### DS-T9 Control and target sizes — in code
 
 From CLAUDE.md's Deviations: `md` controls 36 px (`h-9`), dense controls 28 px (`sm`), in-row
-selects and toolbar controls 24 px; nothing below 24 px without its own deviation row. A smaller
-control is a kit **size**, never a `className="h-7"` override: `cn` does not merge classes, so an
-override of the kit's `h-9` only wins when the stylesheet orders it later — `h-6`/`h-7` lose (the
-action bar's map select asks for 24 px and renders 36 px). Planned: `size="sm"` on `Select` and
-`Input` (DS-C2).
+selects and toolbar controls 24 px; nothing below 24 px without its own deviation row. `Select` and
+`Input` take `size="xs|sm|md|lg"` = 24/28/36/44 px (`h-6`/`h-7`/`h-9`/`h-11`, default `md`); `lg` is
+the transport-row size of the demo timeline and cinema overlay, and `Select lg` (44) differs from
+`Button lg` (52). A smaller control is a kit **size**, never a `className="h-7"` override: `cn` does
+not merge classes, so each control renders exactly one `h-*` and an override would win only by
+stylesheet order (DS-C2).
 
 ### DS-T10 Layers — in code
 
@@ -143,6 +144,7 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 | `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip)    |
 | `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                        |
 | `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                                 |
+| Control size `xs\|sm\|lg` (with `md`)                                                           | `size="xs\|sm\|md\|lg"` on `Select` and `Input` (24/28/36/44 px)                   |
 | `Switch`                                                                                        | an on/off setting in a setting row                                                 |
 | `Checkbox`                                                                                      | an on/off filter or option in a list                                               |
 | `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                                  |
@@ -163,16 +165,15 @@ Built on the reference page (`src/renderer/design/planned.tsx`) from tokens and 
 marked `data-planned` and listed on its index. A story moves each into `components/ui/` and its
 callers onto it; the reference then imports the kit's copy.
 
-| Part                            | Use                                                                                | Replaces                                                                                                                                                                |
-| ------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SectionHeader`                 | the `h2` of a panel, settings section or detail pane, with description and actions | `SettingsSection`'s 16 px title, per-panel titles, `ServerDetailHeader`'s title                                                                                         |
-| `StatTile`                      | one number with its label                                                          | `LibraryView`'s local `StatTile` (20 px), `PlaytimeTile`'s value cells                                                                                                  |
-| `SelectableRow`                 | a list row the user picks; chosen = flame bar + tint                               | raw row buttons in `ConfigListScreen`, `DemoFolderRow`, `CareItemRow`, `ControlsRow`, `ControlsEntryRow`                                                                |
-| `ChoiceCard`                    | one option of a choice of one, as a card (radio underneath)                        | raw card buttons in `RemoveInstallationDialog`, `RetailUpgradeDialog`, bootstrap `EngineStep`, `GameDataStep`, `TargetStep`                                             |
-| `DataTable` (with sort headers) | a small table of facts                                                             | `<table>` in `ServerPlayersPanel`, `DemoPlayersPanel`, `DemoStatsPanel`; raw sort buttons in `ServerListHeader`, `DemoListHeader`                                       |
-| `Chip`                          | a tag or applied filter, removable                                                 | `TagInput`/`TagDemosDialog` chips (`IconButton` with `border-0`), runner pills in `RunnerSection`                                                                       |
-| `SearchField`                   | a search box with the icon inside                                                  | the hand-placed icon + `Input` in the servers and demos filter columns                                                                                                  |
-| Control size `sm`               | `size="sm"` on `Select` and `Input` (28 px)                                        | `className="h-6/h-7"` overrides in `ActionBar`, `RunnerSection`, `RawFileTab`, `SettingsTab`, `MasterSourceRow`, `WatchlistRow`, `DemoCommentsList`, `TimelineComments` |
+| Part                            | Use                                                                                | Replaces                                                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `SectionHeader`                 | the `h2` of a panel, settings section or detail pane, with description and actions | `SettingsSection`'s 16 px title, per-panel titles, `ServerDetailHeader`'s title                                                   |
+| `StatTile`                      | one number with its label                                                          | `LibraryView`'s local `StatTile` (20 px), `PlaytimeTile`'s value cells                                                            |
+| `SelectableRow`                 | a list row the user picks; chosen = flame bar + tint                               | raw row buttons in `ConfigListScreen`, `DemoFolderRow`, `CareItemRow`, `ControlsRow`, `ControlsEntryRow`                          |
+| `ChoiceCard`                    | one option of a choice of one, as a card (radio underneath)                        | raw card buttons in `RemoveInstallationDialog`, `RetailUpgradeDialog`, bootstrap `EngineStep`, `GameDataStep`, `TargetStep`       |
+| `DataTable` (with sort headers) | a small table of facts                                                             | `<table>` in `ServerPlayersPanel`, `DemoPlayersPanel`, `DemoStatsPanel`; raw sort buttons in `ServerListHeader`, `DemoListHeader` |
+| `Chip`                          | a tag or applied filter, removable                                                 | `TagInput`/`TagDemosDialog` chips (`IconButton` with `border-0`), runner pills in `RunnerSection`                                 |
+| `SearchField`                   | a search box with the icon inside                                                  | the hand-placed icon + `Input` in the servers and demos filter columns                                                            |
 
 ### Need → component
 

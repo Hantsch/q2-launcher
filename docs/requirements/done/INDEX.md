@@ -413,3 +413,4 @@ second roadmap.
 - 336 — One page header for every screen · S41 · eight screens use the kit PageHeader, flow page-header-geometry and a scan test pin it
 - 344 — Design token cleanup · S41 · off-scale type, tracking, radius and shadow literals are tokens; scan ratchet test pins zero hits
 - 341 — Dialog and settings section titles use the 18 px step · S41 · open question 1 decided, titles tied to the title step by a docs-lane test
+- 335 — Kit controls have a working small size · S41 · Select/Input size xs/sm/md/lg replaces ignored className heights; scan test and flow pin it

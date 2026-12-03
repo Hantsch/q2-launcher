@@ -457,7 +457,8 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             value: String(step),
             label: t('replays.timeline.speedOption', { value: step }),
           }))}
-          className={cn('h-11! w-24', FOCUS_RING)}
+          size="lg"
+          className={cn('w-24', FOCUS_RING)}
           data-testid="replays-timeline-speed"
           {...busy('speed')}
           {...gate('speed')}

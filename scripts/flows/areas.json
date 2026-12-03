@@ -627,7 +627,7 @@
         "autorecord-setting",
         "drop-message-checkbox",
         "tabs-keyboard",
-        "config-header-geometry"
+        "kit-control-sizes"
       ],
       "why": "The Settings, Aliases and Raw file tabs: cvar rows, alias rows and the raw editor."
     },

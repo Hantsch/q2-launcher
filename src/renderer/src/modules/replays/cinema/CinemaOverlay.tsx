@@ -227,7 +227,8 @@ export function CinemaOverlay() {
                 value: String(step),
                 label: t('replays.timeline.speedOption', { value: step }),
               }))}
-              className={cn('h-11! w-24', FOCUS_RING)}
+              size="lg"
+              className={cn('w-24', FOCUS_RING)}
               data-testid="cinema-speed"
             />
             <IconButton

@@ -48,3 +48,17 @@
 - 2026-12-03 13:26 · 341 · review 1 · started
 - 2026-12-03 13:27 · 341 · review 1 · done
 - 2026-12-03 13:29 · 341 · story · done
+- 2026-12-03T13:29:34 · 335 · build · started
+- 2026-12-03 13:30 · 335 · D1 Kit sizes · started
+- 2026-12-03 13:32 · 335 · D1 Kit sizes · done
+- 2026-12-03 13:32 · 335 · D2 Shell/Library/Servers/Config call sites · started
+- 2026-12-03 13:32 · 335 · D3 Replays call sites · started
+- 2026-12-03 13:34 · 335 · D2 Shell/Library/Servers/Config call sites · done
+- 2026-12-03 13:34 · 335 · D3 Replays call sites · done
+- 2026-12-03 13:34 · 335 · D4 Cvar rows + guards · started
+- 2026-12-03 13:38 · 335 · D4 Cvar rows + guards · done
+- 2026-12-03 13:38 · 335 · verify · started
+- 2026-12-03 13:52 · 335 · verify · done (affected shards inconclusive; flows by name, replays remainder pending)
+- 2026-12-03 13:53 · 335 · review 1 · started
+- 2026-12-03 13:58 · 335 · review 1 · done
+- 2026-12-03 13:58 · 335 · story · done

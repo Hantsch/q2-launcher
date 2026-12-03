@@ -209,6 +209,8 @@ const KIT_CONTROL =
 const LOOK_CLASS =
   /(?<![\w-])(?:[a-z0-9-]+:)*(?:bg|border|rounded|h|min-h|px|py|shadow|font|tracking|leading|ring|outline)-[\w[\]/.-]+|(?<![\w-])(?:[a-z0-9-]+:)*text-(?!left|center|right|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)[\w[\]/.-]+/
 
+const HEIGHT_CLASS = /(?<![\w-])(?:[a-z0-9-]+:)*!?(?:min-)?h-[\w[\]/.-]+/
+
 /** One string per locale value, checked by DS-V2. */
 const VOICE = [
   { re: /\bplease\b/i, message: 'drop "please" - the launcher states, it does not beg' },
@@ -439,7 +441,7 @@ export function scanText(path, text) {
   // DS-C1, second half: a kit control given its own look.
   if (!isCss && !inKit) {
     for (const tag of kitControlTags(code)) {
-      const look = LOOK_CLASS.exec(tag.classText)
+      const look = HEIGHT_CLASS.exec(tag.classText) ?? LOOK_CLASS.exec(tag.classText)
       if (look)
         add('DS-C1', tag.line, `own look on <${tag.name}>: ${look[0]}`, `<${tag.name} ${look[0]}`)
     }

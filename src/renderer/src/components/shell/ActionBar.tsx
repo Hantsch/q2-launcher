@@ -265,7 +265,8 @@ function GameDirSelect({
     <div className="flex items-center gap-2">
       <span className="stencil text-2xs">{t('dialog.gameDir.label')}</span>
       <Select
-        className="h-6 w-44 py-0 text-xs"
+        size="xs"
+        className="w-44"
         aria-label={t('dialog.gameDir.label')}
         value={installation.activeGameDir}
         onChange={(event) => onChange(event.target.value)}
@@ -350,7 +351,8 @@ function MapSelect({
     <div className="flex items-center gap-2">
       <span className="stencil text-2xs">{t('common.label.map')}</span>
       <Select
-        className="h-6 w-44 py-0 text-xs"
+        size="xs"
+        className="w-44"
         aria-label={t('common.label.map')}
         data-testid="actionbar-map"
         disabled={query.state === 'loading'}

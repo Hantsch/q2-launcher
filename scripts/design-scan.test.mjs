@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { ALLOW, metrics, parseAddedLines, scanText, stripComments, surfaceFiles } from './design-scan.mjs'
+import {
+  ALLOW,
+  metrics,
+  parseAddedLines,
+  scanText,
+  stripComments,
+  surfaceFiles,
+} from './design-scan.mjs'
 
 const MODULE = 'src/renderer/src/modules/demo/DemoView.tsx'
 const KIT = 'src/renderer/src/components/ui/Thing.tsx'
@@ -89,6 +96,12 @@ describe('design-scan', () => {
     expect(rules(MODULE, text)).toEqual(['2 DS-C1'])
   })
 
+  test('a height override on a kit control is the hit even after another look class', () => {
+    const text = '<Select className="w-44 text-xs h-6" />'
+    const hit = scanText(MODULE, text).hits.find((h) => h.rule === 'DS-C1')
+    expect(hit?.message).toContain('h-6')
+  })
+
   test('voice: literal JSX text and wording rules in locale files', () => {
     expect(rules(MODULE, '<span>Save changes</span>\n<span>{t("a.b")}</span>')).toEqual(['1 DS-V1'])
     const locale = [
@@ -144,6 +157,17 @@ describe('design-scan', () => {
       scanText(f, readFileSync(f, 'utf8'))
         .hits.filter((h) => h.rule === 'DS-C6')
         .map((h) => `${f}:${h.line}`),
+    )
+    expect(hits).toEqual([])
+  })
+
+  test('no kit control in the renderer overrides its height', () => {
+    const hits = surfaceFiles().flatMap((f) =>
+      scanText(f, readFileSync(f, 'utf8'))
+        .hits.filter(
+          (h) => h.rule === 'DS-C1' && /own look on <\w+>: (?:[\w-]+:)*!?(min-)?h-/.test(h.message),
+        )
+        .map((h) => `${f}:${h.line} ${h.message}`),
     )
     expect(hits).toEqual([])
   })

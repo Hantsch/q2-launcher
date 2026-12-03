@@ -52,6 +52,15 @@ afterEach(() => {
 const sent = (): unknown[] => playbackTimeline.mock.calls.map((c) => c[0])
 
 describe('CinemaOverlay', () => {
+  it("the speed select uses the kit's transport size", () => {
+    render(createElement(CinemaOverlay))
+    const heights = screen
+      .getByTestId('cinema-speed')
+      .className.split(/\s+/)
+      .filter((c) => /^h-/.test(c))
+    expect(heights).toEqual(['h-11'])
+  })
+
   it('each control sends its timeline action', () => {
     render(createElement(CinemaOverlay))
     fireEvent.click(screen.getByTestId('cinema-fullscreen'))

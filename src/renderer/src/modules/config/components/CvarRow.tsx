@@ -16,28 +16,6 @@ import { cn } from '../../../lib/cn'
 import { Input, Select } from '../../../components/ui/controls'
 import { Badge, type BadgeTone } from '../../../components/ui/primitives'
 
-/**
- * Mirrors `FIELD_BASE` from `controls.tsx`. Kept local rather than exported
- * from there: `controls.tsx` is shared-component surface, and a numeric/
- * slider control is this module's own (see CLAUDE.md - a feature is a
- * module, never an edit to the shell).
- */
-const NUMERIC_FIELD =
-  'h-9 w-full rounded-sm border border-line-strong bg-void/60 px-2.5 text-sm text-ink numeric ' +
-  'placeholder:text-ink-faint focus:border-flame-600 focus:outline-none ' +
-  'transition-colors duration-[--dur-fast] disabled:opacity-50'
-
-/**
- * `NUMERIC_FIELD` with `w-full` swapped for a fixed `w-16` - the slider's numeric companion field
- * needs a narrow, non-growing width so the `<input type="range">` next to it can actually claim the
- * remaining flex space. `cn` (`lib/cn.ts`) is plain clsx with no tailwind-merge dedup, so appending
- * `w-16` after `NUMERIC_FIELD`'s own `w-full` in a className string does not override it - both
- * classes survive in the compiled CSS and `w-full` wins by stylesheet position, collapsing the range
- * input to 0px. Built from `NUMERIC_FIELD` via substring replace rather than a
- * hand-copied second literal, so the two constants cannot drift on the non-width styling.
- */
-const SLIDER_NUMERIC_FIELD = NUMERIC_FIELD.replace('w-full', 'w-16 shrink-0')
-
 const NOTE_TONE: Record<'info' | 'warning' | 'error', BadgeTone> = {
   info: 'flame',
   warning: 'warning',
@@ -453,6 +431,7 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
         <Input
           aria-labelledby={labelId}
           type="text"
+          size="sm"
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -510,7 +489,7 @@ function formatRange(min: number | undefined, max: number | undefined): string {
  * (`components/ui/controls.tsx`) always renders its own label/hint row,
  * which would duplicate the row's label column here. Mirrors `Switch`'s
  * visual markup locally rather than editing the shell primitive for one
- * caller (same rationale as `NUMERIC_FIELD` above).
+ * caller (same rationale as the shared `Switch` having its own label row).
  */
 function ToggleControl({
   checked,
@@ -580,6 +559,7 @@ function CvarControl({
         id={controlId}
         aria-labelledby={labelledBy}
         options={options}
+        size="sm"
         value={displayValue}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
@@ -607,33 +587,37 @@ function CvarControl({
             onChange={(event) => onChange(event.target.value)}
             className="h-1.5 min-w-0 flex-1 accent-flame-500 disabled:opacity-50"
           />
-          <input
-            aria-label={t('config.cvar.currentValue')}
-            type="number"
-            min={min}
-            max={max}
-            step={step}
-            value={displayValue}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            className={SLIDER_NUMERIC_FIELD}
-          />
+          <div className="w-16 shrink-0">
+            <Input
+              aria-label={t('config.cvar.currentValue')}
+              type="number"
+              size="sm"
+              min={min}
+              max={max}
+              step={step}
+              value={displayValue}
+              disabled={disabled}
+              onChange={(event) => onChange(event.target.value)}
+              className="numeric"
+            />
+          </div>
         </div>
       )
     }
 
     return (
-      <input
+      <Input
         id={controlId}
         aria-labelledby={labelledBy}
         type="number"
+        size="sm"
+        className="numeric"
         min={min}
         max={max}
         step={step}
         value={displayValue}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className={NUMERIC_FIELD}
       />
     )
   }
@@ -643,6 +627,7 @@ function CvarControl({
       id={controlId}
       aria-labelledby={labelledBy}
       type="text"
+      size="sm"
       value={displayValue}
       placeholder={effectiveDefault}
       disabled={disabled}

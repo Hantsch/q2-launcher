@@ -17,7 +17,7 @@ From the 2026-12-02 design review baseline: the title bar keeps Settings and the
 - [x] 336 — One page header for every screen
 - [x] 344 — Design token cleanup
 - [x] 341 — Titles use the 18px step
-- [ ] 335 — Kit controls have working small sizes
+- [x] 335 — Kit controls have working small sizes
 
 ## Notes
 

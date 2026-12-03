@@ -138,7 +138,8 @@ export function CommentField({ demoId, atMs, onRowPatched, onClose }: CommentFie
           value={draft}
           maxLength={SIDECAR_LIMITS.comment}
           aria-invalid={errorKey !== null}
-          className="h-7 min-w-0 flex-1 text-sm"
+          size="sm"
+          className="min-w-0 flex-1"
           data-testid="replays-timeline-comment-field"
           onChange={(event) => {
             setDraft(event.target.value)

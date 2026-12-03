@@ -167,7 +167,6 @@ export function DemoListFilterBar({
         checked={filter.favouritesOnly}
         onChange={(next) => onChange({ ...filter, favouritesOnly: next })}
         label={t('replays.filter.favourites')}
-        className="min-h-11"
         data-testid="replays-filter-favourites"
       />
 
@@ -192,7 +191,6 @@ export function DemoListFilterBar({
                     })
                   }
                   label={tag}
-                  className="min-h-11"
                   data-testid="replays-filter-tag"
                   data-tag={tag}
                 />

@@ -155,7 +155,8 @@ export function RunnerSection({ installation }: { installation: Installation }) 
           <Select
             id={steamClientSelectId}
             data-testid="installation-runner-steam-client"
-            className="h-7 w-56 text-xs"
+            size="sm"
+            className="w-56"
             value={String(installation.steamClient ?? steamClientTable.defaultIndex)}
             onChange={(event) =>
               void updateInstallation({

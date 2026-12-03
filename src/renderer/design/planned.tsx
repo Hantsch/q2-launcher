@@ -275,7 +275,7 @@ export function Chip({
 export function SearchField({
   label,
   ...rest
-}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { label: string }) {
   return (
     <div data-planned="SearchField" className="relative">
       <Search
@@ -292,7 +292,7 @@ export function SearchField({
  * `className="h-7"`: `cn` does not merge classes, so an override of the kit's `h-9` only wins when
  * the stylesheet happens to order it later - for `h-6` and `h-7` it does not.
  */
-const FIELD_SM = FIELD_BASE.replace('h-9', 'h-7').replace('text-sm', 'text-xs')
+const FIELD_SM = `${FIELD_BASE} h-7 px-2 text-xs`
 
 /** `size="sm"` for the kit's Select. */
 export function SelectSm({
