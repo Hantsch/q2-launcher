@@ -50,10 +50,14 @@ export function DownloadsView() {
   const [fadingIds, setFadingIds] = useState<ReadonlySet<string>>(new Set())
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
 
-  // the failure log has no push channel - it is refetched on mount and whenever the `jobs`
-  // store slice changes, since a failure always coincides with a `jobs:changed` broadcast
-  // (Decisions (Sprint)).
-  const failuresQuery = useModuleQuery(getDownloadFailures, { deps: [jobs] })
+  // the failure log has no push channel - it is refetched on mount and whenever the set of
+  // failed jobs changes: a failure always coincides with a job turning `failed`, while the
+  // `jobs` slice itself changes identity on every progress tick (Decisions (Sprint)).
+  const failedJobIds = jobs
+    .filter((job) => job.status === 'failed')
+    .map((job) => job.id)
+    .join(',')
+  const failuresQuery = useModuleQuery(getDownloadFailures, { deps: [failedJobIds] })
   const failures: DownloadFailure[] = failuresQuery.data ?? []
   const { setData: setFailures } = failuresQuery
   const dismissMutation = useModuleMutation(dismissDownloadFailure)

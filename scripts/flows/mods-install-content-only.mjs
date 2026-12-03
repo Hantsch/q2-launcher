@@ -3,6 +3,7 @@
 // deletes the pak and the record; a mod with no build for the engine is refused with its visible
 // reason and leaves no folder and no record.
 import { existsSync, readFileSync } from 'node:fs'
+import { STATE_WRITE_GRACE_MS } from '../lib/state-json.mjs'
 import {
   installationRootFilePath,
   MODS_INSTALL_Q2PRO_ID,
@@ -87,6 +88,8 @@ export default async function modsInstallContentOnly({ page, shot, step }) {
   await shot('refused-no-variant')
   if (existsSync(installationRootFilePath(MODS_INSTALL_Q2PRO_ID, 'fixturenovariant')))
     throw new Error('fixturenovariant/ exists after a refused install')
+  // Absence assertion: let a debounced persist land first, or an erroneous record could be missed.
+  await new Promise((resolve) => setTimeout(resolve, STATE_WRITE_GRACE_MS))
   if (installRecords(MODS_INSTALL_Q2PRO_ID).length !== 0)
     throw new Error('a record exists for a refused install')
 }

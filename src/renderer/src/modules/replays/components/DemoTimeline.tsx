@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AppWindow,
@@ -37,12 +37,8 @@ import type { RowPatcher } from '../demo-editor-store'
 import { UnavailableHint } from './UnavailableHint'
 import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
-import {
-  createTimeline,
-  expected,
-  type ExpectedTimeline,
-  type OptimisticTimeline,
-} from '../optimistic-timeline'
+import { createTimeline } from '../optimistic-timeline'
+import { useExpectedTimeline } from './useExpectedTimeline'
 
 // `outline-solid` re-enables the outline style the shared Select's `focus:outline-none` switches off.
 // Only read when there is no session, where the component renders nothing anyway.
@@ -50,29 +46,6 @@ const createEmpty = createTimeline({ view: null }, 0)
 
 const FOCUS_RING =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-500'
-
-/**
- * Story 184: the expected timeline at this instant. While the demo plays in the window the
- * position moves between readbacks, so the component re-renders once per animation frame.
- */
-export function useExpectedTimeline(
-  optimistic: OptimisticTimeline,
-  running: boolean,
-): ExpectedTimeline {
-  const [, setFrame] = useState(0)
-  const now = Date.now()
-  const current = expected(optimistic, now)
-  const animate = running && !current.paused
-  useEffect(() => {
-    if (!animate) return
-    let handle = requestAnimationFrame(function tick() {
-      setFrame((n) => n + 1)
-      handle = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(handle)
-  }, [animate])
-  return current
-}
 
 export interface DemoTimelineProps {
   /** The session's demo row, when the list holds it; without it the strip offers no comments. */

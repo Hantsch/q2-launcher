@@ -188,7 +188,7 @@ function GridHarness({
     [view.profile],
   )
   return (
-    <ControlsDragZone groups={groups}>
+    <ControlsDragZone groups={groups} onReorderRow={vi.fn()}>
       <ControlsGrid
         ariaLabel={`Controls ${view.tick}`}
         groups={groups}

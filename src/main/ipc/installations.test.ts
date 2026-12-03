@@ -334,3 +334,36 @@ describe('installations:listRunners', () => {
     expect(detectRunnersMock).not.toHaveBeenCalled()
   })
 })
+
+describe('installations:remove', () => {
+  async function setupRemove(busy: boolean) {
+    const { registerInstallationsIpc } = await import('./installations')
+    const remove = vi.fn(async () => ({ ok: true, value: undefined }))
+    const app = {
+      isPackaged: false,
+      installations: { remove },
+      jobRunner: { isInstallationBusy: (id: string) => busy && id === 'inst-1' },
+    } as unknown as AppContext
+    registerInstallationsIpc(app)
+    await bindRegisteredChannels()
+    return { fn: registered.get('installations:remove')!, remove }
+  }
+
+  it('is refused while a job targets the installation, leaving it untouched', async () => {
+    const { fn, remove } = await setupRemove(true)
+
+    const result = await fn(fakeEvent, { id: 'inst-1', deleteFromDisk: true })
+
+    expect(result).toMatchObject({ ok: false, error: { key: 'jobs.error.installationBusy' } })
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('removes normally when no job targets the installation', async () => {
+    const { fn, remove } = await setupRemove(false)
+
+    const result = await fn(fakeEvent, { id: 'inst-1', deleteFromDisk: true })
+
+    expect(result).toMatchObject({ ok: true })
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+})

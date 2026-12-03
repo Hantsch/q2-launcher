@@ -62,4 +62,8 @@ function guard<F extends (...args: never[]) => unknown>(original: F): F {
 fs.readFileSync = guard(fs.readFileSync)
 fs.readFile = guard(fs.readFile)
 fs.promises.readFile = guard(fs.promises.readFile)
+fs.createReadStream = guard(fs.createReadStream)
+fs.openSync = guard(fs.openSync)
+fs.open = guard(fs.open)
+fs.promises.open = guard(fs.promises.open)
 syncBuiltinESMExports()

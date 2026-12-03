@@ -99,6 +99,7 @@ describe('StateStore updateSlice', () => {
   })
 
   afterEach(async () => {
+    await state.settle()
     await rm(filePath, { force: true })
     await rm(`${filePath}.tmp`, { force: true })
     await rm(`${filePath}.bak`, { force: true })

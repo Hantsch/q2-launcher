@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
 import { makeJob } from '../../../../test-support/fixtures'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
 import type { ArchiveCacheStatus } from '@shared/modules/downloads'
@@ -178,6 +178,33 @@ describe('DownloadsView', () => {
     await vi.advanceTimersByTimeAsync(1200)
 
     expect(screen.queryByTestId('downloads-job-job-3')).toBeNull()
+  })
+
+  it('progress-only job updates do not re-read the failure log; a job turning failed re-reads it once', async () => {
+    useLauncher.setState({ jobs: [makeJob({ id: 'job-1', status: 'running' })] })
+    render(createElement(DownloadsView))
+    await waitFor(() => expect(getDownloadFailures).toHaveBeenCalledTimes(1))
+
+    for (let step = 1; step <= 5; step += 1) {
+      const bytesDone = step * 100_000
+      act(() => {
+        useLauncher.setState({
+          jobs: [
+            makeJob({
+              id: 'job-1',
+              status: 'running',
+              progress: { ratio: bytesDone / 1_000_000, bytesDone, bytesTotal: 1_000_000 },
+            }),
+          ],
+        })
+      })
+    }
+    expect(getDownloadFailures).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      useLauncher.setState({ jobs: [makeJob({ id: 'job-1', status: 'failed' })] })
+    })
+    await waitFor(() => expect(getDownloadFailures).toHaveBeenCalledTimes(2))
   })
 
   it('AC3: the cache size renders as a KeyValue', async () => {

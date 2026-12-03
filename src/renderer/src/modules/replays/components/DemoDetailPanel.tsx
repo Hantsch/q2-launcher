@@ -122,7 +122,7 @@ export function DemoDetailPanel({
       if (requestIdRef.current !== requestId) return
       setLiveSidecar(result.ok ? result.value.state : null)
     })
-  }, [row.id])
+  }, [row.id, row.sidecar.state])
 
   const favourite = useDemoEditorStore(
     (state) => effectiveQuickValues(state.quickPending[row.id], row.sidecar.values).favourite,

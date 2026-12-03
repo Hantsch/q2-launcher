@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveExtractorPath } from '../lib/archive/7za-path'
-import { stagePackage, type StageExtractFn } from './package-staging'
+import { stagePackage, type StageDownloadFn, type StageExtractFn } from './package-staging'
 
 const PAYLOAD = Buffer.from('package bytes for the stager test\n')
 const SHA = createHash('sha256').update(PAYLOAD).digest('hex')
@@ -245,6 +245,44 @@ describe('stagePackage', () => {
     expect(passes).toHaveLength(2)
     expect(passes[1]!.endsWith('inner.tar')).toBe(true)
     if (result.ok) expect(await readdir(result.extractDir)).toEqual(['file.txt'])
+  })
+})
+
+describe('stagePackage download progress', () => {
+  const failingDownload =
+    (chunks: number[]): StageDownloadFn =>
+    async (_source, options) => {
+      for (const receivedBytes of chunks) options?.onProgress?.({ receivedBytes } as never)
+      return {
+        ok: false,
+        key: 'downloads.error.allMirrorsFailed',
+        cancelled: false,
+        reason: 'x',
+        attempts: [],
+      } as never
+    }
+
+  it('forwards a few hundred values for thousands of chunks, ending on the full size', async () => {
+    const chunks = Array.from({ length: 5000 }, (_, i) => (i + 1) * 2)
+    const seen: number[] = []
+    await stagePackage({
+      ...baseInput({ url: `${baseUrl}/good.bin`, sizeBytes: 10_000 }),
+      download: failingDownload(chunks),
+      onProgress: (bytes) => seen.push(bytes),
+    })
+    expect(seen.length).toBeLessThanOrEqual(201)
+    expect(seen[0]).toBe(2)
+    expect(seen[seen.length - 1]).toBe(10_000)
+  })
+
+  it('forwards a restart from a lower value', async () => {
+    const seen: number[] = []
+    await stagePackage({
+      ...baseInput({ url: `${baseUrl}/good.bin`, sizeBytes: 10_000 }),
+      download: failingDownload([5000, 5001, 100]),
+      onProgress: (bytes) => seen.push(bytes),
+    })
+    expect(seen).toEqual([5000, 100])
   })
 })
 

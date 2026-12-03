@@ -6,7 +6,7 @@
 // Flows listed in scripts/flows/quarantine.json are expected to fail and do not break the run; see
 // lib/flow-gate.mjs for the rules.
 //
-// Usage: `npm run ui:flows [-- <flow>... --affected[=<ref>] --shard=i/n --timeout=<seconds>]`
+// Usage: `npm run ui:flows [-- <flow>... --affected[=<ref>] --tier=smoke|full --shard=i/n --timeout=<seconds> --repeat=<n> --parallel=<n> --no-confirm]`
 //   <flow>...         run only these flows; a name or a scripts/flows/<name>.mjs path
 //   --affected[=<ref>] also run the flows the diff against <ref> (default HEAD) plus untracked
 //                     files can break; with nothing named and nothing affected, nothing runs

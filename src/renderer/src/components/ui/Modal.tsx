@@ -58,6 +58,14 @@ export function Modal({
   const bodyRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
   useOverlayRegistration(open, panelRef, true)
+  // Read through refs so a parent re-rendering with a fresh `onClose` does not re-run the open
+  // effect below, whose set-up moves focus to the first control.
+  const onCloseRef = useRef(onClose)
+  const preventCloseRef = useRef(preventClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    preventCloseRef.current = preventClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -79,7 +87,7 @@ export function Modal({
         // opened underneath this one (still in the stack, just not on top) must not also close.
         if (openModalStack[openModalStack.length - 1] !== id) return
         event.preventDefault()
-        if (!preventClose) onClose()
+        if (!preventCloseRef.current) onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panel) return
@@ -116,7 +124,7 @@ export function Modal({
       if (index !== -1) openModalStack.splice(index, 1)
       previouslyFocused.current?.focus()
     }
-  }, [open, onClose, preventClose, id])
+  }, [open, id])
 
   if (!open) return null
 

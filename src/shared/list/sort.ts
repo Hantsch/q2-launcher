@@ -15,9 +15,12 @@ export interface ListSort<C extends string> {
   direction: SortDirection
 }
 
+// One collator: `localeCompare` with an options object builds a new one on every call.
+const STRING_COLLATOR = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
+
 /** Case- and accent-insensitive, digit runs compared as numbers (`map2` before `map10`). */
 export function compareStrings(a: string, b: string): number {
-  return a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true })
+  return STRING_COLLATOR.compare(a, b)
 }
 
 /** Favourites before non-favourites; two rows with the same flag tie (0). */

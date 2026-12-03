@@ -44,9 +44,6 @@ import { isInstallationRunning } from './write-plan'
  * refuses to fall through on a file it could not read.
  */
 
-/** Case-sensitive suffix a candidate file name must end with (mirrors the plain string check `render.ts` uses for `PROFILE_FILE_SUFFIX`). */
-const CFG_SUFFIX = '.cfg'
-
 /**
  * A bare `*.cfg` file name: one or more of the same ASCII token characters the
  * rest of the codebase allows for game directories, ending in a literal `.cfg`.
@@ -54,9 +51,9 @@ const CFG_SUFFIX = '.cfg'
  * name that passes can only ever address a direct child of the gamedir it is
  * joined onto.
  *
- * Case-sensitive on the suffix on purpose: `scanRedundantCopies()`'s own
- * `endsWith(CFG_SUFFIX)` check is too, so a `HUD.CFG` on disk is not a finding
- * in the first place and must not become deletable through this door either.
+ * Case-sensitive on the suffix on purpose: `scanRedundantCopies()` filters on this same
+ * pattern, so a `HUD.CFG` on disk is not a finding in the first place and must not become
+ * deletable through this door either.
  */
 const BARE_CFG_NAME = /^[A-Za-z0-9_.-]+\.cfg$/
 
@@ -113,7 +110,8 @@ export async function scanRedundantCopies(installation: Installation): Promise<C
     const listing = await listDir(modDir)
 
     for (const name of listing.files) {
-      if (!name.endsWith(CFG_SUFFIX)) continue
+      // Apply refuses any name outside this shape, so a finding for one could never be removed.
+      if (!BARE_CFG_NAME.test(name)) continue
       if (name.toLowerCase() === LOADER_FILE_NAME) continue
 
       // Case-insensitive lookup of the baseq2 counterpart's real on-disk

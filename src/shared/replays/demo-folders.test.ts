@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   buildFolderView,
   nearestExisting,
@@ -147,5 +147,23 @@ describe('validateFolderName', () => {
   })
   it('accepts a name of exactly 100 characters', () => {
     expect(validateFolderName('x'.repeat(100))).toMatchObject({ ok: true })
+  })
+})
+
+describe('folder name ordering', () => {
+  it('sorts case-insensitively with digit runs as numbers, without localeCompare', () => {
+    const names = ['map10', 'Map2', 'map1', ...Array.from({ length: 200 }, (_, i) => `z${i}`)]
+    const spy = vi.spyOn(String.prototype, 'localeCompare')
+    try {
+      const view = buildFolderView({
+        rows: [],
+        folders: names.map((n) => dir('a', [n])),
+        current: { sourceKey: 'a', path: [] },
+      })
+      expect(view.folders.slice(0, 3).map((f) => f.name)).toEqual(['map1', 'Map2', 'map10'])
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

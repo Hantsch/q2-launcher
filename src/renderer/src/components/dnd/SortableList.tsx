@@ -218,6 +218,11 @@ export interface SortableListProps<T> {
 
 const DEFAULT_OVERLAY_MODIFIERS: Modifier[] = [restrictToVerticalAxis]
 
+// Module constants: dnd-kit memoises a sensor on its options object, so a fresh literal per render
+// hands every draggable a new `listeners` object and defeats a memoised row.
+const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 8 } }
+const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates }
+
 /** No-op stand-ins for the overlay copy, which is not itself sortable and never receives a real
  * drag ref/handlers. */
 const OVERLAY_ATTRIBUTES: DraggableAttributes = {
@@ -249,8 +254,8 @@ export function SortableZone<T>({
   const nodeRefs = useRef(new Map<string, HTMLElement>())
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
   )
 
   const ids = useMemo(() => items.map(getItemId), [items, getItemId])

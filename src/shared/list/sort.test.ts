@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { compareBy, compareStrings, createColumnSorter, nextSort } from './sort'
 import type { ColumnSpec, ListSort, SortDirection } from './sort'
 
@@ -118,5 +118,39 @@ describe('createColumnSorter', () => {
   it('nextSort uses the natural directions it was created with', () => {
     const sorter = createColumnSorter({ ...options, pinFavourites: false })
     expect(sorter.nextSort(null, 'score')).toEqual({ column: 'score', direction: 'desc' })
+  })
+})
+
+describe('compareStrings collation', () => {
+  const pairs: Array<[string, string]> = [
+    ['a', 'B'],
+    ['B', 'a'],
+    ['é', 'e'],
+    ['e', 'f'],
+    ['map2', 'map10'],
+    ['map10', 'map2'],
+    ['', 'a'],
+    ['a', ''],
+    ['', ''],
+    ['same', 'same'],
+    ['Same', 'same'],
+  ]
+
+  it('orders like a base-sensitivity numeric English localeCompare', () => {
+    for (const [a, b] of pairs) {
+      const expected = a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true })
+      expect(Math.sign(compareStrings(a, b))).toBe(Math.sign(expected))
+    }
+  })
+
+  it('sorts without calling localeCompare', () => {
+    const strings = Array.from({ length: 1000 }, (_, i) => `map${(i * 7919) % 1000}`)
+    const spy = vi.spyOn(String.prototype, 'localeCompare')
+    try {
+      strings.sort(compareStrings)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

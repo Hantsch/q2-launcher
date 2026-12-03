@@ -383,3 +383,36 @@ describe('news-service: persistence', () => {
     expect(labels).toEqual(['news-feed'])
   })
 })
+
+describe('news-service: overlapping refreshes', () => {
+  it('a refresh started while one runs joins it; a later one fetches again', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const fetchDocuments = vi.fn(async (): Promise<FetchNewsResult> => {
+      await gate
+      return changedResult()
+    })
+    const service = createNewsService({
+      harness: resolveUiHarness({}),
+      userDataPath: TEST_USER_DATA_PATH,
+      log: fakeLog(),
+      onChanged: vi.fn(),
+      cache: fakeCache(),
+      fetchDocuments,
+      now: () => NOW,
+    })
+
+    const first = service.refreshNews()
+    const second = service.refreshNews()
+    release()
+    const [a, b] = await Promise.all([first, second])
+
+    expect(fetchDocuments).toHaveBeenCalledTimes(1)
+    expect(b).toBe(a)
+
+    await service.refreshNews()
+    expect(fetchDocuments).toHaveBeenCalledTimes(2)
+  })
+})

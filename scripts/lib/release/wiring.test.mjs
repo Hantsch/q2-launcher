@@ -194,8 +194,8 @@ describe('release pipeline wiring', () => {
       expect(readmeWrite.content).toMatch(/\*\*Status:[^\n]*\(1\.0\.1\)/)
     })
 
-    describe('three jobs, one release', () => {
-      test('plan, build-linux and release exist, and release waits for both others', () => {
+    describe('four jobs, one release', () => {
+      test('plan, build-linux, ci and release exist, and release waits for plan and build-linux', () => {
         const workflow = readWorkflow()
 
         expect(Object.keys(workflow.jobs).sort()).toEqual(['build-linux', 'ci', 'plan', 'release'])

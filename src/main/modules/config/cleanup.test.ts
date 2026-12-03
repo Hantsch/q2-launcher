@@ -177,6 +177,17 @@ describe('scanRedundantCopies', () => {
     expect(findings).toEqual([])
   })
 
+  it('skips a duplicate whose name apply would refuse, and still reports a plain one', async () => {
+    await seed('baseq2/my config.cfg', HAND_WRITTEN)
+    await seed('ctf/my config.cfg', HAND_WRITTEN)
+    await seed('baseq2/hud.cfg', HAND_WRITTEN)
+    await seed('ctf/hud.cfg', HAND_WRITTEN)
+
+    const findings = await scanRedundantCopies(installation({ gameDirs: ['baseq2', 'ctf'] }))
+
+    expect(findings.map((f) => f.fileName)).toEqual(['hud.cfg'])
+  })
+
   it('ignores a baseq2 "counterpart" that is actually a directory', async () => {
     await mkdir(join(dir, 'baseq2', 'hud.cfg'), { recursive: true })
     await seed('ctf/hud.cfg', HAND_WRITTEN)

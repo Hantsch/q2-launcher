@@ -3,7 +3,7 @@
 ## Where we stand
 
 _As of 2026-12-02._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39).
-S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. Next: cut 12.5–12.7 (sound export, fallbacks, packaging) after that.
+S39 (stories 292–303, 329) is on `dev` ([S39 review](sprints/done/S39/review.md)): both playback modes run behind one player API, integrated playback has sound, and a demo range exports to MP4 (video only). The engine lane (patches 0011/0012, budgets) never ran without Docker — TD-080 comes first. All open stories are planned: S40 debt gate (345–347), S41 design A (331, 335, 336, 341, 344), S42–S44 milestones 12.5–12.7, S45–S46 design B and C (332–334, 337–340, 342, 343). Next: `/sprint S40`.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327 reaches users only then), the S37 manual residue ([testplan](sprints/done/S37/testplan.md)), pushing `dev` and the S36 manual residue ([testplan](sprints/done/S36/testplan.md)), 234 AC3 GitHub half, the manual residue in the S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md) testplans.
 
 ## Stage
@@ -40,7 +40,9 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | 12.2      | Playback in the canvas (286–291)             | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode       |
 | 12.3      | One player API, sound (292–297)              | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound     |
 | 12.4      | Video export without sound (298–303)         | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane unrun (no Docker), see TD-080                     |
-| 12.5–12.7 | Sound export, fallbacks, packaging (304–319) | not cut         | —                                 | Cut next                                                      |
+| 12.5      | Sound export, A/V sync, options (304–310)    | planned         | [S42](sprints/S42/sprint.md)      | After TD-080 (engine lane must run once)                      |
+| 12.6      | Fallbacks, robustness, MVD2 spike (311–315)  | planned         | [S43](sprints/S43/sprint.md)      | Plus 330; spike 311 decides 319                               |
+| 12.7      | Packaging, licences, parity (316–319)        | planned         | [S44](sprints/S44/sprint.md)      | Plus 328 (Linux flow quarantine)                              |
 
 ## Open / unprioritised
 

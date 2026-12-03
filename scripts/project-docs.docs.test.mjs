@@ -68,7 +68,7 @@ describe('ageing and escalation rule placement', () => {
 
 describe('roadmap triage', () => {
   test("the roadmap's follow-up list is at most ten lines", () => {
-    const body = section(read('docs/ROADMAP.md'), '## Follow-ups worth doing')
+    const body = section(read('docs/ROADMAP.md'), '## Tech debt')
     const lines = body
       .split('\n')
       .slice(2)

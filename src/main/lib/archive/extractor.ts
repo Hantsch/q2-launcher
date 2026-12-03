@@ -94,9 +94,13 @@ export function extractArchive(input: ExtractArchiveInput): ExtractorHandle {
       return
     }
 
+    // An unread pipe fills up and blocks the child.
+    child.stderr?.resume()
     if (onProgress && child.stdout) {
       const lines = createInterface({ input: child.stdout })
       lines.on('line', (line) => onProgress(parseBsp1ProgressLine(line)))
+    } else {
+      child.stdout?.resume()
     }
 
     child.once('error', () => {

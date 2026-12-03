@@ -220,6 +220,41 @@ describe('progress parsing', () => {
   })
 })
 
+describe('7za output pipes are always drained', () => {
+  function start(onProgress?: (ratio: number | undefined) => void) {
+    const child = new FakeChild()
+    spawnOverride.current = () => child.asChildProcess()
+    const { result } = extractArchive({
+      archive: markVerified(join(dir, 'archive.zip')),
+      extractDir: join(dir, 'extract'),
+      extractorPath: join(dir, '7za.exe'),
+      extractorExists: true,
+      ...(onProgress ? { onProgress } : {}),
+    })
+    return { child, result }
+  }
+
+  it('without onProgress both stdout and stderr are flowing', async () => {
+    const { child, result } = start()
+    expect(child.stdout.readableFlowing).toBe(true)
+    expect(child.stderr.readableFlowing).toBe(true)
+    child.emit('exit', 0)
+    await result
+  })
+
+  it('with onProgress stderr is flowing and stdout still delivers its lines', async () => {
+    const ratios: Array<number | undefined> = []
+    const { child, result } = start((ratio) => ratios.push(ratio))
+    expect(child.stderr.readableFlowing).toBe(true)
+    child.stdout.write(' 40%\n')
+    child.stdout.end()
+    await new Promise((resolve) => child.stdout.once('end', resolve))
+    child.emit('exit', 0)
+    await result
+    expect(ratios).toEqual([0.4])
+  })
+})
+
 describe('real-archive extraction (only when the vendored binary is present)', () => {
   const realBinary = resolveExtractorPath({ isPackaged: false })
 

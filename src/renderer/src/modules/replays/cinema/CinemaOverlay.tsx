@@ -25,7 +25,7 @@ import { Select } from '../../../components/ui/controls'
 import { cn } from '../../../lib/cn'
 import { usePlaybackStore } from '../playback-store'
 import { createTimeline } from '../optimistic-timeline'
-import { useExpectedTimeline } from '../components/DemoTimeline'
+import { useExpectedTimeline } from '../components/useExpectedTimeline'
 import { useIdleFade } from './useIdleFade'
 
 const FOCUS_RING =

@@ -20,6 +20,7 @@ version section when a release actually ships.
 ### Changed
 
 - The launcher window appears right away, before settings finish loading.
+- Large server and demo lists sort faster, and downloads no longer slow the window down.
 
 ### Fixed
 
@@ -28,6 +29,10 @@ version section when a release actually ships.
 - Demo playback: play, stop and quitting always end in a clear state.
 - Radio options are easier to hit, and small labels share one readable size scale.
 - OpenTDM installs on 64-bit Q2PRO — config only, not playable locally there.
+- Dialogs keep keyboard focus while the view behind them updates.
+- Removing an installation is refused while a job is still changing it.
+- A news image no longer goes missing when two refreshes overlap.
+- Config clean-up no longer lists files it cannot remove.
 
 ## 0.9.0 — 2026-10-29
 

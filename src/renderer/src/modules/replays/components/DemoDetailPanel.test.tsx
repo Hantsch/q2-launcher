@@ -215,6 +215,40 @@ describe('DemoDetailPanel', () => {
     expect(screen.getByTestId('replays-detail-sidecar-issues').textContent).toContain('valid JSON')
   })
 
+  it('the issue list goes away once the row sidecar is ok', async () => {
+    sidecarRead.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        state: {
+          state: 'error',
+          issues: [
+            {
+              kind: 'invalidJson',
+              key: 'replays.sidecar.issue.invalidJson',
+              params: { line: 1, column: 2 },
+            },
+          ],
+        },
+        values: {},
+      },
+    })
+    sidecarRead.mockResolvedValue({ ok: true, value: { state: { state: 'ok' }, values: {} } })
+    const panel = (row: DemoRow) =>
+      createElement(DemoDetailPanel, {
+        row,
+        onRowPatched: () => {},
+        onRename: () => {},
+        onMove: () => {},
+        onDelete: () => {},
+      })
+    const { rerender } = render(panel({ ...BASE_ROW, sidecar: { state: 'error', values: {} } }))
+    await waitFor(() => expect(screen.getByTestId('replays-detail-sidecar-issues')).toBeTruthy())
+
+    rerender(panel({ ...BASE_ROW, sidecar: { state: 'ok', values: {} } }))
+
+    await waitFor(() => expect(screen.queryByTestId('replays-detail-sidecar-issues')).toBeNull())
+  })
+
   it('an mvd2 row states who the camera follows; a dm2 row does not', () => {
     sidecarRead.mockResolvedValue({ ok: true, value: { state: { state: 'none' }, values: {} } })
     renderPanel({ ...BASE_ROW, fileName: 'team.mvd2', format: 'mvd2', gzip: false })

@@ -192,7 +192,7 @@ export function createNewsService(options: NewsServiceOptions): NewsService {
     return deliver(current, now())
   }
 
-  async function refreshNews(): Promise<NewsFeed> {
+  async function runRefresh(): Promise<NewsFeed> {
     const before = await ensureLoaded()
     const source = resolveNewsSource(options.harness)
 
@@ -282,6 +282,15 @@ export function createNewsService(options: NewsServiceOptions): NewsService {
     const delivered = deliver(next, deliveredAt)
     if (changed) options.onChanged(delivered)
     return delivered
+  }
+
+  // Two runs on a changed feed would fetch the same image into the same `.part` file.
+  let inFlight: Promise<NewsFeed> | undefined
+  function refreshNews(): Promise<NewsFeed> {
+    inFlight ??= runRefresh().finally(() => {
+      inFlight = undefined
+    })
+    return inFlight
   }
 
   return { getNews, refreshNews }

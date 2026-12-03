@@ -29,7 +29,7 @@ import { DEFAULT_SETTINGS } from '@shared/types'
  */
 
 vi.hoisted(() => {
-  const invoke = vi.fn(() => Promise.resolve(undefined))
+  const invoke = vi.fn(() => Promise.resolve({ ok: true }))
   const on = vi.fn(() => () => {})
   ;(globalThis as unknown as { q2: unknown }).q2 = { invoke, on }
 })
