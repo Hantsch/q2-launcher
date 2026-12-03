@@ -11,7 +11,7 @@ Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_communit
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
 - No core journeys named, the e2e gate protects nothing in particular — `/solution-architect` (since S39)
-- Tech debt 56/10 (48 rows in [TECH-DEBT.md](TECH-DEBT.md), 21 older than three sprints, plus open debt story 344 and 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- Tech debt 62/10 (55 rows in [TECH-DEBT.md](TECH-DEBT.md), 30 older than three sprints, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 
