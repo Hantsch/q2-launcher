@@ -170,9 +170,7 @@ function NavItem({
       {/* Planned modules stay reachable but are marked, so the roadmap is visible
           in the product instead of hidden in a file. */}
       {planned && <span className="size-1 rounded-full bg-ink-faint" />}
-      {active && (
-        <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-flame" />
-      )}
+      {active && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-flame" />}
     </button>
   )
 }
