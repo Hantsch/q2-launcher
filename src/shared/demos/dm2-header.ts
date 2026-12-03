@@ -48,6 +48,7 @@ export interface Dm2Layout {
   layout: 'original' | 'extended'
   CS_NAME: number
   CS_MODELS: number
+  CS_SOUNDS: number
   CS_PLAYERSKINS: number
   MAX_CONFIGSTRINGS: number
   MAX_CLIENTS: number
@@ -57,6 +58,7 @@ export const ORIGINAL_LAYOUT: Dm2Layout = {
   layout: 'original',
   CS_NAME: 0,
   CS_MODELS: 32,
+  CS_SOUNDS: 288,
   CS_PLAYERSKINS: 1312,
   MAX_CONFIGSTRINGS: 2080,
   MAX_CLIENTS: 256,
@@ -66,6 +68,7 @@ export const EXTENDED_LAYOUT: Dm2Layout = {
   layout: 'extended',
   CS_NAME: 0,
   CS_MODELS: 62,
+  CS_SOUNDS: 8254,
   CS_PLAYERSKINS: 12862,
   MAX_CONFIGSTRINGS: 13630,
   MAX_CLIENTS: 256,
@@ -90,6 +93,8 @@ export type Dm2Header = {
   levelName: string
   map: string | null
   pov: string | null
+  /** The recording client's entity number minus one (the signed int16 of `svc_serverdata`). */
+  playernum: number
   players: string[]
   largestBlockBytes: number
   bytesConsumed: number
@@ -293,6 +298,7 @@ export function parseDm2Header(bytes: Uint8Array): Dm2HeaderResult {
       levelName,
       map,
       pov,
+      playernum,
       players,
       largestBlockBytes,
       bytesConsumed,

@@ -59,3 +59,18 @@
 - 2026-12-03T23:03:11 · 306 · review fix 1 · started
 - 2026-12-03T23:15:35 · 306 · review fix 1 · done
 - 2026-12-03T23:15:48 · 306 · story · done
+- 2026-12-03T23:17:12 · 307 · build · started
+- 2026-12-03T23:17:31 · 307 · D1 extractSoundEvents · started
+- 2026-12-03T23:17:31 · 307 · D2 detectOnsets · started
+- 2026-12-03T23:17:31 · 307 · D3 av-sync judge · started
+- 2026-12-03T23:19:05 · 307 · D2 detectOnsets · done
+- 2026-12-03T23:19:05 · 307 · D3 av-sync judge · done
+- 2026-12-03T23:20:30 · 307 · D1b after-frame messages · started
+- 2026-12-03T23:26:09 · 307 · D1b after-frame messages · done
+- 2026-12-03T23:26:09 · 307 · D1 extractSoundEvents · done
+- 2026-12-03T23:26:09 · 307 · D4 av-sync lane check · started
+- 2026-12-03T23:39:07 · 307 · D4 av-sync lane check · done
+- 2026-12-03T23:39:07 · 307 · story · blocked: AC3 red, real export fails sync check (see Done)
+- 2026-12-03T23:42:41 · 307 · D5 resolve AC3 (controller step0, masking, pre-echo) · started
+- 2026-12-03T23:53:16 · 307 · D5 resolve AC3 · done
+- 2026-12-03T23:53:16 · 307 · story · blocked: AC3 red, move-fire has too few isolated required sounds (see Done)

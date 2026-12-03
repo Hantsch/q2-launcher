@@ -16,17 +16,28 @@ export const AUDIO_CAPTURE_CASE = 'audio-capture'
 
 // The lane case that exports the same capture with each AAC encoder tier. (story 306)
 export const AAC_TIERS_CASE = 'aac-tiers'
-export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE]
+
+// The lane case that exports a range with sound and checks each sound against its demo time. (story 307)
+export const AV_SYNC_CASE = 'av-sync'
+export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE, AV_SYNC_CASE]
 
 const USAGE =
-  'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update]'
+  'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update] [--inject-audio-offset=<ms> with --only av-sync]'
 
-export function parseArgs(argv) {
+export function parseArgs(rawArgv) {
+  const argv = rawArgv.flatMap((arg) =>
+    arg.startsWith('--only=') ? ['--only', arg.slice('--only='.length)] : [arg],
+  )
   const out = { update: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--update') out.update = true
-    else if (arg === '--demo') {
+    else if (arg.startsWith('--inject-audio-offset=')) {
+      const value = arg.slice('--inject-audio-offset='.length)
+      if (!/^-?\d+$/.test(value) || Number(value) === 0)
+        throw new Error(`--inject-audio-offset needs a non-zero whole number of ms, got ${value}`)
+      out.injectAudioOffsetMs = Number(value)
+    } else if (arg === '--demo') {
       const value = argv[++i]
       if (!value || value.startsWith('--')) throw new Error(`--demo needs a name. ${USAGE}`)
       out.demo = value
@@ -49,6 +60,8 @@ export function parseArgs(argv) {
     throw new Error(`--only cannot be combined with --demo. ${USAGE}`)
   if (SOUND_CASES.includes(out.only) && (out.update || out.breakFrame !== undefined))
     throw new Error(`${out.only} records no golden and draws no frames. ${USAGE}`)
+  if (out.injectAudioOffsetMs !== undefined && out.only !== AV_SYNC_CASE)
+    throw new Error(`--inject-audio-offset needs --only ${AV_SYNC_CASE}. ${USAGE}`)
   return out
 }
 

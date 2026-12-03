@@ -156,6 +156,26 @@ describe('parseArgs', () => {
     )
     expect(() => parseArgs(['--only', 'aac-tiers', '--update'])).toThrow(/aac-tiers/)
   })
+
+  it('reads --inject-audio-offset only together with --only av-sync', () => {
+    expect(parseArgs(['--only=av-sync'])).toEqual({ update: false, only: 'av-sync' })
+    expect(parseArgs(['--only=av-sync', '--inject-audio-offset=50'])).toEqual({
+      update: false,
+      only: 'av-sync',
+      injectAudioOffsetMs: 50,
+    })
+    expect(parseArgs(['--inject-audio-offset=-20', '--only', 'av-sync'])).toMatchObject({
+      injectAudioOffsetMs: -20,
+    })
+    expect(() => parseArgs(['--inject-audio-offset=50'])).toThrow(/--only av-sync/)
+    expect(() => parseArgs(['--only=aac-tiers', '--inject-audio-offset=50'])).toThrow(
+      /--only av-sync/,
+    )
+    for (const bad of ['', 'x', '1.5', '0'])
+      expect(() => parseArgs(['--only=av-sync', `--inject-audio-offset=${bad}`])).toThrow(
+        /--inject-audio-offset/,
+      )
+  })
 })
 
 describe('emsdkVersion', () => {

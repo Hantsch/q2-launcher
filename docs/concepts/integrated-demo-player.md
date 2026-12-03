@@ -760,8 +760,10 @@ sequenceDiagram
     switches it back before the cvar restore (§8.4).
 - **Per frame:** `q2l_step(ms_i)`, then **in the same task** `new VideoFrame(canvas, { timestamp:
 round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i` stereo samples.
-- **Audio timestamps** follow cumulative engine milliseconds. Video timestamps are exact CFR, and
-  the two stay less than 1 ms apart.
+- **Audio timestamps** follow the demo time a step starts at, minus `fromMs`, as the picture's
+  do: frame 0's step starts before `fromMs`, and its earlier samples are cut
+  (`placeStepAudio`, story 307). Video timestamps are exact CFR, and the two stay less than 1 ms
+  apart.
 - **Export speed** is an option: `timescale`, default 1. Other values change pitch [A].
 
 ### 10.2 Export resolution independent of the canvas
@@ -927,12 +929,18 @@ repo's convention (see `spikes/185-control-latency/`).
 
 **A/V sync (story 307).**
 
-- Expected sound times: `svc_sound` events and muzzle-flash frames, read by the launcher's demo
-  parser [V: `src/shared/demos/`; `svc_sound` support is [A]].
-- Observed sound times: onsets (energy jumps) in the exported MP4, decoded with Mediabunny
-  `Input`.
-- Pass: |Δ| ≤ 1 video frame per event; track lengths within 1 frame; strictly monotonic CFR video
-  timestamps.
+- Expected sound times: `svc_sound` events, muzzle flashes and the temp entities that sound (q2pro
+  `CL_ParseTEnt`; a splash only with `SPLASH_SPARKS`), read by the launcher's demo parser
+  [V: `src/shared/demos/dm2-sounds.ts`, which reads protocol 34 frame bodies through
+  `dm2-frame-body.ts`]. A sound is required when it comes from the POV or plays at `ATTN_NONE`,
+  at volume ≥ 0.5.
+- Expected-time model: file t = 0 is `range.fromMs`; an event plays at
+  (`svc_frame` index + 1) × 100 ms + `timeofs` on the engine's position clock, as frame k is parsed
+  once `cl.time` passes frame k − 1 [V: q2pro `CL_DemoFrame`, `CL_ParseFrame`; bridge `position_ms`].
+- Observed sound times: onsets (energy jumps, `export/onset.ts`) in the exported MP4's audio,
+  decoded in a page and placed by each `AudioData.timestamp`.
+- Pass: |Δ| ≤ 1/60 s per required event; track lengths within 1 frame; strictly monotonic CFR
+  video timestamps. `npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]`.
 
 ## 14. Delivery increments
 

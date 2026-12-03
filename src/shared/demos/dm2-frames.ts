@@ -56,7 +56,8 @@
  * ## Observing the walk
  *
  * An optional `Dm2FrameObserver` receives each `svc_serverdata` protocol, `svc_configstring`,
- * `svc_layout` and — when it implements `onPrint` — `svc_print` the walk passes (so only what
+ * `svc_layout` and — when it implements the optional hook — `svc_print`, `svc_sound`,
+ * `svc_muzzleflash`/`svc_muzzleflash2` and each `svc_frame` the walk passes (so only what
  * precedes a block's `svc_frame`; a game's end-of-match prints arrive this way). Observing decodes
  * those payloads but never moves the cursor differently: the offsets are the skip path's own, so
  * the count is the same with or without an observer. A failed count may already have forwarded
@@ -69,6 +70,7 @@
 import { BlockBuffer, DEMO_MAX_BLOCK_BYTES, framesResult } from './frame-count'
 import type { FrameCounter, FrameCountResult } from './frame-count'
 import { decodeLatin1 } from '../servers/protocol'
+import { skipProtocol34FrameBody } from './dm2-frame-body'
 
 /** Receives the messages a `.dm2` frame count walks past (see "Observing the walk"). */
 export interface Dm2FrameObserver {
@@ -78,6 +80,35 @@ export interface Dm2FrameObserver {
   onLayout(text: string): void
   /** `level` is the print level byte; `text` is decoded like `onConfigstring`'s value. */
   onPrint?(level: number, text: string): void
+  /** Called before the first message of every block. */
+  onBlockStart?(): void
+  /**
+   * Called at each `svc_frame`, after the block's earlier messages were reported. A sound or
+   * muzzle-flash hook that follows it in the same block came after the frame body, which is only
+   * walked on protocol 34 (see `skipProtocol34FrameBody`) and only when such a hook exists.
+   */
+  onFrame?(): void
+  onSound?(sound: Dm2SoundFields): void
+  /** `weapon` is the raw byte (`MZ_SILENCED` = 128 included); `monster` is `svc_muzzleflash2`. */
+  onMuzzleflash?(entity: number, weapon: number, monster: boolean): void
+  /**
+   * `message` is the whole `svc_temp_entity` payload, its `TE_*` type byte first; called only for a
+   * message the walk could size.
+   */
+  onTempEntity?(message: Uint8Array): void
+}
+
+/** A decoded `svc_sound`; `entity`/`channel` are `null` without `SND_ENT`. */
+export interface Dm2SoundFields {
+  flags: number
+  index: number
+  /** 0..1, default 1. */
+  volume: number
+  /** 0..4, default 1. */
+  attenuation: number
+  offsetMs: number
+  entity: number | null
+  channel: number | null
 }
 
 const SVC_MUZZLEFLASH = 1
@@ -192,16 +223,52 @@ function skipTempEntity(bytes: Uint8Array, p: number, end: number, extCoords: bo
   return p
 }
 
-function skipSound(bytes: Uint8Array, p: number, end: number, protocol: number): number {
+function skipSound(
+  bytes: Uint8Array,
+  p: number,
+  end: number,
+  protocol: number,
+  onSound?: (sound: Dm2SoundFields) => void,
+): number {
   if (p >= end) return OVERRUN
   const flags = bytes[p]!
   p++
-  p = skipFixed(p, protocol >= 3434 && (flags & SND_INDEX16) !== 0 ? 2 : 1, end)
-  if (p !== OVERRUN && (flags & SND_VOLUME) !== 0) p = skipFixed(p, 1, end)
-  if (p !== OVERRUN && (flags & SND_ATTENUATION) !== 0) p = skipFixed(p, 1, end)
-  if (p !== OVERRUN && (flags & SND_OFFSET) !== 0) p = skipFixed(p, 1, end)
-  if (p !== OVERRUN && (flags & SND_ENT) !== 0) p = skipFixed(p, 2, end)
+  const wide = protocol >= 3434 && (flags & SND_INDEX16) !== 0
+  const indexAt = p
+  p = skipFixed(p, wide ? 2 : 1, end)
+  let volumeAt = -1
+  let attenuationAt = -1
+  let offsetAt = -1
+  let entityAt = -1
+  if (p !== OVERRUN && (flags & SND_VOLUME) !== 0) {
+    volumeAt = p
+    p = skipFixed(p, 1, end)
+  }
+  if (p !== OVERRUN && (flags & SND_ATTENUATION) !== 0) {
+    attenuationAt = p
+    p = skipFixed(p, 1, end)
+  }
+  if (p !== OVERRUN && (flags & SND_OFFSET) !== 0) {
+    offsetAt = p
+    p = skipFixed(p, 1, end)
+  }
+  if (p !== OVERRUN && (flags & SND_ENT) !== 0) {
+    entityAt = p
+    p = skipFixed(p, 2, end)
+  }
   if (p !== OVERRUN && (flags & SND_POS) !== 0) p = skipPos(bytes, p, end, protocol >= 3435)
+  if (p !== OVERRUN && onSound !== undefined) {
+    const ent = entityAt < 0 ? 0 : bytes[entityAt]! | (bytes[entityAt + 1]! << 8)
+    onSound({
+      flags,
+      index: wide ? bytes[indexAt]! | (bytes[indexAt + 1]! << 8) : bytes[indexAt]!,
+      volume: volumeAt < 0 ? 1 : bytes[volumeAt]! / 255,
+      attenuation: attenuationAt < 0 ? 1 : bytes[attenuationAt]! / 64,
+      offsetMs: offsetAt < 0 ? 0 : bytes[offsetAt]!,
+      entity: entityAt < 0 ? null : ent >> 3,
+      channel: entityAt < 0 ? null : ent & 7,
+    })
+  }
   return p
 }
 
@@ -240,13 +307,25 @@ export function createDm2FrameCounter(observer?: Dm2FrameObserver): FrameCounter
   function decodeBlock(bytes: Uint8Array, start: number, end: number): BlockOutcome {
     let p = start
     if (protocol === null && (p >= end || bytes[p] !== SVC_SERVERDATA)) return 'not-a-demo'
+    observer?.onBlockStart?.()
+    let framed = false // past this block's `svc_frame`: the block counts as a frame whatever follows
     while (p < end) {
       const opcode = bytes[p]!
       p++
       switch (opcode) {
-        case SVC_FRAME:
-          return 'frame'
+        case SVC_FRAME: {
+          if (framed) return 'frame'
+          observer?.onFrame?.()
+          if (observer?.onSound === undefined && observer?.onMuzzleflash === undefined)
+            return 'frame'
+          if (protocol !== 34) return 'frame'
+          p = skipProtocol34FrameBody(bytes, p, end)
+          if (p === OVERRUN) return 'frame'
+          framed = true
+          break
+        }
         case SVC_SERVERDATA: {
+          if (framed) return 'frame'
           const first = protocol === null
           if (p + 4 > end) return first ? 'not-a-demo' : 'undecodable'
           const read = readInt32LE(bytes, p)
@@ -256,7 +335,7 @@ export function createDm2FrameCounter(observer?: Dm2FrameObserver): FrameCounter
           return 'frameless'
         }
         case SVC_SPAWNBASELINE:
-          return 'frameless'
+          return framed ? 'frame' : 'frameless'
         case SVC_CONFIGSTRING: {
           const indexAt = p
           p = skipFixed(p, 2, end)
@@ -300,24 +379,35 @@ export function createDm2FrameCounter(observer?: Dm2FrameObserver): FrameCounter
         case SVC_RECONNECT:
           break
         case SVC_MUZZLEFLASH:
-        case SVC_MUZZLEFLASH2:
+        case SVC_MUZZLEFLASH2: {
+          const at = p
           p = skipFixed(p, 3, end)
+          if (p !== OVERRUN)
+            observer?.onMuzzleflash?.(
+              bytes[at]! | (bytes[at + 1]! << 8),
+              bytes[at + 2]!,
+              opcode === SVC_MUZZLEFLASH2,
+            )
           break
+        }
         case SVC_SOUND:
-          p = skipSound(bytes, p, end, protocol!)
+          p = skipSound(bytes, p, end, protocol!, observer?.onSound?.bind(observer))
           break
         case SVC_DOWNLOAD:
           p = skipDownload(bytes, p, end)
           break
-        case SVC_TEMP_ENTITY:
+        case SVC_TEMP_ENTITY: {
+          const at = p
           p = skipTempEntity(bytes, p, end, protocol! >= 3435)
+          if (p !== OVERRUN) observer?.onTempEntity?.(bytes.subarray(at, p))
           break
+        }
         default:
-          return 'undecodable'
+          return framed ? 'frame' : 'undecodable'
       }
-      if (p === OVERRUN) return 'undecodable'
+      if (p === OVERRUN) return framed ? 'frame' : 'undecodable'
     }
-    return 'frameless'
+    return framed ? 'frame' : 'frameless'
   }
 
   function drain(): void {

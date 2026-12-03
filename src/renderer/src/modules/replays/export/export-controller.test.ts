@@ -635,36 +635,42 @@ describe('range export audio', () => {
   const stampsOf = (t: ReturnType<typeof rangeHarness>) =>
     t.audioAdds.map((a) => Math.round(a.timestamp * 1e6))
 
-  it('with sound, each step becomes an s16 stereo 48 kHz sample stamped at the engine time so far', async () => {
+  it('with sound, each step becomes an s16 stereo 48 kHz sample stamped at its demo time from the range start', async () => {
     const t = rangeHarness({ demoEndMs: 60_000 })
     await runRangeExport(t.deps, opts60({ range: { fromMs: 10_000, toMs: 10_070 } }))
 
     const first = t.audioAdds[0]
     expect([first.format, first.numberOfChannels, first.sampleRate]).toEqual(['s16', 2, 48_000])
     const steps = captured(t)
-    let ms = 0
-    const expected = steps.flatMap((step) => {
-      const at = ms
-      ms += step
-      return step > 0 ? [at * 1000] : []
-    })
-    expect(stampsOf(t)).toEqual(expected)
     expect(steps.slice(1, 4)).toEqual([17, 16, 17])
-    expect(stampsOf(t).slice(2, 4)).toEqual([steps[0] * 1000 + 17_000, steps[0] * 1000 + 33_000])
+    // Step i >= 1 starts at the demo time frame i - 1 shows: fromMs + round((i - 1) * 1000 / 60).
+    expect(stampsOf(t)).toEqual([0, 17_000, 33_000])
+  })
+
+  it('audio of the first step is stamped where its samples end up on the video timeline', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, opts60({ range: { fromMs: 10_000, toMs: 10_050 } }))
+
+    // The seek lands at 9500 and the 17 ms pre-roll stops at 9993: frame 0's 7 ms step plays
+    // 9993..10000, all before the picture's t = 0, so none of it reaches the track.
+    const steps = captured(t)
+    expect(steps[0]).toBe(7)
+    expect(stampsOf(t)[0]).toBe(0)
+    expect(t.audioAdds[0].data.length / 2).toBe(48 * steps[1])
+    const total = t.audioAdds.reduce((n, a) => n + a.data.length / 2, 0)
+    expect(total).toBe(48 * steps.slice(1).reduce((a, b) => a + b, 0))
   })
 
   it('60 steps leave no gap between consecutive samples', async () => {
     const t = rangeHarness({ demoEndMs: 60_000 })
     await runRangeExport(t.deps, opts60({ range: { fromMs: 10_000, toMs: 11_000 } }))
 
-    expect(t.audioAdds.length).toBeGreaterThanOrEqual(60)
+    expect(t.audioAdds.length).toBeGreaterThanOrEqual(59)
     for (let i = 0; i < t.audioAdds.length - 1; i++) {
       const a = t.audioAdds[i]
       const end = a.timestamp + a.data.length / 2 / 48_000
       expect(Math.round(end * 1e6)).toBe(Math.round(t.audioAdds[i + 1].timestamp * 1e6))
     }
-    const total = t.audioAdds.reduce((n, a) => n + a.data.length / 2, 0)
-    expect(total).toBe(48 * captured(t).reduce((a, b) => a + b, 0))
   })
 
   it('with sound off, no audio is taken and no track is opened', async () => {

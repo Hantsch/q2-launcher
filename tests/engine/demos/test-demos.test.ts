@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { parseDemoHeader } from '@shared/demos/demo-header'
 import { createDm2FrameCounter } from '@shared/demos/dm2-frames'
+import { extractSoundEvents } from '@shared/demos/dm2-sounds'
 
 const DEMO_DIR = fileURLToPath(new URL('.', import.meta.url))
 
@@ -45,5 +46,18 @@ describe('engine test demos', () => {
     if (!result.ok) return
     expect(result.durationMs).toBeGreaterThanOrEqual(20_000)
     expect(result.durationMs).toBeLessThanOrEqual(40_000)
+  })
+
+  it('move-fire has POV muzzle flashes in every fire window', () => {
+    const flashes = extractSoundEvents(readDemo('move-fire.dm2')).filter(
+      (e) => e.fromPov && e.kind === 'muzzleflash',
+    )
+    for (const [from, to] of [
+      [50, 70],
+      [85, 110],
+      [130, 145],
+      [175, 195],
+    ] as const)
+      expect(flashes.some((e) => e.frame >= from - 2 && e.frame <= to + 2)).toBe(true)
   })
 })

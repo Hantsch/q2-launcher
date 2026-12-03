@@ -8,7 +8,7 @@ import {
   VideoSampleSource,
 } from 'mediabunny'
 import type * as Mediabunny from 'mediabunny'
-import { AUDIO_SAMPLE_RATE, audioFramesForStep } from '@shared/replays/audio-frames'
+import { AUDIO_SAMPLE_RATE, audioFramesForStep, placeStepAudio } from '@shared/replays/audio-frames'
 import { exportFrameCount, type ExportFps, type ExportRange } from '@shared/replays/export-config'
 import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { HudOptions, PlayerCommand } from '@shared/replays/player-api'
@@ -366,7 +366,6 @@ export async function runRangeExport(
 
     // Sound made while positioning is not part of the range.
     if (audio) deps.capture.takeAudio()
-    let audioMs = 0
 
     const startedAt = now()
     let lastReportAt = startedAt
@@ -383,6 +382,7 @@ export async function runRangeExport(
       const targetMs = range.fromMs + Math.round(i * frameMs)
       if (range.toMs !== null && targetMs >= range.toMs) break
       const stepMs = Math.max(0, targetMs - positionMs)
+      const stepStartMs = positionMs
       const stepped = deps.capture.step(stepMs)
       positionMs = stepped.positionMs
       // The step that runs into the demo's end shows no picture of the demo any more.
@@ -401,18 +401,21 @@ export async function runRangeExport(
         }
       }
       await encodeFrame(mb, track.source, frame)
-      if (audio && pcm && pcm.length > 0) {
+      // Frame i shows the demo at fromMs + i/fps, so the sound is placed by demo time too: frame
+      // 0's step starts before fromMs and its earlier samples are cut. (story 307)
+      const placed =
+        audio && pcm ? placeStepAudio(pcm, stepStartMs, range.fromMs, AUDIO_SAMPLE_RATE) : null
+      if (audio && placed) {
         await audio.add(
           new mb.AudioSample({
-            data: pcm,
+            data: placed.data,
             format: 's16',
             numberOfChannels: 2,
             sampleRate: AUDIO_SAMPLE_RATE,
-            timestamp: audioMs / 1000,
+            timestamp: placed.timestampS,
           }),
         )
       }
-      audioMs += stepMs
       frames = i + 1
       const at = now()
       if (at - lastReportAt >= PROGRESS_INTERVAL_MS) {

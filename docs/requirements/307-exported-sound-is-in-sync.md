@@ -1,7 +1,7 @@
 ---
 id: 307
 title: Exported sound is in sync with the picture
-status: ready # draft -> ready -> in-progress -> done
+status: in-progress # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -268,3 +268,16 @@ No AC describes a user action, so no flow is added. Manual residue (story text, 
 an exported test demo and a retail demo — do shots and muzzle flashes feel in sync?
 
 ## Done
+
+BLOCKED (status stays in-progress): AC1, AC2, AC4-AC7 are built and unit-tested; AC3 is red because `move-fire.dm2` has too few isolated required sounds to judge, and no principled rule fixes that without a new test demo.
+
+- Built: `extractSoundEvents` (`dm2-sounds.ts`; `dm2-frame-body.ts` decodes protocol 34 frame bodies because move-fire has its sounds after the frame body, so plan decision 4 was wrong; temp-entity splash sounds are read as optional `tempentity` events), `detectOnsets` (`onset.ts`), the pure judge `scripts/engine/av-sync.mjs`, `scripts/engine/av-sync-check.mjs`, the shared export page `scripts/engine/page/export.*` (replaces `aac-tiers.*`), `scripts/lib/import-ts.mjs`, mp4-probe helpers, `--inject-audio-offset`. Docs: concept sections 10.1 and 13, replays-module.md.
+- Product fix found by the check: frame 0's audio was stamped at t=0 although its step ends at `fromMs`, so audio lagged video by the first step (5 ms here, up to a frame elsewhere). `placeStepAudio` (`src/shared/replays/audio-frames.ts`) now places each step's sound at its start minus `fromMs`; used by `export-controller.ts` and the engine page; tested in `export-controller.test.ts` and `audio-frames.test.ts`. Plain-run median is now +0.1 ms. Changelog: none (decision 21; no user-visible effect worth an entry).
+- Decision 22: event time = (svc_frame index + 1) x 100 ms + timeofs (q2pro `CL_ParseFrame`, `demo.c`, `dma.c` cited in code). Decision 23: `av-sync` runs only via `--only=av-sync`, not in the default `test:engine`, while red.
+- Plain run: exit 1; 14 pairs, 11 required, 4 unpaired, median +0.1 ms, max 20.4 ms, track delta 21.3 ms, CFR ok. `--inject-audio-offset=50`: exit 1, median 50.1 ms (AC7 holds). `--only=aac-tiers` green.
+- Why AC3 stays red: with pak0 sample lengths a "nothing else still playing" rule leaves only 2 isolated required shots (5100 and 5600 ms demo time; battle1.wav covers 16700-20091) against `MIN_REQUIRED_EVENTS = 8`; 21 spark-wire splashes may mask others and judging them needs the POV origin from the playerstate. battle1.wav is not AAC pre-echo: raw and decoded onsets are identical, the sample itself rises 20-25 ms in (a principled fix is expected onset = event time + `detectOnsets` on the pak0 sample alone, not built).
+- Next step (needs the maintainer): record a dedicated A/V test demo (as story 283) away from the sparking wires with 8 or more isolated POV shots, then add the pak sample-onset reference and the isolation rule.
+- Verification: vitest on scripts, shared/demos, shared/replays, replays module, architecture, tests/engine; lint, typecheck, prettier green. No review stages run (blocked).
+- Change type: fix
+- Commit message: `307: av-sync check in the engine lane, first-step audio stamp fix (AC3 red: needs an isolated-shots demo)`
+- tiers: D 6 / hard 1 · review none · cycles 0 · agents 8

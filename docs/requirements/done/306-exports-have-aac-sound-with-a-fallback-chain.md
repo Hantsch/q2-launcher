@@ -161,7 +161,7 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
       (only if `flags.polyfill`) → ffmpeg (if `flags.ffmpeg`) → refusal. Pure, no globals.
       `encoder-probe.ts`: add `probeAudioEncoder({ bitrate, flags }, deps)` with injectable deps
       `isAudioConfigSupported` (real: `AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2',
-  sampleRate: 48000, numberOfChannels: 2, bitrate })`), `canEncodeAudio` (Mediabunny's, real:
+sampleRate: 48000, numberOfChannels: 2, bitrate })`), `canEncodeAudio` (Mediabunny's, real:
       `canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000, bitrate })`),
       `ensurePolyfill: () => Promise<boolean>` and `polyfillRegistered: () => boolean`. Tier 1 is
       `isAudioConfigSupported(...).supported === true && !polyfillRegistered()`; `ensurePolyfill` is
@@ -177,18 +177,18 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
 
 - [x] **D2 — The polyfill module behind a build flag.** - `package.json` dependencies: `"@mediabunny/aac-encoder": "1.65.0"` (exact, same as
       `mediabunny`); update `package-lock.json` with `npm install`. - New `src/shared/aac-polyfill-flag.ts`, mirroring `src/shared/dev-modules.ts`: `declare const
-    __Q2L_AAC_POLYFILL__: boolean; export const AAC_POLYFILL: boolean = __Q2L_AAC_POLYFILL__`
+__Q2L_AAC_POLYFILL__: boolean; export const AAC_POLYFILL: boolean = __Q2L_AAC_POLYFILL__`
       with a doc comment (true in `--mode development` builds and in builds made with
       `Q2L_EXPORT_AAC_POLYFILL=1`; false in a release build until L4 is cleared, story 317). - `electron.vite.config.ts`: define `__Q2L_AAC_POLYFILL__: JSON.stringify(mode ===
-    'development' || process.env.Q2L_EXPORT_AAC_POLYFILL === '1')` in the same `define` object
+'development' || process.env.Q2L_EXPORT_AAC_POLYFILL === '1')` in the same `define` object
       applied to main, preload and renderer as `__Q2L_DEV_MODULES__`. `vitest.config.ts`: add
       `__Q2L_AAC_POLYFILL__: 'true'` beside `__Q2L_DEV_MODULES__`. - New `src/renderer/src/modules/replays/export/aac-polyfill.ts` — the only file that names the
       package: `createAacPolyfill({ enabled, load })` returning `{ ensure(): Promise<boolean>,
-    registered(): boolean }`; `ensure` returns false without loading when `!enabled`, otherwise
+registered(): boolean }`; `ensure` returns false without loading when `!enabled`, otherwise
       memoises one promise that runs `load()` (default `() => import('@mediabunny/aac-encoder')`)
       and calls `registerAacEncoder()` once; a failed load resolves false (and is not retried in the
       session). Export a session singleton `aacPolyfill = createAacPolyfill({ enabled: AAC_POLYFILL
-    })`. The `import()` must sit inside a branch guarded by the compile-time `AAC_POLYFILL`
+})`. The `import()` must sit inside a branch guarded by the compile-time `AAC_POLYFILL`
       constant so a release build drops the chunk. - Tests: `aac-polyfill.test.ts` — "ensure registers the encoder exactly once per session"
       (three `ensure()` calls, fake `load` counted once, `registerAacEncoder` once), "a disabled
       polyfill never loads", "a failed load reports no polyfill"; `src/architecture.test.ts` —
@@ -210,15 +210,15 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
 
 - [x] **D4 — The forced audio tier reaches the renderer in dev and test builds only.**
       Contract-first in `src/shared/modules/replays.ts`: `REPLAYS_HANDLERS.exportAudioFlags:
-  'export.audioFlags'`, an empty-object payload schema in the schema map (mirror
+'export.audioFlags'`, an empty-object payload schema in the schema map (mirror
       `exportReveal`'s entries at the `REPLAYS_HANDLERS` table, the schema map ~line 819 and the
       handler type map ~line 966), result `{ forceAudioTier: 'webcodecs' | 'polyfill' | 'none' |
-  null }`. Pure `forcedAudioTier(raw: string | undefined, devBuild: boolean)` in
+null }`. Pure `forcedAudioTier(raw: string | undefined, devBuild: boolean)` in
       `src/shared/replays/export-audio-flags.ts`: null unless `devBuild` and `raw` is one of the three
       values. Main `src/main/modules/replays/index.ts`: `handle(REPLAYS_HANDLERS.exportAudioFlags,
-  () => ok({ forceAudioTier: forcedAudioTier(app.env.Q2L_EXPORT_FORCE_AUDIO_TIER, DEV_MODULES)
-  }))` beside the `exportOpen` handler (~line 585). Renderer `src/renderer/src/modules/replays/
-  client.ts`: `exportAudioFlags()` beside `exportOpen`. Test
+() => ok({ forceAudioTier: forcedAudioTier(app.env.Q2L_EXPORT_FORCE_AUDIO_TIER, DEV_MODULES)
+}))` beside the `exportOpen` handler (~line 585). Renderer `src/renderer/src/modules/replays/
+client.ts`: `exportAudioFlags()` beside `exportOpen`. Test
       `src/shared/replays/export-audio-flags.test.ts`: "the forced tier is read only in dev and test
       builds" (release → null even with a value), "an unknown value forces nothing". The IPC
       coverage/boot checks must stay green.
@@ -229,7 +229,7 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
       (D1 types). With `opts.audio`, call `selectAudioTier` **before** `sink.open`; a refusal
       returns `{ kind: 'failed', key: 'replays.export.error.noAudioEncoder' }` without opening a
       file. Tier `ffmpeg` is treated as that refusal too (no sink until 313). - Supply the default `audioTrack`: `new mb.AudioSampleSource({ codec: 'aac', bitrate:
-    DEFAULT_AAC_BITRATE })` added with `output.addAudioTrack(source)` **before `output.start()`**
+DEFAULT_AAC_BITRATE })` added with `output.addAudioTrack(source)` **before `output.start()`**
       (Mediabunny rejects tracks after start); 305's samples go in unchanged. - `ExportProgress` gains `audioEncoder: 'webcodecs' | 'polyfill' | null` (null with sound
       off), set in every `onProgress`. - `export-harness.ts`/`runVideoExport` stay video-only (305 decision). - Tests in `export-controller.test.ts` (extend its fake Mediabunny with an `AudioSampleSource`
       spy and the fake capture's `takeAudio`): "with WebCodecs AAC the export reports the
@@ -242,7 +242,7 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
       `ExportDialog.tsx` rows are the pattern. Need → component: on/off option → kit `Switch`
       (`src/renderer/src/components/ui/controls.tsx`) labelled `replays.export.sound.label`,
       testId `replays-export-sound`; unavailable reason → `UnavailableHint` (`../components/
-  UnavailableHint`, `reasonKey="replays.export.error.noAudioEncoder"`, testId
+UnavailableHint`, `reasonKey="replays.export.error.noAudioEncoder"`, testId
       `replays-export-sound-reason`) wired via `aria-describedby` like the marks reason; audio
       encoder during progress → `KeyValue` label `replays.export.progress.audioEncoder`, value
       `replays.export.audioEncoder.webcodecs|polyfill`, testId `replays-export-audio-encoder`
@@ -265,7 +265,7 @@ Needs 305 done (its `audio`/`audioTrack` controller seam, `takeAudio`, fake-engi
 - [x] **D7 — Flows: the polyfill path and the no-encoder path.**
       `scripts/lib/mp4-probe.mjs`: add `audioTrackInfo(path)` beside `openVideoTrack` (Mediabunny
       `Input` + `FilePathSource` + `ALL_FORMATS`, `getPrimaryAudioTrack()` → `{ codec, sampleRate,
-  numberOfChannels, durationS }` or null). New flows mirroring
+numberOfChannels, durationS }` or null). New flows mirroring
       `scripts/flows/replays-integrated-export-dialog.mjs` (same fixture variant, `setup()` env with
       `Q2L_UI_SAVE_FILE`), each registered in `scripts/flows/areas.json` next to that flow: - `scripts/flows/replays-export-audio-polyfill.mjs` (env `Q2L_EXPORT_FORCE_AUDIO_TIER=polyfill`):
       open the dialog without error, Sound on, export a short range, the progress row

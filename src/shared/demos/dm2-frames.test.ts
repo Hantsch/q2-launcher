@@ -445,4 +445,32 @@ describe('createDm2FrameCounter', () => {
     expect(result).toEqual({ ok: true, frames, durationMs: frames * DEMO_FRAME_MS, complete: true })
     expect(elapsed).toBeLessThanOrEqual(1000)
   })
+
+  it('observing sounds and frames leaves the count unchanged', () => {
+    for (const protocol of PROTOCOLS) {
+      const bytes = buildDm2Stream({
+        protocol,
+        blocks: [
+          [...everySizedMessage(), dm2Msg.frame(1)],
+          [...everySizedMessage()],
+          [dm2Msg.frame(2)],
+        ],
+        terminate: true,
+      })
+      let sounds = 0
+      let frames = 0
+      const observed = createDm2FrameCounter({
+        onServerdata() {},
+        onConfigstring() {},
+        onLayout() {},
+        onSound: () => sounds++,
+        onFrame: () => frames++,
+        onMuzzleflash() {},
+      })
+      observed.push(bytes)
+      expect(observed.finish()).toEqual(count(bytes))
+      expect(frames).toBe(2)
+      expect(sounds).toBe(4)
+    }
+  })
 })
