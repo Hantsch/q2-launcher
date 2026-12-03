@@ -10,7 +10,7 @@ created: 2026-12-02
 
 `cn` does not merge classes, so size overrides on kit controls (`h-6`, `h-7`, `h-8`, `h-11`) are silently ignored: the action bar's map select asks for 24 px and renders 36 px. The kit needs a real `sm` size.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-T9, DS-C1 in the [design system](../design/README.md). Screens: Shell chrome, Library, Config profile, Demos, Cinema overlay.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-T9, DS-C1 in the [design system](../../design/README.md). Screens: Shell chrome, Library, Config profile, Demos, Cinema overlay.
 
 ## Acceptance Criteria
 

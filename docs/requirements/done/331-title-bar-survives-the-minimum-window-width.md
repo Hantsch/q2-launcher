@@ -10,7 +10,7 @@ created: 2026-12-02
 
 At 940 px the title bar pushes Settings and the window controls off-screen on every screen, so the window cannot be closed or moved from its chrome.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-A0, open question 6 in the [design system](../design/README.md). Screens: Shell chrome; every screen at 940 px.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-A0, open question 6 in the [design system](../../design/README.md). Screens: Shell chrome; every screen at 940 px.
 
 ## Acceptance Criteria
 

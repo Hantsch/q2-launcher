@@ -10,7 +10,7 @@ created: 2026-12-02
 
 Eight screens hand-build their `h1` header with a tracking literal. The kit gets a `PageHeader` (title, count or status line, actions) and the screens use it.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-C6, DS-T4 in the [design system](../design/README.md). Screens: Library, Config list, Downloads, Mods, Servers, Demos, Settings, Assets.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-C6, DS-T4 in the [design system](../../design/README.md). Screens: Library, Config list, Downloads, Mods, Servers, Demos, Settings, Assets.
 
 ## Acceptance Criteria
 

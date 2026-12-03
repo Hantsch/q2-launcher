@@ -10,7 +10,7 @@ created: 2026-12-02
 
 Dialog titles and settings section titles render at 16 px, one step under the 18 px title step in the design system (open question 1; the recommendation is to move them).
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-T2, open question 1 in the [design system](../design/README.md). Screens: Dialogs, Settings.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-T2, open question 1 in the [design system](../../design/README.md). Screens: Dialogs, Settings.
 
 ## Acceptance Criteria
 

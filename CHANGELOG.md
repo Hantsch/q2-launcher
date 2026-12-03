@@ -12,10 +12,6 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
-### Fixed
-
-- Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
-
 ### Added
 
 - Demos can play inside the launcher, with sound, seek, speed and frame steps (experimental), switchable in Settings.
@@ -30,6 +26,7 @@ version section when a release actually ships.
 
 ### Fixed
 
+- Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
 - At the smallest window size the title bar keeps Settings and the window buttons in view.
 - A watchlist re-check started while browsing LAN no longer stays pending.
 - Unsaved config edits no longer reach disk from an address-book add or switch bind; alias flags survive restarts.

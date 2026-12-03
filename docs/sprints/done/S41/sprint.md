@@ -1,6 +1,6 @@
 ---
 sprint: S41
-status: in-progress
+status: done
 branch: dev
 milestone: design baseline A — chrome, headers, type and kit sizes
 ---
@@ -23,7 +23,7 @@ From the 2026-12-02 design review baseline: the title bar keeps Settings and the
 
 - 331 first: at 940 px the window cannot be closed from its chrome.
 - 344 (token cleanup) precedes 341 and 335 so the title step and small sizes land on the cleaned token set.
-- Source: [design review 2026-12-02](../../design/reviews/2026-12-02-baseline.md). Screens B and C follow in S45 and S46.
+- Source: [design review 2026-12-02](../../../design/reviews/2026-12-02-baseline.md). Screens B and C follow in S45 and S46.
 
 ## Regression gate
 

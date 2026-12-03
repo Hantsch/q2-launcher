@@ -10,7 +10,7 @@ created: 2026-12-02
 
 Twelve font sizes, twelve letter spacings, eight off-tier radii and several literal glow shadows are in use where the design system has a handful of tokens.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-T2, DS-T4, DS-T6, DS-T7 in the [design system](../design/README.md). Screens: Shell chrome, Servers, Demos, Mods, Home, Library, Cinema overlay.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-T2, DS-T4, DS-T6, DS-T7 in the [design system](../../design/README.md). Screens: Shell chrome, Servers, Demos, Mods, Home, Library, Cinema overlay.
 
 ## Acceptance Criteria
 
