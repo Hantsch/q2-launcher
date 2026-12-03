@@ -160,6 +160,28 @@ describe('the default launch dependency every real run uses', () => {
   })
 })
 
+describe('a run is silent', () => {
+  test('every launch carries --mute-audio, before the extra launch args', async () => {
+    const launch = vi.fn(async () => {
+      throw new Error('stub launch — this test never expects a real window')
+    })
+    await expect(
+      withApp(
+        {
+          variant: TEST_VARIANT,
+          extraArgs: ['--lang=de-DE'],
+          deps: { launch, ensureBuild: vi.fn() },
+        },
+        async () => {},
+      ),
+    ).rejects.toThrow()
+
+    const [options] = launch.mock.calls[0]
+    expect(options.args).toContain('--mute-audio')
+    expect(options.args.indexOf('--mute-audio')).toBeLessThan(options.args.indexOf('--lang=de-DE'))
+  })
+})
+
 describe('a flow can pass its own extra Electron launch args', () => {
   test('extra launch args are appended after the user-data-dir switch', async () => {
     const ensureBuild = vi.fn()

@@ -361,9 +361,12 @@ async function launchApp({
   const log = new RunLog()
   const state = { expectedExit: false }
 
+  // `--mute-audio`: a run never plays sound on the maintainer's speakers; playback state is
+  // still driven and asserted, only the output device is silent.
+  const baseArgs = [`--user-data-dir=${resolvedUserDataDir}`, '--mute-audio']
   const launchArgs = executablePath
-    ? [`--user-data-dir=${resolvedUserDataDir}`, ...extraArgs]
-    : [join(REPO_ROOT, MAIN_ENTRY), `--user-data-dir=${resolvedUserDataDir}`, ...extraArgs]
+    ? [...baseArgs, ...extraArgs]
+    : [join(REPO_ROOT, MAIN_ENTRY), ...baseArgs, ...extraArgs]
 
   let app
   try {
