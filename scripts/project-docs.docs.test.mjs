@@ -95,6 +95,13 @@ describe('lane map in CLAUDE.md', () => {
     expect(cells(rows[0])).toEqual(['Lane', 'Trigger', 'Command', 'OS', 'Blocks'])
   })
 
+  test('the engine lane row runs test:engine and joins verify:release', () => {
+    const row = rows.find((l) => cells(l)[0] === 'engine')
+    expect(row).toBeDefined()
+    expect(row).toContain('npm run test:engine')
+    expect(row).toContain('verify:release')
+  })
+
   test('every workflow and npm script the lane map names exists', () => {
     const text = body.join('\n')
     const workflows = new Set(readdirSync(WORKFLOWS_DIR))

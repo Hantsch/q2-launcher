@@ -168,6 +168,10 @@ const engineWindow = startEngineWindow({
     '/': page,
     '/index.html': page,
     '/boot.js': { path: join(BUDGET_DIR, 'page.js'), type: 'text/javascript; charset=utf-8' },
+    '/engine-page.js': {
+      path: join(BUDGET_DIR, '..', 'page', 'engine-page.js'),
+      type: 'text/javascript; charset=utf-8',
+    },
   },
   jsonRoutes: { '/config.json': CONFIG },
   // Focused: the engine only treats itself as active, and renders at full rate, with focus.

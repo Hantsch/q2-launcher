@@ -1,0 +1,192 @@
+// `npm run test:engine` plays every demo under tests/engine/demos/ twice in the built engine on
+// SwiftShader and compares the sampled frames' hashes with the golden file and with each other.
+// Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame or a missing
+// golden, 2 on a usage or setup error. (story 304)
+//
+//   npm run test:engine [-- --demo <name>] [--break-frame <n>] [--update]
+//
+// --update records the golden file from a run whose two plays agree; --break-frame inverts a block
+// of that frame in both plays to show what a failure looks like.
+
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
+import { makeFail, resolveEngineInputs } from '../../spikes/lib/engine-launch.mjs'
+import { REPO_ROOT } from './data.mjs'
+import {
+  GOLDEN_SETUP,
+  buildGolden,
+  diffRgba,
+  emsdkVersion,
+  evaluate,
+  exitCode,
+  flipRows,
+  parseArgs,
+  pngPlan,
+  summaryLine,
+} from './golden.mjs'
+import { readUpstream } from './lib.mjs'
+
+const fail = makeFail('test:engine')
+const UPDATE_COMMAND = 'npm run test:engine -- --update'
+const DEMOS_DIR = join(REPO_ROOT, 'tests', 'engine', 'demos')
+const GOLDEN_DIR = join(REPO_ROOT, 'tests', 'engine', 'golden')
+const MAIN = fileURLToPath(new URL('./golden/main.mjs', import.meta.url))
+const { width, height } = GOLDEN_SETUP
+
+let args
+try {
+  args = parseArgs(process.argv.slice(2))
+} catch (error) {
+  fail(error.message)
+}
+
+// Golden frames are drawn from the shareware data only, whatever retail install is configured.
+const { engineDir, paks } = resolveEngineInputs(fail, { allowRetail: false })
+
+const available = readdirSync(DEMOS_DIR)
+  .filter((name) => name.endsWith('.dm2'))
+  .map((name) => name.slice(0, -'.dm2'.length))
+  .sort()
+if (args.demo !== undefined && !available.includes(args.demo))
+  fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ') || 'none'}`)
+const demos = args.demo === undefined ? available : [args.demo]
+if (demos.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
+
+// Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
+function runElectron(env) {
+  const electronBinary = createRequire(import.meta.url)('electron')
+  const childEnv = { ...process.env, ...env }
+  delete childEnv.ELECTRON_RUN_AS_NODE
+  return new Promise((resolve) => {
+    const child = spawn(electronBinary, [MAIN], { stdio: 'inherit', env: childEnv })
+    child.on('error', (e) => fail(`could not start electron: ${e.message}`))
+    child.on('exit', (code) => resolve(code ?? 1))
+  })
+}
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const readRaw = (outDir, run, frame) => readFileSync(join(outDir, 'raw', `run${run}-${frame}.rgba`))
+const writePng = (path, topDownRgba) =>
+  sharp(Buffer.from(topDownRgba), { raw: { width, height, channels: 4 } })
+    .png()
+    .toFile(join(REPO_ROOT, path))
+
+/** The stored golden PNG, top row first, only when its pixels still hash to the golden value. */
+async function storedGolden(outDir, frame, expectedSha) {
+  const path = join(outDir, 'golden', `${frame}.png`)
+  if (!existsSync(path) || !expectedSha) return null
+  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  if (info.width !== width || info.height !== height) return null
+  return sha256(flipRows(data, width, height)) === expectedSha ? new Uint8Array(data) : null
+}
+
+async function writeNondeterministic(demo, outDir, evaluation) {
+  const dir = `.engine-test/${demo}`
+  for (const { frame } of evaluation.failures.filter((f) => f.kind === 'nondeterministic')) {
+    const sides = [1, 2].map((run) =>
+      existsSync(join(outDir, 'raw', `run${run}-${frame}.rgba`))
+        ? flipRows(readRaw(outDir, run, frame), width, height)
+        : null,
+    )
+    for (const [i, rgba] of sides.entries())
+      if (rgba) await writePng(`${dir}/${frame}.run${i + 1}.png`, rgba)
+    if (sides[0] && sides[1])
+      await writePng(`${dir}/${frame}.runs-diff.png`, diffRgba(sides[0], sides[1]))
+  }
+}
+
+async function writeGoldenMismatches(demo, outDir, evaluation, golden) {
+  const expected = new Map()
+  for (const f of evaluation.failures.filter((f) => f.kind === 'golden' && f.frame !== null)) {
+    const stored = await storedGolden(outDir, f.frame, golden?.frames?.[f.frame])
+    if (stored) expected.set(f.frame, stored)
+    else
+      console.error(
+        `test:engine: ${demo}: frame ${f.frame}: expected frame not stored on this machine`,
+      )
+  }
+  const plan = pngPlan(evaluation, { storedExpected: [...expected.keys()] })
+  const actual = new Map()
+  for (const { frame, path } of plan.actual) {
+    if (!existsSync(join(outDir, 'raw', `run1-${frame}.rgba`))) continue
+    actual.set(frame, flipRows(readRaw(outDir, 1, frame), width, height))
+    await writePng(path, actual.get(frame))
+  }
+  for (const { frame, path } of plan.expected) await writePng(path, expected.get(frame))
+  for (const { frame, path } of plan.diff)
+    if (actual.has(frame)) await writePng(path, diffRgba(expected.get(frame), actual.get(frame)))
+}
+
+async function update(demo, outDir, run, selfCheck, goldenFile) {
+  const plan = pngPlan(selfCheck, { update: true })
+  rmSync(join(outDir, 'golden'), { recursive: true, force: true })
+  mkdirSync(join(outDir, 'golden'), { recursive: true })
+  for (const { frame, path } of plan.golden)
+    await writePng(path, flipRows(readRaw(outDir, 1, frame), width, height))
+  const golden = buildGolden({
+    run: run.runs[0],
+    engineCommit: readUpstream(readFileSync(join(REPO_ROOT, 'engine', 'UPSTREAM'), 'utf8')).commit,
+    emsdk: emsdkVersion(readFileSync(join(REPO_ROOT, 'engine', 'docker', 'Dockerfile'), 'utf8')),
+    date: new Date().toISOString().slice(0, 10),
+  })
+  mkdirSync(GOLDEN_DIR, { recursive: true })
+  writeFileSync(goldenFile, `${JSON.stringify(golden, null, 2)}\n`)
+  console.log(
+    `test:engine: ${demo}: wrote tests/engine/golden/${demo}.${GOLDEN_SETUP.renderer}.json (${plan.golden.length} frames)`,
+  )
+}
+
+const results = []
+for (const demo of demos) {
+  const outDir = join(REPO_ROOT, '.engine-test', demo)
+  const goldenFile = join(GOLDEN_DIR, `${demo}.${GOLDEN_SETUP.renderer}.json`)
+  // The stored golden PNGs outlive a run; everything else is this run's output.
+  if (existsSync(outDir))
+    for (const entry of readdirSync(outDir))
+      if (entry !== 'golden') rmSync(join(outDir, entry), { recursive: true, force: true })
+
+  console.log(
+    `test:engine: ${demo}: renderer=${GOLDEN_SETUP.renderer}${args.update ? ' update' : ''}`,
+  )
+  const code = await runElectron({
+    Q2L_SPIKE_ENGINE_DIR: engineDir,
+    Q2L_SPIKE_PAKS: JSON.stringify(paks),
+    Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
+    Q2L_GOLDEN_DEMO: demo,
+    Q2L_GOLDEN_FILE: goldenFile,
+    Q2L_GOLDEN_UPDATE: args.update ? '1' : '',
+    Q2L_GOLDEN_BREAK_FRAME: args.breakFrame === undefined ? '' : String(args.breakFrame),
+  })
+  if (code !== 0) fail(`${demo}: the engine run failed (exit ${code})`)
+  const run = JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8'))
+
+  if (args.update) {
+    const selfCheck = evaluate({ demo, golden: null, runs: run.runs })
+    const nondeterministic = selfCheck.failures.filter((f) => f.kind === 'nondeterministic')
+    if (nondeterministic.length > 0) {
+      await writeNondeterministic(demo, outDir, selfCheck)
+      for (const f of nondeterministic) console.error(`test:engine: ${f.message}`)
+      fail(`${demo}: refusing to record a golden from a nondeterministic run`)
+    }
+    await update(demo, outDir, run, selfCheck, goldenFile)
+  }
+
+  const golden = existsSync(goldenFile) ? JSON.parse(readFileSync(goldenFile, 'utf8')) : null
+  const evaluation = evaluate({ demo, golden, runs: run.runs })
+  if (!golden)
+    console.error(
+      `test:engine: ${demo}: no golden at tests/engine/golden/${demo}.${GOLDEN_SETUP.renderer}.json - record one with ${UPDATE_COMMAND}`,
+    )
+  await writeNondeterministic(demo, outDir, evaluation)
+  await writeGoldenMismatches(demo, outDir, evaluation, golden)
+  for (const line of evaluation.lines) console.error(`test:engine: ${line}`)
+  results.push(evaluation)
+}
+
+for (const result of results) console.log(`test:engine: ${result.demo}: ${summaryLine(result)}`)
+process.exit(exitCode(results))

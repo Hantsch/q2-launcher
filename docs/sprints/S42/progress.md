@@ -1,3 +1,20 @@
 - 2026-12-03T20:34:14 · refine · 304 305 306 307 308 309 310 · started
 - 2026-12-03T20:34:14 · TD-080 · engine lane · started
 - 2026-12-03T20:42:04 · refine · 304 305 306 307 308 309 310 · done
+- 2026-12-03T20:46:00 · 304 · build · started
+- 2026-12-03T20:46:28 · 304 · D1 shared page module · started
+- 2026-12-03T20:49:45 · 304 · D1 shared page module · done
+- 2026-12-03T20:49:45 · 304 · D2 golden logic · started
+- 2026-12-03T20:49:45 · 304 · D4 verify-release · started
+- 2026-12-03T20:49:45 · 304 · D5 lane row and guards · started
+- 2026-12-03T20:51:14 · 304 · D2 golden logic · done
+- 2026-12-03T20:51:14 · 304 · D4 verify-release · done
+- 2026-12-03T20:51:14 · 304 · D5 lane row and guards · done
+- 2026-12-03T20:51:14 · 304 · D3 test:engine lane · started
+- 2026-12-03T20:59:10 · 304 · D3 test:engine lane · done
+- 2026-12-03T20:59:10 · 304 · verify · started
+- 2026-12-03T21:02:06 · 304 · verify · done
+- 2026-12-03T21:02:06 · 304 · review 1 · started
+- 2026-12-03T21:05:36 · 304 · review 1 · done
+- 2026-12-03T21:05:36 · 304 · story · done
+- 2026-12-03T21:34:06 · TD-080 · engine lane · done

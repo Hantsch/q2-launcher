@@ -415,3 +415,4 @@ second roadmap.
 - 341 — Dialog and settings section titles use the 18 px step · S41 · open question 1 decided, titles tied to the title step by a docs-lane test
 - 335 — Kit controls have a working small size · S41 · Select/Input size xs/sm/md/lg replaces ignored className heights; scan test and flow pin it
 - 331 — The title bar survives the minimum window width · S41 · icon-only nav below xl keeps Settings and the window controls in view at 940 px; flow pins it
+- 304 — Golden frames guard the engine's picture · S42 · `npm run test:engine` checks SwiftShader golden frames with a determinism self-check; `verify:release` runs it.

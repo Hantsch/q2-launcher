@@ -1067,6 +1067,8 @@ are not part of the repo's story format; they are kept here only for sizing the 
 10. **The engine lane in the release path.** Story 304 adds the "engine" lane to CLAUDE.md
     `## Test lanes`. Story 316 puts `npm run test:engine` into `verify:release`, which makes the
     lane **blocking for releases**. That changes lane policy and needs the maintainer.
+    **Resolved by 304:** the lane row is blocking in release-prep; Docker unreachable is skipped
+    with its reason.
 
 ## Sources
 

@@ -1,0 +1,196 @@
+// Pure golden-frame logic for `npm run test:engine`; no I/O, no Electron, no Node imports: the
+// golden page imports it in the browser too.
+
+export const GOLDEN_SETUP = Object.freeze({
+  renderer: 'swiftshader',
+  width: 640,
+  height: 480,
+  fps: 30,
+  seed: 1,
+})
+
+export const HASH_EVERY = 15
+
+const USAGE = 'usage: npm run test:engine -- [--demo <name>] [--break-frame <n>] [--update]'
+
+export function parseArgs(argv) {
+  const out = { update: false }
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === '--update') out.update = true
+    else if (arg === '--demo') {
+      const value = argv[++i]
+      if (!value || value.startsWith('--')) throw new Error(`--demo needs a name. ${USAGE}`)
+      out.demo = value
+    } else if (arg === '--break-frame') {
+      const value = argv[++i]
+      const n = Number(value)
+      if (!/^\d+$/.test(value ?? '') || n <= 0 || n % HASH_EVERY !== 0)
+        throw new Error(`--break-frame needs a positive multiple of ${HASH_EVERY}, got ${value}`)
+      out.breakFrame = n
+    } else throw new Error(`unknown argument ${arg}. ${USAGE}`)
+  }
+  if (out.update && out.breakFrame !== undefined)
+    throw new Error(`--update cannot be combined with --break-frame. ${USAGE}`)
+  return out
+}
+
+export function emsdkVersion(dockerfileText) {
+  const match = /^FROM\s+emscripten\/emsdk:([^\s@]+)/m.exec(dockerfileText)
+  if (!match) throw new Error('no FROM emscripten/emsdk:<version> line in the Dockerfile')
+  return match[1]
+}
+
+export function assertSwiftShader(glRenderer) {
+  if (typeof glRenderer !== 'string' || !glRenderer.includes('SwiftShader'))
+    throw new Error(`golden frames need SwiftShader, the page was drawn by: ${glRenderer}`)
+}
+
+const byIndex = (run) => new Map(run.map((f) => [String(f.frame), f.sha256]))
+const numeric = (a, b) => a - b
+
+/**
+ * A failure is `{ frame, kind: 'golden' | 'nondeterministic', expected, actual, message }`;
+ * `frame` is null for a failure about the golden file as a whole.
+ */
+export function evaluate({ demo, golden, runs: [run1, run2] }) {
+  const failures = []
+  const first = byIndex(run1)
+  const second = byIndex(run2)
+  const indices = [
+    ...new Set([...first.keys(), ...second.keys(), ...Object.keys(golden?.frames ?? {})]),
+  ]
+    .map(Number)
+    .sort(numeric)
+  const fail = (frame, kind, expected, actual, what) =>
+    failures.push({
+      frame,
+      kind,
+      expected,
+      actual,
+      message: `${demo}: ${what}${frame === null ? '' : ` frame ${frame}`}: expected ${expected ?? 'none'}, actual ${actual ?? 'none'}`,
+    })
+
+  let setupOk = true
+  if (!golden) {
+    setupOk = false
+    failures.push({
+      frame: null,
+      kind: 'golden',
+      expected: null,
+      actual: null,
+      message: `${demo}: no golden recorded - record one with --update`,
+    })
+  } else {
+    for (const key of Object.keys(GOLDEN_SETUP)) {
+      if (golden[key] !== GOLDEN_SETUP[key]) {
+        setupOk = false
+        fail(
+          null,
+          'golden',
+          `${key}=${golden[key]}`,
+          `${key}=${GOLDEN_SETUP[key]}`,
+          'golden setup differs',
+        )
+      }
+    }
+  }
+
+  let goldenEqual = 0
+  let selfEqual = 0
+  for (const frame of indices) {
+    const key = String(frame)
+    const actual = first.get(key)
+    const expected = golden?.frames?.[key]
+    if (first.get(key) === second.get(key)) selfEqual++
+    else fail(frame, 'nondeterministic', actual, second.get(key), 'nondeterministic frame')
+    if (!setupOk) continue
+    if (expected !== undefined && expected === actual) goldenEqual++
+    else fail(frame, 'golden', expected, actual, 'frame differs from the golden')
+  }
+
+  const total = indices.length
+  const lines = failures.map((f) => f.message)
+  return {
+    demo,
+    goldenEqual,
+    selfEqual,
+    total,
+    failures,
+    frames: [...first.keys()].map(Number).sort(numeric),
+    lines,
+  }
+}
+
+export function summaryLine({ goldenEqual, selfEqual, total }) {
+  return `golden: ${goldenEqual}/${total} equal, self-check: ${selfEqual}/${total} equal`
+}
+
+export function exitCode(results) {
+  return results.every((r) => r.failures.length === 0) ? 0 : 1
+}
+
+export function buildGolden({ run, engineCommit, emsdk, date }) {
+  const frames = {}
+  for (const { frame, sha256 } of [...run].sort((a, b) => a.frame - b.frame))
+    frames[String(frame)] = sha256
+  return { engineCommit, emsdk, date, ...GOLDEN_SETUP, frames }
+}
+
+/**
+ * Which PNGs a run writes under `.engine-test/<demo>/`. `storedExpected` lists the frame indices
+ * whose golden PNG exists; without one there is nothing to show as expected or to diff against.
+ */
+export function pngPlan(evaluation, { update = false, storedExpected = [] } = {}) {
+  const dir = `.engine-test/${evaluation.demo}`
+  const stored = new Set(storedExpected.map(Number))
+  const plan = { actual: [], expected: [], diff: [], golden: [] }
+  const differing = [
+    ...new Set(
+      evaluation.failures
+        .filter((f) => f.kind === 'golden' && f.frame !== null)
+        .map((f) => f.frame),
+    ),
+  ].sort(numeric)
+  for (const frame of differing) {
+    plan.actual.push({ frame, path: `${dir}/${frame}.actual.png` })
+    if (stored.has(frame)) {
+      plan.expected.push({ frame, path: `${dir}/${frame}.expected.png` })
+      plan.diff.push({ frame, path: `${dir}/${frame}.diff.png` })
+    }
+  }
+  if (update)
+    for (const frame of evaluation.frames)
+      plan.golden.push({ frame, path: `${dir}/golden/${frame}.png` })
+  return plan
+}
+
+/** Differing pixels red, equal ones dimmed to a quarter. */
+export function diffRgba(a, b) {
+  if (a.length !== b.length)
+    throw new Error(`images differ in size: ${a.length} vs ${b.length} bytes`)
+  const out = new Uint8Array(a.length)
+  for (let i = 0; i < a.length; i += 4) {
+    const same =
+      a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]
+    if (same) {
+      out[i] = a[i] >> 2
+      out[i + 1] = a[i + 1] >> 2
+      out[i + 2] = a[i + 2] >> 2
+      out[i + 3] = 255
+    } else {
+      out[i] = 255
+      out[i + 3] = 255
+    }
+  }
+  return out
+}
+
+/** readPixels returns the bottom row first; PNGs want the top row first. */
+export function flipRows(rgba, width, height) {
+  const stride = width * 4
+  const out = new Uint8Array(rgba.length)
+  for (let y = 0; y < height; y++)
+    out.set(rgba.subarray((height - 1 - y) * stride, (height - y) * stride), y * stride)
+  return out
+}

@@ -200,6 +200,33 @@ describe('test discovery', () => {
     },
   )
 
+  test.skipIf(!IS_WORK_TREE_ROOT)('no unit test starts the engine lane', () => {
+    const tracked = git(['ls-files']).split('\n').filter(Boolean)
+    const testFiles = tracked.filter((path) => /\.test\.[cm]?[jt]sx?$/.test(path))
+    const lane = /test-engine\.mjs|golden\/main\.mjs|engine-window\.mjs/
+
+    // This file names the lane in its own pattern.
+    const importers = testFiles.filter(
+      (path) =>
+        !path.endsWith('repo-hygiene.test.mjs') &&
+        lane.test(readFileSync(join(REPO_ROOT, path), 'utf8')),
+    )
+    expect(importers).toEqual([])
+
+    const goldenDir = join(REPO_ROOT, 'scripts/engine/golden')
+    const golden = existsSync(goldenDir)
+      ? readdirSync(goldenDir, { recursive: true }).map(
+          (f) => `scripts/engine/golden/${String(f).replaceAll('\\', '/')}`,
+        )
+      : []
+    const included = golden.filter(
+      (path) =>
+        vitestConfig.test.include.some((glob) => matchesGlob(path, glob)) &&
+        !(vitestConfig.test.exclude ?? []).some((glob) => matchesGlob(path, glob)),
+    )
+    expect(included).toEqual([])
+  })
+
   test('check:docs fails when either the link checker or the docs lane fails', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
     const script = pkg.scripts['check:docs']

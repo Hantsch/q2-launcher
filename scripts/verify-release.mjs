@@ -25,8 +25,10 @@
 // every flow ui-flows.yml's windows-verify job runs, read from the snapshot), the packaged launch
 // smoke (package:dir:smoke, then about-release-notes against the unpacked app) and last
 // `release.mjs --dry-run` at the planned version (the release job's own code minus commit, tag
-// and publish). After the two gates a failing step is reported and the run goes on, so one run
-// names every red step. A test (scripts/verify-release.test.mjs) fails when a blocking CI step has
+// and publish). The engine lane (`engine:build`, `test:engine`) runs after everything else; when
+// `docker info` fails it is skipped with the reason and the run can still be green. Missing engine
+// data is an error there, not a skip, and this script never runs `engine:data`. After the two
+// gates a failing step is reported and the run goes on, so one run names every red step. A test (scripts/verify-release.test.mjs) fails when a blocking CI step has
 // no local step here and no stated reason. Linux is not part of this gate: `npm run verify:linux`
 // runs every Linux check under act + Docker. Exit code 0 means every step passed.
 //
@@ -52,7 +54,7 @@ import { REPO_ROOT } from './lib/paths.mjs'
 import { runnerEnv, runNpm } from './lib/runner-env.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import { buildRecord, statusVerdict } from './lib/verify-release-record.mjs'
-import { hostSteps, PACKAGED_APP, runPhase } from './lib/verify-release-plan.mjs'
+import { hostSteps, PACKAGED_APP, runPhase, verdict } from './lib/verify-release-plan.mjs'
 import { loadWorkflow } from './lib/workflow-yaml.mjs'
 
 const IS_WIN = process.platform === 'win32'
@@ -237,17 +239,32 @@ function main() {
     uiFlows: loadWorkflow('ui-flows.yml', H),
     packagedApp: join(H, PACKAGED_APP),
   })
-  results.push(...runPhase('host', steps, execute))
+  let dockerReason
+  const skipReason = (step) => {
+    if (step.requires !== 'docker') return null
+    if (dockerReason === undefined) {
+      const probe = spawnSync('docker', ['info'], { encoding: 'utf-8' })
+      const firstLine = (probe.error?.message ?? probe.stderr ?? '').split(/\r?\n/).find(Boolean)
+      dockerReason =
+        probe.error || probe.status !== 0
+          ? `Docker unreachable: ${firstLine ?? 'docker info failed'}`
+          : null
+    }
+    return dockerReason
+  }
+  results.push(...runPhase('host', steps, execute, { skipReason }))
 
   // --- summary -----------------------------------------------------------------
   console.log(`\nverify:release summary - ${subjectLabel} merged into ${base} ${baseSha}`)
-  for (const { label, status, seconds } of results) {
-    console.log(`  ${status.padEnd(7)} ${label}${seconds === undefined ? '' : ` (${seconds}s)`}`)
+  for (const { label, status, seconds, reason } of results) {
+    const suffix = reason ? ` - ${reason}` : seconds === undefined ? '' : ` (${seconds}s)`
+    console.log(`  ${status.padEnd(7)} ${label}${suffix}`)
   }
-  const ok = results.every((result) => result.status === 'passed')
+  const ok = verdict(results)
   console.log(
     ok
-      ? '\nverify:release: GREEN - the PR checks and the release should pass.'
+      ? '\nverify:release: GREEN - the PR checks and the release should pass.' +
+          (dockerReason ? ` (engine lane skipped: ${dockerReason})` : '')
       : '\nverify:release: RED - fix the failed step(s) above before opening the PR.',
   )
   mkdirSync(dirname(RECORD_PATH), { recursive: true })
@@ -260,7 +277,9 @@ function main() {
         includedUncommitted: snap.changed,
         base,
         baseSha: baseFullSha,
-        failed: results.filter((r) => r.status !== 'passed').map((r) => r.label),
+        failed: results
+          .filter((r) => r.status === 'FAILED' || (r.status === 'skipped' && !r.reason))
+          .map((r) => r.label),
         finishedAt: new Date().toISOString(),
       }),
       null,

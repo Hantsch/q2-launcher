@@ -2,70 +2,27 @@
 // the factory call through real-time demo playback to stepped 1080p frames. The host owns the
 // frame loop (`_q2l_frame` per animation frame); the engine has no loop of its own. (story 298)
 
-import { loadData, report, watchCsp } from './lib/page.js'
-
-// Q2L_DEMO_* in engine/patches/0011-web-q2l-bridge-commands-and-state.patch.
-const DEMO_NONE = 0
-const DEMO_PLAYING = 2
-const DEMO_ENDED = 3
-const DEMO_ERROR = 4
+import { report, watchCsp } from './lib/page.js'
+import {
+  DEMO_ENDED,
+  DEMO_ERROR,
+  DEMO_NONE,
+  DEMO_PLAYING,
+  bootEngine,
+  stepFrames,
+  stepMsAt,
+} from './engine-page.js'
 
 const PHASE_TIMEOUT_MS = 90_000
 const WARMUP_CAP = 900
 const WARMUP_STREAK = 3
-// A build from before the host-owned frame loop lacks some of these; it cannot be measured.
-const REQUIRED_EXPORTS = [
-  '_q2l_frame',
-  '_q2l_state',
-  '_q2l_play_demo',
-  '_q2l_step',
-  '_q2l_frames_rendered',
-  '_q2l_resize',
-  'callMain',
-  'ccall',
-]
 
 Object.assign(document.documentElement.style, { margin: '0', background: '#000' })
 Object.assign(document.body.style, { margin: '0', background: '#000', overflow: 'hidden' })
 
 watchCsp()
 
-// Integer steps that keep exact demo time at `fps`, as _q2l_step takes whole ms (16/17/17 at 60).
-const stepMsAt = (i, fps) => Math.round(((i + 1) * 1000) / fps) - Math.round((i * 1000) / fps)
 const stepMs60 = (i) => stepMsAt(i, 60)
-const toHex = (buffer) =>
-  Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('')
-
-// The spikes/285-deterministic-step method: SHA-256 of the RGBA drawing buffer every
-// `hashEvery`-th step, read in the same task as the step because the buffer is cleared on composite.
-async function stepAndHash(engine, gl, config, demoState) {
-  let streak = 0
-  for (let warmup = 0; streak < WARMUP_STREAK; warmup++) {
-    if (warmup >= WARMUP_CAP)
-      throw new Error(`parity: no steady rendering after ${WARMUP_CAP} steps`)
-    const before = engine._q2l_frames_rendered()
-    engine._q2l_step(stepMsAt(warmup, config.fps))
-    const steady = engine._q2l_frames_rendered() - before === 1 && demoState() === DEMO_PLAYING
-    streak = steady ? streak + 1 : 0
-  }
-  const width = gl.drawingBufferWidth
-  const height = gl.drawingBufferHeight
-  const pixels = new Uint8Array(width * height * 4)
-  const hashes = []
-  for (let i = 0; i < config.steps; i++) {
-    const before = engine._q2l_frames_rendered()
-    engine._q2l_step(stepMsAt(i, config.fps))
-    const rendered = engine._q2l_frames_rendered() - before
-    if (rendered !== 1) throw new Error(`parity: step ${i} rendered ${rendered} frames`)
-    const frame = i + 1
-    if (frame % config.hashEvery !== 0) continue
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-    hashes.push({ frame, sha256: toHex(await crypto.subtle.digest('SHA-256', pixels)) })
-  }
-  if (new Set(hashes.map((h) => h.sha256)).size < 2)
-    throw new Error('parity: every sampled frame hashes the same - nothing was drawn')
-  return hashes
-}
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 const round2 = (n) => Math.round(n * 100) / 100
@@ -73,52 +30,10 @@ const round2 = (n) => Math.round(n * 100) / 100
 async function main() {
   const config = await (await fetch('config.json')).json()
   const parity = config.mode === 'parity'
-  const required = parity ? [...REQUIRED_EXPORTS, '_q2l_seed'] : REQUIRED_EXPORTS
-  const files = await loadData()
-  const { default: createEngine } = await import('./engine/q2pro.js')
-
-  // The engine draws into this id (engine/patches/0009-*).
-  const canvas = document.createElement('canvas')
-  canvas.id = 'q2l-engine-canvas'
-  canvas.width = config.canvasWidth
-  canvas.height = config.canvasHeight
-  Object.assign(canvas.style, {
-    display: 'block',
-    width: `${config.canvasWidth}px`,
-    height: `${config.canvasHeight}px`,
-  })
-  document.body.append(canvas)
-
-  const log = (text) => report({ type: 'log', text })
-  const factoryStart = performance.now()
-  const engine = await createEngine({ canvas, noInitialRun: true, print: log, printErr: log })
-  const factoryMs = performance.now() - factoryStart
-  const missing = required.filter((name) => typeof engine[name] !== 'function')
-  if (missing.length > 0)
-    throw new Error(`the engine build lacks ${missing.join(', ')} - run npm run engine:build`)
-  // Copying the game data into MEMFS is the host's cost, not the engine's: it stays out of startupMs.
-  for (const dir of ['/q2/baseq2/demos', '/q2home']) engine.FS.mkdirTree(dir)
-  for (const { vpath, bytes } of files) engine.FS.writeFile(`/q2/${vpath}`, bytes)
-  const mainStart = performance.now()
-  engine.callMain([
-    ...['+set', 'basedir', '/q2', '+set', 'homedir', '/q2home', '+set', 's_enable', '0'],
-    ...['+set', 'cl_autopause', '0', '+set', 'scr_showpause', '0', '+set', 'cl_demowait', '1'],
-    ...['+set', 'con_notifylines', '0', '+set', 'scr_demobar', '0'],
-    ...['+set', 'cl_async', '1', '+set', 'r_maxfps', '0'],
-  ])
-  const startupMs = factoryMs + (performance.now() - mainStart)
-
-  const gl = canvas.getContext('webgl2')
-  if (!gl) throw new Error('no WebGL2 context on the engine canvas')
-  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
-  const glRenderer = debugInfo
-    ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
-    : String(gl.getParameter(gl.RENDERER))
-
-  // HEAPU8 is replaced when the wasm memory grows: read it at use.
-  const demoState = () =>
-    new DataView(engine.HEAPU8.buffer).getInt32(engine._q2l_state() + config.demoStateOffset, true)
-  const playDemo = () => engine.ccall('q2l_play_demo', null, ['string'], [config.demo])
+  const { engine, canvas, gl, glRenderer, startupMs, demoState, playDemo } = await bootEngine(
+    config,
+    { extraExports: parity ? ['_q2l_seed'] : [] },
+  )
   const deadline = (phase) => {
     const end = performance.now() + PHASE_TIMEOUT_MS
     return () => {
@@ -131,7 +46,14 @@ async function main() {
     // Seeding follows init because the engine's own startup consumes the generator.
     engine._q2l_seed(config.seed)
     playDemo()
-    const hashes = await stepAndHash(engine, gl, config, demoState)
+    const hashes = []
+    await stepFrames(engine, gl, {
+      fps: config.fps,
+      hashEvery: config.hashEvery,
+      maxSteps: config.steps,
+      demoState,
+      onSample: ({ frame, sha256 }) => hashes.push({ frame, sha256 }),
+    })
     report({ type: 'done', measured: { hashes } })
     return
   }

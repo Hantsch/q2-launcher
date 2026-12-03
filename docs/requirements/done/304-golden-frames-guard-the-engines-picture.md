@@ -1,7 +1,7 @@
 ---
 id: 304
 title: Golden frames guard the engine's picture
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -38,34 +38,34 @@ frames: { "<index>": "<sha256>" } }`.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With the engine artefact and the shareware cache present, `npm run test:engine`
+- [x] **AC1** — With the engine artefact and the shareware cache present, `npm run test:engine`
       starts a headless Electron with SwiftShader (`--use-angle=swiftshader`,
       `--enable-unsafe-swiftshader`).
-- [ ] **AC2** — The lane renders every test demo (`tests/engine/demos/*.dm2`) at 640×480, 30 fps,
+- [x] **AC2** — The lane renders every test demo (`tests/engine/demos/*.dm2`) at 640×480, 30 fps,
       seed 1, flares off.
-- [ ] **AC3** — The lane compares the SHA-256 of every 15th frame with
+- [x] **AC3** — The lane compares the SHA-256 of every 15th frame with
       `tests/engine/golden/<demo>.swiftshader.json` and exits 0 with
       "golden: N/N equal, self-check: N/N equal".
-- [ ] **AC4** — A differing frame makes the lane exit non-zero.
-- [ ] **AC5** — For a differing frame, the lane writes to `.engine-test/<demo>/` the actual PNG,
+- [x] **AC4** — A differing frame makes the lane exit non-zero.
+- [x] **AC5** — For a differing frame, the lane writes to `.engine-test/<demo>/` the actual PNG,
       the expected PNG (when available) and a diff image.
-- [ ] **AC6** — For a differing frame, the log names the demo, the frame index and both hashes.
+- [x] **AC6** — For a differing frame, the log names the demo, the frame index and both hashes.
       `npm run test:engine -- --demo move-fire --break-frame 30` demonstrates this.
-- [ ] **AC7** — Every run renders each demo twice in the same process and compares both runs. A
+- [x] **AC7** — Every run renders each demo twice in the same process and compares both runs. A
       difference is its own named failure, "nondeterministic frame".
-- [ ] **AC8** — `npm run test:engine -- --update` rewrites the golden files.
-- [ ] **AC9** — Rewritten golden files carry the engine commit, the emsdk version and the date in
+- [x] **AC8** — `npm run test:engine -- --update` rewrites the golden files.
+- [x] **AC9** — Rewritten golden files carry the engine commit, the emsdk version and the date in
       the JSON header.
-- [ ] **AC10** — Without `--update`, the lane never changes a golden file.
-- [ ] **AC11** — A missing shareware cache stops the lane non-zero with a pointer to
+- [x] **AC10** — Without `--update`, the lane never changes a golden file.
+- [x] **AC11** — A missing shareware cache stops the lane non-zero with a pointer to
       `npm run engine:data`; it never skips silently.
-- [ ] **AC12** — A missing engine artefact stops the lane non-zero with a pointer to
+- [x] **AC12** — A missing engine artefact stops the lane non-zero with a pointer to
       `npm run engine:build`; it never skips silently.
-- [ ] **AC13** — `npm run verify:release` runs `test:engine` as one of its steps.
-- [ ] **AC14** — In `verify:release`, missing data is an error, not a skip; only an unreachable
+- [x] **AC13** — `npm run verify:release` runs `test:engine` as one of its steps.
+- [x] **AC14** — In `verify:release`, missing data is an error, not a skip; only an unreachable
       Docker skips the engine steps, and the summary prints that skip with its reason.
-- [ ] **AC15** — `npm test` (pr-unit) runs no engine-lane tests.
-- [ ] **AC16** — `CLAUDE.md`'s engine row (accepted by the maintainer, see Decisions) names
+- [x] **AC15** — `npm test` (pr-unit) runs no engine-lane tests.
+- [x] **AC16** — `CLAUDE.md`'s engine row (accepted by the maintainer, see Decisions) names
       `npm run test:engine` and its place in `verify:release`.
 
 ## Open Questions
@@ -154,11 +154,11 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
 
 - **D1 — one page module for stepping the engine.** Create `scripts/engine/page/engine-page.js`
   (browser ES module) by moving from `scripts/engine/budget/page.js`: (a) `bootEngine(config,
-  { extraArgs })` — canvas `#q2l-engine-canvas` at `config.canvasWidth×canvasHeight`, `createEngine`
+{ extraArgs })` — canvas `#q2l-engine-canvas` at `config.canvasWidth×canvasHeight`, `createEngine`
   from `./engine/q2pro.js`, required-exports check, MEMFS writes from `loadData()`, the `callMain`
   cvar list (plus `extraArgs`), WebGL2 context, `glRenderer` string, `demoState()` and `playDemo()`
   closures; (b) `stepMsAt(i, fps)`; (c) `stepFrames(engine, gl, { fps, hashEvery, maxSteps,
-  untilEnded, demoState, onSample })` — the parity warm-up (3 steady steps, cap 900), then steps that
+untilEnded, demoState, onSample })` — the parity warm-up (3 steady steps, cap 900), then steps that
   must each render exactly one frame, and on every `hashEvery`-th frame `gl.readPixels` RGBA **in the
   same task as the step** (the buffer clears on composite: no `await` between step and read), SHA-256
   of the raw bytes, `await onSample({ frame, sha256, pixels })`; stops after `maxSteps` or, with
@@ -172,7 +172,7 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   `.test.mjs`): `parseArgs(argv)` → `{ demo?, breakFrame?, update }` (`--demo <name>`,
   `--break-frame <n>` must be a positive multiple of 15, `--update`; `--update` with
   `--break-frame` is a usage error); `GOLDEN_SETUP = { renderer: 'swiftshader', width: 640,
-  height: 480, fps: 30, seed: 1 }`, `HASH_EVERY = 15`; `emsdkVersion(dockerfileText)` from the
+height: 480, fps: 30, seed: 1 }`, `HASH_EVERY = 15`; `emsdkVersion(dockerfileText)` from the
   `FROM emscripten/emsdk:<v>[@sha]` line; `assertSwiftShader(glRenderer)` (throws unless it
   contains `SwiftShader`); `evaluate({ demo, golden, runs: [run1, run2] })` where a run is
   `[{ frame, sha256 }]` → `{ goldenEqual, selfEqual, total, failures, lines }`: a missing golden,
@@ -180,7 +180,7 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   hash is a golden failure; run1≠run2 at a frame is a `nondeterministic frame` failure; each failure
   line names demo, frame index and both hashes; `summaryLine(totals)` →
   `golden: N/N equal, self-check: N/N equal`; `exitCode(results)` 0/1; `buildGolden({ run,
-  engineCommit, emsdk, date })` → the golden JSON (`frames` keys in numeric order);
+engineCommit, emsdk, date })` → the golden JSON (`frames` keys in numeric order);
   `pngPlan(evaluation, { update, storedExpected })` → which frames get `actual`, `expected`, `diff`
   under `.engine-test/<demo>/` and, only with `update`, the golden path; `diffRgba(a, b)` → RGBA
   (differing pixels red, others dimmed); `flipRows(rgba, width, height)` (readPixels is bottom-up).
@@ -190,10 +190,10 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   `scripts/engine/golden/main.mjs` (mirror `scripts/engine/budget/{index.html,main.mjs}`),
   `package.json` (`"test:engine": "node scripts/engine/test-engine.mjs"`),
   `spikes/lib/engine-launch.mjs` (`resolveEngineInputs(fail, { allowRetail = true, engineDir,
-  cacheDir } = {})` — overrides for tests; `allowRetail: false` ignores `Q2L_SPIKE_Q2DIR`), new
+cacheDir } = {})` — overrides for tests; `allowRetail: false` ignores `Q2L_SPIKE_Q2DIR`), new
   `scripts/engine/engine-inputs.test.mjs`, and `tests/engine/golden/move-fire.swiftshader.json`.
   Launcher: parse args (D2), `makeFail('test:engine')` → exit 2; `resolveEngineInputs(fail,
-  { allowRetail: false })` (missing artefact → pointer to `npm run engine:build`, missing cache →
+{ allowRetail: false })` (missing artefact → pointer to `npm run engine:build`, missing cache →
   `npm run engine:data`); demos = `tests/engine/demos/*.dm2` (or `--demo`; unknown → exit 2); per
   demo spawn Electron on `golden/main.mjs` (as `budget.mjs` `runElectron`) with env for demo, golden
   hashes, break frame; read `.engine-test/<demo>/run.json`; `evaluate`; write PNGs from the raw
@@ -213,7 +213,7 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   `_q2l_seed(1)`, `playDemo()`, `stepFrames(…, untilEnded: true)`; with `breakFrame` invert a
   64×64 block of that frame's pixels **before** hashing, in both runs. Then run on the built engine:
   `npm run test:engine -- --update`, `npm run test:engine` (expect `golden: N/N equal, self-check:
-  N/N equal`, exit 0) and `npm run test:engine -- --demo move-fire --break-frame 30` (expect exit 1,
+N/N equal`, exit 0) and `npm run test:engine -- --demo move-fire --break-frame 30` (expect exit 1,
   the frame-30 line, PNGs in `.engine-test/move-fire/`); record the three outputs in Done. Tests:
   `engine-inputs.test.mjs` with the names under Acceptance Tests.
 - **D4 — `verify:release` runs the engine lane.** Files: `scripts/lib/verify-release-plan.mjs`,
@@ -232,7 +232,7 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   `test:engine`; Docker unreachable → skipped with its reason"), `docs/concepts/integrated-demo-player.md`
   (§17 point 10 marked resolved by 304, §13 engine row unchanged otherwise),
   `scripts/project-docs.docs.test.mjs`, `scripts/repo-hygiene.test.mjs` (in `describe('test
-  discovery')`). Tests with the names under Acceptance Tests.
+discovery')`). Tests with the names under Acceptance Tests.
 
 ## Model Hints
 
@@ -281,3 +281,17 @@ Order D1 → D2 → D3 → D4 → D5; D3 needs a built engine (TD-080) and the s
   first recorded golden and approves it with a commit — judging a picture needs a person.
 
 ## Done
+
+`npm run test:engine` renders each `tests/engine/demos/*.dm2` twice in one SwiftShader engine instance, compares every 15th frame with `tests/engine/golden/<demo>.swiftshader.json` and with the second run, and writes PNGs on a mismatch. `verify:release` runs `engine:build` + `test:engine` last, skipping them with a printed reason when Docker is unreachable. CLAUDE.md engine row and concept F10 updated. No changelog entry (developer tooling).
+
+Change type: test
+
+Commit message: `304: test:engine golden frames + verify:release engine steps`
+
+Verification (narrow gate: typecheck, lint, `vitest run --changed HEAD` + scripts/engine/verify-release/hygiene, docs lane test; no build/e2e, no UI touched): green after one fix cycle (`engine-inputs.test.mjs` first made its own temp dir against the test-kit guard; now `installTempDir`). All 17 named tests ran and passed (golden.test.mjs 10, engine-inputs 2 + 1, verify-release 2, repo-hygiene 1, docs 1). Review (default stage): UNCLEAR, findings fixed: demo that never ends now throws at the 3600-step cap, an unreached `--break-frame` fails (exit 2), a stale test title and over-long comments fixed.
+Engine lane run on the engine build present in the tree (not rebuilt, `engine:build` is TD-080's): `test:engine -- --update` exit 0, golden of 58 frames recorded (engineCommit 31398666..., emsdk 3.1.74), "golden: 58/58 equal, self-check: 58/58 equal"; plain `test:engine` exit 0, same line; `--demo move-fire --break-frame 30` exit 1, frame-30 line with both hashes, `30.actual/expected/diff.png` in `.engine-test/move-fire/`; `--break-frame 9000` exit 2. One earlier run died with "drawing buffer is 2560x1440" (exit 2), rerun clean, not investigated.
+Unverified: `engine:budget` parity mode was not run after D1 (measure mode ran; the `--pin` unmeasured-budget lines are the existing unpinned `engine/budgets.json`, before/after verdict not captured); `verify-release.mjs`'s real `docker info` probe and summary print were not run, only the pure plan logic is tested.
+Manual residue: the maintainer looks at `.engine-test/move-fire/golden/*.png` and approves the golden with a commit. Note: frames 15, 30 and 45 share one hash (probably an opening/loading screen), 46 distinct hashes in 58 frames.
+Decisions: launcher passes the golden file path, not hashes, to Electron (Windows 32K env cap); `stepFrames` got an optional `transform(pixels, frame)` hook and `bootEngine` `extraExports`; `assertSwiftShader` is served to the page from golden.mjs (one definition); a nondeterministic frame gets `<f>.run1.png`, `<f>.run2.png`, `<f>.runs-diff.png`; the verify-release record's `failed` list excludes reasoned skips. The CLAUDE.md lane row is the maintainer-accepted wording from Decisions.
+
+tiers: D 5 / hard 1 · review default · cycles 1 · agents 8
