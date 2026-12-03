@@ -1,7 +1,7 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { stubPlatform } from '../../../../test-support/platform'
 import { computeTargetVerdict, MAX_TARGET_VERDICT_ENTRIES, proposeBootstrapTarget } from './target'
 
@@ -15,16 +15,11 @@ import { computeTargetVerdict, MAX_TARGET_VERDICT_ENTRIES, proposeBootstrapTarge
 let dir: string
 
 beforeEach(async () => {
-  // `realpath` on purpose: `computeTargetVerdict` canonicalizes the path it is handed, and on a CI
-  // Windows runner `tmpdir()` comes back as an 8.3 short path (`C:\Users\RUNNER~1\...`) that
-  // canonicalizing expands. Without this, the fixture paths this test compares against (expected
-  // `targetPath`, the fake `ProgramFiles` roots, `protectedDirs`) would be the short form while the
-  // verdict carries the long one, and the prefix checks would never match.
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-target-verdict-')))
+  dir = await makeTempDir('q2-launcher-target-verdict-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 describe('computeTargetVerdict', () => {

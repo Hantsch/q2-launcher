@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
 import {
   blockingRuns,
   COVERAGE,
@@ -230,7 +230,7 @@ describe('verify:release --status', () => {
   })
 
   test('--status without a record says so and exits 2', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'verify-release-status-'))
+    const dir = makeTempDirSync('verify-release-status-')
     try {
       const result = spawnSync(
         process.execPath,
@@ -248,7 +248,7 @@ describe('verify:release --status', () => {
   })
 
   test('--status with an unparseable record says so and exits 2', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'verify-release-status-'))
+    const dir = makeTempDirSync('verify-release-status-')
     try {
       const file = join(dir, 'last-run.json')
       writeFileSync(file, 'not json')

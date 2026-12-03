@@ -1,8 +1,8 @@
 import type { IpcMainInvokeEvent } from 'electron'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { INVOKE_CHANNELS } from '@shared/ipc'
 import type { Installation } from '@shared/types'
 import type { AppContext } from '../context'
@@ -95,21 +95,15 @@ describe('installations channels', () => {
 })
 
 describe('installations:listMaps', () => {
-  let root: string
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2-launcher-list-maps-'))
-  })
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
-  })
+  const root = installTempDir('q2-launcher-list-maps-')
 
   it("lists the maps of the installation's mod", async () => {
-    await mkdir(join(root, 'baseq2', 'maps'), { recursive: true })
-    await writeFile(join(root, 'baseq2', 'maps', 'q2dm1.bsp'), 'x')
-    await mkdir(join(root, 'ctf', 'maps'), { recursive: true })
-    await writeFile(join(root, 'ctf', 'maps', 'ctf1.bsp'), 'x')
+    await mkdir(join(root(), 'baseq2', 'maps'), { recursive: true })
+    await writeFile(join(root(), 'baseq2', 'maps', 'q2dm1.bsp'), 'x')
+    await mkdir(join(root(), 'ctf', 'maps'), { recursive: true })
+    await writeFile(join(root(), 'ctf', 'maps', 'ctf1.bsp'), 'x')
     const fn = await setup(
-      [{ ...fixtureInstallation('inst-1'), rootPath: root }],
+      [{ ...fixtureInstallation('inst-1'), rootPath: root() }],
       'installations:listMaps',
     )
 

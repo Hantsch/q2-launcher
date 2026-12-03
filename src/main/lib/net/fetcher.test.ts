@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { PackageSource } from '@shared/modules/downloads'
 import { pathExists } from '../fs-utils'
 import { downloadPackage } from './fetcher'
@@ -28,7 +28,7 @@ import { PART_SUFFIX } from './download-cache-paths'
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
 
-let dir: string
+const dir = installTempDir('q2-launcher-fetcher-')
 let server: Server
 let origin: string
 /** Route table, per test: pathname -> handler. */
@@ -38,7 +38,6 @@ const hits = new Map<string, number>()
 const openResponses = new Set<ServerResponse>()
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-fetcher-'))
   routes.clear()
   hits.clear()
   openResponses.clear()
@@ -67,7 +66,6 @@ afterEach(async () => {
   for (const res of openResponses) res.destroy()
   server.closeAllConnections()
   await new Promise<void>((resolve) => server.close(() => resolve()))
-  await rm(dir, { recursive: true, force: true })
 })
 
 const FILE_NAME = 'package.zip'
@@ -146,7 +144,7 @@ function pkg(overrides: Partial<PackageSource> & { url: string }): PackageSource
 
 function options(overrides: Partial<DownloadPackageOptions> = {}): DownloadPackageOptions {
   return {
-    userDataPath: dir,
+    userDataPath: dir(),
     // The real client, pointed at the local server.
     fetchImpl: (url, init) => fetch(url, init),
     // Scaled-down versions of the shipped 30s budgets; the semantics under test are which clock
@@ -159,7 +157,7 @@ function options(overrides: Partial<DownloadPackageOptions> = {}): DownloadPacka
 }
 
 function finalPath(fileName: string = FILE_NAME): string {
-  return join(dir, 'cache', 'downloads', fileName)
+  return join(dir(), 'cache', 'downloads', fileName)
 }
 
 function partPath(fileName: string = FILE_NAME): string {
@@ -462,6 +460,6 @@ describe('downloadPackage', () => {
     expect(result.key).toBe('downloads.error.diskWrite')
     expect(result.attempts).toEqual([])
     expect(hits.size).toBe(0)
-    expect(await pathExists(join(dir, 'escaped.zip'))).toBe(false)
+    expect(await pathExists(join(dir(), 'escaped.zip'))).toBe(false)
   })
 })

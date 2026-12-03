@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ReplaysExtraFolder } from '@shared/modules/replays'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { ZipDeps } from '../../lib/zip-entries'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import type { DiscoverableInstallation } from './discovery'
@@ -21,13 +21,11 @@ const ZIP_DEPS: ZipDeps = { extractorPath: 'unused', extractorExists: false }
 let dir: string
 
 beforeEach(async () => {
-  // Canonical: discovery reports realpaths, and a Windows runner's tmpdir() is an 8.3 short path
-  // (C:\Users\RUNNER~1\...) that realpath expands.
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-discovery-')))
+  dir = await makeTempDir('q2-launcher-discovery-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 function installation(overrides: Partial<DiscoverableInstallation> = {}): DiscoverableInstallation {

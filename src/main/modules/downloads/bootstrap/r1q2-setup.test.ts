@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { stubPlatform } from '../../../../test-support/platform'
 import {
   installR1q2Notices,
@@ -20,11 +20,11 @@ import {
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-r1q2-setup-'))
+  dir = await makeTempDir('q2-launcher-r1q2-setup-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 describe('probeX86Runtime', () => {
@@ -125,12 +125,12 @@ describe('resolveR1q2LicensePath', () => {
   })
 
   it('accepts an explicit repoRoot in dev mode, mirroring resolveExtractorPath', async () => {
-    const repoRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-r1q2-license-'))
+    const repoRoot = await makeTempDir('q2-launcher-r1q2-license-')
     try {
       const resolved = resolveR1q2LicensePath({ isPackaged: false, repoRoot })
       expect(resolved).toBe(join(repoRoot, 'resources', 'licenses', 'r1q2', 'GPL-3.0.txt'))
     } finally {
-      await rm(repoRoot, { recursive: true, force: true })
+      await removeTempDir(repoRoot)
     }
   })
 

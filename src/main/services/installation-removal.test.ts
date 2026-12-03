@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join, parse } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isStoreManaged } from '@shared/types'
+import { installTempDir } from '../../test-support/temp-dir'
 import { deleteInstallationFolder } from './installation-removal'
 
 /**
@@ -34,12 +34,13 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   }
 })
 
+const tempDir = installTempDir('q2-launcher-removal-')
 let dir: string
 let userData: string
 let home: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-removal-'))
+  dir = tempDir()
   userData = join(dir, 'userData')
   home = join(dir, 'home')
   await mkdir(userData, { recursive: true })
@@ -48,7 +49,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   mocked.failOnPathsContaining = null
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 /** The two injected directories are the same in every test; only the root under test varies. */

@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NOTIFY_SESSION_CVARS } from './playback-channel/protocol'
@@ -12,6 +11,7 @@ import {
   sessionConfigPath,
 } from './session-cvar-restore'
 import { limitsFor } from '@shared/config/syntax/engine-limits'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 /** Story 170 D3: the stage cvars' snapshot/restore, against real files in a temp dir. */
 
@@ -20,14 +20,14 @@ let configPath: string
 let pendingPath: string
 
 beforeEach(async () => {
-  tmp = await mkdtemp(join(tmpdir(), 'cvar-restore-'))
+  tmp = await makeTempDir('cvar-restore-')
   await mkdir(join(tmp, 'baseq2'))
   configPath = join(tmp, 'baseq2', 'q2config.cfg')
   pendingPath = join(tmp, 'userData', 'pending.json')
 })
 
 afterEach(async () => {
-  await rm(tmp, { recursive: true, force: true })
+  await removeTempDir(tmp)
 })
 
 const restorer = () => createCvarRestore({ names: STAGE_CVAR_NAMES, pendingPath })

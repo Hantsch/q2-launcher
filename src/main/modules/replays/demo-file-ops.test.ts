@@ -1,18 +1,7 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-  utimes,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { BulkOutcome } from '@shared/replays/bulk'
 import type { Outcome } from '@shared/types/common'
 import { scanExtraFolders } from '../../../test-support/replays-scan'
@@ -31,8 +20,7 @@ let sub: string
 let trashDir: string
 
 beforeEach(async () => {
-  // Canonical: scan ids hash the realpath, and a Windows runner's tmpdir() is an 8.3 short path.
-  root = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-replays-file-ops-')))
+  root = await makeTempDir('q2-launcher-replays-file-ops-')
   dir = join(root, 'demos')
   sub = join(dir, 'sub')
   trashDir = join(root, 'trash')
@@ -41,7 +29,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 function errno(code: string): NodeJS.ErrnoException {

@@ -1,11 +1,11 @@
 import { unwrapOk } from '../../../test-support/outcome'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, open, readdir, rm, truncate, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, open, readdir, truncate, utimes, writeFile } from 'node:fs/promises'
 import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
-import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import {
   DEFAULT_DOWNLOADS_SETTINGS,
   DOWNLOADS_HANDLERS,
@@ -118,11 +118,12 @@ function collectHandlers(handlers: Map<string, ModuleHandler>): ModuleSetup['han
   }
 }
 
+const tempDir = installTempDir('q2-launcher-downloads-index-')
 let dir: string
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-downloads-index-'))
+  dir = tempDir()
   userDataBox.current = join(dir, 'userData')
   await mkdir(userDataBox.current, { recursive: true })
   fetchMock = vi.fn()
@@ -141,7 +142,6 @@ afterEach(async () => {
   // that subscription back - so every test drops its own observer instead of leaving one attached
   // to a discarded jobs service.
   await releaseAll()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 /**

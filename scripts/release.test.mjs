@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
 import { expectedAssets } from './lib/release/artifacts.mjs'
 import { UNRELEASED_PLACEHOLDER } from './lib/release/changelog.mjs'
 import { planRelease } from './lib/release/plan.mjs'
@@ -580,7 +580,7 @@ describe('stageExtraAssetsFrom - the one new piece of real I/O', () => {
 
   /** @param {string} label @returns {string} */
   function scratchDir(label) {
-    const dir = mkdtempSync(join(tmpdir(), `q2-stage-${label}-`))
+    const dir = makeTempDirSync(`q2-stage-${label}-`)
     scratch.push(dir)
     return dir
   }

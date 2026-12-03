@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { ConfigProfile } from '@shared/modules/config'
 import { renderProfileFile } from '@shared/config/render/render'
 import type { Installation, LaunchState } from '@shared/types'
@@ -24,13 +24,13 @@ let userDataDir: string
 let rootDir: string
 
 beforeEach(async () => {
-  userDataDir = await mkdtemp(join(tmpdir(), 'q2-launcher-sync-userdata-'))
-  rootDir = await mkdtemp(join(tmpdir(), 'q2-launcher-sync-root-'))
+  userDataDir = await makeTempDir('q2-launcher-sync-userdata-')
+  rootDir = await makeTempDir('q2-launcher-sync-root-')
 })
 
 afterEach(async () => {
-  await rm(userDataDir, { recursive: true, force: true })
-  await rm(rootDir, { recursive: true, force: true })
+  await removeTempDir(userDataDir)
+  await removeTempDir(rootDir)
 })
 
 function profile(overrides: Partial<ConfigProfile> = {}): ConfigProfile {

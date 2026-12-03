@@ -1,18 +1,8 @@
 import { createHash } from 'node:crypto'
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  symlink,
-  unlink,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, stat, symlink, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir, makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { ModInstallFile } from '@shared/modules/mods'
 import { RemovalRefusedError, planRemoval, removeRecordedFiles } from './remove'
 
@@ -31,7 +21,7 @@ const actualFs = await vi.importActual<typeof import('node:fs/promises')>('node:
 
 /** A directory link that needs no privilege: a junction on Windows, a symlink elsewhere. */
 const canLinkDirs = await (async () => {
-  const probe = await mkdtemp(join(tmpdir(), 'q2-launcher-remove-probe-'))
+  const probe = await makeTempDir('q2-launcher-remove-probe-')
   try {
     await mkdir(join(probe, 'target'))
     await symlink(join(probe, 'target'), join(probe, 'link'), 'junction')
@@ -39,16 +29,17 @@ const canLinkDirs = await (async () => {
   } catch {
     return false
   } finally {
-    await rm(probe, { recursive: true, force: true })
+    await removeTempDir(probe)
   }
 })()
 
+const tempDir = installTempDir('q2-launcher-mods-remove-')
 let dir: string
 let root: string
 let gameDirPath: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-mods-remove-')))
+  dir = tempDir()
   root = join(dir, 'quake2')
   gameDirPath = join(root, 'rogue')
   await mkdir(gameDirPath, { recursive: true })
@@ -58,7 +49,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.mocked(unlink).mockImplementation(actualFs.unlink)
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 function sha256(content: string): string {

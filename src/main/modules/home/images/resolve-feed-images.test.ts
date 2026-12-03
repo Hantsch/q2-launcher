@@ -1,13 +1,13 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NewsSlide } from '@shared/modules/home'
 import { NEWS_IMAGE_PATH_PREFIX, RENDERER_ORIGIN } from '../../../lib/renderer-source'
 import { NEWS_DIRECTORY } from '../news/feed-fetcher'
 import { contentRepoUrl } from '../../../lib/content-repo'
 import { getNewsImagesCacheDir, newsImageFileName } from '../../../lib/news-image-paths'
 import { resolveFeedImages, type ResolveFeedImagesOptions } from './resolve-feed-images'
+import { installTempDir } from '../../../../test-support/temp-dir'
 
 /**
  * Story 084 D4. `enforceKeepSet()`/D1's eviction is exercised for real (real files, real
@@ -17,17 +17,14 @@ import { resolveFeedImages, type ResolveFeedImagesOptions } from './resolve-feed
  * module has no transport of its own to fake around.
  */
 
+const tempDir = installTempDir('q2-launcher-resolve-feed-images-')
 let userDataPath: string
 let cacheDir: string
 
 beforeEach(async () => {
-  userDataPath = await mkdtemp(join(tmpdir(), 'q2-launcher-resolve-feed-images-'))
+  userDataPath = tempDir()
   cacheDir = getNewsImagesCacheDir(userDataPath)
   await mkdir(cacheDir, { recursive: true })
-})
-
-afterEach(async () => {
-  await rm(userDataPath, { recursive: true, force: true })
 })
 
 function slide(overrides: Partial<NewsSlide> = {}): NewsSlide {

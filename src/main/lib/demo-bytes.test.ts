@@ -1,8 +1,8 @@
-import { open, readFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { open, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { buildDm2 } from '../../shared/demos/dm2-writer'
 import { buildMvd2 } from '../../shared/demos/mvd2-writer'
 import { buildDm2Stream, dm2Msg } from '../../shared/demos/dm2-frames-writer'
@@ -33,15 +33,7 @@ const OPENTDM_FIXTURE_PATH = join(
 )
 const FIXTURE_PATH = join(__dirname, '../../../docs/fixtures/demos/test.dm2')
 
-let dir: string
-
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-demo-bytes-'))
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-})
+const dir = installTempDir('q2-launcher-demo-bytes-')
 
 describe('readDm2Header', () => {
   it('the real test.dm2 reports its map, level, game dir, POV and players', async () => {
@@ -60,7 +52,7 @@ describe('readDm2Header', () => {
 
   it('a gzipped demo yields exactly the facts of the uncompressed one', async () => {
     const raw = await readFile(FIXTURE_PATH)
-    const gzPath = join(dir, 'test.dm2.gz')
+    const gzPath = join(dir(), 'test.dm2.gz')
     await writeFile(gzPath, gzipSync(raw))
 
     const original = await readDm2Header(FIXTURE_PATH)
@@ -89,7 +81,7 @@ describe('readDm2Header', () => {
     combined.set(header, 0)
     combined.set(padding, header.length)
 
-    const plainPath = join(dir, 'big.dm2')
+    const plainPath = join(dir(), 'big.dm2')
     await writeFile(plainPath, combined)
 
     // Wrap FileHandle.read to observe actual bytes requested/read off disk, independent of
@@ -116,7 +108,7 @@ describe('readDm2Header', () => {
     // Gzipped version: track decompressed bytes collected via the wrapped `node:zlib` gunzip
     // (see `zlibTracker`/`vi.mock` above) - this observes real decompressed output regardless of
     // what the function under test returns.
-    const gzPath = join(dir, 'big.dm2.gz')
+    const gzPath = join(dir(), 'big.dm2.gz')
     await writeFile(gzPath, gzipSync(Buffer.from(combined)))
 
     zlibTracker.bytes = 0
@@ -126,7 +118,7 @@ describe('readDm2Header', () => {
   })
 
   it('a missing path is unreadable', async () => {
-    const result = await readDm2Header(join(dir, 'does-not-exist.dm2'))
+    const result = await readDm2Header(join(dir(), 'does-not-exist.dm2'))
     expect(result).toEqual({ ok: false, reason: 'unreadable' })
   })
 
@@ -148,7 +140,7 @@ describe('readDm2Header', () => {
     const gz = gzipSync(Buffer.from(demo))
     const cut = gz.subarray(0, Math.floor(gz.length / 2))
 
-    const cutPath = join(dir, 'cut.dm2.gz')
+    const cutPath = join(dir(), 'cut.dm2.gz')
     await writeFile(cutPath, cut)
 
     const result = await readDm2Header(cutPath)
@@ -186,7 +178,7 @@ describe('readDemoHeader', () => {
 
   it('a gzipped mvd2 yields exactly the facts of the uncompressed one', async () => {
     const raw = await readFile(MVD2_FIXTURE_PATH)
-    const gzPath = join(dir, 'mvd2.mvd2.gz')
+    const gzPath = join(dir(), 'mvd2.mvd2.gz')
     await writeFile(gzPath, gzipSync(raw))
 
     const gzipped = await readDemoHeader(gzPath)
@@ -195,13 +187,13 @@ describe('readDemoHeader', () => {
 
   it('a mis-named demo is parsed as what its bytes are', async () => {
     const mvd2Bytes = await readFile(MVD2_FIXTURE_PATH)
-    const dm2NamedPath = join(dir, 'x.dm2')
+    const dm2NamedPath = join(dir(), 'x.dm2')
     await writeFile(dm2NamedPath, mvd2Bytes)
     const mvd2Result = await readDemoHeader(dm2NamedPath)
     expect(mvd2Result).toEqual(EXPECTED_MVD2_FACTS)
 
     const dm2Bytes = await readFile(join(__dirname, '../../../docs/fixtures/demos/test.dm2'))
-    const mvd2NamedPath = join(dir, 'x.mvd2')
+    const mvd2NamedPath = join(dir(), 'x.mvd2')
     await writeFile(mvd2NamedPath, dm2Bytes)
     const dm2Result = await readDemoHeader(mvd2NamedPath)
     expect(dm2Result.ok).toBe(true)
@@ -235,7 +227,7 @@ describe('readDemoHeader', () => {
     combined.set(header, 0)
     combined.set(padding, header.length)
 
-    const plainPath = join(dir, 'big.mvd2')
+    const plainPath = join(dir(), 'big.mvd2')
     await writeFile(plainPath, combined)
 
     // Wrap FileHandle.read to observe actual bytes requested/read off disk, independent of
@@ -262,7 +254,7 @@ describe('readDemoHeader', () => {
     // Gzipped version: track decompressed bytes collected via the wrapped `node:zlib` gunzip
     // (see `zlibTracker`/`vi.mock` above) - this observes real decompressed output regardless of
     // what the function under test returns.
-    const gzPath = join(dir, 'big.mvd2.gz')
+    const gzPath = join(dir(), 'big.mvd2.gz')
     await writeFile(gzPath, gzipSync(Buffer.from(combined)))
 
     zlibTracker.bytes = 0
@@ -280,7 +272,7 @@ describe('readDemoHeader', () => {
     // Cut well before that instead, so decompression stops partway through block 1 itself.
     const cut = gz.subarray(0, Math.floor(gz.length * 0.01))
 
-    const cutPath = join(dir, 'cut.mvd2.gz')
+    const cutPath = join(dir(), 'cut.mvd2.gz')
     await writeFile(cutPath, cut)
 
     const result = await readDemoHeader(cutPath)
@@ -322,7 +314,7 @@ describe('a demo is read in one full pass', () => {
         blocks: [[dm2Msg.frame(1)], [dm2Msg.frame(2)], [dm2Msg.frame(3)]],
         terminate: true,
       })
-      const path = join(dir, `synthetic-${protocol}.dm2`)
+      const path = join(dir(), `synthetic-${protocol}.dm2`)
       await writeFile(path, stream)
 
       const header = await readDemoHeader(path)
@@ -342,7 +334,7 @@ describe('a demo is read in one full pass', () => {
         terminate: false,
       })
       const stream = concatBytes([headerBytes, buildMvd2FrameBlock(3), MVD2_TERMINATOR])
-      const path = join(dir, `synthetic-${version}.mvd2`)
+      const path = join(dir(), `synthetic-${version}.mvd2`)
       await writeFile(path, stream)
 
       const header = await readDemoHeader(path)
@@ -362,17 +354,17 @@ describe('a demo is read in one full pass', () => {
     expect(mvd2Result).toEqual({ ok: true, frames: 6201, durationMs: 620100, complete: true })
 
     const dm2Raw = await readFile(FIXTURE_PATH)
-    const dm2GzPath = join(dir, 'test.dm2.gz')
+    const dm2GzPath = join(dir(), 'test.dm2.gz')
     await writeFile(dm2GzPath, gzipSync(dm2Raw))
     expect((await readDemoFullPass(dm2GzPath)).duration).toEqual(dm2Result)
 
     const mvd2Raw = await readFile(MVD2_FIXTURE_PATH)
-    const mvd2GzPath = join(dir, 'pfau.mvd2.gz')
+    const mvd2GzPath = join(dir(), 'pfau.mvd2.gz')
     await writeFile(mvd2GzPath, gzipSync(mvd2Raw))
     expect((await readDemoFullPass(mvd2GzPath)).duration).toEqual(mvd2Result)
 
     // Format is sniffed from content, not the file extension.
-    const mvd2NamedDm2Path = join(dir, 'pfau-mislabeled.dm2')
+    const mvd2NamedDm2Path = join(dir(), 'pfau-mislabeled.dm2')
     await writeFile(mvd2NamedDm2Path, mvd2Raw)
     expect((await readDemoFullPass(mvd2NamedDm2Path)).duration).toEqual(mvd2Result)
   })
@@ -431,7 +423,7 @@ describe('a demo is read in one full pass', () => {
     ]
     expect((await readDemoFullPass(OPENTDM_FIXTURE_PATH)).roster?.teams).toEqual(expected)
 
-    const gzPath = join(dir, 'opentdm.dm2.gz')
+    const gzPath = join(dir(), 'opentdm.dm2.gz')
     await writeFile(gzPath, gzipSync(await readFile(OPENTDM_FIXTURE_PATH)))
     expect((await readDemoFullPass(gzPath)).roster?.teams).toEqual(expected)
   })
@@ -443,7 +435,7 @@ describe('a demo is read in one full pass', () => {
     expect(plain?.total?.kills).toBe(10)
     expect(plain?.total?.deaths).toBe(27)
 
-    const gzPath = join(dir, 'opentdm-stats.dm2.gz')
+    const gzPath = join(dir(), 'opentdm-stats.dm2.gz')
     await writeFile(gzPath, gzipSync(await readFile(OPENTDM_FIXTURE_PATH)))
     expect((await readDemoFullPass(gzPath)).stats).toEqual(plain)
 
@@ -455,7 +447,7 @@ describe('a demo is read in one full pass', () => {
   })
 
   it('a missing path is unreadable', async () => {
-    const result = await readDemoFullPass(join(dir, 'does-not-exist.demo'))
+    const result = await readDemoFullPass(join(dir(), 'does-not-exist.demo'))
     expect(result).toEqual({
       duration: { ok: false, reason: 'unreadable' },
       roster: null,

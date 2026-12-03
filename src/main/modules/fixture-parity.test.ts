@@ -1,5 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import log from 'electron-log/main'
@@ -14,6 +13,7 @@ import { replaysState } from './replays/persisted'
 import { serversState } from './servers/persisted'
 import { StateStore, type StateSectionSpec } from '../services/state'
 import { unlockState } from '../services/unlock/persisted'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 
 type Doc = Record<string, unknown>
 
@@ -97,14 +97,14 @@ export function checkSeededState(
 
 // `scripts/lib/paths.mjs` reads the override at module load, so it is set before the first import.
 const previousRoot = process.env['Q2L_UI_VERIFY_ROOT']
-const root = await mkdtemp(join(tmpdir(), 'q2l-fixture-parity-'))
+const root = await makeTempDir('q2l-fixture-parity-')
 process.env['Q2L_UI_VERIFY_ROOT'] = root
 const fixture = await import('../../../scripts/lib/fixture.mjs')
 
 afterAll(async () => {
   if (previousRoot === undefined) delete process.env['Q2L_UI_VERIFY_ROOT']
   else process.env['Q2L_UI_VERIFY_ROOT'] = previousRoot
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 /** Stops whatever a writer left running (a stub HTTP server), so the test run can exit. */

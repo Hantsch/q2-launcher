@@ -1,17 +1,7 @@
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  realpath,
-  rm,
-  stat,
-  truncate,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readdir, stat, truncate, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
 import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
 import type { DetectedRetailSource, RetailSourceInspection } from '@shared/modules/downloads'
 import { IDLE_LAUNCH_STATE, type Installation, type Job } from '@shared/types'
@@ -62,19 +52,16 @@ const RETAIL_PAK1_BYTES = RETAIL_PAK_SIZES['pak1.pak']
 /** Not the retail length - what a demo installation's own `pak0.pak` looks like to the inspector. */
 const DEMO_PAK0_BYTES = 4096
 
+const tempDir = installTempDir('q2-launcher-retail-upgrade-')
 let dir: string
 let installRoot: string
 let sourceRoot: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-retail-upgrade-')))
+  dir = tempDir()
   installRoot = join(dir, 'Quake II Demo')
   sourceRoot = join(dir, 'Steam', 'Quake 2')
   await mkdir(sourceRoot, { recursive: true })
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 /**

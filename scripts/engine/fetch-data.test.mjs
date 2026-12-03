@@ -1,20 +1,16 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { installTempDir } from '../../src/test-support/temp-dir.ts'
 import { REPO_ROOT } from './data.mjs'
 
-let work
-beforeEach(() => {
-  work = mkdtempSync(join(tmpdir(), 'engine-fetch-data-'))
-})
-afterEach(() => rmSync(work, { recursive: true, force: true }))
+const work = installTempDir('engine-fetch-data-')
 
 describe('engine:data fetch script', () => {
   test('a failing fetch exits 1 and leaves no .tmp behind', () => {
-    const cacheDir = join(work, 'cache')
-    const lockPath = join(work, 'lock.json')
+    const cacheDir = join(work(), 'cache')
+    const lockPath = join(work(), 'lock.json')
     writeFileSync(
       lockPath,
       JSON.stringify({

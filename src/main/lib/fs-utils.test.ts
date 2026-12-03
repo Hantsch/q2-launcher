@@ -1,7 +1,7 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { join, win32 } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { stubPlatform } from '../../test-support/platform'
 import {
   dirReadFailureReason,
@@ -27,17 +27,12 @@ import {
  */
 const HOST_REPORTS_EXECUTE_BITS = process.platform !== 'win32'
 
-let dir: string
+const dir = installTempDir('q2-launcher-fs-utils-')
 let restorePlatform: (() => void) | undefined
 
-beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-fs-utils-')))
-})
-
-afterEach(async () => {
+afterEach(() => {
   restorePlatform?.()
   restorePlatform = undefined
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 /**
@@ -45,7 +40,7 @@ afterEach(async () => {
  * programs, one extension-less file that is, and a game directory - which is not a file at all.
  */
 async function writeLinuxShapedRoot(): Promise<string> {
-  const root = join(dir, 'q2pro-linux')
+  const root = join(dir(), 'q2pro-linux')
   await mkdir(join(root, 'baseq2'), { recursive: true })
   for (const name of ['README', 'LICENSE', 'CHANGELOG']) {
     await writeFile(join(root, name), `${name} text`)
@@ -101,7 +96,7 @@ describe('looksExecutable', () => {
   })
 
   it('on Windows a root with q2pro.exe still offers it, execute bit or not', async () => {
-    const root = join(dir, 'q2pro-windows')
+    const root = join(dir(), 'q2pro-windows')
     await mkdir(join(root, 'baseq2'), { recursive: true })
     await writeFile(join(root, 'README'), 'README text')
     await writeFile(join(root, 'q2pro.exe'), 'PE stand-in')
@@ -277,10 +272,10 @@ describe('isInside', () => {
 
 describe('readBinaryKind', () => {
   it('reads a PE header as pe and an ELF header as elf', async () => {
-    const peFile = join(dir, 'app.exe')
+    const peFile = join(dir(), 'app.exe')
     await writeFile(peFile, Buffer.from([0x4d, 0x5a, 0x90, 0x00]))
 
-    const elfFile = join(dir, 'app')
+    const elfFile = join(dir(), 'app')
     await writeFile(elfFile, Buffer.from([0x7f, 0x45, 0x4c, 0x46]))
 
     expect(await readBinaryKind(peFile)).toBe('pe')
@@ -288,11 +283,11 @@ describe('readBinaryKind', () => {
   })
 
   it('reads a shebang as script and a missing file as unknown', async () => {
-    const scriptFile = join(dir, 'run.sh')
+    const scriptFile = join(dir(), 'run.sh')
     await writeFile(scriptFile, '#!/bin/sh\necho hi\n')
 
     expect(await readBinaryKind(scriptFile)).toBe('script')
-    expect(await readBinaryKind(join(dir, 'does-not-exist'))).toBe('unknown')
+    expect(await readBinaryKind(join(dir(), 'does-not-exist'))).toBe('unknown')
   })
 })
 
@@ -334,35 +329,31 @@ describe('readBinaryArch', () => {
       ['mz-only.exe', Buffer.from([0x4d, 0x5a]), 'unknown'],
     ]
     for (const [name, data, expected] of files) {
-      const file = join(dir, name)
+      const file = join(dir(), name)
       await writeFile(file, data)
       expect(await readBinaryArch(file), name).toBe(expected)
     }
-    expect(await readBinaryArch(join(dir, 'does-not-exist'))).toBe('unknown')
+    expect(await readBinaryArch(join(dir(), 'does-not-exist'))).toBe('unknown')
   })
 })
 
 describe('shared file helpers', () => {
-  let root: string
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'fs-utils-shared-'))
-  })
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
-  })
+  const root = installTempDir('fs-utils-shared-')
 
   it('listFilesRecursive lists nested files with forward slashes', async () => {
-    await mkdir(join(root, 'a', 'b'), { recursive: true })
-    await writeFile(join(root, 'top.txt'), 'x')
-    await writeFile(join(root, 'a', 'b', 'deep.txt'), 'y')
-    const listed = await listFilesRecursive(root)
+    await mkdir(join(root(), 'a', 'b'), { recursive: true })
+    await writeFile(join(root(), 'top.txt'), 'x')
+    await writeFile(join(root(), 'a', 'b', 'deep.txt'), 'y')
+    const listed = await listFilesRecursive(root())
     expect(listed.map((e) => e.rel).sort()).toEqual(['a/b/deep.txt', 'top.txt'])
     expect(listed.every((e) => e.isFile)).toBe(true)
-    expect(listed.find((e) => e.rel === 'a/b/deep.txt')?.abs).toBe(join(root, 'a', 'b', 'deep.txt'))
+    expect(listed.find((e) => e.rel === 'a/b/deep.txt')?.abs).toBe(
+      join(root(), 'a', 'b', 'deep.txt'),
+    )
   })
 
   it('hashFile returns sha256 and size', async () => {
-    const file = join(root, 'abc.txt')
+    const file = join(root(), 'abc.txt')
     await writeFile(file, 'abc')
     expect(await hashFile(file)).toEqual({
       sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',

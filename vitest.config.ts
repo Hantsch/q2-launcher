@@ -2,6 +2,9 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
+// Tests run in the runner's zone on every machine, so a zone-dependent assertion cannot pass locally and fail on CI.
+process.env.TZ = 'UTC'
+
 export default defineConfig({
   plugins: [react()],
   // Tests exercise the dev-only modules; the release shape has its own tests that mock the constant.

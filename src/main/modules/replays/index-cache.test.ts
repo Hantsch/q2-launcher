@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import {
   type CachedDemo,
   REPLAYS_INDEX_CACHE_FILE,
@@ -25,12 +25,12 @@ vi.mock('electron', () => ({
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-index-cache-'))
+  dir = await makeTempDir('q2-launcher-replays-index-cache-')
   userDataBox.current = dir
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 const demoA: CachedDemo = {

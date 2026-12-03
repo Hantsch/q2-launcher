@@ -13,8 +13,9 @@ import { UPDATE_CHECK_TIMEOUT_MS, createUpdateService, type UpdateCheckOutcome }
  */
 
 vi.mock('../../lib/paths', async () => {
-  const { tmpdir } = await import('node:os')
-  return { userDataDir: () => tmpdir() }
+  const { makeTempDirSync } = await import('../../../test-support/temp-dir')
+  const dir = makeTempDirSync('q2-update-service-')
+  return { userDataDir: () => dir }
 })
 
 const SERVICE_SOURCE = readFileSync(fileURLToPath(new URL('./service.ts', import.meta.url)), 'utf8')

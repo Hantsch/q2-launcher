@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import type { DetectedInstallation, DetectionResult } from '@shared/types'
 import { copyRetailGameData, inspectRetailSource, listDetectedRetailSources } from './retail-source'
@@ -16,11 +16,11 @@ import { copyRetailGameData, inspectRetailSource, listDetectedRetailSources } fr
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-retail-source-'))
+  dir = await makeTempDir('q2-launcher-retail-source-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 async function writePakOfSize(baseq2: string, name: string, size: number): Promise<void> {
@@ -227,13 +227,13 @@ describe('copyRetailGameData', () => {
   let targetRoot: string
 
   beforeEach(async () => {
-    sourceRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-retail-copy-src-'))
-    targetRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-retail-copy-dst-'))
+    sourceRoot = await makeTempDir('q2-launcher-retail-copy-src-')
+    targetRoot = await makeTempDir('q2-launcher-retail-copy-dst-')
   })
 
   afterEach(async () => {
-    await rm(sourceRoot, { recursive: true, force: true })
-    await rm(targetRoot, { recursive: true, force: true })
+    await removeTempDir(sourceRoot)
+    await removeTempDir(targetRoot)
   })
 
   it('copies the paks, never links them', async () => {
@@ -284,7 +284,7 @@ describe('copyRetailGameData', () => {
     expect(off.copiedFiles).not.toContain(join('baseq2', 'video', 'idlog.cin'))
     expect(await readdir(join(targetRoot, 'baseq2')).catch(() => [])).not.toContain('video')
 
-    const targetRoot2 = await mkdtemp(join(tmpdir(), 'q2-launcher-retail-copy-dst2-'))
+    const targetRoot2 = await makeTempDir('q2-launcher-retail-copy-dst2-')
     try {
       const on = await copyRetailGameData({
         sourceRoot,
@@ -295,7 +295,7 @@ describe('copyRetailGameData', () => {
       expect(await readdir(join(targetRoot2, 'baseq2', 'video'))).toEqual(['idlog.cin'])
       expect(await readdir(join(targetRoot2, 'baseq2', 'players'))).toEqual(['male'])
     } finally {
-      await rm(targetRoot2, { recursive: true, force: true })
+      await removeTempDir(targetRoot2)
     }
   })
 })

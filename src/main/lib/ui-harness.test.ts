@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import type { DetectedRunner } from '@shared/types'
 import {
   HARNESS_CONTENT_REPO_BASE_ENV,
@@ -224,16 +224,11 @@ describe('parseHarnessBaseUrl', () => {
   })
 })
 
-let dir: string
+const dir = installTempDir('q2-launcher-ui-harness-')
 let filePath: string
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-ui-harness-'))
-  filePath = join(dir, HARNESS_EXTERNAL_URLS_FILE)
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+beforeEach(() => {
+  filePath = join(dir(), HARNESS_EXTERNAL_URLS_FILE)
 })
 
 async function readUrls(): Promise<unknown> {
@@ -275,7 +270,7 @@ describe('recordHarnessExternalUrl', () => {
 
 describe('recordHarnessRevealedPath', () => {
   it('appends each revealed path', async () => {
-    const revealedFilePath = join(dir, HARNESS_REVEALED_PATHS_FILE)
+    const revealedFilePath = join(dir(), HARNESS_REVEALED_PATHS_FILE)
 
     await recordHarnessRevealedPath(enabledHarness, 'C:\\demos\\one.dm2', {
       filePath: revealedFilePath,

@@ -1,11 +1,11 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Installation } from '@shared/types'
 import { pathExists } from '../lib/fs-utils'
 import type { InstallationsService } from './installations'
 import { makeInstallationsService } from '../../test-support/installations'
+import { installTempDir } from '../../test-support/temp-dir'
 import { StateStore } from './state'
 import { deleteStoredIcon, ICONS_DIR_NAME, InstallationIconsService } from './installation-icons'
 
@@ -89,6 +89,7 @@ const SOURCE_PNG = Buffer.from(
 
 const INSTALLATION_ID = 'fixture-install-icon'
 
+const tempDir = installTempDir('q2-launcher-installation-icons-')
 let dir: string
 let userData: string
 let iconsDir: string
@@ -97,7 +98,7 @@ let installations: InstallationsService
 let icons: InstallationIconsService
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-installation-icons-'))
+  dir = tempDir()
   userData = join(dir, 'userData')
   userDataBox.current = userData
   iconsDir = join(userData, ICONS_DIR_NAME)
@@ -123,9 +124,6 @@ afterEach(async () => {
   // The store writes `state.json` debounced; letting it finish before the temp dir goes away
   // keeps a late flush from failing against a deleted directory.
   await state.settle()
-  // maxRetries/retryDelay work around a Windows ENOTEMPTY race where the OS hasn't released a
-  // just-closed file handle by the time rmdir runs (same as `../modules/config/index.test.ts`).
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 function installation(overrides: Partial<Installation> = {}): Installation {

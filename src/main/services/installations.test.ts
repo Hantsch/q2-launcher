@@ -1,10 +1,10 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { engineLabel, fail, ok, type Installation, type InstallationSource } from '@shared/types'
 import type { InstallationsService } from './installations'
 import { makeInstallationsService } from '../../test-support/installations'
+import { installTempDir } from '../../test-support/temp-dir'
 import { deleteInstallationFolder } from './installation-removal'
 import { inspectInstallation } from './inspector'
 import { StateStore } from './state'
@@ -48,6 +48,7 @@ const deleteInstallationFolderMock = vi.mocked(deleteInstallationFolder)
  * mock (unlike `installation-icons.test.ts`): it only touches the filesystem and `StateStore`.
  */
 
+const tempDir = installTempDir('q2-launcher-installations-')
 let dir: string
 let userData: string
 let home: string
@@ -58,11 +59,7 @@ let removedIds: string[]
 let runningOverride: ((id: string) => boolean) | undefined
 
 beforeEach(async () => {
-  // `realpath` on purpose: the services under test canonicalize the paths they are handed, while
-  // these fixtures inject `rootPath` into the state directly, uncanonicalized. On a CI Windows
-  // runner `tmpdir()` is an 8.3 short path (`C:\Users\RUNNER~1\...`) that canonicalizing expands,
-  // so a fixture path would never compare equal to the canonicalized one.
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-installations-')))
+  dir = tempDir()
   userData = join(dir, 'userData')
   home = join(dir, 'home')
   await mkdir(userData, { recursive: true })
@@ -91,7 +88,6 @@ afterEach(async () => {
   // The store writes `state.json` debounced; letting it finish before the temp dir goes away
   // keeps a late flush from failing against a deleted directory.
   await state.settle()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 const INSTALLATION_ID = 'fixture-install'

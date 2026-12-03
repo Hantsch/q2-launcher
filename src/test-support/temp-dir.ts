@@ -32,7 +32,7 @@ export function makeTempDirSync(prefix: string): string {
 
 /** Retries: on Windows a just-closed file handle is not always released yet (ENOTEMPTY/EBUSY). */
 export async function removeTempDir(dir: string): Promise<void> {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }
 
 /**

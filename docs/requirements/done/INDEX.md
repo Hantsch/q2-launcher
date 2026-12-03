@@ -407,3 +407,4 @@ second roadmap.
 - 299 — Exports stream to a file the user picked · S39 · export.open/write/finish/abort sink with .part + rename, pickSaveFile with harness stub, error keys; no UI yet
 - 302 — Video encoding picks the best available encoder · S39 · export controller + mediabunny MP4 on real WebCodecs, proven by flow replays-integrated-export
 - 303 — I export a demo range as a video with progress and cancel · S39 · range export dialog with progress/cancel, export.reveal, timeline lock, flow replays-integrated-export-dialog; real-engine run not done
+- 346 — Test temp paths are canonical and the zone is pinned · S40 · all test temp dirs via a realpath helper, TZ=UTC pinned, both enforced in test-kit; junction test for the update job

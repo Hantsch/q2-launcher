@@ -1,17 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
 import yaml from 'js-yaml'
 import vitestConfig from '../vitest.config.ts'
 import docsConfig from '../vitest.docs.config.ts'
@@ -247,7 +239,7 @@ describe('flows wait on conditions', () => {
   }
 
   test('a flow with one fixed sleep is reported', () => {
-    const root = mkdtempSync(join(tmpdir(), 'sleep-ratchet-'))
+    const root = makeTempDirSync('sleep-ratchet-')
     try {
       mkdirSync(join(root, 'scripts', 'flows'), { recursive: true })
       writeFileSync(

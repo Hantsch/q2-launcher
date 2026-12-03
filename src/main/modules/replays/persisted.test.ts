@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
 import { StateStore } from '../../services/state'
 import { parseReplaysState, replaysState } from './persisted'
+import { installTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 140 D2: `parseReplaysState`'s forgiving parse of the `replays` state key - mirrors
@@ -225,17 +225,12 @@ describe('parseReplaysState modWarning', () => {
 describe('replays state section', () => {
   let filePath: string
   let state: StateStore
+  const dir = installTempDir('q2-launcher-state-replays-')
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-replays-${randomUUID()}.json`)
+    filePath = join(dir(), `state-${randomUUID()}.json`)
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('replays state round-trips through state.json and touches no other key', async () => {

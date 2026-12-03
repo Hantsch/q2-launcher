@@ -1,17 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
+import { installTempDir } from '../src/test-support/temp-dir.ts'
 import {
   CORE_COMMANDS,
   LINUX_COMMAND,
@@ -30,14 +22,11 @@ let tmp
 let runs
 let planFile
 
+const tempDir = installTempDir('q2l-rehearsal-')
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'q2l-rehearsal-'))
+  tmp = tempDir()
   runs = join(tmp, 'runs')
   planFile = join(tmp, 'plan.json')
-})
-
-afterEach(() => {
-  rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const env = () => ({ ...process.env, Q2L_REHEARSAL_ROOT: runs, Q2L_REHEARSAL_PLAN: planFile })

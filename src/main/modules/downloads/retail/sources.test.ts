@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import type { DetectedInstallation, DetectionResult } from '@shared/types'
 import type { AppContext } from '../../../context'
@@ -19,14 +19,11 @@ import { detectedRetailSourcesFor } from './sources'
  * `steam`/`gog`/`epic` candidates - each carrying its store and its path - come out the other end.
  */
 
+const tempDir = installTempDir('q2-launcher-retail-upgrade-sources-')
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-retail-upgrade-sources-'))
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  dir = tempDir()
 })
 
 async function writePakOfSize(baseq2: string, name: string, size: number): Promise<void> {

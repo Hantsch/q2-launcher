@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resolveExtractorPath } from '../lib/archive/7za-path'
 import type { ZipDeps } from '../lib/zip-entries'
 import { listMaps } from './map-list'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 
 function bsp(title?: string): Buffer {
   const entities = Buffer.from(
@@ -58,10 +58,10 @@ describe('the maps a mod offers', () => {
   }
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2-launcher-map-list-'))
+    root = await makeTempDir('q2-launcher-map-list-')
   })
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   })
 
   it('lists loose, pak and pkz maps of the mod and baseq2, sorted', async () => {

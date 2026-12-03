@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '../../lib/logger'
+import { installTempDir } from '../../../test-support/temp-dir'
 import {
   MANIFEST_CACHE_VERSION,
   MANIFEST_FRESHNESS_MS,
@@ -85,12 +85,13 @@ const enginesManifest = {
 
 const gamedataManifest = { schemaVersion: 1, packages: [gamedataPackage] }
 
+const tempDir = installTempDir('q2-launcher-manifest-service-')
 let dir: string
 let log: Logger
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-manifest-service-'))
+  dir = tempDir()
   userDataBox.current = join(dir, 'userData')
   await mkdir(userDataBox.current, { recursive: true })
   log = fakeLogger()
@@ -102,12 +103,9 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  // Real timers back before any fs cleanup, so `rm`'s retry backoff is real.
+  // Real timers back before the temp dir is removed, so its retry backoff is real.
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  // maxRetries/retryDelay work around the Windows ENOTEMPTY race, as in
-  // `src/main/services/installation-icons.test.ts`.
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 /** Both manifest files answer 200 with the given bodies, routed by URL. */

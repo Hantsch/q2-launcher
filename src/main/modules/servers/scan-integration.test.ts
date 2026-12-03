@@ -1,7 +1,4 @@
 import { createSocket, type Socket } from 'node:dgram'
-import { randomUUID } from 'node:crypto'
-import { rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -22,6 +19,7 @@ import type { AppContext } from '../../context'
 import { createFeatureGate } from '../../features/gate'
 import { resolveUiHarness } from '../../lib/ui-harness'
 import { StateStore } from '../../services/state'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { serversState } from './persisted'
 import { MainModuleRegistry } from '../registry'
 import { serversModule } from './index'
@@ -79,6 +77,7 @@ async function bindResponder(): Promise<{ socket: Socket; port: number }> {
 }
 
 describe('servers scan real-socket integration', () => {
+  const dir = installTempDir('q2-launcher-state-servers-scan-integration-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
@@ -146,7 +145,7 @@ describe('servers scan real-socket integration', () => {
     emptyAddress = `127.0.0.1:${empty.port}`
     deadAddress = `127.0.0.1:${dead.port}`
 
-    filePath = join(tmpdir(), `q2-launcher-state-servers-scan-integration-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
 
@@ -195,9 +194,6 @@ describe('servers scan real-socket integration', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
     await Promise.all(
       [populated, empty, dead].map(
         (responder) => new Promise<void>((resolve) => responder.socket.close(() => resolve())),

@@ -1,7 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { PAK_ENTRY_BYTES, PAK_MAX_ENTRIES, readPakDirectory } from './pak-directory'
 
 /** A real pak: header, the files' bytes, then the directory (as Quake II's own tools lay it out). */
@@ -32,16 +32,10 @@ function rawHeader(magic: string, dirofs: number, dirlen: number, padTo = 12): B
 }
 
 describe('readPakDirectory', () => {
-  let dir: string
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-pak-'))
-  })
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true })
-  })
+  const dir = installTempDir('q2-launcher-pak-')
 
   async function read(name: string, bytes: Buffer) {
-    const path = join(dir, name)
+    const path = join(dir(), name)
     await writeFile(path, bytes)
     return readPakDirectory(path)
   }
@@ -108,8 +102,8 @@ describe('readPakDirectory', () => {
     expect(await read('zero.pak', Buffer.alloc(0))).toEqual({ ok: false })
 
     // Not readable as a file at all: never throws.
-    expect(await readPakDirectory(join(dir, 'missing.pak'))).toEqual({ ok: false })
-    expect(await readPakDirectory(dir)).toEqual({ ok: false })
+    expect(await readPakDirectory(join(dir(), 'missing.pak'))).toEqual({ ok: false })
+    expect(await readPakDirectory(dir())).toEqual({ ok: false })
 
     // The untouched fixture still reads, so the refusals above are about the damage.
     expect(await read('ok.pak', valid)).toMatchObject({ ok: true, names: ['maps/a.bsp'] })

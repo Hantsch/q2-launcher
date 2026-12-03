@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { listZipEntries, readZipEntry, type ZipDeps } from '../../lib/zip-entries'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
 
@@ -12,12 +12,13 @@ describe('real zip (only when the vendored binary is present)', () => {
   const fixture = resolve(__dirname, '../../../../docs/fixtures/demos/test.dm2')
   const entryNames = ['a.dm2', 'sub/a.dm2', '-dash.dm2', 'b [1].DM2']
 
+  const tempDir = installTempDir('q2-launcher-zip-entries-')
   let dir: string
   let zipPath: string
   const sources = new Map<string, Buffer>()
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-zip-entries-'))
+    dir = tempDir()
     zipPath = join(dir, 'pack.zip')
     if (!realBinary.exists) return
 
@@ -44,10 +45,6 @@ describe('real zip (only when the vendored binary is present)', () => {
       ],
       { cwd: src },
     )
-  })
-
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true })
   })
 
   const deps = (): ZipDeps => ({ extractorPath: realBinary.path, extractorExists: true })

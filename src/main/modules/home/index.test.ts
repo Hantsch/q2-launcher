@@ -1,11 +1,9 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UI_HARNESS_ENV } from '../../lib/ui-harness'
 import { getModuleManifest } from '@shared/types'
 import { fakeAppContext } from '../../../test-support/app-context'
 import { fakeSectionState } from '../../../test-support/state-sections'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { MainModuleRegistry } from '../registry'
 import { homeModule } from './index'
 
@@ -37,16 +35,16 @@ vi.mock('electron', () => ({
 }))
 
 describe('home module', () => {
+  const tempDir = installTempDir('q2-launcher-home-module-')
   let dir: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-home-module-'))
+    dir = tempDir()
     userDataBox.current = dir
   })
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllEnvs()
-    await rm(dir, { recursive: true, force: true })
   })
 
   it('the home module is registered and stays available', async () => {

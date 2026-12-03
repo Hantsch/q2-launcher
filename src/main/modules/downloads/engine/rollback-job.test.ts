@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
 import { BASE_GAME_DIR } from '@shared/constants'
 import type { Installation, Job } from '@shared/types'
 import type { InstallationsService } from '../../../services/installations'
@@ -46,16 +46,13 @@ const UNRELATED_FILES: Record<string, string> = {
   'q2launcher-marker.txt': 'do not touch me',
 }
 
+const tempDir = installTempDir('q2-launcher-engine-rollback-')
 let dir: string
 let installRoot: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-engine-rollback-')))
+  dir = tempDir()
   installRoot = join(dir, 'Quake II')
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 async function writeTree(root: string, files: Record<string, string>): Promise<void> {

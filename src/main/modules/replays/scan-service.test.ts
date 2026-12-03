@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,6 +36,7 @@ import {
   type DemoHeaderFacts,
   type ReplaysScanFile,
 } from './scan-service'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 144 D3: the scan service over real files - a temp userData dir for the D1 cache, temp demo
@@ -62,14 +62,14 @@ let userData: string
 let cacheFile: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-scan-'))
+  root = await makeTempDir('q2-launcher-replays-scan-')
   userData = join(root, 'userData')
   cacheFile = join(userData, REPLAYS_INDEX_CACHE_FILE)
   await mkdir(userData, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 /** A demo folder with the given files, each backdated an hour unless `fresh`. */

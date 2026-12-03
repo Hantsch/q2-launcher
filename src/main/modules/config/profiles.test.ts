@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { bindValueFor } from '@shared/config/aliases/action-mirror'
-import { rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import {
   STANDARD_TEMPLATE,
   TEMPLATE_ACTION_CATEGORIES,
@@ -34,21 +33,16 @@ function unformat(line: string): string {
 }
 
 describe('ProfilesStore', () => {
+  const tempDir = installTempDir('q2-launcher-config-profiles-')
   let filePath: string
   let state: StateStore
   let profiles: ProfilesStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-config-profiles-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     profiles = new ProfilesStore(state)
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('starts empty', () => {

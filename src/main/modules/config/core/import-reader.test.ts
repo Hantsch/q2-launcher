@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { restoreProfileParts } from '@shared/config/profile/profile-restore'
 import { toRestoreInput } from '../import'
 import {
@@ -19,11 +19,11 @@ import {
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'q2-launcher-import-'))
+  root = await makeTempDir('q2-launcher-import-')
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
+  await removeTempDir(root)
 })
 
 /**

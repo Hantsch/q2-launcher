@@ -1,18 +1,8 @@
 import { existsSync } from 'node:fs'
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  realpath,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
 import { BASE_GAME_DIR } from '@shared/constants'
 import type { EngineBackupInfo, ManifestPackage } from '@shared/modules/downloads'
 import type { Installation, Job } from '@shared/types'
@@ -121,12 +111,13 @@ const PINNED_PACKAGE: ManifestPackage = {
   contents: [],
 }
 
+const tempDir = installTempDir('q2-launcher-engine-update-')
 let dir: string
 let installRoot: string
 let userDataPath: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-engine-update-')))
+  dir = tempDir()
   installRoot = join(dir, 'Quake II')
   userDataPath = join(dir, 'userData')
   await mkdir(userDataPath, { recursive: true })
@@ -135,7 +126,6 @@ beforeEach(async () => {
 afterEach(async () => {
   fsFailures.rename.clear()
   fsFailures.mkdir.clear()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 async function writeTree(root: string, files: Record<string, string>): Promise<void> {

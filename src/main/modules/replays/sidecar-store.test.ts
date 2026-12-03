@@ -1,19 +1,19 @@
-import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sidecarFileSchema } from '@shared/replays/sidecar'
 import { createSidecarStore, type ResolvedDemo, type SidecarStoreFs } from './sidecar-store'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 describe('sidecar store', () => {
   let dir: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-sidecar-'))
+    dir = await makeTempDir('q2-launcher-sidecar-')
   })
 
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   async function writeDemo(name: string): Promise<string> {

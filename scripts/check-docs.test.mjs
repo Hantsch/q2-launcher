@@ -1,13 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
 import { checkDocs, fixDocs } from './check-docs.mjs'
 
 const roots = []
 
 function fixture(files) {
-  const root = mkdtempSync(path.join(tmpdir(), 'check-docs-'))
+  const root = makeTempDirSync('check-docs-')
   roots.push(root)
   const all = {
     'package.json': '{"version":"1.2.3"}',

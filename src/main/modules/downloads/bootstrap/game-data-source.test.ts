@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import { copyGameDataSource, inspectGameDataSource, isPathContainedBy } from './game-data-source'
 
@@ -15,11 +15,11 @@ import { copyGameDataSource, inspectGameDataSource, isPathContainedBy } from './
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-game-data-source-'))
+  dir = await makeTempDir('q2-launcher-game-data-source-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 async function writePakOfSize(baseq2: string, name: string, size: number): Promise<void> {
@@ -125,13 +125,13 @@ describe('copyGameDataSource', () => {
   let targetRoot: string
 
   beforeEach(async () => {
-    sourceRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-game-data-copy-src-'))
-    targetRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-game-data-copy-dst-'))
+    sourceRoot = await makeTempDir('q2-launcher-game-data-copy-src-')
+    targetRoot = await makeTempDir('q2-launcher-game-data-copy-dst-')
   })
 
   afterEach(async () => {
-    await rm(sourceRoot, { recursive: true, force: true })
-    await rm(targetRoot, { recursive: true, force: true })
+    await removeTempDir(sourceRoot)
+    await removeTempDir(targetRoot)
   })
 
   it('copies pak0.pak and pak1.pak, reporting both in copied', async () => {

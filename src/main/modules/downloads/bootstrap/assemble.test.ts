@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { lstat, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import { ENGINE_DEFINITIONS } from '@shared/types'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, makeTempDirSync, removeTempDir } from '../../../../test-support/temp-dir'
 import {
   assembleInstallation,
   buildAssemblePlan,
@@ -22,7 +22,7 @@ import {
  * gate for a capability the sandbox may not have.
  */
 const canSymlink = (() => {
-  const dir = mkdtempSync(join(tmpdir(), 'q2-launcher-symlink-probe-'))
+  const dir = makeTempDirSync('q2-launcher-symlink-probe-')
   try {
     const real = join(dir, 'real.txt')
     writeFileSync(real, 'probe')
@@ -58,13 +58,13 @@ let sourceRoot: string
 let targetRoot: string
 
 beforeEach(async () => {
-  sourceRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-src-'))
-  targetRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-dst-'))
+  sourceRoot = await makeTempDir('q2-launcher-assemble-src-')
+  targetRoot = await makeTempDir('q2-launcher-assemble-dst-')
 })
 
 afterEach(async () => {
-  await rm(sourceRoot, { recursive: true, force: true })
-  await rm(targetRoot, { recursive: true, force: true })
+  await removeTempDir(sourceRoot)
+  await removeTempDir(targetRoot)
 })
 
 async function writeFixtureFile(relativePath: string, content = 'data'): Promise<void> {
@@ -294,7 +294,7 @@ describe('assembleInstallation', () => {
       // `pak0.pak` itself is a symlink into a second tree outside `sourceRoot`, standing in for the
       // "picked folder holds a symlink" case AC3's "copied (never linked)" wording rules out -
       // reachable now that story 089 lets the whole source folder be renderer/user-picked.
-      const realDir = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-real-'))
+      const realDir = await makeTempDir('q2-launcher-assemble-real-')
       const realPak = join(realDir, 'pak0.pak')
       await writeFile(realPak, 'the real pak0 bytes')
       await rm(join(sourceRoot, 'baseq2', 'pak0.pak'), { force: true })
@@ -317,13 +317,13 @@ describe('assembleInstallation', () => {
         await writeFile(realPak, 'the real pak0 bytes, replaced')
         expect(await readFile(targetPak, 'utf8')).toBe('the real pak0 bytes')
       } finally {
-        await rm(realDir, { recursive: true, force: true })
+        await removeTempDir(realDir)
       }
     },
   )
 
   it('resolves each entry against multiple source dirs, first match wins', async () => {
-    const otherSourceRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-src2-'))
+    const otherSourceRoot = await makeTempDir('q2-launcher-assemble-src2-')
     try {
       await mkdir(join(otherSourceRoot, 'baseq2'), { recursive: true })
       await writeFile(join(otherSourceRoot, 'baseq2', 'pak0.pak'), 'from-other')
@@ -349,7 +349,7 @@ describe('assembleInstallation', () => {
         ['pak0.pak', 'pak1.pak', 'pak2.pak'].sort(),
       )
     } finally {
-      await rm(otherSourceRoot, { recursive: true, force: true })
+      await removeTempDir(otherSourceRoot)
     }
   })
 
@@ -600,7 +600,7 @@ describe('buildAssemblePlan (r1q2)', () => {
     await writeFixtureFile('r1q2.exe')
     await writeFixtureFile('ref_r1gl.dll')
 
-    const otherSourceRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-pr-'))
+    const otherSourceRoot = await makeTempDir('q2-launcher-assemble-pr-')
     try {
       await mkdir(join(otherSourceRoot, 'baseq2'), { recursive: true })
       await writeFile(join(otherSourceRoot, 'baseq2', 'gamex86.dll'), 'wrong-package')
@@ -625,7 +625,7 @@ describe('buildAssemblePlan (r1q2)', () => {
       // Confirms the point-release file really was there and really was refused, not merely absent.
       expect(await namesUnder(join(targetRoot, 'baseq2'))).not.toContain('gamex86.dll')
     } finally {
-      await rm(otherSourceRoot, { recursive: true, force: true })
+      await removeTempDir(otherSourceRoot)
     }
   })
 })
@@ -784,7 +784,7 @@ describe('assembleInstallation (store-copy)', () => {
     expect(await namesUnder(join(targetRoot, 'baseq2', 'video'))).toEqual([])
     expect(await namesUnder(join(targetRoot, 'baseq2', 'players'))).toEqual([])
 
-    const otherTargetRoot = await mkdtemp(join(tmpdir(), 'q2-launcher-assemble-dst2-'))
+    const otherTargetRoot = await makeTempDir('q2-launcher-assemble-dst2-')
     try {
       const on = await assembleWithExtras({
         sources: retailSource(sourceRoot),
@@ -795,7 +795,7 @@ describe('assembleInstallation (store-copy)', () => {
       expect(await namesUnder(join(otherTargetRoot, 'baseq2', 'video'))).toEqual(['idlog.cin'])
       expect(await namesUnder(join(otherTargetRoot, 'baseq2', 'players'))).toEqual(['male'])
     } finally {
-      await rm(otherTargetRoot, { recursive: true, force: true })
+      await removeTempDir(otherTargetRoot)
     }
   })
 

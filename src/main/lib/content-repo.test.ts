@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { installTempDir } from '../../test-support/temp-dir'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import {
@@ -111,12 +111,12 @@ describe('content-repo', () => {
 })
 
 describe('CachedContentDocument', () => {
-  let dir: string
+  const dir = installTempDir('cached-doc-')
   const log = (): Logger =>
     ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }) as unknown as Logger
   const make = (fetchBody: () => Promise<{ items: string[] }>, logger = log()) =>
     new CachedContentDocument<{ items: string[] }>({
-      filePath: join(dir, 'doc.json'),
+      filePath: join(dir(), 'doc.json'),
       freshnessMs: 60_000,
       cacheVersion: 2,
       label: 'doc',
@@ -125,16 +125,9 @@ describe('CachedContentDocument', () => {
       fetch: fetchBody,
     })
 
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'cached-doc-'))
-  })
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true })
-  })
-
   it('a cache read off disk is never fresh', async () => {
     await writeFile(
-      join(dir, 'doc.json'),
+      join(dir(), 'doc.json'),
       JSON.stringify({ cacheVersion: 2, fetchedAt: new Date().toISOString(), items: ['old'] }),
     )
     const fetchBody = vi.fn().mockResolvedValue({ items: ['new'] })
@@ -145,7 +138,7 @@ describe('CachedContentDocument', () => {
 
   it('serves the disk copy only when the live fetch failed', async () => {
     await writeFile(
-      join(dir, 'doc.json'),
+      join(dir(), 'doc.json'),
       JSON.stringify({ cacheVersion: 2, fetchedAt: new Date().toISOString(), items: ['old'] }),
     )
     const result = await make(() => Promise.reject(new Error('offline'))).get()
@@ -159,7 +152,7 @@ describe('CachedContentDocument', () => {
 
   it('a cacheVersion mismatch discards the cache', async () => {
     await writeFile(
-      join(dir, 'doc.json'),
+      join(dir(), 'doc.json'),
       JSON.stringify({ cacheVersion: 1, fetchedAt: new Date().toISOString(), items: ['old'] }),
     )
     const logger = log()

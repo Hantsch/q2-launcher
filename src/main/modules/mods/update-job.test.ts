@@ -1,17 +1,8 @@
 import { createHash } from 'node:crypto'
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { DownloadsErrorKey } from '@shared/modules/downloads'
 import type { ModInstallRecord } from '@shared/modules/mods'
 import { fail, ok, type Installation } from '@shared/types'
@@ -122,15 +113,14 @@ const oldRecord = (): ModInstallRecord => ({
   files: Object.entries(OLD_FILES).map(([path, content]) => fileOf(path, content)),
 })
 
+const tmpDir = installTempDir('q2l-mod-update-')
 let tmp: string
 let root: string
 let userData: string
 let gameDir: string
 
 beforeEach(async () => {
-  // Canonical: planning hashes realpath'd paths, which the hashFile hook matches by prefix; a TEMP
-  // behind a junction or 8.3 name (the CI runner's) would otherwise never match and never swap.
-  tmp = await realpath(await mkdtemp(join(tmpdir(), 'q2l-mod-update-')))
+  tmp = tmpDir()
   root = join(tmp, 'quake2')
   userData = join(tmp, 'userData')
   gameDir = join(root, 'fixturemod')
@@ -142,7 +132,6 @@ beforeEach(async () => {
 afterEach(async () => {
   afterPlanning = undefined
   vi.mocked(moveFile).mockClear()
-  await rm(tmp, { recursive: true, force: true })
 })
 
 async function writeTree(base: string, tree: Tree): Promise<void> {
@@ -338,6 +327,24 @@ describe('startModUpdate', () => {
     expect(h.installations.validate).toHaveBeenCalledWith('inst1')
     expect(await slotLeft()).toEqual({})
     expect(await stagingLeft()).toEqual({})
+  })
+
+  it('an update swaps the files of a mod whose game dir is reached through a junction', async () => {
+    const link = join(tmp, 'linked-quake2')
+    await symlink(root, link, 'junction')
+    root = link
+    const h = harness({
+      arch: 'x86_64',
+      stages: [{ files: { 'gamex86_64.dll': 'lib-v2' } }, { files: { 'pak0.pak': 'new-pak' } }],
+    })
+
+    const outcome = await h.run()
+
+    expect(outcome.status).toBe('succeeded')
+    expect(await readTree(gameDir)).toEqual({ 'gamex86_64.dll': 'lib-v2', 'pak0.pak': 'new-pak' })
+    expect(h.records()[0]!.files).toEqual(
+      expect.arrayContaining([fileOf('pak0.pak', 'new-pak'), fileOf('gamex86_64.dll', 'lib-v2')]),
+    )
   })
 
   it('update removes obsolete recorded files and keeps unrecorded ones', async () => {

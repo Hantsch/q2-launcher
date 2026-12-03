@@ -1,7 +1,6 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   UPDATE_CACHE_VERSION,
   UPDATE_CHECK_STORE_FILE,
@@ -9,6 +8,7 @@ import {
   updateCheckStoreFilePath,
   type UpdateCheckStoreData,
 } from './store'
+import { installTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 097 D2. Real files in an `mkdtemp` directory through the real `JsonStore` - the criterion
@@ -24,15 +24,12 @@ vi.mock('electron', () => ({
   app: { getPath: () => userDataBox.current },
 }))
 
+const tempDir = installTempDir('q2-launcher-update-store-')
 let dir: string
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-update-store-'))
+beforeEach(() => {
+  dir = tempDir()
   userDataBox.current = dir
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
 })
 
 const NOTHING_KNOWN: UpdateCheckStoreData = {

@@ -5,3 +5,41 @@
 - 2026-12-03 08:45:30 · 346 · D1 canonical temp-dir helper · started
 - 2026-12-03 08:46:44 · 346 · D1 canonical temp-dir helper · blocked: written but unverifiable, no Windows interop (Exec format error)
 - 2026-12-03 08:46:44 · 346 · story · blocked: no way to run node/vitest from this shell
+- 2026-12-03 09:28:02 · 346 · build · started (resume)
+- 2026-12-03 09:28:52 · 346 · D1 canonical temp-dir helper (verify) · started
+- 2026-12-03 09:29:06 · 346 · D1 canonical temp-dir helper · done
+- 2026-12-03 09:29:06 · 346 · D2 zone pinned · started
+- 2026-12-03 09:30:04 · 346 · D2 zone pinned · done
+- 2026-12-03 09:30:04 · 346 · D3 temp-call guard with ratchet · started
+- 2026-12-03 09:33:25 · 346 · D3 temp-call guard with ratchet · done
+- 2026-12-03 09:33:25 · 346 · D4 migrate scripts · started
+- 2026-12-03 09:33:26 · 346 · D5 migrate main lib · started
+- 2026-12-03 09:33:26 · 346 · D6 migrate config module · started
+- 2026-12-03 09:33:26 · 346 · D7 migrate downloads bootstrap · started
+- 2026-12-03 09:35:30 · 346 · D6 migrate config module · done
+- 2026-12-03 09:35:30 · 346 · D7 migrate downloads bootstrap · done
+- 2026-12-03 09:35:30 · 346 · D8 migrate downloads jobs · started
+- 2026-12-03 09:35:30 · 346 · D9 migrate mods + junction test · started
+- 2026-12-03 09:35:45 · 346 · D5 migrate main lib · done
+- 2026-12-03 09:35:45 · 346 · D10 migrate home + parity · started
+- 2026-12-03 09:35:45 · 346 · D11 migrate replays 1 · started
+- 2026-12-03 09:35:45 · 346 · D12 migrate replays 2 · started
+- 2026-12-03 09:37:12 · 346 · D4 migrate scripts · done
+- 2026-12-03 09:37:12 · 346 · D9 migrate mods + junction test · done
+- 2026-12-03 09:37:12 · 346 · D13 migrate servers + services 1 · started
+- 2026-12-03 09:37:13 · 346 · D14 migrate services 2 · started
+- 2026-12-03 09:37:13 · 346 · D15 migrate services 3 · started
+- 2026-12-03 09:37:51 · 346 · D8 migrate downloads jobs · done
+- 2026-12-03 09:38:37 · 346 · D11 migrate replays 1 · done
+- 2026-12-03 09:38:37 · 346 · D12 migrate replays 2 · done
+- 2026-12-03 09:39:14 · 346 · D14 migrate services 2 · done
+- 2026-12-03 09:39:14 · 346 · D15 migrate services 3 · done
+- 2026-12-03 09:39:47 · 346 · D10 migrate home + parity · done
+- 2026-12-03 09:39:47 · 346 · D13 migrate servers + services 1 · done
+- 2026-12-03 09:39:47 · 346 · D16 close ratchet + non-canonical TEMP run · started
+- 2026-12-03 09:42:56 · 346 · D16 close ratchet + non-canonical TEMP run · done
+- 2026-12-03 09:43:02 · 346 · verify · started
+- 2026-12-03 09:44:16 · 346 · verify · done
+- 2026-12-03 09:44:16 · 346 · review 1 · started
+- 2026-12-03 09:49:16 · 346 · review 1 · done
+- 2026-12-03 09:49:26 · 346 · story · done

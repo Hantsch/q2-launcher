@@ -1,8 +1,8 @@
-import { readdir, readFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createSidecarStore, type ResolvedDemo } from './sidecar-store'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 147: proof that a broken sidecar is reported, never overwritten, and never touched by a
@@ -14,7 +14,7 @@ describe('sidecar read path never writes', () => {
   let dir: string
 
   async function setUp(demoName: string, sidecarContent: string) {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-sidecar-readonly-'))
+    dir = await makeTempDir('q2-launcher-sidecar-readonly-')
     const demoPath = join(dir, demoName)
     await writeFile(demoPath, 'demo-bytes')
     const sidecarPath = `${demoPath}.json`
@@ -23,7 +23,7 @@ describe('sidecar read path never writes', () => {
   }
 
   async function teardown() {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   }
 
   function storeFor(mapping: Record<string, ResolvedDemo | undefined>) {

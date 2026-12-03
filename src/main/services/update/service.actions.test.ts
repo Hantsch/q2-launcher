@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { installShutdown, type ShutdownApp } from '../../shutdown'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { StateStore } from '../state'
 import type { Job, UpdateDownloadProgress, UpdateState } from '@shared/types'
 import type { UpdateCheckStoreData } from './store'
@@ -261,7 +260,7 @@ describe('the restart guard refuses and cancels nothing', () => {
 
 describe('quitAndInstall under the held before-quit', () => {
   it("quitAndInstall's quit runs through the held before-quit and state is on disk before the app exits", async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'q2-update-quit-'))
+    const dir = await makeTempDir('q2-update-quit-')
     try {
       const file = join(dir, 'state.json')
       const store = new StateStore(file, { migrations: 'none' })
@@ -309,7 +308,7 @@ describe('quitAndInstall under the held before-quit', () => {
       expect(onDisk[0]).toContain('/written-before-install')
       expect(events.filter((name) => name === 'exit')).toHaveLength(1)
     } finally {
-      await rm(dir, { recursive: true, force: true })
+      await removeTempDir(dir)
     }
   })
 })

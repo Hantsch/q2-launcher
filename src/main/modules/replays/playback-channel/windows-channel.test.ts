@@ -2,14 +2,11 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '../../../lib/logger'
@@ -30,6 +27,7 @@ import {
 } from './protocol'
 import type { PlaybackChannel } from './types'
 import { createWindowsChannel } from './windows-channel'
+import { makeTempDirSync, removeTempDir } from '../../../../test-support/temp-dir'
 
 /**
  * Records every completed rename (the channel's atomic write: a file becomes visible to the engine)
@@ -222,14 +220,14 @@ let open: PlaybackChannel[] = []
 
 beforeEach(() => {
   vi.useFakeTimers()
-  dir = mkdtempSync(join(tmpdir(), 'q2l-channel-'))
+  dir = makeTempDirSync('q2l-channel-')
 })
 
 afterEach(async () => {
   for (const ch of open) await ch.close()
   open = []
   vi.useRealTimers()
-  rmSync(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 function makeChannel(): { ch: PlaybackChannel; log: Logger } {

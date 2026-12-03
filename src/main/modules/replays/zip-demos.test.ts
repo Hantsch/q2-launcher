@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +9,7 @@ import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import * as zipEntries from '../../lib/zip-entries'
 import { ZIP_ENTRY_MAX_BYTES, type ZipDeps, type ZipEntry } from '../../lib/zip-entries'
 import { expandZip } from './zip-demos'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 const SOURCE: DemoSource = { kind: 'extraFolder', path: 'C:/demos/pack' }
 
@@ -230,7 +230,7 @@ describe('expandZip (real 7za binary)', () => {
   let zipPath: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-zip-demos-'))
+    dir = await makeTempDir('q2-launcher-zip-demos-')
     zipPath = join(dir, 'pack.zip')
     if (!realBinary.exists) return
 
@@ -279,7 +279,7 @@ describe('expandZip (real 7za binary)', () => {
   })
 
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true })
+    await removeTempDir(dir)
   })
 
   const deps = (): ZipDeps => ({ extractorPath: realBinary.path, extractorExists: true })

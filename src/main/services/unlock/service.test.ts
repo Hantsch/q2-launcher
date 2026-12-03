@@ -1,9 +1,8 @@
-import { generateKeyPairSync, randomUUID, sign as cryptoSign } from 'node:crypto'
-import { rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { UnlockPayload } from '@shared/unlock'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { StateStore } from '../state'
 import { unlockState } from './persisted'
 import { createUnlockService, type UnlockServiceLog } from './service'
@@ -41,19 +40,14 @@ function spyLog(): UnlockServiceLog & { messages: string[] } {
 }
 
 describe('UnlockService', () => {
+  const tempDir = installTempDir('q2-launcher-state-unlock-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-unlock-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('redeeming a valid code unlocks its features and persists it (AC1)', async () => {

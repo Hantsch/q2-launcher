@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { FolderRef } from '@shared/replays/demo-folders'
 import type { Outcome } from '@shared/types/common'
 import {
@@ -21,14 +21,13 @@ let root: string
 let dir: string
 
 beforeEach(async () => {
-  // Canonical: scan ids hash the realpath, and a Windows runner's tmpdir() is an 8.3 short path.
-  root = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-replays-folders-')))
+  root = await makeTempDir('q2-launcher-replays-folders-')
   dir = join(root, 'demos')
   await mkdir(dir, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 async function setup(

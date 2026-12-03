@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { StateStore } from '../state'
 import { MAX_UNLOCK_CODES, parseUnlockState, unlockState } from './persisted'
 
@@ -35,19 +34,14 @@ describe('parseUnlockState', () => {
 })
 
 describe('unlockState', () => {
+  const tempDir = installTempDir('q2-launcher-state-unlock-section-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-unlock-section-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('starts with no codes', () => {

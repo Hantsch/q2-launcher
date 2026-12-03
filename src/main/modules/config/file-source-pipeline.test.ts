@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import {
   CONFIG_HANDLERS,
   type ConfigProfile,
@@ -85,7 +85,7 @@ let dir: string
 let stores: StateStore[]
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-file-source-pipeline-'))
+  dir = await makeTempDir('q2-launcher-file-source-pipeline-')
   userDataBox.current = join(dir, 'userData')
   stores = []
   await mkdir(userDataBox.current, { recursive: true })
@@ -93,7 +93,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const store of stores) await store.settle()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 function installation(overrides: Partial<Installation> = {}): Installation {

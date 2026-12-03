@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { pathExists } from '../../../lib/fs-utils'
+import { installTempDir, makeTempDir, removeTempDir } from '../../../../test-support/temp-dir'
 import { enforceKeepSet, planImageEviction, type ImageCacheEntry } from './image-cache'
 import {
   getNewsImagesCacheDir,
@@ -17,17 +17,14 @@ import {
  * the right count while removing the wrong file would pass the former and fail the latter.
  */
 
+const tempDir = installTempDir('q2-launcher-image-cache-')
 let userDataPath: string
 let cacheDir: string
 
 beforeEach(async () => {
-  userDataPath = await mkdtemp(join(tmpdir(), 'q2-launcher-image-cache-'))
+  userDataPath = tempDir()
   cacheDir = getNewsImagesCacheDir(userDataPath)
   await mkdir(cacheDir, { recursive: true })
-})
-
-afterEach(async () => {
-  await rm(userDataPath, { recursive: true, force: true })
 })
 
 /** A boring, content-addressed-shaped name, distinguished only by its first hex character. */
@@ -226,13 +223,13 @@ describe('enforceKeepSet', () => {
   })
 
   it('is a no-op on a cache directory that does not exist yet', async () => {
-    const fresh = await mkdtemp(join(tmpdir(), 'q2-launcher-image-cache-fresh-'))
+    const fresh = await makeTempDir('q2-launcher-image-cache-fresh-')
     try {
       expect(await enforceKeepSet({ userDataPath: fresh, keep: new Set(), maxItems: 0 })).toEqual({
         removedCount: 0,
       })
     } finally {
-      await rm(fresh, { recursive: true, force: true })
+      await removeTempDir(fresh)
     }
   })
 })

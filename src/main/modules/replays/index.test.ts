@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir, makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { REPLAYS_HANDLERS, REPLAYS_SIDECAR_WRITING_HANDLERS } from '@shared/modules/replays'
 import { getModuleManifest, ok } from '@shared/types'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
@@ -152,11 +151,11 @@ describe('replays module', () => {
     let dir: string
 
     beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-index-'))
+      dir = await makeTempDir('q2-launcher-replays-index-')
     })
 
     afterEach(async () => {
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(dir)
     })
 
     // Story 160 D2: module setup sweeps leftover staged copies, fire-and-forget.
@@ -222,21 +221,22 @@ describe('replays module', () => {
   })
 
   describe('demoFolders.read handler', () => {
-    const installation = {
+    const rootDir = installTempDir('q2-launcher-demo-folders-')
+    const installation = () => ({
       id: 'a',
       name: 'a',
-      rootPath: join(tmpdir(), 'q2-launcher-demo-folders-root'),
+      rootPath: join(rootDir(), 'root'),
       gameDirs: ['baseq2'],
       engineKind: 'q2pro',
       recordedEngineKind: undefined,
       writeDirPath: undefined,
-    }
+    })
 
     async function invokeRead(installationId: string): Promise<unknown> {
       const registry = new MainModuleRegistry()
       await registry.register(
         replaysModule,
-        fakeAppContext({ state: stubState, installations: installationsOf([installation]) }),
+        fakeAppContext({ state: stubState, installations: installationsOf([installation()]) }),
       )
       return registry.invoke({
         moduleId: 'replays',
@@ -248,7 +248,7 @@ describe('replays module', () => {
     it('a known installation answers the demos folders of its game dirs', async () => {
       const outcome = (await invokeRead('a')) as { ok: boolean; value: { folders: string[] } }
       expect(outcome.ok).toBe(true)
-      expect(outcome.value.folders).toContain(join(installation.rootPath, 'baseq2', 'demos'))
+      expect(outcome.value.folders).toContain(join(installation().rootPath, 'baseq2', 'demos'))
     })
 
     it('an unknown installation id is refused with the wrong-installation key', async () => {
@@ -261,18 +261,17 @@ describe('replays module', () => {
     let state: StateStore
     let dir: string
 
+    const stateDir = installTempDir('q2-launcher-replays-index-state-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-state-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-index-extra-'))
+      dir = await makeTempDir('q2-launcher-replays-index-extra-')
     })
 
     afterEach(async () => {
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(dir)
     })
 
     it('extra folders added through the handler survive a new StateStore on the same file', async () => {
@@ -353,8 +352,10 @@ describe('replays module', () => {
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-list-sort-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-list-sort-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -367,9 +368,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -415,8 +413,10 @@ describe('replays module', () => {
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-list-filter-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-list-filter-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -429,9 +429,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -485,8 +482,10 @@ describe('replays module', () => {
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-mod-warning-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-mod-warning-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -501,9 +500,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -583,18 +579,17 @@ describe('replays module', () => {
     let filePath: string
     let state: StateStore
 
+    const stateDir = installTempDir('q2-launcher-replays-sidecar-state-')
+
     beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-sidecar-'))
-      filePath = join(tmpdir(), `q2-launcher-replays-sidecar-state-${randomUUID()}.json`)
+      dir = await makeTempDir('q2-launcher-replays-sidecar-')
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
     })
 
     afterEach(async () => {
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
+      await removeTempDir(dir)
     })
 
     /** Polls `index.read` until the scan started by `scan.start` has produced at least one row -
@@ -694,14 +689,14 @@ describe('replays module', () => {
         // path assigns this demo a `kind: 'archive-entry'` resolved file, same as
         // `discovery.test.ts`'s "zip expansion" case.
         const extractor = resolveExtractorPath({ isPackaged: false })
-        const zipSrc = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-zip-src-'))
+        const zipSrc = await makeTempDir('q2-launcher-replays-zip-src-')
         await writeFile(join(zipSrc, 'archived.dm2'), 'archived-bytes')
         execFileSync(
           extractor.path,
           ['a', '-tzip', '-y', '-spd', '--', join(demosDir, 'pack.zip'), 'archived.dm2'],
           { cwd: zipSrc },
         )
-        await rm(zipSrc, { recursive: true, force: true })
+        await removeTempDir(zipSrc)
 
         const installation = {
           id: 'inst-1',
@@ -927,11 +922,11 @@ describe('replays module', () => {
     let userData: string
 
     beforeEach(async () => {
-      userData = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-scan-hold-'))
+      userData = await makeTempDir('q2-launcher-replays-scan-hold-')
     })
 
     afterEach(async () => {
-      await rm(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(userData)
     })
 
     it('is 0 outside the harness, reads the file under it, and ignores garbage', async () => {
@@ -983,12 +978,12 @@ describe('replays module lifecycle', () => {
   beforeEach(async () => {
     // The Windows channel needs no engine pipes, so a play gets as far as `playing` with a fake launch.
     restorePlatform = stubPlatform('win32')
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-lifecycle-'))
+    dir = await makeTempDir('q2-launcher-replays-lifecycle-')
   })
 
   afterEach(async () => {
     restorePlatform()
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   /** A context whose launch service and main window count the listeners still subscribed. */

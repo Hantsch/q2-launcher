@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import { installTempDir } from '../../src/test-support/temp-dir.ts'
 import {
   REPO_ROOT,
   assertOutsideRepo,
@@ -18,18 +18,14 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const PAK = Buffer.from('not a real pak, just bytes')
 const HAS_7Z = existsSync(sevenZipPath())
 
-let work
-beforeEach(() => {
-  work = mkdtempSync(join(tmpdir(), 'engine-data-'))
-})
-afterEach(() => rmSync(work, { recursive: true, force: true }))
+const work = installTempDir('engine-data-')
 
 /** Packs Install/Data/baseq2/pak0.pak with the vendored 7-Zip; returns the archive path. */
 function packFixtureArchive() {
-  const src = join(work, 'src')
+  const src = join(work(), 'src')
   mkdirSync(join(src, 'Install', 'Data', 'baseq2'), { recursive: true })
   writeFileSync(join(src, 'Install', 'Data', 'baseq2', 'pak0.pak'), PAK)
-  const archive = join(work, 'fixture.7z')
+  const archive = join(work(), 'fixture.7z')
   execFileSync(sevenZipPath(), ['a', archive, 'Install'], { cwd: src, stdio: 'ignore' })
   return archive
 }
@@ -81,14 +77,14 @@ describe('engine data cache', () => {
     expect(() => assertOutsideRepo('C:\\Repo\\sub', 'c:\\repo', 'win32')).toThrow(/inside the repo/)
     expect(() => assertOutsideRepo('/repo/../elsewhere', '/repo', 'linux')).not.toThrow()
     expect(() => assertOutsideRepo('/repo..foo', '/repo', 'linux')).not.toThrow()
-    expect(() => assertOutsideRepo(join(work, 'cache'), REPO_ROOT)).not.toThrow()
+    expect(() => assertOutsideRepo(join(work(), 'cache'), REPO_ROOT)).not.toThrow()
   })
 
   test.skipIf(!HAS_7Z)(
     'a fresh fetch writes baseq2/pak0.pak and prints the cache path last',
     async () => {
       const archive = packFixtureArchive()
-      const cacheDir = join(work, 'cache')
+      const cacheDir = join(work(), 'cache')
       const lines = []
       const { download, extract } = counters(archive)
 
@@ -110,7 +106,7 @@ describe('engine data cache', () => {
     'a cached call downloads and extracts nothing and prints cached',
     async () => {
       const archive = packFixtureArchive()
-      const cacheDir = join(work, 'cache')
+      const cacheDir = join(work(), 'cache')
       const lock = makeLock(archive)
       const first = counters(archive)
       await ensureEngineData({ lock, cacheDir, ...first, log: () => {} })
@@ -125,14 +121,14 @@ describe('engine data cache', () => {
   )
 
   test('an archive hash mismatch fails naming the archive', async () => {
-    const archive = join(work, 'bogus.bin')
+    const archive = join(work(), 'bogus.bin')
     writeFileSync(archive, 'bogus')
     const lock = makeLock(archive)
     lock.archive.sha256 = '1'.repeat(64)
     const { download, extract, calls } = counters(archive)
 
     await expect(
-      ensureEngineData({ lock, cacheDir: join(work, 'cache'), download, extract, log: () => {} }),
+      ensureEngineData({ lock, cacheDir: join(work(), 'cache'), download, extract, log: () => {} }),
     ).rejects.toThrow(/archive SHA-256 mismatch/)
     expect(calls.extract).toBe(0)
   })
@@ -140,7 +136,7 @@ describe('engine data cache', () => {
   test.skipIf(!HAS_7Z)('a pak0 hash mismatch fails naming pak0.pak', async () => {
     const archive = packFixtureArchive()
     const { download, extract } = counters(archive)
-    const cacheDir = join(work, 'cache')
+    const cacheDir = join(work(), 'cache')
 
     await expect(
       ensureEngineData({
@@ -174,7 +170,7 @@ describe('engine data cache', () => {
     }
 
     test('a cached call re-hashes pak0.pak and fails naming it on a mismatch', async () => {
-      const cacheDir = join(work, 'cache')
+      const cacheDir = join(work(), 'cache')
       const lock = fakeLock('0'.repeat(64))
       writePak(cacheDir)
       writeFileSync(join(cacheDir, 'data.lock.json'), JSON.stringify(lock))
@@ -195,7 +191,7 @@ describe('engine data cache', () => {
     })
 
     test('downloads fall back to the next mirror when the first host fails', async () => {
-      const cacheDir = join(work, 'cache')
+      const cacheDir = join(work(), 'cache')
       const tried = []
 
       await ensureEngineData({
@@ -215,7 +211,7 @@ describe('engine data cache', () => {
     })
 
     test('a marker with a different archive hash refetches', async () => {
-      const cacheDir = join(work, 'cache')
+      const cacheDir = join(work(), 'cache')
       writePak(cacheDir)
       writeFileSync(
         join(cacheDir, 'data.lock.json'),

@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveExtractorPath } from '../lib/archive/7za-path'
 import { stagePackage, type StageDownloadFn, type StageExtractFn } from './package-staging'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 
 const PAYLOAD = Buffer.from('package bytes for the stager test\n')
 const SHA = createHash('sha256').update(PAYLOAD).digest('hex')
@@ -19,7 +19,7 @@ let baseUrl: string
 const hits: string[] = []
 
 beforeEach(async () => {
-  userData = await mkdtemp(join(tmpdir(), 'q2l-stage-'))
+  userData = await makeTempDir('q2l-stage-')
   hits.length = 0
   server = createServer((req, res) => {
     hits.push(req.url ?? '')
@@ -41,7 +41,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()))
-  await rm(userData, { recursive: true, force: true })
+  await removeTempDir(userData)
 })
 
 const resolveExtractor = (): { path: string; exists: boolean } => ({
@@ -290,7 +290,7 @@ describe('stagePackage with the vendored 7-Zip', () => {
   const real = resolveExtractorPath({ isPackaged: false })
 
   it.skipIf(!real.exists)('unpacks a real .tar.gz down to its files', async () => {
-    const work = await mkdtemp(join(tmpdir(), 'q2l-stage-real-'))
+    const work = await makeTempDir('q2l-stage-real-')
     try {
       await writeFile(join(work, 'hello.txt'), 'hello tar\n')
       execFileSync(real.path, ['a', '-ttar', '-y', 'inner.tar', 'hello.txt'], { cwd: work })
@@ -327,7 +327,7 @@ describe('stagePackage with the vendored 7-Zip', () => {
         await new Promise<void>((resolve) => gz.close(() => resolve()))
       }
     } finally {
-      await rm(work, { recursive: true, force: true })
+      await removeTempDir(work)
     }
   })
 })
