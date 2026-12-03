@@ -1,25 +1,39 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EXPORT_OPTIONS_DEFAULTS, type ExportOptions } from '@shared/replays/export-options'
 import { initI18n } from '../../../i18n'
 import { ExportDialog } from './ExportDialog'
 import { useExportStore } from './export-store'
 
 const probe = vi.fn()
+const start = vi.fn()
+const save = vi.fn()
+let stored: ExportOptions = EXPORT_OPTIONS_DEFAULTS
 vi.mock('./useExport', () => ({
-  useExport: () => ({ probe, start: vi.fn(), cancel: vi.fn(), reveal: vi.fn() }),
+  useExport: () => ({ probe, start, cancel: vi.fn(), reveal: vi.fn() }),
 }))
+vi.mock('./useExportOptions', () => ({
+  useExportOptions: () => ({ options: stored, loaded: true, save }),
+}))
+
+const ACCEPTED = { small: null, standard: null, high: null }
+const probed = (presets: Record<string, string | null> = ACCEPTED) => ({
+  tier: 'webcodecs',
+  hardwareAcceleration: 'prefer-hardware',
+  presets,
+  audio: { tier: 'webcodecs' },
+})
 
 beforeAll(async () => {
   await initI18n('en')
 })
 
 beforeEach(() => {
-  probe.mockResolvedValue({
-    tier: 'webcodecs',
-    hardwareAcceleration: 'prefer-hardware',
-    audio: { tier: 'webcodecs' },
-  })
+  probe.mockResolvedValue(probed())
+  start.mockReset()
+  save.mockReset().mockResolvedValue(undefined)
+  stored = EXPORT_OPTIONS_DEFAULTS
   useExportStore.getState().reset()
 })
 
@@ -49,11 +63,11 @@ async function renderDialog(comments = COMMENTS) {
 const checked = (id: string) => (screen.getByTestId(id) as HTMLInputElement).checked
 
 describe('ExportDialog', () => {
-  it('opens on the whole demo at 1080p, 60 fps and 16:9', async () => {
+  it('opens on the whole demo at 1080p, 30 fps and 16:9', async () => {
     await renderDialog()
     expect(checked('replays-export-range-whole')).toBe(true)
     expect(checked('replays-export-resolution-1080p')).toBe(true)
-    expect(checked('replays-export-fps-60')).toBe(true)
+    expect(checked('replays-export-fps-30')).toBe(true)
     expect(checked('replays-export-aspect-16x9')).toBe(true)
   })
 
@@ -103,20 +117,13 @@ describe('ExportDialog', () => {
     const start = screen.getByTestId('replays-export-start') as HTMLButtonElement
     expect(start.disabled).toBe(true)
 
-    await act(async () =>
-      resolve({
-        tier: 'webcodecs',
-        hardwareAcceleration: 'prefer-hardware',
-        audio: { tier: 'webcodecs' },
-      }),
-    )
+    await act(async () => resolve(probed()))
     expect(start.disabled).toBe(false)
   })
 
   it('without an AAC encoder Sound is disabled with its reason as text', async () => {
     probe.mockResolvedValue({
-      tier: 'webcodecs',
-      hardwareAcceleration: 'prefer-hardware',
+      ...probed(),
       audio: { tier: 'unavailable', reasonKey: 'replays.export.error.noAudioEncoder' },
     })
     await renderDialog()
@@ -133,6 +140,62 @@ describe('ExportDialog', () => {
     await renderDialog()
     expect(screen.getByTestId('replays-export-sound').getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByTestId('replays-export-sound-reason')).toBeNull()
+  })
+
+  it('opens on the remembered options', async () => {
+    stored = { ...EXPORT_OPTIONS_DEFAULTS, hud: 'off', preset: 'small', speed: 2, fps: 60 }
+    await renderDialog()
+    expect(checked('replays-export-hud-off')).toBe(true)
+    expect(checked('replays-export-quality-small')).toBe(true)
+    expect(checked('replays-export-speed-2')).toBe(true)
+    expect(checked('replays-export-fps-60')).toBe(true)
+  })
+
+  it('shows each quality with its bitrate as text', async () => {
+    await renderDialog()
+    expect(screen.getByTestId('replays-export-quality-high').closest('label')?.textContent).toBe(
+      'High (16 Mbit/s)',
+    )
+  })
+
+  it('a rejected preset is disabled with its reason as text and the choice falls to a lower one', async () => {
+    stored = { ...EXPORT_OPTIONS_DEFAULTS, preset: 'high' }
+    probe.mockResolvedValue(probed({ ...ACCEPTED, high: 'replays.export.unavailable.preset' }))
+    await renderDialog()
+    expect((screen.getByTestId('replays-export-quality-high') as HTMLInputElement).disabled).toBe(
+      true,
+    )
+    expect(screen.getByTestId('replays-export-quality-high-reason').textContent).toBe(
+      'Your encoder does not accept this quality.',
+    )
+    expect(checked('replays-export-quality-standard')).toBe(true)
+  })
+
+  it('a rejected lowest preset falls to the lowest one above', async () => {
+    stored = { ...EXPORT_OPTIONS_DEFAULTS, preset: 'small' }
+    probe.mockResolvedValue(probed({ ...ACCEPTED, small: 'replays.export.unavailable.preset' }))
+    await renderDialog()
+    expect(checked('replays-export-quality-standard')).toBe(true)
+  })
+
+  it('shows the resolved file name and disables Start for an invalid pattern', async () => {
+    await renderDialog()
+    expect(screen.getByText('Saved as final_0-120.mp4')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('replays-export-name'), { target: { value: '{bogus}' } })
+    expect(screen.getByText('Unknown token bogus.')).toBeTruthy()
+    expect((screen.getByTestId('replays-export-start') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('Start saves the chosen options and exports with them', async () => {
+    await renderDialog()
+    fireEvent.click(screen.getByTestId('replays-export-hud-off'))
+    fireEvent.click(screen.getByTestId('replays-export-speed-2'))
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('replays-export-start'))
+    })
+    const expected = { ...EXPORT_OPTIONS_DEFAULTS, hud: 'off', speed: 2 }
+    expect(save).toHaveBeenCalledWith(expected)
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ options: expected }))
   })
 
   it('the audio encoder shows during progress', async () => {

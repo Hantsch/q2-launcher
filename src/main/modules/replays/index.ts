@@ -55,7 +55,7 @@ import { createPlaybackTimeline } from './playback-timeline'
 import { createPlaybackConsole } from './playback-console'
 import { createPlaybackStop } from './playback-stop'
 import { createPlaybackSessions } from './playback-sessions'
-import { rememberDemoVolume, replaysState, setPlaybackMode } from './persisted'
+import { rememberDemoVolume, replaysState, setExportOptions, setPlaybackMode } from './persisted'
 import { createReplaysScanService, nameMatcherFor, readDemoFacts } from './scan-service'
 import { SESSION_CVARS_PENDING_FILE, createCvarRestore } from './session-cvar-restore'
 import { createSidecarStore } from './sidecar-store'
@@ -706,6 +706,13 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.playbackModeSet, (payload) => {
       setPlaybackMode(app.state, payload.mode)
       return ok(replaysState(app.state).get().playbackMode)
+    })
+    handle(REPLAYS_HANDLERS.exportOptionsRead, () =>
+      ok(replaysState(app.state).get().exportOptions),
+    )
+    handle(REPLAYS_HANDLERS.exportOptionsWrite, (payload) => {
+      setExportOptions(app.state, payload.options)
+      return ok(replaysState(app.state).get().exportOptions)
     })
 
     // Story 182: the `modWarning.*` handlers - same live-slice discipline as `listFilter`;

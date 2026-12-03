@@ -124,8 +124,8 @@ export default async function replaysIntegratedExportDialog({ page, step, shot }
     if ((await id(name).count()) !== 1) fail(`the choice ${name} is missing`)
   }
 
-  step('the dialog opens on whole demo at 1080p60 16:9')
-  for (const name of ['range-whole', 'resolution-1080p', 'fps-60', 'aspect-16x9']) {
+  step('the dialog opens on whole demo at 1080p30 16:9')
+  for (const name of ['range-whole', 'resolution-1080p', 'fps-30', 'aspect-16x9']) {
     if (!(await id(name).isChecked())) fail(`${name} is not the default`)
   }
 

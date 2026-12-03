@@ -1,3 +1,4 @@
+import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -860,6 +861,8 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.listSetFilter]: { filter: EMPTY_DEMO_LIST_FILTER },
         [REPLAYS_HANDLERS.playbackModeRead]: undefined,
         [REPLAYS_HANDLERS.playbackModeSet]: { mode: 'engine' },
+        [REPLAYS_HANDLERS.exportOptionsRead]: undefined,
+        [REPLAYS_HANDLERS.exportOptionsWrite]: { options: EXPORT_OPTIONS_DEFAULTS },
         [REPLAYS_HANDLERS.modWarningRead]: undefined,
         [REPLAYS_HANDLERS.modWarningSetEnabled]: { enabled: true },
         [REPLAYS_HANDLERS.modWarningTrustMod]: { gameDir: 'opentdm' },

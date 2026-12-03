@@ -27,6 +27,21 @@
       "fps": { "label": "Frame rate", "option": "{{value}} fps" },
       "aspect": { "label": "Aspect ratio" },
       "sound": { "label": "Sound" },
+      "hud": {
+        "label": "On-screen display",
+        "asPlayback": "As in playback",
+        "off": "No on-screen display",
+        "noStatusbar": "No status bar"
+      },
+      "quality": {
+        "label": "Quality",
+        "small": "Small",
+        "standard": "Standard",
+        "high": "High",
+        "option": "{{name}} ({{mbit}} Mbit/s)"
+      },
+      "speed": { "label": "Speed" },
+      "fileName": { "label": "File name", "hint": "Saved as {{name}}" },
       "progress": {
         "frameOnly": "frame {{frame}}",
         "framesOf": "{{frame}} / {{total}}",
@@ -40,7 +55,8 @@
       "cancelled": "The export was cancelled.",
       "timelineLocked": "Timeline locked while exporting",
       "unavailable": {
-        "noH264": "This system has no H.264 video encoder."
+        "noH264": "This system has no H.264 video encoder.",
+        "preset": "Your encoder does not accept this quality."
       },
       "error": {
         "unknownHandle": "This export is no longer open. Start it again.",

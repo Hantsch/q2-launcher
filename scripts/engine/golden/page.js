@@ -60,6 +60,8 @@ async function main() {
     // Seeding follows init (and precedes each replay) because the engine consumes the generator.
     engine._q2l_seed(config.seed)
     playDemo()
+    // Before any step, as the export controller sets it before it begins the capture.
+    if (config.hudOff) engine.ccall('q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '0'])
     await stepFrames(engine, gl, {
       fps: config.fps,
       hashEvery: config.hashEvery,
@@ -75,7 +77,7 @@ async function main() {
     hashes1.push({ frame, sha256 })
     const copy = pixels.slice()
     run1.set(frame, { sha256, pixels: copy })
-    if (config.update || (config.goldenFrames && golden[frame] !== sha256)) {
+    if (config.update || config.sendAll || (config.goldenFrames && golden[frame] !== sha256)) {
       sendFrame(1, frame, copy)
       sent1.add(frame)
     }

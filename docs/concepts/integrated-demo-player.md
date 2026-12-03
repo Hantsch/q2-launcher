@@ -1081,8 +1081,7 @@ are not part of the repo's story format; they are kept here only for sizing the 
    ship before L5/L6 are clear, and the AAC polyfill not before L4.
 6. **MVD2 in integrated mode.** Needed, or engine mode for good? Spike 311 decides whether 319 is
    built.
-7. **Export defaults.** 1080p60 or 1080p30? HUD in the export? Working assumption: 1080p60, HUD as
-   in playback.
+7. **Export defaults.** Resolved: 1080p30, HUD as in playback.
 8. **RAM for game data.** What is acceptable? Working assumption: a 1 GiB manifest cap.
 9. **Is the ffmpeg tier needed** if spike 282 shows WebCodecs H.264 on Windows and Linux? Working
    assumption: it stays P2 and drops to "could" if tiers 1–2 cover every target.

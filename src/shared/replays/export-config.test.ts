@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  exportFileName,
   exportFrameCount,
   exportSize,
   resolveExportRange,
@@ -106,6 +105,10 @@ describe('export derived values', () => {
     expect(exportFrameCount({ fromMs: 10_000, toMs: null }, 30, 20_000)).toBe(300)
   })
 
+  it('at 2x a 10 s range at 30 fps is 150 frames', () => {
+    expect(exportFrameCount({ fromMs: 10_000, toMs: 20_000 }, 30, 60_000, 2)).toBe(150)
+  })
+
   it('sizes per resolution and aspect', () => {
     expect(exportSize('1080p', '16:9')).toEqual({ width: 1920, height: 1080 })
     expect(exportSize('1080p', '4:3')).toEqual({ width: 1440, height: 1080 })
@@ -117,11 +120,5 @@ describe('export derived values', () => {
         expect(validateExportSize(width, height).ok).toBe(true)
       }
     }
-  })
-
-  it('file names carry the range', () => {
-    expect(exportFileName('match.dm2', { fromMs: 0, toMs: null })).toBe('match.mp4')
-    expect(exportFileName('match.dm2', { fromMs: 10_900, toMs: 20_100 })).toBe('match_10-21s.mp4')
-    expect(exportFileName('my.match.dm2', { fromMs: 7_000, toMs: null })).toBe('my.match_7-end.mp4')
   })
 })

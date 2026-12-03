@@ -21,6 +21,21 @@ export const AAC_TIERS_CASE = 'aac-tiers'
 export const AV_SYNC_CASE = 'av-sync'
 export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE, AV_SYNC_CASE]
 
+// The lane case that renders with the HUD off against its own golden and checks the status bar is gone. (story 308)
+export const EXPORT_OPTIONS_CASE = 'export-options'
+export const EXPORT_OPTIONS_GOLDEN = 'hud-off'
+// The status bar band of the 640x480 picture, top row first.
+export const STATUS_BAR_ROWS = Object.freeze({ from: 432, to: 480 })
+
+/** True when some pixel of the status bar band differs between two top-row-first RGBA pictures. */
+export function statusBarDiffers(a, b, width) {
+  const stride = width * 4
+  const from = STATUS_BAR_ROWS.from * stride
+  const to = STATUS_BAR_ROWS.to * stride
+  for (let i = from; i < to; i++) if (a[i] !== b[i]) return true
+  return false
+}
+
 const USAGE =
   'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update] [--inject-audio-offset=<ms> with --only av-sync]'
 
@@ -44,7 +59,9 @@ export function parseArgs(rawArgv) {
     } else if (arg === '--only') {
       const value = argv[++i]
       if (!value || value.startsWith('--'))
-        throw new Error(`--only needs a demo name or ${SOUND_CASES.join(' or ')}. ${USAGE}`)
+        throw new Error(
+          `--only needs a demo name or ${[...SOUND_CASES, EXPORT_OPTIONS_CASE].join(' or ')}. ${USAGE}`,
+        )
       out.only = value
     } else if (arg === '--break-frame') {
       const value = argv[++i]
@@ -60,6 +77,8 @@ export function parseArgs(rawArgv) {
     throw new Error(`--only cannot be combined with --demo. ${USAGE}`)
   if (SOUND_CASES.includes(out.only) && (out.update || out.breakFrame !== undefined))
     throw new Error(`${out.only} records no golden and draws no frames. ${USAGE}`)
+  if (out.only === EXPORT_OPTIONS_CASE && out.breakFrame !== undefined)
+    throw new Error(`${out.only} cannot be combined with --break-frame. ${USAGE}`)
   if (out.injectAudioOffsetMs !== undefined && out.only !== AV_SYNC_CASE)
     throw new Error(`--inject-audio-offset needs --only ${AV_SYNC_CASE}. ${USAGE}`)
   return out

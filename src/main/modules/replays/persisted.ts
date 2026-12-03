@@ -5,6 +5,12 @@ import {
   storedExtraFolderSchema,
   type ReplaysExtraFolder,
 } from '@shared/modules/replays'
+import {
+  EXPORT_OPTIONS_DEFAULTS,
+  exportOptionsSchema,
+  validateExportNameTemplate,
+  type ExportOptions,
+} from '@shared/replays/export-options'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import { DEFAULT_PLAYER_MODE, playerModeSchema, type PlayerMode } from '@shared/replays/player-mode'
 import {
@@ -44,6 +50,7 @@ export interface ReplaysState {
   demoVolume: number | null
   /** Which player plays a demo; missing or invalid loads as the default. */
   playbackMode: PlayerMode
+  exportOptions: ExportOptions
 }
 
 const demoVolumeSchema = z.number().int().min(0).max(100)
@@ -165,7 +172,38 @@ export function parseReplaysState(raw: unknown): ReplaysState {
   )
   const playbackMode = playbackModeResult.success ? playbackModeResult.data : DEFAULT_PLAYER_MODE
 
-  return { nameTemplates, extraFolders, listFilter, modWarning, listSort, demoVolume, playbackMode }
+  return {
+    nameTemplates,
+    extraFolders,
+    listFilter,
+    modWarning,
+    listSort,
+    demoVolume,
+    playbackMode,
+    exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
+  }
+}
+
+/** Each field is judged alone, so one stale value never resets the user's other export choices. */
+function parseExportOptions(raw: unknown): ExportOptions {
+  const out: ExportOptions = { ...EXPORT_OPTIONS_DEFAULTS }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out
+  const stored = raw as Record<string, unknown>
+  const shape = exportOptionsSchema.shape
+  const put = <K extends keyof ExportOptions>(key: K): void => {
+    const parsed = shape[key].safeParse(stored[key])
+    if (parsed.success) out[key] = parsed.data as ExportOptions[K]
+  }
+  for (const key of Object.keys(shape) as (keyof ExportOptions)[]) put(key)
+  if (!validateExportNameTemplate(out.nameTemplate).ok) {
+    out.nameTemplate = EXPORT_OPTIONS_DEFAULTS.nameTemplate
+  }
+  return out
+}
+
+/** Remembers the export options through the same section handle. */
+export function setExportOptions(state: StateStore, options: ExportOptions): void {
+  replaysState(state).update((live) => ({ ...live, exportOptions: { ...options } }))
 }
 
 /** Remembers the chosen player mode through the same section handle. */
@@ -191,6 +229,7 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     listSort: null,
     demoVolume: null,
     playbackMode: DEFAULT_PLAYER_MODE,
+    exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
   }),
 }
 

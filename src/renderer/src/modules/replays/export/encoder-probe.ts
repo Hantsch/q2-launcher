@@ -2,7 +2,6 @@ import { canEncodeAudio, canEncodeVideo } from 'mediabunny'
 import {
   AAC_CODEC_STRING,
   AVC_PROFILES,
-  exportBitrate,
   hardwareAccelerationFor,
   type AacBitrate,
   type AudioFlags,
@@ -38,11 +37,10 @@ const realDeps = (): ProbeDeps => ({
 })
 
 export async function probeVideoEncoder(
-  input: { width: number; height: number; fps: number; platform: string },
+  input: { width: number; height: number; fps: number; bitrate: number; platform: string },
   deps: ProbeDeps = realDeps(),
 ): Promise<EncoderProbe> {
-  const { width, height, fps, platform } = input
-  const bitrate = exportBitrate(width, height, fps)
+  const { width, height, fps, bitrate, platform } = input
   const hardwareAcceleration = hardwareAccelerationFor(platform)
   const profiles = {} as Record<AvcProfile, boolean>
   for (const { profile, codec } of AVC_PROFILES) {

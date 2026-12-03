@@ -33,6 +33,16 @@ export async function audioTrackInfo(path) {
   }
 }
 
+/** How many audio tracks the file carries. */
+export async function audioTrackCount(path) {
+  const input = new Input({ source: new FilePathSource(path), formats: ALL_FORMATS })
+  try {
+    return (await input.getAudioTracks()).length
+  } finally {
+    input.dispose()
+  }
+}
+
 /** The file's primary video track duration in seconds. */
 export async function videoDurationS(path) {
   const { input, track } = await openVideoTrack(path)

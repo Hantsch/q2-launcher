@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
 import type { PlayerCommand } from '@shared/replays/player-api'
+import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
 import { ok } from '@shared/types'
 import type { EncoderProbe } from './encoder-choice'
 import type { RangeExportResult } from './export-controller'
@@ -31,12 +32,9 @@ vi.mock('./encoder-probe', () => ({ probeVideoEncoder: vi.fn() }))
 const OPTIONS = {
   range: { fromMs: 0, toMs: null },
   durationMs: 10_000,
-  width: 1920,
-  height: 1080,
-  fps: 60 as const,
   demoId: 'd1',
   demoFileName: 'final.dm2',
-  audio: true,
+  options: { ...EXPORT_OPTIONS_DEFAULTS, fps: 60 as const },
 }
 
 function setup(run: ExportEnv['run']) {
@@ -57,6 +55,8 @@ function setup(run: ExportEnv['run']) {
     canvas: async () => ({}) as HTMLCanvasElement,
     platform: () => 'win32',
     positionMs: () => 4200,
+    playbackSpeed: () => 1,
+    playbackDraw2d: () => 2,
     probe: async () => ({}) as EncoderProbe,
     audioProbe: async () => ({ webcodecs: true, polyfill: false }),
     audioFlags: async () => ({ polyfill: false, ffmpeg: false, force: null }),
@@ -151,15 +151,47 @@ describe('export state', () => {
     expect(sent.at(-1)).toEqual({ kind: 'seek', target: { kind: 'absolute', ms: 4200 } })
   })
 
-  it('a finished export restores the normal HUD setting', async () => {
-    let restore: unknown
-    const { actions } = setup(async (_deps, opts) => {
-      restore = opts.draw2d
+  it('an export restores the HUD and speed the playback had', async () => {
+    let seen: unknown
+    const { actions, env } = setup(async (_deps, opts) => {
+      seen = { draw2d: opts.restoreDraw2d, speed: opts.restoreSpeed }
       return { kind: 'done', handle: 'h', frames: 1 }
     })
+    env.playbackDraw2d = () => 1
+    env.playbackSpeed = () => 4
     await actions.start(OPTIONS)
 
-    expect(restore).toBe(2)
+    expect(seen).toEqual({ draw2d: 1, speed: 4 })
+  })
+
+  it('the save dialog suggests the name the template resolves to', async () => {
+    let name = ''
+    const { actions } = setup(async (_deps, opts) => {
+      name = opts.suggestedName
+      return { kind: 'done', handle: 'h', frames: 1 }
+    })
+    await actions.start({
+      ...OPTIONS,
+      range: { fromMs: 10_000, toMs: 20_000 },
+      options: { ...OPTIONS.options, nameTemplate: '{demo}_{res}_{from}-{to}' },
+    })
+
+    expect(name).toBe('final_1080p_10-20.mp4')
+  })
+
+  it('a preset the probe rejects is reported with its reason', async () => {
+    const { actions, env } = setup(async () => ({ kind: 'cancelled' }))
+    env.probe = async ({ bitrate }) =>
+      ({
+        profiles: { high: bitrate < 20_000_000, main: false, baseline: false },
+        mediabunny: true,
+      }) as EncoderProbe
+    const result = await actions.probe('1080p', 60, '16:9', false)
+
+    expect(result).toMatchObject({
+      tier: 'webcodecs',
+      presets: { small: null, standard: null, high: 'replays.export.unavailable.preset' },
+    })
   })
 })
 
@@ -171,7 +203,7 @@ describe('the Sound choice', () => {
       return { kind: 'done', handle: 'h', frames: 1 }
     })
     await actions.start(OPTIONS)
-    await actions.start({ ...OPTIONS, audio: false })
+    await actions.start({ ...OPTIONS, options: { ...OPTIONS.options, audio: false } })
 
     expect(audio).toEqual([true, false])
   })

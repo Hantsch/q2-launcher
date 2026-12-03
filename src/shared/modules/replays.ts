@@ -8,6 +8,11 @@ import { DEMO_SORT_COLUMNS, type DemoListSort } from '../replays/list-sort'
 import type { BulkOutcome } from '../replays/bulk'
 import type { NameFacts } from '../replays/name-template'
 import { playerModeSchema, type PlayerMode } from '../replays/player-mode'
+import {
+  exportOptionsSchema,
+  validateExportNameTemplate,
+  type ExportOptions,
+} from '../replays/export-options'
 import type { NameTemplatesView } from '../replays/name-templates'
 import { sidecarFieldsSchema, type SidecarFields } from '../replays/sidecar'
 import { timelineActionSchema } from '../replays/timeline'
@@ -71,6 +76,8 @@ export const REPLAYS_HANDLERS = {
   /** The persisted playback mode (engine or integrated). */
   playbackModeRead: 'playbackMode.read',
   playbackModeSet: 'playbackMode.set',
+  exportOptionsRead: 'exportOptions.read',
+  exportOptionsWrite: 'exportOptions.write',
   /** The missing-mod warning's persisted state. */
   modWarningRead: 'modWarning.read',
   modWarningSetEnabled: 'modWarning.setEnabled',
@@ -768,6 +775,14 @@ export interface ReplaysModWarning {
 
 export const playbackModeReadInputSchema = replaysNoInputSchema
 export const playbackModeSetInputSchema = z.object({ mode: playerModeSchema }).strict()
+export const exportOptionsReadInputSchema = replaysNoInputSchema
+export const exportOptionsWriteInputSchema = z
+  .object({
+    options: exportOptionsSchema.refine((o) => validateExportNameTemplate(o.nameTemplate).ok, {
+      path: ['nameTemplate'],
+    }),
+  })
+  .strict()
 export const modWarningReadInputSchema = replaysNoInputSchema
 export const modWarningResetTrustedInputSchema = replaysNoInputSchema
 export const modWarningSetEnabledInputSchema = z.object({ enabled: z.boolean() }).strict()
@@ -807,6 +822,8 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.listSetFilter]: listSetFilterInputSchema,
   [REPLAYS_HANDLERS.playbackModeRead]: playbackModeReadInputSchema,
   [REPLAYS_HANDLERS.playbackModeSet]: playbackModeSetInputSchema,
+  [REPLAYS_HANDLERS.exportOptionsRead]: exportOptionsReadInputSchema,
+  [REPLAYS_HANDLERS.exportOptionsWrite]: exportOptionsWriteInputSchema,
   [REPLAYS_HANDLERS.modWarningRead]: modWarningReadInputSchema,
   [REPLAYS_HANDLERS.modWarningSetEnabled]: modWarningSetEnabledInputSchema,
   [REPLAYS_HANDLERS.modWarningTrustMod]: modWarningTrustModInputSchema,
@@ -942,6 +959,8 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.listSetFilter]: ReplaysHandler<'listFilter.write', DemoListFilter>
     [REPLAYS_HANDLERS.playbackModeRead]: ReplaysHandler<'playbackMode.read', PlayerMode>
     [REPLAYS_HANDLERS.playbackModeSet]: ReplaysHandler<'playbackMode.set', PlayerMode>
+    [REPLAYS_HANDLERS.exportOptionsRead]: ReplaysHandler<'exportOptions.read', ExportOptions>
+    [REPLAYS_HANDLERS.exportOptionsWrite]: ReplaysHandler<'exportOptions.write', ExportOptions>
     [REPLAYS_HANDLERS.modWarningRead]: ReplaysHandler<'modWarning.read', ReplaysModWarning>
     [REPLAYS_HANDLERS.modWarningSetEnabled]: ReplaysHandler<
       'modWarning.setEnabled',

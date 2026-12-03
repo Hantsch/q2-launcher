@@ -1,8 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
+import { EXPORT_OPTIONS_DEFAULTS } from '../replays/export-options'
 import { absolutePathSchema } from '../schemas'
 import {
   discoveredDemoSchema,
+  exportOptionsWriteInputSchema,
   nameTemplateTextSchema,
   REPLAYS_HANDLERS,
   REPLAYS_HANDLER_SCHEMAS,
@@ -208,5 +210,14 @@ describe('folder ref segments', () => {
     for (const seg of ['..', '.', 'a/b', 'a\\b', '', 'a\0b', 'x'.repeat(256)]) {
       expect(replaysFolderRefSchema.safeParse(ref(seg)).success).toBe(false)
     }
+  })
+
+  it('a write with an invalid name template is refused', () => {
+    const write = (nameTemplate: string): boolean =>
+      exportOptionsWriteInputSchema.safeParse({
+        options: { ...EXPORT_OPTIONS_DEFAULTS, nameTemplate },
+      }).success
+    expect(write('{demo}_{from}')).toBe(true)
+    for (const bad of ['{map}', '{demo', 'demo}']) expect(write(bad)).toBe(false)
   })
 })

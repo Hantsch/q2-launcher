@@ -1,4 +1,5 @@
 import type { PlayerMode } from '@shared/replays/player-mode'
+import type { ExportOptions } from '@shared/replays/export-options'
 import {
   REPLAYS_EVENTS,
   REPLAYS_HANDLERS,
@@ -356,6 +357,14 @@ export function readPlaybackMode(): Promise<Outcome<PlayerMode>> {
 
 export function setPlaybackMode(mode: PlayerMode): Promise<Outcome<PlayerMode>> {
   return client.call(REPLAYS_HANDLERS.playbackModeSet, { mode })
+}
+
+export function exportOptionsRead(): Promise<Outcome<ExportOptions>> {
+  return client.call(REPLAYS_HANDLERS.exportOptionsRead)
+}
+
+export function exportOptionsWrite(options: ExportOptions): Promise<Outcome<ExportOptions>> {
+  return client.call(REPLAYS_HANDLERS.exportOptionsWrite, { options })
 }
 
 export function trustModWarningMod(gameDir: string): Promise<Outcome<ReplaysModWarning>> {

@@ -38,10 +38,6 @@ export function chooseVideoEncoder(probe: EncoderProbe, platform: string): Video
   }
 }
 
-export function exportBitrate(width: number, height: number, fps: number): number {
-  return Math.round((16_000_000 * width * height * fps) / (1920 * 1080 * 60))
-}
-
 export const AAC_BITRATES = [96_000, 128_000, 160_000, 192_000] as const
 export type AacBitrate = (typeof AAC_BITRATES)[number]
 export const DEFAULT_AAC_BITRATE: AacBitrate = 192_000

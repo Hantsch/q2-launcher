@@ -120,6 +120,9 @@ export const DYNAMIC_KEY_PREFIXES: readonly string[] = [
   'config.save.changes.kind.',
   // t(`config.save.changes.field.${detail.field}`) in src/renderer/src/modules/config/components/ProfileChangeList.tsx
   'config.save.changes.field.',
+  // t(`replays.export.hud.${hud}`) and t(`replays.export.quality.${preset}`) in src/renderer/src/modules/replays/export/ExportOptionsFields.tsx
+  'replays.export.hud.',
+  'replays.export.quality.',
 ]
 
 /**

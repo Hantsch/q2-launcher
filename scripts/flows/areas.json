@@ -984,6 +984,7 @@
       "flows": [
         "replays-export-audio-polyfill",
         "replays-export-audio-unavailable",
+        "replays-export-options",
         "replays-integrated-canvas",
         "replays-integrated-export",
         "replays-integrated-export-dialog",

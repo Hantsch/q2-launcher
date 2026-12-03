@@ -2,25 +2,46 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   EXPORT_DEFAULTS,
-  exportSize,
   resolveExportRange,
   type ExportAspect,
   type ExportFps,
   type ExportRangeSelection,
   type ExportResolution,
 } from '@shared/replays/export-config'
+import {
+  EXPORT_PRESETS,
+  renderExportFileName,
+  validateExportNameTemplate,
+  type ExportOptions,
+  type ExportPreset,
+} from '@shared/replays/export-options'
 import type { SidecarComment } from '@shared/replays/sidecar'
 import { formatPlaybackPosition } from '@shared/replays/timeline'
 import { Button } from '../../../components/ui/Button'
 import { Modal } from '../../../components/ui/Modal'
-import { Field, Input, Select, Switch } from '../../../components/ui/controls'
+import { Field, Input, Select } from '../../../components/ui/controls'
 import { KeyValue } from '../../../components/ui/primitives'
 import { ProgressBar } from '../../../components/ui/ProgressBar'
 import { Radio, RadioGroup } from '../../../components/ui/RadioGroup'
 import { formatPercent } from '../../../lib/format'
 import { UnavailableHint } from '../components/UnavailableHint'
+import { ExportOptionsFields } from './ExportOptionsFields'
 import { selectExportLocked, useExportStore } from './export-store'
 import { useExport, type ExportProbeResult } from './useExport'
+import { useExportOptions } from './useExportOptions'
+
+/** A rejected preset falls to the highest accepted one below it, else the lowest above. */
+function acceptedPreset(
+  preset: ExportPreset,
+  reasons: Record<ExportPreset, string | null> | null,
+): ExportPreset {
+  if (reasons === null || reasons[preset] === null) return preset
+  const at = EXPORT_PRESETS.indexOf(preset)
+  const below = EXPORT_PRESETS.slice(0, at)
+    .reverse()
+    .find((p) => reasons[p] === null)
+  return below ?? EXPORT_PRESETS.slice(at + 1).find((p) => reasons[p] === null) ?? preset
+}
 
 type RangeKind = ExportRangeSelection['kind']
 
@@ -64,21 +85,19 @@ export function ExportDialog({
   const marksAvailable = marks.length >= 2
   const marksReasonId = useId()
   const unavailableId = useId()
-  const soundReasonId = useId()
 
   const [rangeKind, setRangeKind] = useState<RangeKind>(EXPORT_DEFAULTS.range.kind)
   const [fromS, setFromS] = useState('0')
   const [toS, setToS] = useState(durationMs === null ? '' : String(Math.floor(durationMs / 1000)))
   const [markFrom, setMarkFrom] = useState(String(marks[0]?.atMs ?? ''))
   const [markTo, setMarkTo] = useState(String(marks.at(-1)?.atMs ?? ''))
-  const [resolution, setResolution] = useState(EXPORT_DEFAULTS.resolution)
-  const [fps, setFps] = useState(EXPORT_DEFAULTS.fps)
-  const [aspect, setAspect] = useState(EXPORT_DEFAULTS.aspect)
+  const stored = useExportOptions()
+  const [draft, setDraft] = useState<ExportOptions | null>(null)
+  const chosen = draft ?? stored.options
+  const { resolution, fps, aspect } = chosen
+  const change = (patch: Partial<ExportOptions>) => setDraft({ ...chosen, ...patch })
   const [rangeError, setRangeError] = useState<string | null>(null)
-  const [sound, setSound] = useState(true)
   const [probe, setProbe] = useState<ExportProbeResult | null>(null)
-
-  const size = exportSize(resolution, aspect)
 
   useEffect(() => {
     // A stale result from an earlier export must not greet a fresh dialog.
@@ -87,17 +106,21 @@ export function ExportDialog({
 
   useEffect(() => {
     let current = true
-    void exporter.probe(size.width, size.height, fps).then((result) => {
+    void exporter.probe(resolution, fps, aspect, chosen.audio).then((result) => {
       if (current) setProbe(result)
     })
     return () => {
       current = false
     }
-  }, [exporter, size.width, size.height, fps])
+  }, [exporter, resolution, fps, aspect, chosen.audio])
 
   const unavailableKey = probe?.tier === 'unavailable' ? probe.reasonKey : null
   const soundReasonKey = probe?.audio.tier === 'unavailable' ? probe.audio.reasonKey : null
-  const soundOn = sound && soundReasonKey === null
+  const soundOn = chosen.audio && soundReasonKey === null
+  const presetReasons = probe?.tier === 'webcodecs' ? probe.presets : null
+  const preset = acceptedPreset(chosen.preset, presetReasons)
+  const nameCheck = validateExportNameTemplate(chosen.nameTemplate)
+  const nameError = nameCheck.ok ? null : nameCheck
 
   function selection(): ExportRangeSelection {
     switch (rangeKind) {
@@ -113,22 +136,21 @@ export function ExportDialog({
   }
 
   function start(): void {
-    if (probe === null || unavailableKey !== null) return
+    if (probe === null || unavailableKey !== null || !stored.loaded || nameError !== null) return
     const range = resolveExportRange(selection(), comments, durationMs)
     if (!range.ok) {
       setRangeError(range.error.key)
       return
     }
     setRangeError(null)
+    const options: ExportOptions = { ...chosen, preset, audio: soundOn }
+    void stored.save(options)
     void exporter.start({
       range: range.value,
       durationMs,
-      width: size.width,
-      height: size.height,
-      fps,
       demoId: demo.id,
       demoFileName: demo.fileName,
-      audio: soundOn,
+      options,
     })
   }
 
@@ -137,6 +159,16 @@ export function ExportDialog({
     if (finished) useExportStore.getState().reset()
     onClose()
   }
+
+  const previewRange = resolveExportRange(selection(), comments, durationMs)
+  const fileName = renderExportFileName(chosen.nameTemplate, {
+    demoFileName: demo.fileName,
+    range: previewRange.ok ? previewRange.value : { fromMs: 0, toMs: null },
+    durationMs,
+    resolution,
+    fps,
+    speed: chosen.speed,
+  })
 
   const markOptions = marks.map((c) => ({
     value: String(c.atMs),
@@ -166,7 +198,9 @@ export function ExportDialog({
           {!locked && !finished && (
             <Button
               variant="primary"
-              disabled={probe === null || unavailableKey !== null}
+              disabled={
+                probe === null || unavailableKey !== null || !stored.loaded || nameError !== null
+              }
               aria-describedby={unavailableKey !== null ? unavailableId : undefined}
               onClick={start}
               data-testid="replays-export-start"
@@ -263,7 +297,7 @@ export function ExportDialog({
               name="export-resolution"
               label={t('replays.export.resolution.label')}
               value={resolution}
-              onChange={(value) => setResolution(value as ExportResolution)}
+              onChange={(value) => change({ resolution: value as ExportResolution })}
             >
               {RESOLUTIONS.map((value) => (
                 <Radio
@@ -278,7 +312,7 @@ export function ExportDialog({
               name="export-fps"
               label={t('replays.export.fps.label')}
               value={String(fps)}
-              onChange={(value) => setFps(Number(value) as ExportFps)}
+              onChange={(value) => change({ fps: Number(value) as ExportFps })}
             >
               {FPS.map((value) => (
                 <Radio
@@ -293,7 +327,7 @@ export function ExportDialog({
               name="export-aspect"
               label={t('replays.export.aspect.label')}
               value={aspect}
-              onChange={(value) => setAspect(value as ExportAspect)}
+              onChange={(value) => change({ aspect: value as ExportAspect })}
             >
               {ASPECTS.map((value) => (
                 <Radio
@@ -304,21 +338,14 @@ export function ExportDialog({
                 />
               ))}
             </RadioGroup>
-            <Switch
-              checked={soundOn}
-              onChange={setSound}
-              label={t('replays.export.sound.label')}
-              disabled={soundReasonKey !== null}
-              describedBy={soundReasonKey !== null ? soundReasonId : undefined}
-              testId="replays-export-sound"
+            <ExportOptionsFields
+              options={{ ...chosen, preset }}
+              onChange={change}
+              presetReasons={presetReasons}
+              soundReasonKey={soundReasonKey}
+              nameError={nameError}
+              fileName={fileName}
             />
-            {soundReasonKey !== null && (
-              <UnavailableHint
-                id={soundReasonId}
-                reasonKey={soundReasonKey}
-                testId="replays-export-sound-reason"
-              />
-            )}
             {unavailableKey !== null && (
               <UnavailableHint
                 id={unavailableId}

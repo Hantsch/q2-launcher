@@ -8,11 +8,11 @@ import {
   runVideoExport,
   type ExportDeps,
   type ExportMediabunny,
-  type ExportOptions,
   type ExportProgress,
   type FrameTiming,
   type RangeExportDeps,
   type RangeExportOptions,
+  type VideoExportOptions,
 } from './export-controller'
 
 type Deferred = { promise: Promise<void>; resolve: () => void; reject: (e: unknown) => void }
@@ -195,10 +195,11 @@ type FakeAudioSample = {
 
 type FakeSample = { frame: FakeFrame; closed: boolean; close(): void }
 
-const OPTS: ExportOptions = {
+const OPTS: VideoExportOptions = {
   width: 1280,
   height: 720,
   fps: 60,
+  videoBitrate: 6_000_000,
   frames: 3,
   seed: 7,
   suggestedName: 'demo.mp4',
@@ -287,13 +288,13 @@ describe('video export MP4 layout', () => {
     expect(h.formats).toEqual([{ fastStart: 'fragmented' }])
   })
 
-  it('encodes with the chosen profile, its acceleration and the size-scaled bitrate', async () => {
+  it('encodes with the chosen profile, its acceleration and the given bitrate', async () => {
     const h = harness()
     await runVideoExport({ ...h.deps, platform: 'linux' }, OPTS)
     expect(h.sources).toEqual([
       {
         codec: 'avc',
-        bitrate: 7_111_111,
+        bitrate: 6_000_000,
         hardwareAcceleration: 'prefer-software',
         fullCodecString: 'avc1.640028',
       },
@@ -365,8 +366,8 @@ describe('video export outcomes', () => {
 const HANDLE = '00000000-0000-4000-8000-000000000000'
 
 /**
- * A paused demo at `startMs` whose engine clock advances by exactly the stepped milliseconds and
- * stops at `demoEndMs`. A seek only lands after `seekFrames` real-time frames, raising `seeking`
+ * A paused demo at `startMs` whose engine clock advances by exactly the stepped milliseconds times
+ * the speed last set, and stops at `demoEndMs`. A seek only lands after `seekFrames` real-time frames, raising `seeking`
  * until then, as a seek the engine applies on a later frame does.
  */
 function rangeHarness(
@@ -380,7 +381,12 @@ function rangeHarness(
 ) {
   const h = harness({ add: opts.add })
   const demoEndMs = opts.demoEndMs ?? null
-  const engine = { positionMs: opts.startMs ?? 42_000, pendingSeekMs: 0, seekFramesLeft: 0 }
+  const engine = {
+    positionMs: opts.startMs ?? 42_000,
+    pendingSeekMs: 0,
+    seekFramesLeft: 0,
+    speed: 1,
+  }
   const time = { ms: 0 }
   // The engine time each captured picture shows.
   const shownAt: number[] = []
@@ -403,7 +409,7 @@ function rangeHarness(
     step: (ms) => {
       h.events.push('step')
       stepLog.push(ms)
-      const next = engine.positionMs + ms
+      const next = engine.positionMs + ms * engine.speed
       engine.positionMs = demoEndMs === null ? next : Math.min(next, demoEndMs)
       return { frameSeq: 0, ...clock() }
     },
@@ -424,6 +430,9 @@ function rangeHarness(
         h.events.push(`seek:${command.target.ms}`)
       } else if (command.kind === 'setHud') {
         h.events.push(`hud:${command.options.draw2d}`)
+      } else if (command.kind === 'setSpeed') {
+        engine.speed = command.value
+        h.events.push(`speed:${command.value}`)
       } else {
         h.events.push(command.kind)
       }
@@ -476,7 +485,12 @@ function rangeOpts(over: Partial<RangeExportOptions> = {}): RangeExportOptions {
     suggestedName: 'demo_10-20s.mp4',
     demoId: 'demo-1',
     audio: false,
-    draw2d: 2,
+    hudDraw2d: 0,
+    restoreDraw2d: 2,
+    speed: 1,
+    restoreSpeed: 1,
+    videoBitrate: 4_000_000,
+    audioBitrate: 192_000,
     signal: new AbortController().signal,
     onProgress: () => {},
     ...over,
@@ -495,6 +509,41 @@ describe('range export timing', () => {
     // Every frame sits on its own absolute time: no rounding carried from one step to the next.
     expect(t.shownAt.every((ms, i) => ms === 10_000 + Math.round((i * 1000) / 30))).toBe(true)
     expect(t.samples[299].frame.timestamp).toBe(9_966_667)
+  })
+
+  it.each([
+    { speed: 0.5 as const, frames: 600 },
+    { speed: 2 as const, frames: 150 },
+  ])(
+    'at $speed x the frame count is the range over the speed and the engine runs at that timescale',
+    async ({ speed, frames }) => {
+      const t = rangeHarness({ demoEndMs: 60_000 })
+      const result = await runRangeExport(t.deps, rangeOpts({ speed }))
+
+      expect(result.kind).toBe('done')
+      const n = t.samples.length
+      expect(Math.abs(n - frames)).toBeLessThanOrEqual(1)
+      expect(t.events.indexOf(`speed:${speed}`)).toBeLessThan(t.events.indexOf('begin'))
+      expect(t.positionAtBegin()).toBe(9_500)
+      // Frame i shows engine time fromMs + i·speed/fps, never more than half a real ms off it.
+      for (let i = 0; i < n; i++) {
+        const target = 10_000 + Math.round((i * 1000 * speed) / 30)
+        expect(Math.abs(t.shownAt[i] - target)).toBeLessThanOrEqual(speed / 2)
+      }
+      expect(t.shownAt[n - 1]).toBeLessThan(20_000)
+      // The video timeline stays real time: one frame every 1/fps.
+      expect(t.samples[n - 1].frame.timestamp).toBe(Math.round(((n - 1) * 1e6) / 30))
+      const firstFrame = t.events.indexOf('frame')
+      const preRoll = t.events.slice(0, firstFrame).filter((e) => e === 'step').length - 1
+      const realMs = t.stepLog.slice(preRoll).reduce((a, b) => a + b, 0)
+      expect(Math.abs(realMs - ((n - 1) * 1000) / 30)).toBeLessThanOrEqual(1000 / 30)
+    },
+  )
+
+  it("the video track is encoded at the preset's bitrate", async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, rangeOpts({ videoBitrate: 8_000_000 }))
+    expect(t.sources).toEqual([expect.objectContaining({ bitrate: 8_000_000 })])
   })
 
   it('capture starts at the range start after an uncaptured 500 ms pre-roll', async () => {
@@ -598,16 +647,72 @@ describe('range export cancel and cleanup', () => {
     expect(t.events.at(-1)).toBe('hud:2')
   })
 
-  it('the HUD is off for the capture and its prior setting is restored after it', async () => {
+  it('a HUD-off export sets scr_draw2d 0 before the capture begins', async () => {
     const t = rangeHarness({ demoEndMs: 60_000 })
-    await runRangeExport(t.deps, rangeOpts({ draw2d: 1 }))
+    await runRangeExport(t.deps, rangeOpts({ hudDraw2d: 0, restoreDraw2d: 1 }))
 
+    const seek = t.events.findIndex((e) => e.startsWith('seek:'))
+    expect(t.events.indexOf('hud:0')).toBeGreaterThan(seek)
     expect(t.events.filter((e) => ['hud:0', 'begin', 'end', 'hud:1'].includes(e))).toEqual([
       'hud:0',
       'begin',
       'end',
       'hud:1',
     ])
+  })
+
+  it('an as-in-playback export sends no HUD command', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const result = await runRangeExport(t.deps, rangeOpts({ hudDraw2d: null }))
+
+    expect(result.kind).toBe('done')
+    expect(t.player.send.mock.calls.filter(([c]) => c.kind === 'setHud')).toEqual([])
+  })
+
+  it('the HUD and speed the playback had are restored after done, cancel and failure', async () => {
+    const run = async (
+      over: Parameters<typeof rangeHarness>[0],
+      setup: (t: ReturnType<typeof rangeHarness>, abort: AbortController) => void = () => {},
+    ) => {
+      const t = rangeHarness({ demoEndMs: 60_000, ...over })
+      const controller = new AbortController()
+      setup(t, controller)
+      const result = await runRangeExport(
+        t.deps,
+        rangeOpts({
+          hudDraw2d: 1,
+          restoreDraw2d: 0,
+          speed: 2,
+          restoreSpeed: 0.5,
+          signal: controller.signal,
+        }),
+      )
+      const sent = t.events.filter((e) => e.startsWith('hud:') || e.startsWith('speed:'))
+      return { kind: result.kind, sent, endedBeforeRestore: t.events.at(-3) === 'end' }
+    }
+    const bracket = ['hud:1', 'speed:2', 'speed:0.5', 'hud:0']
+
+    expect(await run({})).toEqual({ kind: 'done', sent: bracket, endedBeforeRestore: true })
+    const controller: { current: AbortController | null } = { current: null }
+    expect(
+      await run(
+        { add: async (_s, i) => void (i === 3 && controller.current?.abort()) },
+        (_t, c) => {
+          controller.current = c
+        },
+      ),
+    ).toEqual({ kind: 'cancelled', sent: bracket, endedBeforeRestore: true })
+    expect(
+      await run({
+        add: (_s, i) => (i === 1 ? Promise.reject(new Error('died')) : Promise.resolve()),
+      }),
+    ).toEqual({ kind: 'failed', sent: bracket, endedBeforeRestore: true })
+    // A refused capture never begins, so nothing is ended, but the bracket still closes.
+    expect(
+      await run({}, (t) =>
+        t.capture.begin.mockResolvedValueOnce(fail('replays.export.error.resolution')),
+      ),
+    ).toEqual({ kind: 'failed', sent: bracket, endedBeforeRestore: false })
   })
 
   it('a failing encoder discards the file, ends the capture and restores the HUD', async () => {
@@ -739,11 +844,24 @@ describe('range export audio', () => {
     expect(t.sink.open).not.toHaveBeenCalled()
   })
 
-  it('the AAC track is created at 192 kbit/s before the output starts', async () => {
+  it('at 2x consecutive sound samples still leave no gap on the video timeline', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, opts60({ speed: 2, range: { fromMs: 10_000, toMs: 12_000 } }))
+
+    expect(t.audioAdds.length).toBeGreaterThanOrEqual(59)
+    expect(stampsOf(t)[0]).toBe(0)
+    for (let i = 0; i < t.audioAdds.length - 1; i++) {
+      const a = t.audioAdds[i]
+      const end = a.timestamp + a.data.length / 2 / 48_000
+      expect(Math.round(end * 1e6)).toBe(Math.round(t.audioAdds[i + 1].timestamp * 1e6))
+    }
+  })
+
+  it("the AAC track is created at the preset's audio bitrate before the output starts", async () => {
     const t = rangeHarness({ demoEndMs: 60_000 })
     const { audioTrack: _unused, ...deps } = t.deps
-    await runRangeExport(deps, opts60())
-    expect(t.audioSources).toEqual([{ codec: 'aac', bitrate: 192_000 }])
+    await runRangeExport(deps, opts60({ audioBitrate: 128_000 }))
+    expect(t.audioSources).toEqual([{ codec: 'aac', bitrate: 128_000 }])
     const calls = t.outputs[0].calls
     expect(calls.indexOf('addAudioTrack')).toBeGreaterThanOrEqual(0)
     expect(calls.indexOf('addAudioTrack')).toBeLessThan(calls.indexOf('start'))

@@ -33,12 +33,7 @@ export type ExportRangeSelection =
   | { kind: 'betweenComments'; fromAtMs: number; toAtMs: number }
   | { kind: 'fromTo'; fromMs: number; toMs: number }
 
-export const EXPORT_DEFAULTS: {
-  range: ExportRangeSelection
-  resolution: ExportResolution
-  fps: ExportFps
-  aspect: ExportAspect
-} = { range: { kind: 'whole' }, resolution: '1080p', fps: 60, aspect: '16:9' }
+export const EXPORT_DEFAULTS: { range: ExportRangeSelection } = { range: { kind: 'whole' } }
 
 const EXPORT_HEIGHT: Record<ExportResolution, number> = { '1080p': 1080, '720p': 720 }
 const EXPORT_ASPECT_RATIO: Record<ExportAspect, number> = { '16:9': 16 / 9, '4:3': 4 / 3 }
@@ -101,16 +96,8 @@ export function exportFrameCount(
   range: ExportRange,
   fps: ExportFps,
   durationMs: number | null,
+  speed = 1,
 ): number | null {
   const end = range.toMs ?? durationMs
-  return end === null ? null : Math.round(((end - range.fromMs) * fps) / 1000)
-}
-
-/** `<stem>.mp4` for the whole demo, otherwise the range in whole seconds is part of the name. */
-export function exportFileName(demoFileName: string, range: ExportRange): string {
-  const stem = demoFileName.replace(/\.[^./\\]*$/, '')
-  if (range.fromMs === 0 && range.toMs === null) return `${stem}.mp4`
-  const from = Math.floor(range.fromMs / 1000)
-  const to = range.toMs === null ? 'end' : String(Math.ceil(range.toMs / 1000))
-  return `${stem}_${from}-${to}${range.toMs === null ? '' : 's'}.mp4`
+  return end === null ? null : Math.round(((end - range.fromMs) * fps) / (1000 * speed))
 }

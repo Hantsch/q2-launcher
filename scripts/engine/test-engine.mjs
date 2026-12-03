@@ -1,18 +1,21 @@
 // `npm run test:engine` plays every demo under tests/engine/demos/ twice in the built engine on
 // SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
 // then runs the audio-capture case (every capture step yields exactly its own sound frames) and the
-// aac-tiers case (the native and the software AAC encoder give the same audio length). The av-sync
+// aac-tiers case (the native and the software AAC encoder give the same audio length), then the
+// export-options case (the first demo with the HUD off equals its own golden and has no status
+// bar, which the HUD-on picture has). The av-sync
 // case (every sound the demo plays lands at its demo time in an exported MP4) runs only with
 // --only av-sync: it takes 8 s, but stays out of the default run while it is red - required
 // sounds buried under louder ones find no onset (see scripts/engine/av-sync-check.mjs).
 // Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame, a missing
-// golden, an audio frame-count mismatch or an A/V sync failure, 2 on a usage or setup error.
-// (story 304, story 305, story 306, story 307)
+// golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
+// (story 304, story 305, story 306, story 307, story 308)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|av-sync>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
-// --update records the golden file from a run whose two plays agree; --break-frame inverts a block
+// --update records the golden file from a run whose two plays agree (--only export-options: the
+// HUD-off golden, tests/engine/golden/<demo>.hud-off.swiftshader.json); --break-frame inverts a block
 // of that frame in both plays to show what a failure looks like.
 
 import { spawn } from 'node:child_process'
@@ -29,6 +32,8 @@ import {
   AAC_TIERS_CASE,
   AUDIO_CAPTURE_CASE,
   AV_SYNC_CASE,
+  EXPORT_OPTIONS_CASE,
+  EXPORT_OPTIONS_GOLDEN,
   GOLDEN_SETUP,
   buildGolden,
   diffRgba,
@@ -39,6 +44,7 @@ import {
   parseArgs,
   SOUND_CASES,
   pngPlan,
+  statusBarDiffers,
   summaryLine,
 } from './golden.mjs'
 import { readUpstream } from './lib.mjs'
@@ -77,13 +83,15 @@ const available = readdirSync(DEMOS_DIR)
 if (available.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
-if (args.only !== undefined && !SOUND_CASES.includes(args.only) && !available.includes(args.only))
-  fail(`unknown case ${args.only} - the cases are ${[...available, ...SOUND_CASES].join(', ')}`)
+const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE]
+if (args.only !== undefined && !CASES.includes(args.only) && !available.includes(args.only))
+  fail(`unknown case ${args.only} - the cases are ${[...available, ...CASES].join(', ')}`)
 const picked = args.only ?? args.demo
-const demos = picked === undefined ? available : SOUND_CASES.includes(picked) ? [] : [picked]
+const demos = picked === undefined ? available : CASES.includes(picked) ? [] : [picked]
 // A golden recording or a single demo leaves the sound out.
 const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args.update)
 const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
+const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 const runAvSync = picked === AV_SYNC_CASE
 
 // Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
@@ -336,8 +344,90 @@ async function runAvSyncLaneCase() {
     injectAudioOffsetMs: args.injectAudioOffsetMs ?? 0,
   })
 }
+/**
+ * Plays the first demo twice with the HUD off against its own golden, once with the HUD on, and
+ * needs the status bar band of some sampled frame to differ between the two.
+ */
+async function runExportOptionsCase() {
+  const demo = available[0]
+  const offName = EXPORT_OPTIONS_CASE
+  const onName = `${EXPORT_OPTIONS_CASE}-hud-on`
+  const goldenFile = join(
+    GOLDEN_DIR,
+    `${demo}.${EXPORT_OPTIONS_GOLDEN}.${GOLDEN_SETUP.renderer}.json`,
+  )
+  const goldenName = `tests/engine/golden/${demo}.${EXPORT_OPTIONS_GOLDEN}.${GOLDEN_SETUP.renderer}.json`
+  console.log(`test:engine: ${EXPORT_OPTIONS_CASE}: ${demo}${args.update ? ' update' : ''}`)
+  const play = async (name, hudOff) => {
+    const outDir = join(REPO_ROOT, '.engine-test', name)
+    if (existsSync(outDir))
+      for (const entry of readdirSync(outDir))
+        if (entry !== 'golden') rmSync(join(outDir, entry), { recursive: true, force: true })
+    const code = await runElectron({
+      Q2L_SPIKE_ENGINE_DIR: engineDir,
+      Q2L_SPIKE_PAKS: JSON.stringify(paks),
+      Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
+      Q2L_GOLDEN_DEMO: demo,
+      Q2L_GOLDEN_OUT: name,
+      Q2L_GOLDEN_FILE: hudOff ? goldenFile : join(outDir, 'none.json'),
+      Q2L_GOLDEN_UPDATE: hudOff && args.update ? '1' : '',
+      Q2L_GOLDEN_HUD_OFF: hudOff ? '1' : '',
+      Q2L_GOLDEN_SEND_ALL: '1',
+    })
+    if (code !== 0) return fail(`${EXPORT_OPTIONS_CASE}: the engine run failed (exit ${code})`)
+    return { outDir, run: JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8')) }
+  }
+  const off = await play(offName, true)
+  const on = await play(onName, false)
+
+  if (args.update) {
+    const selfCheck = evaluate({ demo: offName, golden: null, runs: off.run.runs })
+    const bad = selfCheck.failures.filter((f) => f.kind === 'nondeterministic')
+    if (bad.length > 0) {
+      await writeNondeterministic(offName, off.outDir, selfCheck)
+      for (const f of bad) console.error(`test:engine: ${f.message}`)
+      return fail(`${EXPORT_OPTIONS_CASE}: refusing to record a golden from a nondeterministic run`)
+    }
+    await update(`${demo}.${EXPORT_OPTIONS_GOLDEN}`, off.outDir, off.run, selfCheck, goldenFile)
+  }
+  const golden = existsSync(goldenFile) ? JSON.parse(readFileSync(goldenFile, 'utf8')) : null
+  const evaluation = evaluate({ demo: offName, golden, runs: off.run.runs })
+  if (!golden)
+    console.error(
+      `test:engine: ${EXPORT_OPTIONS_CASE}: no golden at ${goldenName} - record one with npm run test:engine -- --only ${EXPORT_OPTIONS_CASE} --update`,
+    )
+  await writeNondeterministic(offName, off.outDir, evaluation)
+  await writeGoldenMismatches(offName, off.outDir, evaluation, golden)
+  for (const line of evaluation.lines) console.error(`test:engine: ${line}`)
+
+  const frames = off.run.runs[0].map((f) => f.frame)
+  const topDown = (outDir, frame) => flipRows(readRaw(outDir, 1, frame), width, height)
+  const differing = frames.filter((frame) =>
+    statusBarDiffers(topDown(off.outDir, frame), topDown(on.outDir, frame), width),
+  )
+  const barGone = differing.length > 0
+  if (!barGone)
+    console.error(
+      `test:engine: ${EXPORT_OPTIONS_CASE}: the status bar band (rows 432-479) is the same with the HUD on and off in all ${frames.length} sampled frames`,
+    )
+  const ok = evaluation.failures.length === 0 && barGone
+  if (!ok)
+    for (const frame of frames) {
+      await writePng(`.engine-test/${offName}/${frame}.hud-off.png`, topDown(off.outDir, frame))
+      await writePng(`.engine-test/${offName}/${frame}.hud-on.png`, topDown(on.outDir, frame))
+    }
+  else
+    console.log(
+      `test:engine: ${EXPORT_OPTIONS_CASE}: golden ${evaluation.goldenEqual}/${evaluation.total} equal, status bar gone`,
+    )
+  return ok ? 0 : 1
+}
+const exportOptionsCode = runExportOptions ? await runExportOptionsCase() : 0
+
 const avSyncCode = runAvSync ? await runAvSyncLaneCase() : 0
 
 for (const result of results) console.log(`test:engine: ${result.demo}: ${summaryLine(result)}`)
 if (audioCode !== 0) console.error(`test:engine: ${AUDIO_CAPTURE_CASE}: failed (exit ${audioCode})`)
-process.exit(Math.max(exitCode(results), audioCode === 0 ? 0 : 1, aacCode, avSyncCode))
+process.exit(
+  Math.max(exitCode(results), audioCode === 0 ? 0 : 1, aacCode, exportOptionsCode, avSyncCode),
+)

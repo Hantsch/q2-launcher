@@ -17,8 +17,6 @@ import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { EngineCapture } from '../integrated/engine-capture'
 import {
   chooseVideoEncoder,
-  DEFAULT_AAC_BITRATE,
-  exportBitrate,
   selectAudioTier,
   type AudioFlags,
   type AudioProbe,
@@ -70,10 +68,12 @@ export type ExportDeps = {
   mediabunny?: ExportMediabunny
 }
 
-export type ExportOptions = {
+export type VideoExportOptions = {
   width: number
   height: number
   fps: number
+  /** Video bit/s. */
+  videoBitrate: number
   frames: number
   seed: number
   suggestedName: string
@@ -114,7 +114,7 @@ function createOutput(
   sink: ExportSink,
   handle: string,
   choice: Extract<VideoEncoderChoice, { tier: 'webcodecs' }>,
-  opts: { width: number; height: number; fps: number; fastStart?: false | 'fragmented' },
+  opts: { fps: number; videoBitrate: number; fastStart?: false | 'fragmented' },
 ): { output: MbOutput; source: MbSource } {
   const stream = createSinkStream((position, bytes) => sink.write({ handle, position, bytes }))
   const output = new mb.Output({
@@ -123,7 +123,7 @@ function createOutput(
   })
   const source = new mb.VideoSampleSource({
     codec: choice.codec,
-    bitrate: exportBitrate(opts.width, opts.height, opts.fps),
+    bitrate: opts.videoBitrate,
     hardwareAcceleration: choice.hardwareAcceleration,
     fullCodecString: choice.codecString,
   })
@@ -155,7 +155,7 @@ async function encodeFrame(
  */
 export async function runVideoExport(
   deps: ExportDeps,
-  opts: ExportOptions,
+  opts: VideoExportOptions,
 ): Promise<Outcome<{ frames: number }>> {
   const mb = deps.mediabunny ?? MEDIABUNNY
   const createFrame = deps.createFrame ?? defaultCreateFrame
@@ -225,7 +225,7 @@ export type RangeExportDeps = Omit<ExportDeps, 'capture'> & {
   now?: () => number
   audioProbe: () => Promise<AudioProbe>
   audioFlags: AudioFlags
-  /** Opens the audio track on `output`; defaults to an AAC source at the default bitrate. */
+  /** Opens the audio track on `output`; defaults to an AAC source at `audioBitrate`. */
   audioTrack?: (output: MbOutput) => {
     add(sample: InstanceType<ExportMediabunny['AudioSample']>): Promise<void>
   }
@@ -245,11 +245,23 @@ export type RangeExportOptions = {
   fastStart?: false | 'fragmented'
   /** Takes each step's sound into the file; off never touches the capture's audio. */
   audio: boolean
+  /** `scr_draw2d` during the capture; null leaves the playback's HUD alone. */
+  hudDraw2d: 0 | 1 | null
   /** The HUD setting put back afterwards; the engine offers no way to read a cvar. */
-  draw2d: HudOptions['draw2d']
+  restoreDraw2d: HudOptions['draw2d']
+  /** Engine time per real millisecond during the capture. */
+  speed: 0.5 | 1 | 2
+  /** The playback speed put back afterwards; the engine offers no way to read it. */
+  restoreSpeed: PlayerSpeed
+  /** Video bit/s. */
+  videoBitrate: number
+  /** AAC bit/s; unused when `audio` is off. */
+  audioBitrate: number
   signal: AbortSignal
   onProgress: (progress: ExportProgress) => void
 }
+
+type PlayerSpeed = Extract<PlayerCommand, { kind: 'setSpeed' }>['value']
 
 const NO_AUDIO_ENCODER_KEY = 'replays.export.error.noAudioEncoder'
 const PRE_ROLL_MS = 500
@@ -260,9 +272,12 @@ const defaultNextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 /** Mediabunny rejects tracks added after `start`, so this runs before it. */
-function defaultAudioTrack(mb: ExportMediabunny): NonNullable<RangeExportDeps['audioTrack']> {
+function defaultAudioTrack(
+  mb: ExportMediabunny,
+  bitrate: number,
+): NonNullable<RangeExportDeps['audioTrack']> {
   return (output) => {
-    const source = new mb.AudioSampleSource({ codec: 'aac', bitrate: DEFAULT_AAC_BITRATE })
+    const source = new mb.AudioSampleSource({ codec: 'aac', bitrate })
     output.addAudioTrack(source)
     return { add: (sample) => source.add(sample) }
   }
@@ -274,11 +289,13 @@ function sendOrThrow(player: RangeExportDeps['player'], command: PlayerCommand):
 }
 
 /**
- * Exports `range` of the loaded demo with the HUD off. Frame i shows engine time
- * `fromMs + round(i·1000/fps)`, each step aimed at that absolute time from the clock the engine
- * reports, so rounding never accumulates; the frame at `toMs` is not part of the range. An abort
- * is honoured between frames and once more before the file is finalised. Whatever happens, a begun capture is ended once, after the
- * output is cancelled and the partial file aborted, and the HUD is restored last (story 303)
+ * Exports `range` of the loaded demo. The engine advances `ms × speed` per step of `ms`, so frame i
+ * shows engine time `fromMs + round(i·speed·1000/fps)` while its video timestamp stays `i/fps`;
+ * each step is aimed at that absolute time from the clock the engine reports, so rounding never
+ * accumulates, and the frame at `toMs` is not part of the range. An abort is honoured between
+ * frames and once more before the file is finalised. Whatever happens, a begun capture is ended
+ * once, after the output is cancelled and the partial file aborted, and only then are the speed and
+ * HUD put back: the player refuses every command while the capture is open (stories 303, 308)
  */
 export async function runRangeExport(
   deps: RangeExportDeps,
@@ -311,10 +328,13 @@ export async function runRangeExport(
     profile: choice.profile,
     hardwareAcceleration: choice.hardwareAcceleration,
   }
-  const total = exportFrameCount(range, fps, opts.durationMs)
+  const total = exportFrameCount(range, fps, opts.durationMs, opts.speed)
   const frameMs = 1000 / fps
+  // The engine time one frame covers.
+  const engineFrameMs = frameMs * opts.speed
   let output: MbOutput | null = null
-  let hudOff = false
+  let hudSet = false
+  let speedSet = false
   let captureBegun = false
 
   const discard = async (): Promise<void> => {
@@ -329,7 +349,9 @@ export async function runRangeExport(
   try {
     const track = createOutput(mb, deps.sink, handle, choice, opts)
     output = track.output
-    const audio = opts.audio ? (deps.audioTrack ?? defaultAudioTrack(mb))(output) : null
+    const audio = opts.audio
+      ? (deps.audioTrack ?? defaultAudioTrack(mb, opts.audioBitrate))(output)
+      : null
     await output.start()
 
     sendOrThrow(deps.player, { kind: 'pause' })
@@ -343,8 +365,12 @@ export async function runRangeExport(
       if (signal.aborted) return await cancelled()
     } while (deps.capture.clock().seeking)
 
-    sendOrThrow(deps.player, { kind: 'setHud', options: { draw2d: 0 } })
-    hudOff = true
+    if (opts.hudDraw2d !== null) {
+      sendOrThrow(deps.player, { kind: 'setHud', options: { draw2d: opts.hudDraw2d } })
+      hudSet = true
+    }
+    sendOrThrow(deps.player, { kind: 'setSpeed', value: opts.speed })
+    speedSet = true
     const begun = await deps.capture.begin({
       seed: opts.seed,
       width: opts.width,
@@ -356,8 +382,8 @@ export async function runRangeExport(
     // Pre-roll, never captured: it stops once frame 0's own step is at most one frame long, so
     // frame 0 lands on fromMs. Bounded, so an engine clock that does not advance cannot hang it.
     let positionMs = deps.capture.clock().positionMs
-    const preRollSteps = Math.ceil(Math.max(0, range.fromMs - positionMs) / frameMs)
-    for (let k = 0; k < preRollSteps && range.fromMs - positionMs > frameMs; k++) {
+    const preRollSteps = Math.ceil(Math.max(0, range.fromMs - positionMs) / engineFrameMs)
+    for (let k = 0; k < preRollSteps && range.fromMs - positionMs > engineFrameMs; k++) {
       if (signal.aborted) return await cancelled()
       const stepped = deps.capture.step(Math.round(frameMs))
       if (stepped.ended) throw new ExportStepError(EMPTY_RANGE)
@@ -379,9 +405,10 @@ export async function runRangeExport(
 
     for (let i = 0; total === null || i < total; i++) {
       if (signal.aborted) return await cancelled()
-      const targetMs = range.fromMs + Math.round(i * frameMs)
+      const targetMs = range.fromMs + Math.round(i * engineFrameMs)
       if (range.toMs !== null && targetMs >= range.toMs) break
-      const stepMs = Math.max(0, targetMs - positionMs)
+      // Real milliseconds: the step, and the sound it yields, last the engine distance over speed.
+      const stepMs = Math.max(0, Math.round((targetMs - positionMs) / opts.speed))
       const stepStartMs = positionMs
       const stepped = deps.capture.step(stepMs)
       positionMs = stepped.positionMs
@@ -401,10 +428,14 @@ export async function runRangeExport(
         }
       }
       await encodeFrame(mb, track.source, frame)
-      // Frame i shows the demo at fromMs + i/fps, so the sound is placed by demo time too: frame
-      // 0's step starts before fromMs and its earlier samples are cut. (story 307)
+      // Frame i shows the demo at fromMs + i·speed/fps, so the sound is placed by demo time too,
+      // mapped onto the video's real-time axis: frame 0's step starts before fromMs and its earlier
+      // samples are cut. (story 307)
+      const stepStartOnVideoMs = range.fromMs + (stepStartMs - range.fromMs) / opts.speed
       const placed =
-        audio && pcm ? placeStepAudio(pcm, stepStartMs, range.fromMs, AUDIO_SAMPLE_RATE) : null
+        audio && pcm
+          ? placeStepAudio(pcm, stepStartOnVideoMs, range.fromMs, AUDIO_SAMPLE_RATE)
+          : null
       if (audio && placed) {
         await audio.add(
           new mb.AudioSample({
@@ -438,7 +469,8 @@ export async function runRangeExport(
     try {
       if (captureBegun) await deps.capture.end()
     } finally {
-      if (hudOff) deps.player.send({ kind: 'setHud', options: { draw2d: opts.draw2d } })
+      if (speedSet) deps.player.send({ kind: 'setSpeed', value: opts.restoreSpeed })
+      if (hudSet) deps.player.send({ kind: 'setHud', options: { draw2d: opts.restoreDraw2d } })
     }
   }
 }

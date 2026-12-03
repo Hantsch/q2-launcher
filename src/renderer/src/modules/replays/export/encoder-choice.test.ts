@@ -3,7 +3,6 @@ import {
   AAC_BITRATES,
   DEFAULT_AAC_BITRATE,
   chooseVideoEncoder,
-  exportBitrate,
   selectAudioTier,
   type AudioFlags,
   type EncoderProbe,
@@ -57,12 +56,6 @@ describe('chooseVideoEncoder', () => {
         'win32',
       ).tier,
     ).toBe('unavailable')
-  })
-})
-
-describe('exportBitrate', () => {
-  it('is 16 Mbit/s at 1080p60', () => {
-    expect(exportBitrate(1920, 1080, 60)).toBe(16_000_000)
   })
 })
 

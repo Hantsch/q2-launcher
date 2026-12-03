@@ -18,6 +18,11 @@ const BREAK_FRAME = process.env.Q2L_GOLDEN_BREAK_FRAME
   ? Number(process.env.Q2L_GOLDEN_BREAK_FRAME)
   : null
 const UPDATE = process.env.Q2L_GOLDEN_UPDATE === '1'
+// The export-options case plays with the HUD off and compares whole frames, so it keeps every one.
+const HUD_OFF = process.env.Q2L_GOLDEN_HUD_OFF === '1'
+const SEND_ALL = process.env.Q2L_GOLDEN_SEND_ALL === '1'
+// A directory under .engine-test/ other than the demo's own, so one demo can be played two ways.
+const OUT_NAME = process.env.Q2L_GOLDEN_OUT ?? DEMO
 const HARD_TIMEOUT_MS = 600_000
 const FRAME_BYTES = GOLDEN_SETUP.width * GOLDEN_SETUP.height * 4
 
@@ -26,7 +31,11 @@ if (!DEMO || !/^[\w-]+$/.test(DEMO) || !GOLDEN_FILE) {
   process.exit(2)
 }
 
-const OUT_DIR = join(REPO_ROOT, '.engine-test', DEMO)
+if (!/^[\w-]+$/.test(OUT_NAME)) {
+  console.error('test:engine: start it through scripts/engine/test-engine.mjs')
+  process.exit(2)
+}
+const OUT_DIR = join(REPO_ROOT, '.engine-test', OUT_NAME)
 const RAW_DIR = join(OUT_DIR, 'raw')
 const layout = JSON.parse(readFileSync(join(REPO_ROOT, 'engine', 'q2l_state_layout.json'), 'utf8'))
 const golden = existsSync(GOLDEN_FILE) ? JSON.parse(readFileSync(GOLDEN_FILE, 'utf8')) : null
@@ -42,6 +51,8 @@ const CONFIG = JSON.stringify({
   maxSteps: 3600,
   breakFrame: BREAK_FRAME,
   update: UPDATE,
+  hudOff: HUD_OFF,
+  sendAll: SEND_ALL,
   goldenFrames: golden?.frames ?? null,
 })
 

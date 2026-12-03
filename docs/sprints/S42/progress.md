@@ -74,3 +74,23 @@
 - 2026-12-03T23:42:41 · 307 · D5 resolve AC3 (controller step0, masking, pre-echo) · started
 - 2026-12-03T23:53:16 · 307 · D5 resolve AC3 · done
 - 2026-12-03T23:53:16 · 307 · story · blocked: AC3 red, move-fire has too few isolated required sounds (see Done)
+- 2026-12-03T23:58:40 · 308 · build · started
+- 2026-12-03T23:58:58 · 308 · D1 pure export options · started
+- 2026-12-04T00:01:15 · 308 · D1 pure export options · done
+- 2026-12-04T00:01:15 · 308 · D2 stored options contract · started
+- 2026-12-04T00:02:31 · 308 · D2 stored options contract · done
+- 2026-12-04T00:02:31 · 308 · D3 controller HUD speed bitrate · started
+- 2026-12-04T00:06:52 · 308 · D3 controller HUD speed bitrate · done
+- 2026-12-04T00:06:52 · 308 · D4 options in export hook · started
+- 2026-12-04T00:08:48 · 308 · D4 options in export hook · done
+- 2026-12-04T00:08:48 · 308 · D5 dialog fields and flow · started
+- 2026-12-04T00:13:13 · 308 · D5 dialog fields and flow · done
+- 2026-12-04T00:13:13 · 308 · D6 engine lane export-options · started
+- 2026-12-04T00:15:44 · 308 · D6 engine lane export-options · done
+- 2026-12-04T00:15:44 · 308 · verify · started
+- 2026-12-04T00:26:22 · 308 · verify · blocked: 4 vitest (golden state, i18n bundle/keys), flow replays-export-audio-unavailable; fixing
+- 2026-12-04T00:30:39 · 308 · verify · done
+- 2026-12-04T00:30:39 · 308 · review 1 · started
+- 2026-12-04T00:32:13 · 308 · review 1 · done
+- 2026-12-04T00:32:13 · 308 · fix review findings · started
+- 2026-12-04T00:33:35 · 308 · story · done

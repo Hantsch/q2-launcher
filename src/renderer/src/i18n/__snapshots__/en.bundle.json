@@ -2888,9 +2888,19 @@
         "unknownHandle": "This export is no longer open. Start it again.",
         "writeFailed": "The video could not be written. The partial file was deleted."
       },
+      "fileName": {
+        "hint": "Saved as {{name}}",
+        "label": "File name"
+      },
       "fps": {
         "label": "Frame rate",
         "option": "{{value}} fps"
+      },
+      "hud": {
+        "asPlayback": "As in playback",
+        "label": "On-screen display",
+        "noStatusbar": "No status bar",
+        "off": "No on-screen display"
       },
       "markOption": "{{time}} — {{text}}",
       "preparing": "Preparing the export…",
@@ -2901,6 +2911,13 @@
         "frameOnly": "frame {{frame}}",
         "framesOf": "{{frame}} / {{total}}",
         "percent": "Progress"
+      },
+      "quality": {
+        "high": "High",
+        "label": "Quality",
+        "option": "{{name}} ({{mbit}} Mbit/s)",
+        "small": "Small",
+        "standard": "Standard"
       },
       "range": {
         "betweenComments": "Between two comment marks",
@@ -2921,12 +2938,16 @@
       "sound": {
         "label": "Sound"
       },
+      "speed": {
+        "label": "Speed"
+      },
       "start": "Start",
       "timelineLocked": "Timeline locked while exporting",
       "title": "Export video",
       "trigger": "Export video…",
       "unavailable": {
-        "noH264": "This system has no H.264 video encoder."
+        "noH264": "This system has no H.264 video encoder.",
+        "preset": "Your encoder does not accept this quality."
       }
     },
     "extraFolders": {

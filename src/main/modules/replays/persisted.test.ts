@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
+import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
 import { StateStore } from '../../services/state'
 import { parseReplaysState, replaysState } from './persisted'
@@ -23,6 +24,7 @@ describe('parseReplaysState', () => {
       listSort: null,
       demoVolume: null,
       playbackMode: 'engine',
+      exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
 
@@ -97,6 +99,7 @@ describe('parseReplaysState', () => {
       listSort: null,
       demoVolume: null,
       playbackMode: 'engine',
+      exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
 
@@ -278,6 +281,26 @@ describe('parseReplaysState playbackMode', () => {
     expect(mixed.playbackMode).toBe('engine')
     expect(mixed.demoVolume).toBe(40)
     expect(mixed.listSort).toEqual(sort)
+  })
+})
+
+describe('parseReplaysState exportOptions', () => {
+  it('an unreadable stored exportOptions falls back to the defaults', () => {
+    for (const bad of ['x', 7, null, [1, 2]])
+      expect(parseReplaysState({ exportOptions: bad }).exportOptions, String(bad)).toEqual(
+        EXPORT_OPTIONS_DEFAULTS,
+      )
+  })
+
+  it('one bad export option field keeps the others', () => {
+    const got = parseReplaysState({
+      exportOptions: { resolution: '720p', fps: 24, speed: 2, nameTemplate: '{nope}' },
+    }).exportOptions
+    expect(got).toEqual({
+      ...EXPORT_OPTIONS_DEFAULTS,
+      resolution: '720p',
+      speed: 2,
+    })
   })
 })
 
