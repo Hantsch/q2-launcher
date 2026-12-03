@@ -55,7 +55,7 @@ describe('Node major parity', () => {
       const body = source.slice(source.indexOf('function main('))
       const refuse = body.indexOf('refuseOnNodeMismatch(')
       const firstStep = Math.min(
-        ...['parseBase(', 'mkdirSync(', 'snapshotWorkingTree(']
+        ...['parseBase(', 'mkdirSync(', 'snapshotWorkingTree(', 'runnerEnv(', 'runChecks(']
           .map((step) => body.indexOf(step))
           .filter((i) => i >= 0),
       )

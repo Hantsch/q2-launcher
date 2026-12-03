@@ -30,7 +30,7 @@
 // no local step here and no stated reason. Linux is not part of this gate: `npm run verify:linux`
 // runs every Linux check under act + Docker. Exit code 0 means every step passed.
 //
-// The steps run as GitHub's Windows runner would, not as this machine does (see runnerEnv()):
+// The steps run as GitHub's Windows runner would, not as this machine does (see scripts/lib/runner-env.mjs):
 // CI/GITHUB_ACTIONS set, TZ=UTC, and a TEMP that is not its own realpath - the runner's tmpdir() is
 // an 8.3 short path (C:\Users\RUNNER~1\...), which on 2026-09-30 failed tests that were green here.
 // The checkout pins core.autocrlf=true like the runner's git does.
@@ -44,19 +44,12 @@
 //
 // Usage: npm run verify:release [-- --base=origin/main] | [-- --status]
 import { spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { refuseOnNodeMismatch } from './lib/node-parity.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
+import { runnerEnv, runNpm } from './lib/runner-env.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import { buildRecord, statusVerdict } from './lib/verify-release-record.mjs'
 import { hostSteps, PACKAGED_APP, runPhase } from './lib/verify-release-plan.mjs'
@@ -89,45 +82,6 @@ function capture(command, args, { cwd = REPO_ROOT, env } = {}) {
     env: env ? { ...process.env, ...env } : process.env,
   })
   return result.status === 0 ? result.stdout.trim() : null
-}
-
-// Through cmd.exe on Windows, which splits an unquoted argument at its spaces (the packaged app).
-const npm = (args, cwd, env) =>
-  run(
-    IS_WIN ? 'npm.cmd' : 'npm',
-    IS_WIN ? args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)) : args,
-    { cwd, env, shell: IS_WIN },
-  )
-
-/** The 8.3 short form of an existing Windows path - the path itself when the volume has none. */
-function shortPath(path) {
-  const result = spawnSync('cmd.exe', ['/d', '/s', '/c', `"for %I in ("${path}") do @echo %~sI"`], {
-    encoding: 'utf-8',
-    windowsVerbatimArguments: true,
-  })
-  return result.status === 0 && result.stdout.trim() ? result.stdout.trim() : path
-}
-
-/**
- * The environment GitHub's runner gives every step, for the host phase. On Windows TEMP/TMP are
- * a path that is not its own realpath, like the runner's `C:UsersRUNNER~1AppDataLocalTemp`:
- * the 8.3 short form of a long folder name, or a junction where the volume makes no 8.3 names.
- */
-function runnerEnv() {
-  const env = { CI: 'true', GITHUB_ACTIONS: 'true', TZ: 'UTC' }
-  if (!IS_WIN) return env
-  const realTemp = join(SNAPSHOT_ROOT, 'runneradmin-temp')
-  const link = join(SNAPSHOT_ROOT, 'runneradmin-link')
-  rmSync(link, { recursive: true, force: true })
-  rmSync(realTemp, { recursive: true, force: true })
-  mkdirSync(realTemp, { recursive: true })
-  let temp = shortPath(realTemp)
-  if (temp === realTemp) {
-    symlinkSync(realTemp, link, 'junction')
-    temp = link
-  }
-  if (realpathSync.native(temp) === temp) throw new Error(`runner TEMP ${temp} is canonical`)
-  return { ...env, TEMP: temp, TMP: temp }
 }
 
 function parseBase(argv) {
@@ -244,7 +198,7 @@ function main() {
 
   // --- the steps ----------------------------------------------------------------
   const H = HOST_DIR
-  const R = runnerEnv()
+  const R = runnerEnv(SNAPSHOT_ROOT)
   // The release.mjs calls read the tags from this repo's .git, which the snapshot has none of.
   const releaseEnv = { ...R, GIT_DIR: join(REPO_ROOT, '.git') }
   let plannedVersion = null
@@ -252,7 +206,7 @@ function main() {
     const env = { ...R, ...step.env }
     switch (step.kind) {
       case 'npm':
-        return npm(step.args, H, env) === 0
+        return runNpm(step.args, { cwd: H, env }) === 0
       case 'node':
         return run(process.execPath, step.args, { cwd: H, env }) === 0
       case 'release-plan': {

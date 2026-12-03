@@ -30,7 +30,7 @@ Commands the build step runs before a story may be called done. Use `none` when 
 step does not exist in this project.
 
 build: npm run build
-test: npm test
+test: npm run check:runner
 lint: npm run lint
 typecheck: npm run typecheck
 e2e: npm run ui:verify

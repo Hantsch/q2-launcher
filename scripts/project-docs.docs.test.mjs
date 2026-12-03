@@ -125,6 +125,14 @@ describe('lane map in CLAUDE.md', () => {
       expect(tail).not.toContain(name)
   })
 
+  test('the sprint gate runs check:runner before the flows', () => {
+    const command = cells(rows.find((l) => cells(l)[0] === 'sprint gate'))[2]
+    const runner = command.indexOf('npm run check:runner')
+    expect(runner).toBeGreaterThan(-1)
+    expect(runner).toBeLessThan(command.indexOf('npm run ui:flows'))
+    expect(command).not.toBe('`npm run ui:flows` (full), `npm run ui:flows -- --tier=smoke`')
+  })
+
   test('the lane map has a local docs row that runs check:docs and blocks nothing', () => {
     const docs = cells(rows.find((l) => cells(l)[0] === 'docs'))
     expect(docs[1]).toContain('local')

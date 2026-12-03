@@ -61,3 +61,15 @@
 - 2026-12-03 10:08:53 · 347 · review fix 1 · started
 - 2026-12-03 10:11:55 · 347 · review fix 1 · done
 - 2026-12-03 10:12:04 · 347 · story · done
+- 2026-12-03 10:12:22 · 345 · build · started
+- 2026-12-03 10:14 · 345 · D1 shared runner env · started
+- 2026-12-03 10:17 · 345 · D1 shared runner env · done
+- 2026-12-03 10:17 · 345 · D2 check:runner · started
+- 2026-12-03 10:18 · 345 · D2 check:runner · done
+- 2026-12-03 10:18 · 345 · D3 gate wiring · started
+- 2026-12-03 10:19 · 345 · D3 gate wiring · done
+- 2026-12-03 10:19 · 345 · verify · started
+- 2026-12-03 10:20 · 345 · verify · done
+- 2026-12-03 10:20 · 345 · review 1 · started
+- 2026-12-03 10:22 · 345 · review 1 · done
+- 2026-12-03 10:22 · 345 · story · done

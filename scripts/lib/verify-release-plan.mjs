@@ -200,9 +200,15 @@ export function uncovered(runs, coverage = COVERAGE) {
 /**
  * Runs `steps` in order through `execute(step)` (`true` = passed) and returns
  * `[{ label, status, seconds? }]`. After a failed `gate` every remaining step is `skipped`; any other
- * failure is recorded and the next step still runs, so one run reports every red step.
+ * failure is recorded and the next step still runs, so one run reports every red step. `title`
+ * prefixes each step's log line (default `verify:release`).
  */
-export function runPhase(name, steps, execute, { log = console.log, now = Date.now } = {}) {
+export function runPhase(
+  name,
+  steps,
+  execute,
+  { log = console.log, now = Date.now, title = 'verify:release' } = {},
+) {
   const results = []
   let gateFailed = false
   for (const step of steps) {
@@ -211,7 +217,7 @@ export function runPhase(name, steps, execute, { log = console.log, now = Date.n
       results.push({ label, status: 'skipped' })
       continue
     }
-    log(`\n=== verify:release - ${label} ===`)
+    log(`\n=== ${title} - ${label} ===`)
     const startedAt = now()
     const ok = execute(step) === true
     const seconds = Math.round((now() - startedAt) / 1000)
