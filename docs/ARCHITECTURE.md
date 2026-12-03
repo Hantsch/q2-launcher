@@ -638,7 +638,9 @@ kit keeps runs quiet and binary-free:
 - Renderer client mocks go through `mockClient`:
   `vi.mock('./client', (importOriginal) => mockClient<typeof import('./client')>(importOriginal, {...}))`.
   Every function export becomes a `vi.fn()`; `overrides` are typed against the module.
-- Prefer real temp dirs (`installTempDir(prefix)`, removed after each test) over fs mocks.
+- Prefer real temp dirs (`installTempDir(prefix)`, removed after each test) over fs mocks. Temp
+  dirs come only from `src/test-support/temp-dir.ts` and are canonical (their own realpath);
+  `scripts/test-kit.test.mjs` enforces it. Tests run in `TZ=UTC`.
 - Test files are named for behaviour, not stories; story numbers appear only in `it()` names.
 - A test file stays under 1,500 lines. Split as `<name>.<behaviour>.test.ts` with shared setup in
   `<name>.test-helpers.ts`. `scripts/test-kit.test.mjs` enforces the cap and the kit rules above.

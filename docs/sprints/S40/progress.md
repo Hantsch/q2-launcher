@@ -1,0 +1,7 @@
+- 2026-12-03 08:39:47 · S40 · sprint · started
+- 2026-12-03 08:40:03 · refine · 345 346 347 · started
+- 2026-12-03 08:45:05 · refine · 345 346 347 · done
+- 2026-12-03 08:45:05 · 346 · build · started
+- 2026-12-03 08:45:30 · 346 · D1 canonical temp-dir helper · started
+- 2026-12-03 08:46:44 · 346 · D1 canonical temp-dir helper · blocked: written but unverifiable, no Windows interop (Exec format error)
+- 2026-12-03 08:46:44 · 346 · story · blocked: no way to run node/vitest from this shell
