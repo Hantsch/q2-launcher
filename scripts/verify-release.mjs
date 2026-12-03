@@ -55,6 +55,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { refuseOnNodeMismatch } from './lib/node-parity.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import { buildRecord, statusVerdict } from './lib/verify-release-record.mjs'
@@ -167,6 +168,10 @@ function status() {
 function main() {
   if (process.argv.includes('--status')) {
     process.exitCode = status()
+    return
+  }
+  if (!refuseOnNodeMismatch({ root: REPO_ROOT })) {
+    process.exitCode = 1
     return
   }
   const base = parseBase(process.argv.slice(2))

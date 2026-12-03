@@ -11,7 +11,7 @@
   "private": true,
   "main": "./out/main/index.js",
   "engines": {
-    "node": ">=22.22.2"
+    "node": ">=24.22.1"
   },
   "scripts": {
     "dev": "electron-vite dev",
@@ -75,8 +75,9 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/oswald": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.2.0",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.2.0",

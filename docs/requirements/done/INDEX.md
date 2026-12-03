@@ -408,3 +408,4 @@ second roadmap.
 - 302 — Video encoding picks the best available encoder · S39 · export controller + mediabunny MP4 on real WebCodecs, proven by flow replays-integrated-export
 - 303 — I export a demo range as a video with progress and cancel · S39 · range export dialog with progress/cancel, export.reveal, timeline lock, flow replays-integrated-export-dialog; real-engine run not done
 - 346 — Test temp paths are canonical and the zone is pinned · S40 · all test temp dirs via a realpath helper, TZ=UTC pinned, both enforced in test-kit; junction test for the update job
+- 347 — Tests run on the shipped Node and waits have one budget · S40 · Node 24 pin with warn/refuse, 10 s wait budget, 60 s timeouts, margin list (first run: 0 over 20 s)

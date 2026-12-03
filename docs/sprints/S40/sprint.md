@@ -14,7 +14,7 @@ Tech-debt cleanup: a green sprint gate means a green release check, unit tests p
 ## Stories (in build order)
 
 - [x] 346 — Test temp paths are canonical and the zone is pinned in the test config
-- [ ] 347 — Tests run on the shipped Node and waits have one central budget
+- [x] 347 — Tests run on the shipped Node and waits have one central budget
 - [ ] 345 — The sprint gate runs the release check's shape
 
 ## Notes

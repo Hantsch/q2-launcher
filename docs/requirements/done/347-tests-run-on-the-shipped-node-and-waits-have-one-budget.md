@@ -1,7 +1,7 @@
 ---
 id: 347
 title: Tests run on the shipped Node and waits have one central budget
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: debt # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -20,11 +20,11 @@ Today ([solution review 2026-12-02](../architecture/2026-12-02-solution-review.m
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `npm test` prints a warning naming both versions when the local Node major differs from `.node-version`; `npm run check:runner` refuses to run in that case. Until story 345 adds `check:runner`, `npm run verify:release` refuses; a guard pins that every gate script in `package.json` (`verify:release`, `check:runner`) calls the same refusal.
-- [ ] **AC2** — A setup file gives `vi.waitFor`, `vi.waitUntil`, `expect.poll` and Testing Library's async utils a 10 s budget; a counted guard test (more than 25 tries at 50 ms) passes.
-- [ ] **AC3** — `testTimeout` and `hookTimeout` are 60 s in `vitest.config.ts`; a guard test fails on a lower value or a per-test timeout below it.
-- [ ] **AC4** — After a full run, a margin list names every test over 20 s; the list is written, not a failure.
-- [ ] **AC5** — `.node-version` names the Node that Electron bundles (24.22.1); `engines.node` and `@types/node` follow its major; a guard fails when the installed Electron major differs from the recorded Electron-to-Node pair.
+- [x] **AC1** — `npm test` prints a warning naming both versions when the local Node major differs from `.node-version`; `npm run check:runner` refuses to run in that case. Until story 345 adds `check:runner`, `npm run verify:release` refuses; a guard pins that every gate script in `package.json` (`verify:release`, `check:runner`) calls the same refusal.
+- [x] **AC2** — A setup file gives `vi.waitFor`, `vi.waitUntil`, `expect.poll` and Testing Library's async utils a 10 s budget; a counted guard test (more than 25 tries at 50 ms) passes.
+- [x] **AC3** — `testTimeout` and `hookTimeout` are 60 s in `vitest.config.ts`; a guard test fails on a lower value or a per-test timeout below it.
+- [x] **AC4** — After a full run, a margin list names every test over 20 s; the list is written, not a failure.
+- [x] **AC5** — `.node-version` names the Node that Electron bundles (24.22.1); `engines.node` and `@types/node` follow its major; a guard fails when the installed Electron major differs from the recorded Electron-to-Node pair.
 
 ## Open Questions
 
@@ -69,7 +69,7 @@ guard enforces it). No systems doc covers the test config, so no `docs/systems/`
 
 ## Deliverables
 
-- [ ] **D1 — Node major parity: the test config warns, the release gate refuses.** Files:
+- [x] **D1 — Node major parity: the test config warns, the release gate refuses.** Files:
       `scripts/lib/node-parity.mjs` (new), `scripts/lib/node-parity.d.mts` (new, mirror
       `scripts/lib/redact-home.d.mts` so `vitest.config.ts` typechecks), `scripts/lib/node-parity.test.mjs`
       (new), `vitest.config.ts`, `scripts/verify-release.mjs`. The module exports: `readPinnedNode(root)`
@@ -89,7 +89,7 @@ guard enforces it). No systems doc covers the test config, so no `docs/systems/`
       `node-parity.mjs` and calls `refuseOnNodeMismatch`; `vitest.config.ts` calls
       `warnOnNodeMismatch`. Acceptance: `npx vitest run scripts/lib/node-parity.test.mjs` green.
 
-- [ ] **D2 — The pinned Node is the Node Electron bundles.** Files: `.node-version`
+- [x] **D2 — The pinned Node is the Node Electron bundles.** Files: `.node-version`
       (`24.22.1`), `package.json` (`engines.node` `>=24.22.1`, `@types/node` `^24`; check the
       exact latest 24.x on npm), `package-lock.json` (via `npm install`, no other dependency
       moves), `scripts/repo-hygiene.test.mjs`, plus only the source files a typecheck failure
@@ -104,7 +104,7 @@ guard enforces it). No systems doc covers the test config, so no `docs/systems/`
       `.node-version`). Acceptance: `npm run typecheck`, `npm run lint` and
       `npx vitest run scripts/repo-hygiene.test.mjs` green.
 
-- [ ] **D3 — One central wait budget of 10 s.** Files: `src/test-support/wait-budget.ts` (new),
+- [x] **D3 — One central wait budget of 10 s.** Files: `src/test-support/wait-budget.ts` (new),
       `src/test-support/setup.ts`, `vitest.config.ts`, `src/test-support/wait-budget.test.tsx`
       (new, `// @vitest-environment jsdom`), plus test files whose waits are meant to time out (see
       below). `wait-budget.ts` exports `WAIT_BUDGET_MS = 10_000` and `installWaitBudget()`, which
@@ -125,7 +125,7 @@ guard enforces it). No systems doc covers the test config, so no `docs/systems/`
       them an explicit short timeout or a direct assertion. Acceptance:
       `npx vitest run src/test-support/` green and a full `npm test` green.
 
-- [ ] **D4 — Test and hook timeouts are 60 s, set once.** Files: `vitest.config.ts`
+- [x] **D4 — Test and hook timeouts are 60 s, set once.** Files: `vitest.config.ts`
       (`testTimeout: 60_000`, `hookTimeout: 60_000`; replace the 20 s comment with one line: the
       central hang detector of `test-gates`, never a speed limit),
       `src/test-support/test-timeouts.test.ts` (new; reuse `src/test-support/source-files.ts`), and
@@ -144,7 +144,7 @@ guard enforces it). No systems doc covers the test config, so no `docs/systems/`
       timeouts and ignores other numbers" (sample strings, both ways). Acceptance:
       `npx vitest run src/test-support/test-timeouts.test.ts` green.
 
-- [ ] **D5 — A full run writes its margin list.** Files: `scripts/lib/margin-reporter.mjs` (new),
+- [x] **D5 — A full run writes its margin list.** Files: `scripts/lib/margin-reporter.mjs` (new),
       `scripts/lib/margin-reporter.test.mjs` (new), `vitest.config.ts`
       (`reporters: ['default', './scripts/lib/margin-reporter.mjs']`), `vitest.perf.config.ts` and
       `vitest.docs.config.ts` (`reporters: ['default']`), `.gitignore` (`/.test-margin/`). The
@@ -182,9 +182,14 @@ Coverage: AC1 → D1 · AC2 → D3 · AC3 → D4 · AC4 → D5 · AC5 → D2. No
 
 ## Done
 
-<Leave empty. Filled by `/build <id>` after implementation:
+Local Node major mismatch now warns in the test config and makes `verify:release` refuse (not `--status`); `.node-version` is 24.22.1 with a recorded Electron-to-Node guard. One 10 s wait budget covers `vi.waitFor`/`waitUntil`, `expect.poll` and Testing Library; test/hook timeouts are 60 s with a scanner guard. Every unit run writes `.test-margin/unit.txt`.
 
-- Short summary (2–5 lines): what was done.
-- `Change type: feat | fix | perf | refactor | test | docs | build | ci | chore` — decides the release bump.
-- Commit message (1–2 lines, keywords are enough).
-- Verification: build/test/lint result + review outcome; open points/blockers, if any.>
+Change type: test
+Commit message: 347: Node 24 parity warn/refuse, 10 s wait budget, 60 s timeouts, margin list
+Verification (narrow gate: `npx vitest run --changed HEAD`, typecheck, lint, build; no e2e criteria): green except the known pre-existing `repo-hygiene` "every text file is LF" (docs/ROADMAP.md CRLF). Review 1 PASS with findings; fixed prettier, waitUntil/explicit-timeout tests through the installed wrapper, and the parity guard's call-order check. Local Node is 26.1.0, so the warning prints here (expected).
+AC map (all ran and passed): AC1 node-parity.test.mjs (3 named tests) · AC2 wait-budget.test.tsx "every wait runs on the 10 s budget" · AC3 test-timeouts.test.ts (3 named) · AC4 margin-reporter.test.mjs · AC5 repo-hygiene.test.mjs "the pinned Node is the Node Electron bundles". No manual residue.
+Decisions: added `@testing-library/dom` as an explicit devDependency (setup imports it; was only a peer); removed a fourth sub-60 s timeout in `scan-integration.test.ts` found by the guard; guard test excludes its own file (samples are deliberate violations); the repo-wide format check also flags ROADMAP.md and done/346 (not touched here).
+First margin list: 0 tests over 20 s (691 files). Story 345's `check:runner` must call `refuseOnNodeMismatch()` first.
+Open: perf file `scan-measurement.perf.test.ts` edited but not run.
+
+tiers: D 5 / hard 1 · review default · cycles 1 · agents 9

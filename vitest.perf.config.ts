@@ -9,5 +9,6 @@ export default defineConfig({
     include: ['src/**/*.perf.test.ts'],
     exclude: configDefaults.exclude,
     fileParallelism: false,
+    reporters: ['default'],
   },
 })

@@ -1,9 +1,14 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
+import { warnOnNodeMismatch } from './scripts/lib/node-parity.mjs'
+import { WAIT_BUDGET_MS } from './src/test-support/wait-budget'
 
 // Tests run in the runner's zone on every machine, so a zone-dependent assertion cannot pass locally and fail on CI.
 process.env.TZ = 'UTC'
+
+// Local results only mean CI's when the Node major matches `.node-version`; warn, never block a local run.
+warnOnNodeMismatch({ root: __dirname })
 
 export default defineConfig({
   plugins: [react()],
@@ -35,11 +40,13 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs', 'tests/**/*.test.ts'],
     // Perf files run only via `npm run test:perf`, docs-lane files only via `npm run check:docs`.
     exclude: [...configDefaults.exclude, '**/*.perf.test.*', '**/*.docs.test.*'],
-    // Default 5000ms is too tight for a dynamic `import()` under load: on a full run (~316 files),
-    // transform/import contention can push a single test's first import past it, most reliably on
-    // constrained CI runners (see docs/requirements/done/111-master-sources-are-a-list-i-edit.md's
-    // test log for the exact same timeout on the exact same kind of test, previously worked around
-    // per-run with `--testTimeout=20000` instead of fixed here).
-    testTimeout: 20_000,
+    // The central hang detector of `test-gates`, never a speed limit; no test sets a lower one.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+    // `expect.poll` reads its default timeout only from here; the other waits get the same budget
+    // in `setup.ts`.
+    expect: { poll: { timeout: WAIT_BUDGET_MS } },
+    // Every full run leaves its slow-test list in .test-margin/ (gitignored).
+    reporters: ['default', './scripts/lib/margin-reporter.mjs'],
   },
 })

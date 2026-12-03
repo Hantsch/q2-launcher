@@ -312,6 +312,5 @@ describe('servers scan real-socket integration', () => {
         expect(emptyResult.reply.clients).toBe(0)
       }
     },
-    15000,
   )
 })

@@ -98,8 +98,22 @@ describe('no patched dependencies', () => {
     expect(existsSync(fileURLToPath(new URL('../patches', import.meta.url)))).toBe(false)
     expect(pkg.scripts.postinstall).toBeUndefined()
     expect(JSON.stringify(pkg)).not.toContain('patch-package')
-    // jsdom 30 and undici 8 (dev) need Node >=22.19; CI pins 22.22.2 in .node-version (story 271).
-    expect(pkg.engines.node).toBe('>=22.22.2')
+    // Electron 43 bundles Node 24.22.1; jsdom 30 and undici 8 (dev) need >=22.19.
+    expect(pkg.engines.node).toBe('>=24.22.1')
+  })
+
+  // Measured with `ELECTRON_RUN_AS_NODE=1 npx electron -p process.versions.node`; re-measure on an Electron major bump.
+  const ELECTRON_NODE = { electronMajor: 43, node: '24.22.1' }
+
+  test('the pinned Node is the Node Electron bundles', () => {
+    const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')
+    const pkg = JSON.parse(read('package.json'))
+    const lock = JSON.parse(read('package-lock.json'))
+    const major = (version) => Number.parseInt(version.replace(/^[^\d]*/, ''), 10)
+    expect(major(lock.packages['node_modules/electron'].version)).toBe(ELECTRON_NODE.electronMajor)
+    expect(read('.node-version').trim()).toBe(ELECTRON_NODE.node)
+    expect(pkg.engines.node).toBe(`>=${ELECTRON_NODE.node}`)
+    expect(major(pkg.devDependencies['@types/node'])).toBe(major(ELECTRON_NODE.node))
   })
 })
 

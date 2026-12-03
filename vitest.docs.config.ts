@@ -10,5 +10,6 @@ export default defineConfig({
     include: ['src/**/*.docs.test.ts', 'scripts/**/*.docs.test.mjs'],
     exclude: configDefaults.exclude,
     setupFiles: ['src/test-support/setup.ts'],
+    reporters: ['default'],
   },
 })

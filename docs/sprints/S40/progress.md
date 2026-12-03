@@ -43,3 +43,21 @@
 - 2026-12-03 09:44:16 · 346 · review 1 · started
 - 2026-12-03 09:49:16 · 346 · review 1 · done
 - 2026-12-03 09:49:26 · 346 · story · done
+- 2026-12-03 09:49:46 · 347 · build · started
+- 2026-12-03 09:50:43 · 347 · D1 Node parity · started
+- 2026-12-03 09:52:17 · 347 · D1 Node parity · done
+- 2026-12-03 09:52:17 · 347 · D2 Node 24 pin · started
+- 2026-12-03 09:53:46 · 347 · D2 Node 24 pin · done
+- 2026-12-03 09:53:46 · 347 · D3 Wait budget · started
+- 2026-12-03 09:59:57 · 347 · D3 Wait budget · done
+- 2026-12-03 09:59:57 · 347 · D4 Central timeouts · started
+- 2026-12-03 10:01:30 · 347 · D4 Central timeouts · done
+- 2026-12-03 10:01:30 · 347 · D5 Margin list · started
+- 2026-12-03 10:02:58 · 347 · D5 Margin list · done
+- 2026-12-03 10:02:58 · 347 · verify · started
+- 2026-12-03 10:05:08 · 347 · verify · done
+- 2026-12-03 10:05:08 · 347 · review 1 · started
+- 2026-12-03 10:08:53 · 347 · review 1 · done
+- 2026-12-03 10:08:53 · 347 · review fix 1 · started
+- 2026-12-03 10:11:55 · 347 · review fix 1 · done
+- 2026-12-03 10:12:04 · 347 · story · done

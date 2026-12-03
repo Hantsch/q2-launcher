@@ -71,11 +71,6 @@ afterEach(() => {
 })
 
 describe('servers module registration', () => {
-  // The global testTimeout (vitest.config.ts) isn't consistently enough headroom for this one:
-  // `../index` pulls in the entire renderer module registry, making this the heaviest dynamic
-  // `import()` in the suite - it's the one file that still timed out under CI-level CPU
-  // contention after the global bump to 20s, so it gets its own longer allowance instead of
-  // raising the default further for every other test.
   it('the servers renderer module contributes a settings section and a minimal manual-scan view', async () => {
     const { rendererModule } = await import('../index')
     const { ServersView } = await import('./ServersView')
@@ -91,7 +86,7 @@ describe('servers module registration', () => {
 
     const manifest = getModuleManifest('servers')
     expect(manifest?.status).toBe('available')
-  }, 40_000)
+  })
 
   it('the section renders the master-source list fetched from main', async () => {
     render(createElement(ServersSettingsSection))

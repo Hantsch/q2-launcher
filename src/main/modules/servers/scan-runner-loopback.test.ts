@@ -53,5 +53,5 @@ describe('scan runner over loopback responders', () => {
       expect(responder.received.info).toBeGreaterThanOrEqual(1)
       expect(responder.received.status > 0).toBe(nonEmpty.includes(responder))
     }
-  }, 30_000)
+  })
 })

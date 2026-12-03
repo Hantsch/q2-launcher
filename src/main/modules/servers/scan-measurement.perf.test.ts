@@ -65,5 +65,5 @@ describe('scan measurement budget', () => {
     expect(result.aborted).toBe(false)
     expect(result.stage1Done).toBe(POPULATION_SIZE)
     expect(fullPassMs).toBeLessThan(RECORDED_FULL_PASS_BUDGET_MS)
-  }, 30_000)
+  })
 })
