@@ -16,7 +16,7 @@ From the 2026-12-02 design review baseline: the title bar keeps Settings and the
 - [ ] 331 — The title bar survives the minimum window width (blocked: narrow e2e gate inconclusive — covered by the sprint gate)
 - [x] 336 — One page header for every screen
 - [x] 344 — Design token cleanup
-- [ ] 341 — Titles use the 18px step
+- [x] 341 — Titles use the 18px step
 - [ ] 335 — Kit controls have working small sizes
 
 ## Notes

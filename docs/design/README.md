@@ -383,10 +383,8 @@ are 1280 and 940.
 
 ## Open questions
 
-1. **Dialog and section titles: 16 → 18 px?** `Modal` and `SettingsSection` titles use
-   `text-base`, off the scale. Recommendation: the title step (`text-lg`, 18 px), as the reference
-   shows; the alternative is making 16 px the title step and moving empty-state, panel and mod
-   titles down from 18.
+1. **Decided (story 341):** dialog and section titles use the title step (`text-lg`, 18 px),
+   as the reference shows.
 2. **The selected segment competes with the primary action.** `SegmentedControl` paints its
    selection as a `primary` button (Servers: "Online" beside "Join"). Recommendation: give it the
    tab look (flame-900 tint, flame-200 text) so flame fill stays the one action.

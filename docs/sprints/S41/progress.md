@@ -40,3 +40,11 @@
 - 2026-12-03 13:17 · 344 · review 1 · started
 - 2026-12-03 13:19 · 344 · review 1 · done
 - 2026-12-03 13:19 · 344 · story · done
+- 2026-12-03T13:19:43 · 341 · build · started
+- 2026-12-03 13:20 · 341 · D1 titles on 18px step (remaining: doc, test, changelog) · started
+- 2026-12-03 13:22 · 341 · D1 titles on 18px step (remaining: doc, test, changelog) · done
+- 2026-12-03 13:22 · 341 · verify · started
+- 2026-12-03 13:26 · 341 · verify · done
+- 2026-12-03 13:26 · 341 · review 1 · started
+- 2026-12-03 13:27 · 341 · review 1 · done
+- 2026-12-03 13:29 · 341 · story · done

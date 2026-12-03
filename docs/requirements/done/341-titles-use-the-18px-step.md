@@ -1,7 +1,7 @@
 ---
 id: 341
 title: Dialog and section titles use the 18 px step
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,9 +14,9 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Every `Modal` title and every settings section title renders at the 18 px title step.
-- [ ] **AC2** — Open question 1 in the design document is recorded as decided.
-- [ ] **AC3** — The reference page and the app show the same title size.
+- [x] **AC1** — Every `Modal` title and every settings section title renders at the 18 px title step.
+- [x] **AC2** — Open question 1 in the design document is recorded as decided.
+- [x] **AC3** — The reference page and the app show the same title size.
 
 ## Open Questions
 
@@ -51,7 +51,7 @@ Order: one deliverable, after 344 has landed.
 
 - **D1 — Dialog and settings section titles on the 18 px title step, decided in the design document.**
   Files: `src/renderer/src/components/ui/Modal.tsx`, `src/renderer/src/components/settings/SettingsSection.tsx`,
-  `docs/design/README.md`, `scripts/design-reference.test.mjs`, `CHANGELOG.md`.
+  `docs/design/README.md`, `scripts/design-reference.docs.test.mjs`, `CHANGELOG.md`.
   - Both `h2` titles use exactly the reference's title-step classes from `TYPE_STEPS` (step `title`)
     in `src/renderer/design/tokens.ts`: `font-display text-lg tracking-title text-ink uppercase`;
     Modal keeps its `truncate`. No `text-base`, no `tracking-[…]` literal remains on either title.
@@ -83,8 +83,17 @@ Order: one deliverable, after 344 has landed.
 
 ## Acceptance Tests
 
-- AC1 → unit `scripts/design-reference.test.mjs` › "dialog and settings section titles use the reference's title step" (D1)
-- AC2 → unit `scripts/design-reference.test.mjs` › "dialog and settings section titles use the reference's title step" — open question 1 reads as decided and the document's title row matches (D1)
-- AC3 → unit `scripts/design-reference.test.mjs` › "dialog and settings section titles use the reference's title step" — the reference's dialogs render the real `Modal`, its settings screen the `text-lg` `SectionHeader` (D1)
+- AC1 → docs-lane `scripts/design-reference.docs.test.mjs` › "dialog and settings section titles use the reference's title step" (D1)
+- AC2 → docs-lane `scripts/design-reference.docs.test.mjs` › "dialog and settings section titles use the reference's title step" — open question 1 reads as decided and the document's title row matches (D1)
+- AC3 → docs-lane `scripts/design-reference.docs.test.mjs` › "dialog and settings section titles use the reference's title step" — the reference's dialogs render the real `Modal`, its settings screen the `text-lg` `SectionHeader` (D1)
 
 ## Done
+
+Titles of `Modal` and `SettingsSection` already sat on `font-display text-lg tracking-title text-ink uppercase` from story 344; this story added the decision and its proof. Open question 1 in `docs/design/README.md` is marked decided (number kept), one changelog line, and one test that ties document, reference and both components to the title step.
+
+Change type: feat
+Commit message: `341: dialog and settings section titles on the 18 px step — open question 1 decided, docs-lane test`
+Decisions: test lives in `scripts/design-reference.docs.test.mjs` (docs lane, `npm run check:docs`) because the unit lane's doc-read-guard forbids reading `docs/`; D1 file list and Acceptance Tests lines updated. DS-T2 text and Checks row already correct after 344 (0 hits), left as is.
+Verification (narrow gate): build, lint, typecheck, design-scan on both components green; `vitest run --config vitest.docs.config.ts scripts/design-reference.docs.test.mjs` 1/1 passed; `--changed HEAD` selected no files (docs test is outside the unit lane); `npm run ui:verify` on build:dev: 120/120 shots, axe 0 critical/serious, 1 moderate (config-conflict-dialog@940x620, not touched here). An earlier run on a plain `build` showed 4 mods/assets timeouts, environmental (needs build:dev). No ui:flows run: no rendering change in this diff. Review: PASS, no findings needing a fix.
+AC1-AC3 -> docs test "dialog and settings section titles use the reference's title step": passed. No manual residue.
+tiers: D 1 / hard 0 · review default · cycles 1 · agents 3
