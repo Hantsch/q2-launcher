@@ -164,6 +164,27 @@ describe('audio output', () => {
     expect(ctx.resume).toHaveBeenCalledTimes(1)
   })
 
+  it('a held output never takes or reports consumption, even for a status already queued', async () => {
+    const { ctx, output, module, node } = await started(10)
+    const takes = module._q2l_audio_take.mock.calls.length
+    output.hold(true)
+    expect(ctx.suspend).toHaveBeenCalled()
+    module.queued = 5000
+    node.port.status(2000)
+    expect(module._q2l_audio_consumed).not.toHaveBeenCalled()
+    expect(module._q2l_audio_take.mock.calls.length).toBe(takes)
+  })
+
+  it('after release the next status pumps again', async () => {
+    const { output, module, node } = await started(0)
+    output.hold(true)
+    output.hold(false)
+    module.queued = 100
+    node.port.status(2000)
+    expect(module._q2l_audio_consumed).toHaveBeenCalledWith(2000)
+    expect(module.queued).toBe(0)
+  })
+
   it('a volume change posts the new gain at once; mute posts 0 and keeps the level', async () => {
     const ctx = fakeContext()
     const output = createAudioOutput({ createContext: () => ctx as unknown as AudioContext })

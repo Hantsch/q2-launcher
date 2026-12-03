@@ -8,6 +8,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { env, startEngineWindow } from '../lib/engine-window.mjs'
+import { wavBytes } from '../../scripts/lib/wav.mjs'
 import { letterboxFailure, parseCaptureSize, pngSize, PREVIEW } from './capture.mjs'
 
 const SPIKE_DIR = dirname(fileURLToPath(import.meta.url))
@@ -21,6 +22,7 @@ const CAPTURE = process.env.Q2L_SPIKE_CAPTURE
   ? parseCaptureSize(process.env.Q2L_SPIKE_CAPTURE)
   : null
 const FRAMES = Number(process.env.Q2L_SPIKE_FRAMES ?? '5')
+const DUMP_WAV = process.env.Q2L_SPIKE_DUMP_WAV === '1'
 const CAPTURE_DIR = join(SPIKE_DIR, '..', '..', '.engine-test')
 // A colour no Quake II picture fills a band with, so a letterbox band is unambiguous.
 const CAPTURE_BACKGROUND = { r: 255, g: 0, b: 255 }
@@ -38,7 +40,9 @@ const CHANGED_THRESHOLD = 24
 
 const manifestExtra = {
   padMb: PAD_MB,
-  capture: CAPTURE ? { ...CAPTURE, frames: FRAMES, background: CAPTURE_BACKGROUND } : null,
+  capture: CAPTURE
+    ? { ...CAPTURE, frames: FRAMES, dumpWav: DUMP_WAV, background: CAPTURE_BACKGROUND }
+    : null,
 }
 
 // ---- state reported by the renderer ----
@@ -211,6 +215,15 @@ async function runCapture() {
           `${basename(file)} is ${size ? `${size.width}x${size.height}` : 'not a PNG'}, expected ${W}x${H}`,
         )
     })
+    if (begun.audio) {
+      const pcm = begun.audio
+      const file = join(CAPTURE_DIR, `capture-${W}x${H}.wav`)
+      writeFileSync(file, wavBytes(pcm, 48000))
+      const frames = pcm.length / 2
+      console.log(`wav: ${file} ${frames} frames, ${(frames / 48000).toFixed(3)} s`)
+      if (frames !== 48 * begun.audioMs)
+        failures.push(`wav has ${frames} frames, expected ${48 * begun.audioMs}`)
+    }
     // Taken while the capture holds the buffer, before end hands the canvas back.
     const image = await webContents.capturePage({ ...begun.rect, ...PREVIEW })
     const letterbox = letterboxFailure(

@@ -297,4 +297,16 @@ describe('fake engine capture', () => {
     }
     raw._q2l_capture_end()
   })
+
+  it('while capturing, each step yields exactly 48 frames per ms', async () => {
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw._q2l_capture_begin(1, 640, 360)
+    raw._q2l_step(10)
+    raw._q2l_step(7)
+    expect(raw._q2l_audio_take(16, 0x8000)).toBe(48 * 17)
+    expect(raw._q2l_audio_take(16, 0x8000)).toBe(0)
+    raw._q2l_capture_end()
+  })
 })

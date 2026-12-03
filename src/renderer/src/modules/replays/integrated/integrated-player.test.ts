@@ -14,6 +14,7 @@ vi.mock('./integrated-session', () => ({
   stopIntegrated: vi.fn(),
   setIntegratedVolume: vi.fn(),
   pauseIntegratedAudio: vi.fn(),
+  holdIntegratedAudio: vi.fn(),
   onEngineLost: vi.fn(() => () => undefined),
 }))
 

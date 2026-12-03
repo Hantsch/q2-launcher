@@ -14,6 +14,7 @@ import { createEngineCapture, type EngineCapture } from './engine-capture'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
 import { readState, type EngineState } from './engine-state'
 import {
+  holdIntegratedAudio,
   onEngineLost,
   pauseIntegratedAudio,
   playIntegrated,
@@ -359,6 +360,7 @@ export function createIntegratedPlayer(
       if (!closed && module) startLoop()
     },
     setThrottle: deps.setExportThrottle,
+    holdAudio: holdIntegratedAudio,
     lockBuffer: () => engineHost?.lockBuffer(),
     unlockBuffer: () => engineHost?.unlockBuffer(),
   })

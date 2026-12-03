@@ -18,3 +18,19 @@
 - 2026-12-03T21:05:36 · 304 · review 1 · done
 - 2026-12-03T21:05:36 · 304 · story · done
 - 2026-12-03T21:34:06 · TD-080 · engine lane · done
+- 2026-12-03T21:37:22 · 305 · build · started
+- 2026-12-03T21:37:47 · 305 · D1 audioFramesForStep · started
+- 2026-12-03T21:37:47 · 305 · D2 engine patch 0013 + lane case · started
+- 2026-12-03T21:39:31 · 305 · D1 audioFramesForStep · done
+- 2026-12-03T21:39:55 · 305 · D4 integrated layer hold + takeAudio · started
+- 2026-12-03T21:41:32 · 305 · D4 integrated layer hold + takeAudio · done
+- 2026-12-03T21:41:32 · 305 · D5 export per-step AudioSample · started
+- 2026-12-03T21:42:51 · 305 · D5 export per-step AudioSample · done
+- 2026-12-03T21:53:30 · 305 · D2 engine patch 0013 + lane case · done
+- 2026-12-03T21:53:30 · 305 · D3 engine:smoke --dump-wav · started
+- 2026-12-03T21:56:07 · 305 · D3 engine:smoke --dump-wav · done
+- 2026-12-03T21:56:07 · 305 · verify · started
+- 2026-12-03T21:57:40 · 305 · verify · done
+- 2026-12-03T21:57:40 · 305 · review 1 · started
+- 2026-12-03T21:59:06 · 305 · review 1 · done
+- 2026-12-03T21:59:16 · 305 · story · done

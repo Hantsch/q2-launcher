@@ -444,6 +444,15 @@ flowchart LR
   - **Real-time:** an AudioWorklet consumes the ring, and `samplepos` follows it.
   - **Capture:** no callback. Every `q2l_step(ms)` advances `samplepos` by exactly `48·ms`, with
     `s_mixahead 0`. `q2l_audio_take()` returns exactly those samples.
+  - `q2l_capture_begin` owns the switch: `s_khz 48` and `s_mixahead 0` sit in its cvar table
+    (saved, forced, restored by end), and `q2l_audio_capture(1)` is its last statement, so nothing
+    begin ran reaches the host; `q2l_capture_end` calls `q2l_audio_capture(0)` before it restores
+    the cvars (engine patch 0013). `s_khz` is a sound cvar: forcing a value other than the running
+    one would queue `snd_restart` on the first step and take the driver out of capture, so the host
+    boots the engine at 48 kHz and the forced value is a no-op.
+  - `npm run test:engine -- --only audio-capture` checks it in the built engine: after begin, 300
+    steps at the 60 fps cadence each take exactly `48·ms` frames (816 or 768), 240000 in total,
+    and a 100-frame take after a 17 ms step leaves 716 for the next.
   - This needs `cls.active` (otherwise mixahead is clamped to ≥ 0.125) and one refresh per step,
     because `S_Update` only runs on refresh frames [V: q2pro:client/main.c `CL_Frame`].
 - **Sound:** `s_enable 1` with `s_driver web` and `s_khz 48`; gain is applied in the AudioWorklet [V: q2pro:sound/main.c `S_Init`].
@@ -731,8 +740,8 @@ sequenceDiagram
 
 - **`q2l_capture_begin(seed, w, h)`:**
   - stops the requestAnimationFrame loop and reseeds;
-  - saves, then forces `cls.active`, `cl_async 1`, `r_maxfps 0`, `cl_flares 0` and `cl_paused 0`
-    (the demo is unpaused for the capture); a second begin without an end keeps the first
+  - saves, then forces `cls.active`, `cl_async 1`, `r_maxfps 0`, `cl_flares 0`, `cl_paused 0`,
+    `s_khz 48` and `s_mixahead 0` (the demo is unpaused for the capture); a second begin without an end keeps the first
     originals, and `q2l_capture_end` restores all of them, the pause included;
   - clears particles and temp entities left by earlier frames (a backward seek, the preview) and
     rebuilds the lightstyles that clearing wipes from their configstrings;
@@ -742,8 +751,10 @@ sequenceDiagram
     the value `CL_SetClientTime` clamps to): a seek keeps `cl.time`, so the lerp phase would
     otherwise depend on what ran before, and two exports of one range would differ;
   - `w, h` of `0, 0` keeps the canvas size; sizing the canvas buffer to w×h comes with §10.2.
-  - Sound (`s_mixahead`, the DMA driver's capture switch) is not part of the engine's capture
-    begin.
+  - switches the DMA driver to capture as its last step (`q2l_audio_capture(1)`): that drops
+    everything painted so far, the queued seek's frames included, and puts the play position on
+    `s_paintedtime`, so the first step takes only its own `48·ms` frames; `q2l_capture_end`
+    switches it back before the cvar restore (§8.4).
 - **Per frame:** `q2l_step(ms_i)`, then **in the same task** `new VideoFrame(canvas, { timestamp:
 round(i·1e6/fps), duration })`, then `q2l_audio_take` returns exactly `48·ms_i` stereo samples.
 - **Audio timestamps** follow cumulative engine milliseconds. Video timestamps are exact CFR, and

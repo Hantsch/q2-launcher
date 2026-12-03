@@ -111,6 +111,11 @@ function harness(
     StreamTarget: FakeTarget,
     VideoSampleSource: FakeSource,
     VideoSample: RecordingSample,
+    AudioSample: class {
+      constructor(init: FakeAudioSample) {
+        Object.assign(this, init)
+      }
+    },
   } as unknown as ExportMediabunny
 
   const capture = {
@@ -167,6 +172,14 @@ function harness(
     mediabunny,
   }
   return { deps, events, frames, samples, outputs, formats, sources, capture, sink }
+}
+
+type FakeAudioSample = {
+  data: Int16Array
+  format: string
+  numberOfChannels: number
+  sampleRate: number
+  timestamp: number
 }
 
 type FakeSample = { frame: FakeFrame; closed: boolean; close(): void }
@@ -350,6 +363,7 @@ function rangeHarness(
     startMs?: number
     demoEndMs?: number | null
     seekFrames?: number
+    audioShortBy?: number
     add?: (sample: FakeSample, index: number) => Promise<void>
   } = {},
 ) {
@@ -360,6 +374,10 @@ function rangeHarness(
   // The engine time each captured picture shows.
   const shownAt: number[] = []
   let positionAtBegin: number | null = null
+  // Every step the controller asked for, and how many of them the audio already answered.
+  const stepLog: number[] = []
+  const takeLog: number[] = []
+  const audioAdds: FakeAudioSample[] = []
 
   const clock = (): CaptureClock => ({
     positionMs: engine.positionMs,
@@ -373,12 +391,19 @@ function rangeHarness(
     },
     step: (ms) => {
       h.events.push('step')
+      stepLog.push(ms)
       const next = engine.positionMs + ms
       engine.positionMs = demoEndMs === null ? next : Math.min(next, demoEndMs)
       return { frameSeq: 0, ...clock() }
     },
     clock,
     end: h.capture.end,
+    takeAudio: vi.fn(() => {
+      const ms = stepLog[stepLog.length - 1] ?? 0
+      takeLog.push(stepLog.length)
+      const frames = 48 * ms - (opts.audioShortBy ?? 0)
+      return new Int16Array(Math.max(0, frames) * 2)
+    }),
   }
   const player = {
     send: vi.fn((command: PlayerCommand) => {
@@ -398,6 +423,11 @@ function rangeHarness(
     ...h.deps,
     capture,
     player,
+    audioTrack: () => ({
+      add: async (sample) => {
+        audioAdds.push(sample as unknown as FakeAudioSample)
+      },
+    }),
     createFrame: (canvas, timing) => {
       shownAt.push(engine.positionMs)
       return h.deps.createFrame!(canvas, timing)
@@ -409,7 +439,17 @@ function rangeHarness(
       if (engine.seekFramesLeft === 0) engine.positionMs = engine.pendingSeekMs
     },
   }
-  return { ...h, deps, player, shownAt, time, positionAtBegin: () => positionAtBegin }
+  return {
+    ...h,
+    deps,
+    player,
+    shownAt,
+    stepLog,
+    takeLog,
+    audioAdds,
+    time,
+    positionAtBegin: () => positionAtBegin,
+  }
 }
 
 function rangeOpts(over: Partial<RangeExportOptions> = {}): RangeExportOptions {
@@ -422,6 +462,7 @@ function rangeOpts(over: Partial<RangeExportOptions> = {}): RangeExportOptions {
     seed: 7,
     suggestedName: 'demo_10-20s.mp4',
     demoId: 'demo-1',
+    audio: false,
     draw2d: 2,
     signal: new AbortController().signal,
     onProgress: () => {},
@@ -567,5 +608,87 @@ describe('range export cancel and cleanup', () => {
     expect(
       t.events.filter((e) => ['cancel', 'abort', 'end', 'finish', 'hud:2'].includes(e)),
     ).toEqual(['cancel', 'abort', 'end', 'hud:2'])
+  })
+})
+
+describe('range export audio', () => {
+  const opts60 = (over: Partial<RangeExportOptions> = {}) =>
+    rangeOpts({ fps: 60, range: { fromMs: 10_000, toMs: 10_500 }, audio: true, ...over })
+  /** The steps of the captured frames: everything after the uncaptured pre-roll. */
+  const captured = (t: ReturnType<typeof rangeHarness>): number[] => {
+    const beforeFirstFrame = t.events.slice(0, t.events.indexOf('frame'))
+    return t.stepLog.slice(beforeFirstFrame.filter((e) => e === 'step').length - 1)
+  }
+  const stampsOf = (t: ReturnType<typeof rangeHarness>) =>
+    t.audioAdds.map((a) => Math.round(a.timestamp * 1e6))
+
+  it('with sound, each step becomes an s16 stereo 48 kHz sample stamped at the engine time so far', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, opts60({ range: { fromMs: 10_000, toMs: 10_070 } }))
+
+    const first = t.audioAdds[0]
+    expect([first.format, first.numberOfChannels, first.sampleRate]).toEqual(['s16', 2, 48_000])
+    const steps = captured(t)
+    let ms = 0
+    const expected = steps.flatMap((step) => {
+      const at = ms
+      ms += step
+      return step > 0 ? [at * 1000] : []
+    })
+    expect(stampsOf(t)).toEqual(expected)
+    expect(steps.slice(1, 4)).toEqual([17, 16, 17])
+    expect(stampsOf(t).slice(2, 4)).toEqual([steps[0] * 1000 + 17_000, steps[0] * 1000 + 33_000])
+  })
+
+  it('60 steps leave no gap between consecutive samples', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, opts60({ range: { fromMs: 10_000, toMs: 11_000 } }))
+
+    expect(t.audioAdds.length).toBeGreaterThanOrEqual(60)
+    for (let i = 0; i < t.audioAdds.length - 1; i++) {
+      const a = t.audioAdds[i]
+      const end = a.timestamp + a.data.length / 2 / 48_000
+      expect(Math.round(end * 1e6)).toBe(Math.round(t.audioAdds[i + 1].timestamp * 1e6))
+    }
+    const total = t.audioAdds.reduce((n, a) => n + a.data.length / 2, 0)
+    expect(total).toBe(48 * captured(t).reduce((a, b) => a + b, 0))
+  })
+
+  it('with sound off, no audio is taken and no track is opened', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const audioTrack = vi.fn(t.deps.audioTrack!)
+    await runRangeExport({ ...t.deps, audioTrack }, rangeOpts({ audio: false }))
+
+    expect(audioTrack).not.toHaveBeenCalled()
+    expect(t.deps.capture.takeAudio).not.toHaveBeenCalled()
+  })
+
+  it('pre-roll audio never reaches the track', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    await runRangeExport(t.deps, opts60())
+
+    const preRoll = t.stepLog.length - captured(t).length
+    expect(preRoll).toBeGreaterThan(2)
+    // One take after the pre-roll (dropped), then one per captured frame.
+    expect(t.takeLog[0]).toBe(preRoll)
+    expect(t.takeLog).toHaveLength(captured(t).length + 1)
+    expect(t.audioAdds.length).toBeLessThanOrEqual(captured(t).length)
+    expect(stampsOf(t)[0]).toBe(0)
+  })
+
+  it('a short take fails the export', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000, audioShortBy: 1 })
+    const result = await runRangeExport(t.deps, opts60())
+
+    expect(result.kind).toBe('failed')
+    expect(t.audioAdds).toHaveLength(0)
+    expect(t.sink.abort).toHaveBeenCalled()
+  })
+
+  it('sound without an audio track is refused before the save dialog', async () => {
+    const t = rangeHarness({ demoEndMs: 60_000 })
+    const { audioTrack: _unused, ...deps } = t.deps
+    await expect(runRangeExport(deps, opts60())).rejects.toThrow()
+    expect(t.sink.open).not.toHaveBeenCalled()
   })
 })

@@ -148,10 +148,13 @@ const factory: EngineFactory = (args) => {
   let game = 'baseq2'
   let demoLoaded = false
   let demoEof = 0
+  let capturing = false
+  let captureTone = 0
+  const captureQueue: number[] = []
   let lastFrameMs: number | null = null
   let demoTimer: ReturnType<typeof setTimeout> | null = null
   const dirs = new Set<string>()
-  const heap16 = new Int16Array(4096 * 2 + 16)
+  const heap16 = new Int16Array(0x8000 * 2 + 16)
   const say = (text: string): void => args.print?.(text)
 
   const clearDemo = (): void => {
@@ -309,6 +312,9 @@ const factory: EngineFactory = (args) => {
     _q2l_capture_begin: (seed, width, height) => {
       bridge('q2l_capture_begin', seed, width, height)
       failIf('captureBegin')
+      capturing = true
+      captureTone = 0
+      captureQueue.length = 0
       canvas.width = width
       canvas.height = height
       counters.lastResize = { width, height }
@@ -316,6 +322,7 @@ const factory: EngineFactory = (args) => {
     _q2l_capture_end: () => {
       bridge('q2l_capture_end')
       failIf('captureEnd')
+      capturing = false
     },
     // A captured picture is always a frame, and the stepped clock moves even while the demo is paused.
     _q2l_step: (ms) => {
@@ -324,6 +331,12 @@ const factory: EngineFactory = (args) => {
       const s = counters.state
       if (demoLoaded) s.positionMs += ms * s.speed
       s.frameSeq += 1
+      if (capturing) {
+        for (let i = 0; i < 48 * ms; i++)
+          captureQueue.push(
+            Math.round(8000 * Math.sin((2 * Math.PI * 440 * captureTone++) / 48000)),
+          )
+      }
       publishState()
       paint()
     },
@@ -360,6 +373,16 @@ const factory: EngineFactory = (args) => {
     _q2l_demo_eof: () => demoEof,
     // A 440 Hz tone at 48 kHz, produced at most 4800 frames (100 ms) ahead of what was played.
     _q2l_audio_take: (ptr, frames) => {
+      if (capturing) {
+        const count = Math.min(frames, captureQueue.length, Math.floor(heap16.length / 2 - ptr / 2))
+        for (let i = 0; i < count; i++) {
+          const sample = captureQueue[i]
+          heap16[(ptr >> 1) + 2 * i] = sample
+          heap16[(ptr >> 1) + 2 * i + 1] = sample
+        }
+        captureQueue.splice(0, count)
+        return count
+      }
       if (!demoLoaded || counters.state.paused !== 0) return 0
       const room = counters.audioConsumed + 4800 - counters.audioTaken
       const count = Math.min(frames, Math.max(0, room))

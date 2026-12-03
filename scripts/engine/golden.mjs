@@ -11,7 +11,11 @@ export const GOLDEN_SETUP = Object.freeze({
 
 export const HASH_EVERY = 15
 
-const USAGE = 'usage: npm run test:engine -- [--demo <name>] [--break-frame <n>] [--update]'
+// The lane case that pulls the sound of a capture instead of hashing frames. (story 305)
+export const AUDIO_CAPTURE_CASE = 'audio-capture'
+
+const USAGE =
+  'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update]'
 
 export function parseArgs(argv) {
   const out = { update: false }
@@ -22,6 +26,11 @@ export function parseArgs(argv) {
       const value = argv[++i]
       if (!value || value.startsWith('--')) throw new Error(`--demo needs a name. ${USAGE}`)
       out.demo = value
+    } else if (arg === '--only') {
+      const value = argv[++i]
+      if (!value || value.startsWith('--'))
+        throw new Error(`--only needs a demo name or ${AUDIO_CAPTURE_CASE}. ${USAGE}`)
+      out.only = value
     } else if (arg === '--break-frame') {
       const value = argv[++i]
       const n = Number(value)
@@ -32,6 +41,10 @@ export function parseArgs(argv) {
   }
   if (out.update && out.breakFrame !== undefined)
     throw new Error(`--update cannot be combined with --break-frame. ${USAGE}`)
+  if (out.only !== undefined && out.demo !== undefined)
+    throw new Error(`--only cannot be combined with --demo. ${USAGE}`)
+  if (out.only === AUDIO_CAPTURE_CASE && (out.update || out.breakFrame !== undefined))
+    throw new Error(`${AUDIO_CAPTURE_CASE} records no golden and draws no frames. ${USAGE}`)
   return out
 }
 

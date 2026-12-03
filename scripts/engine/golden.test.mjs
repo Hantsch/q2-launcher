@@ -140,6 +140,20 @@ describe('parseArgs', () => {
   it('refuses --update with --break-frame', () => {
     expect(() => parseArgs(['--update', '--break-frame', '15'])).toThrow(/--update/)
   })
+
+  it('--only selects one case, a demo or the audio capture', () => {
+    expect(parseArgs(['--only', 'audio-capture'])).toEqual({ update: false, only: 'audio-capture' })
+    expect(parseArgs(['--only', 'd', '--update'])).toEqual({ update: true, only: 'd' })
+    expect(() => parseArgs(['--only'])).toThrow(/--only/)
+    expect(() => parseArgs(['--only', 'd', '--demo', 'd'])).toThrow(/--demo/)
+  })
+
+  it('refuses --update and --break-frame for the audio capture, which draws no golden', () => {
+    expect(() => parseArgs(['--only', 'audio-capture', '--update'])).toThrow(/audio-capture/)
+    expect(() => parseArgs(['--only', 'audio-capture', '--break-frame', '15'])).toThrow(
+      /audio-capture/,
+    )
+  })
 })
 
 describe('emsdkVersion', () => {

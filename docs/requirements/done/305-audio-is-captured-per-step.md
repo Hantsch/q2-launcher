@@ -1,7 +1,7 @@
 ---
 id: 305
 title: Audio is captured per step
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -36,25 +36,25 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — During capture, `q2l_step(17)` makes `q2l_audio_take` return exactly 816 stereo
+- [x] **AC1** — During capture, `q2l_step(17)` makes `q2l_audio_take` return exactly 816 stereo
       frames (17 × 48), and `q2l_step(16)` exactly 768.
-- [ ] **AC2** — Over 300 steps of the 60 fps cadence, the captured frames total 48 × the sum of the
+- [x] **AC2** — Over 300 steps of the 60 fps cadence, the captured frames total 48 × the sum of the
       step milliseconds: `npm run test:engine -- --only audio-capture` checks AC1 and AC2.
-- [ ] **AC3** — The pure function `audioFramesForStep(ms, sampleRate)` in `src/shared/replays/`
+- [x] **AC3** — The pure function `audioFramesForStep(ms, sampleRate)` in `src/shared/replays/`
       returns the integer `48·ms` at 48 000 Hz.
-- [ ] **AC4** — `audioFramesForStep` throws for any rate other than 48 kHz.
-- [ ] **AC5** — During capture, the controller turns the samples into a Mediabunny `AudioSample`
+- [x] **AC4** — `audioFramesForStep` throws for any rate other than 48 kHz.
+- [x] **AC5** — During capture, the controller turns the samples into a Mediabunny `AudioSample`
       (`s16`, 2 channels, 48 kHz) whose timestamp is the cumulative engine ms × 1000 µs.
-- [ ] **AC6** — Over 60 steps with the fake engine, the audio timestamps have no gaps.
-- [ ] **AC7** — Calling `q2l_audio_take` with a buffer that is too small returns only what fits. A
+- [x] **AC6** — Over 60 steps with the fake engine, the audio timestamps have no gaps.
+- [x] **AC7** — Calling `q2l_audio_take` with a buffer that is too small returns only what fits. A
       second call returns the rest, and nothing is lost.
-- [ ] **AC8** — While a capture runs, the real-time output (the AudioWorklet from [[293]]) is
+- [x] **AC8** — While a capture runs, the real-time output (the AudioWorklet from [[293]]) is
       silent or detached; only the controller drains the capture buffer.
-- [ ] **AC9** — With the sound option "off", the controller never calls `q2l_audio_take`, and no
+- [x] **AC9** — With the sound option "off", the controller never calls `q2l_audio_take`, and no
       audio track is created.
-- [ ] **AC10** — `npm run engine:smoke -- --capture 1280x720 --frames 300 --dump-wav` writes a
+- [x] **AC10** — `npm run engine:smoke -- --capture 1280x720 --frames 300 --dump-wav` writes a
       5.0 s WAV to `.engine-test/`.
-- [ ] **AC11** — The patch is in `engine/patches/`; concept §8.4 is updated where findings differ.
+- [x] **AC11** — The patch is in `engine/patches/`; concept §8.4 is updated where findings differ.
 
 ## Open Questions
 
@@ -122,7 +122,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
 
 ## Deliverables
 
-- [ ] **D1 — `audioFramesForStep`.** New `src/shared/replays/audio-frames.ts`: export
+- [x] **D1 — `audioFramesForStep`.** New `src/shared/replays/audio-frames.ts`: export
       `AUDIO_SAMPLE_RATE = 48000` and `audioFramesForStep(ms: number, sampleRate: number): number`
       returning `48 * ms`. It throws a `RangeError` for any `sampleRate !== 48000` and for an `ms`
       that is not a non-negative integer (`q2l_step` takes an `int`). Pure: no node, DOM or
@@ -130,7 +130,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       Tests in `src/shared/replays/audio-frames.test.ts`: "a step of ms milliseconds is 48·ms frames
       at 48 kHz" (17 → 816, 16 → 768, 0 → 0) and "any rate other than 48 kHz throws" (44100, 22050) plus fractional/negative ms throwing.
 
-- [ ] **D2 — Engine: capture begin owns the sound settings; the `audio-capture` lane case.** - New `engine/patches/0013-web-capture-takes-the-sound-per-step.patch`, applied after 0012
+- [x] **D2 — Engine: capture begin owns the sound settings; the `audio-capture` lane case.** - New `engine/patches/0013-web-capture-takes-the-sound-per-step.patch`, applied after 0012
       (`git format-patch` style like 0012, a commit message stating the why). In
       `src/unix/q2l_step.c`: add `{ "s_khz", "48" }` and `{ "s_mixahead", "0" }` to
       `q2l_capture_cvars` (saved on the first begin, forced, restored by end like the others).
@@ -159,9 +159,9 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       does; §8.4 "Capture" names the begin/end switch and `s_khz`/`s_mixahead` in the cvar table;
       add any finding from the lane run that differs.
 
-- [ ] **D3 — `engine:smoke --dump-wav` writes a debug WAV.** - Extract `wav(pcm)` from `spikes/286-dma-audio-pull/main.mjs:23-39` into
+- [x] **D3 — `engine:smoke --dump-wav` writes a debug WAV.** - Extract `wav(pcm)` from `spikes/286-dma-audio-pull/main.mjs:23-39` into
       `scripts/lib/wav.mjs` as `wavBytes(pcm: Int16Array, sampleRate: number, channels = 2):
-      Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
+    Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
       `scripts/lib/wav.test.mjs`: "the header declares 48 kHz stereo 16-bit and the data length
       of the samples". - `spikes/284-demo-frame-in-electron/harness.mjs`: accept `--dump-wav` (only together with
       `--capture`, else `fail(...)` like the existing `--bridge` check); pass it to the page like
@@ -174,7 +174,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       Without `--dump-wav` the smoke behaves exactly as before. - Run `npm run engine:smoke -- --capture 1280x720 --frames 300 --dump-wav` once and record
       its `wav:` line (5.000 s) in `## Done`.
 
-- [ ] **D4 — Integrated layer: real-time sound held during a capture; capture reads the audio.**
+- [x] **D4 — Integrated layer: real-time sound held during a capture; capture reads the audio.**
       Files under `src/renderer/src/modules/replays/integrated/`: - `audio-output.ts`: add `hold(held: boolean)` to `AudioOutput`. While held the context is
       suspended and `onStatus` returns before `_q2l_audio_consumed` and `fill()` (a status already
       queued in the port must not drain the capture buffer); release only clears the gate — the
@@ -198,7 +198,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       `fake-engine.test.ts`: "while capturing, each step yields exactly 48 frames per ms". - `docs/systems/replays-module.md` "Capture (step mode)" paragraph: begin holds the real-time
       sound, `takeAudio`, end releases.
 
-- [ ] **D5 — Export: per-step `AudioSample`s with engine-time timestamps.**
+- [x] **D5 — Export: per-step `AudioSample`s with engine-time timestamps.**
       `src/renderer/src/modules/replays/export/export-controller.ts`: - `RangeExportOptions` gets `audio: boolean`; `RangeExportDeps` gets
       `audioTrack?: (output) => { add(sample: AudioSample): Promise<void> }` (306 will supply the
       `AudioSampleSource`); `ExportMediabunny` adds `AudioSample` to its `Pick`. - `audio: false` → never call `capture.takeAudio` and never call `audioTrack`. `audio: true`
@@ -208,7 +208,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       require `pcm.length / 2 === audioFramesForStep(stepMs, AUDIO_SAMPLE_RATE)` (D1) or throw an
       `Error` naming step and counts (the existing failure path ends the export), and for a
       non-empty take `await track.add(new mb.AudioSample({ data: pcm, format: 's16',
-      numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
+    numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
       `cumulativeMs` is the sum of the `stepMs` of the encoded steps before this one (0 for frame
       0); then add `stepMs`. - `useExport.ts`: pass `audio: false` (until 306). - Tests in `export-controller.test.ts`, extending its existing fake capture with a
       `takeAudio` that returns `48·ms` frames per step (and a spy): "with sound, each step becomes
@@ -263,3 +263,14 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
 No AC describes a user action (no export option UI before [[308]]), so no flow is added.
 
 ## Done
+
+Per step, the engine capture now hands the export exactly 48·ms stereo frames: patch 0013 forces `s_khz 48`/`s_mixahead 0` in capture begin and switches the driver to capture last; the controller turns each take into an `AudioSample` stamped with cumulative engine time (off until 306: `useExport` passes `audio: false`).
+
+Change type: test
+Commit: 305: audio captured per step (patch 0013, audioFramesForStep, hold/takeAudio, export AudioSample, --dump-wav)
+
+Verification (narrow gate: typecheck, lint, build green; `vitest run --changed HEAD` 33 files/465 tests; `vitest run scripts/engine scripts/lib` 182 passed). Engine lane after 0013, in order: engine:build, engine:verify, engine:smoke --bridge, spike 285, budget --parity, budget, test:engine all green (golden 58/58 equal; `audio-capture: 300/300 steps exact, 240000 frames, split take 100+716`). `engine:smoke -- --bridge` failed once on ac7 (paused-overlay) and passed on rerun (spike never calls capture begin/end; ran while vitest ran). `engine:smoke -- --capture 1280x720 --frames 300 --dump-wav`: `wav: .engine-test\capture-1280x720.wav 240000 frames, 5.000 s`. The plain capture smoke once exited -1073741819 at Electron teardown, rerun 0.
+AC map: AC1/AC2/AC7 engine case `audio-capture`; AC3/AC4 `audio-frames.test.ts`; AC5/AC6/AC9 `export-controller.test.ts` (+ `fake-engine.test.ts`); AC8 `audio-output.test.ts` + `engine-capture.test.ts`; AC10 smoke run + `wav.test.mjs`; AC11 `audio-capture-patch.test.mjs`, concept §8.4/§10.1 updated.
+Manual residue: listen to `.engine-test/capture-1280x720.wav` (gapless, no clicks, audible shots).
+Deviations/decisions: D5 adds audio after `encodeFrame` (a failing add cannot leak the frame); the 17/16/17 stamp test starts at frame 1 since frame 0's step is the pre-roll remainder (7 ms in the fake). Finding: `s_khz` is a sound cvar; forcing another rate would queue `snd_restart` and drop capture mode, safe because session and lane boot with `s_khz 48` (in concept). The lane cannot see the order inside begin (nothing there moves `s_paintedtime` today); the patch test pins it. `--only <name>` also selects one demo. Review: PASS (default tier). Unfixed minor notes: duplicate `TAKE_FRAMES` constant in engine-capture.ts vs audio-output.ts; near-redundant "states its purpose" patch test; fake-engine/engine-capture frame-count overlap.
+tiers: D 5 / hard 1 · review default · cycles 1 · agents 8

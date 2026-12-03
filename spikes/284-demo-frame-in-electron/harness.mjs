@@ -1,7 +1,7 @@
 // Spike (throwaway, not imported by src/): boots the WebAssembly engine in an Electron window with
 // the launcher's security settings, plays a demo and measures it. Run: npm run engine:smoke
 // [-- --no-wasm-csp] [--pad-mb <n>] [--demo <relpath>] [--label <name>] [--seconds <n>] [--bridge]
-// [--capture <W>x<H> [--frames <n>]]   (stories 284, 294, 301)
+// [--capture <W>x<H> [--frames <n>] [--dump-wav]]   (stories 284, 294, 301)
 // --capture renders <n> (default 5) stepped pictures at WxH through q2l_capture_begin into
 // .engine-test/capture-<W>x<H>-<i>.png and checks the buffer, the HUD scale and the letterbox.
 
@@ -21,6 +21,7 @@ function parseArgs(argv) {
     seconds: 10,
     padMb: 0,
     bridge: false,
+    dumpWav: false,
     capture: null,
     frames: 5,
   }
@@ -33,6 +34,7 @@ function parseArgs(argv) {
     }
     if (arg === '--no-wasm-csp') out.wasmCsp = false
     else if (arg === '--bridge') out.bridge = true
+    else if (arg === '--dump-wav') out.dumpWav = true
     else if (arg === '--demo') out.demo = value()
     else if (arg === '--label') out.label = value()
     else if (arg === '--pad-mb') out.padMb = Number(value())
@@ -47,6 +49,7 @@ function parseArgs(argv) {
   if (!Number.isFinite(out.seconds) || out.seconds <= 0) fail('--seconds must be a positive number')
   if (!Number.isFinite(out.padMb) || out.padMb < 0) fail('--pad-mb must be a number >= 0')
   if (!Number.isInteger(out.frames) || out.frames < 1) fail('--frames must be a positive integer')
+  if (out.dumpWav && !out.capture) fail('--dump-wav needs --capture')
   if (out.capture && out.bridge) fail('--capture runs in the plain smoke, not with --bridge')
   if (out.label !== null && !/^[\w.-]+$/.test(out.label)) fail(`invalid --label: ${out.label}`)
   return out
@@ -72,6 +75,7 @@ const env = {
   Q2L_SPIKE_SECONDS: String(args.seconds),
   Q2L_SPIKE_WASM_CSP: args.wasmCsp ? '1' : '0',
   Q2L_SPIKE_CAPTURE: args.capture ? `${args.capture.width}x${args.capture.height}` : '',
+  Q2L_SPIKE_DUMP_WAV: args.dumpWav ? '1' : '',
   Q2L_SPIKE_FRAMES: String(args.frames),
 }
 

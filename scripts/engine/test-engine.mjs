@@ -1,9 +1,10 @@
 // `npm run test:engine` plays every demo under tests/engine/demos/ twice in the built engine on
-// SwiftShader and compares the sampled frames' hashes with the golden file and with each other.
-// Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame or a missing
-// golden, 2 on a usage or setup error. (story 304)
+// SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
+// then runs the audio-capture case: every capture step yields exactly its own sound frames.
+// Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame, a missing
+// golden or an audio frame-count mismatch, 2 on a usage or setup error. (story 304, story 305)
 //
-//   npm run test:engine [-- --demo <name>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture>] [--break-frame <n>] [--update]
 //
 // --update records the golden file from a run whose two plays agree; --break-frame inverts a block
 // of that frame in both plays to show what a failure looks like.
@@ -18,6 +19,7 @@ import sharp from 'sharp'
 import { makeFail, resolveEngineInputs } from '../../spikes/lib/engine-launch.mjs'
 import { REPO_ROOT } from './data.mjs'
 import {
+  AUDIO_CAPTURE_CASE,
   GOLDEN_SETUP,
   buildGolden,
   diffRgba,
@@ -36,6 +38,8 @@ const UPDATE_COMMAND = 'npm run test:engine -- --update'
 const DEMOS_DIR = join(REPO_ROOT, 'tests', 'engine', 'demos')
 const GOLDEN_DIR = join(REPO_ROOT, 'tests', 'engine', 'golden')
 const MAIN = fileURLToPath(new URL('./golden/main.mjs', import.meta.url))
+const AUDIO_MAIN = fileURLToPath(new URL('./page/audio-capture-main.mjs', import.meta.url))
+const AUDIO_DEMO = 'move-fire'
 const { width, height } = GOLDEN_SETUP
 
 let args
@@ -52,18 +56,23 @@ const available = readdirSync(DEMOS_DIR)
   .filter((name) => name.endsWith('.dm2'))
   .map((name) => name.slice(0, -'.dm2'.length))
   .sort()
+if (available.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
-  fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ') || 'none'}`)
-const demos = args.demo === undefined ? available : [args.demo]
-if (demos.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
+  fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
+if (args.only !== undefined && args.only !== AUDIO_CAPTURE_CASE && !available.includes(args.only))
+  fail(`unknown case ${args.only} - the cases are ${[...available, AUDIO_CAPTURE_CASE].join(', ')}`)
+const picked = args.only ?? args.demo
+const demos = picked === undefined ? available : picked === AUDIO_CAPTURE_CASE ? [] : [picked]
+// A golden recording or a single demo leaves the sound out.
+const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args.update)
 
 // Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
-function runElectron(env) {
+function runElectron(env, main = MAIN) {
   const electronBinary = createRequire(import.meta.url)('electron')
   const childEnv = { ...process.env, ...env }
   delete childEnv.ELECTRON_RUN_AS_NODE
   return new Promise((resolve) => {
-    const child = spawn(electronBinary, [MAIN], { stdio: 'inherit', env: childEnv })
+    const child = spawn(electronBinary, [main], { stdio: 'inherit', env: childEnv })
     child.on('error', (e) => fail(`could not start electron: ${e.message}`))
     child.on('exit', (code) => resolve(code ?? 1))
   })
@@ -188,5 +197,21 @@ for (const demo of demos) {
   results.push(evaluation)
 }
 
+let audioCode = 0
+if (runAudio) {
+  const demo = available.includes(AUDIO_DEMO) ? AUDIO_DEMO : available[0]
+  console.log(`test:engine: ${AUDIO_CAPTURE_CASE}: ${demo}`)
+  audioCode = await runElectron(
+    {
+      Q2L_SPIKE_ENGINE_DIR: engineDir,
+      Q2L_SPIKE_PAKS: JSON.stringify(paks),
+      Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
+      Q2L_AUDIO_DEMO: demo,
+    },
+    AUDIO_MAIN,
+  )
+}
+
 for (const result of results) console.log(`test:engine: ${result.demo}: ${summaryLine(result)}`)
-process.exit(exitCode(results))
+if (audioCode !== 0) console.error(`test:engine: ${AUDIO_CAPTURE_CASE}: failed (exit ${audioCode})`)
+process.exit(Math.max(exitCode(results), audioCode === 0 ? 0 : 1))

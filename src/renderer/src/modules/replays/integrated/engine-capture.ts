@@ -5,6 +5,8 @@ import type { RawEngineModule } from './engine-module'
 
 // The engine's demo_state once the demo has played out.
 const DEMO_FINISHED = 3
+const TAKE_FRAMES = 0x8000
+const BYTES_PER_FRAME = 4
 
 /** The demo clock as the engine reports it; `ended` once the demo has played out. */
 export type CaptureClock = { positionMs: number; seeking: boolean; ended: boolean }
@@ -17,6 +19,8 @@ export interface EngineCapture {
   step(ms: number): { frameSeq: number } & CaptureClock
   /** Readable outside a capture too, so a seek can be awaited before one begins. (story 303) */
   clock(): CaptureClock
+  /** Every stereo frame painted since the last take, S16LE interleaved. A fresh copy. (story 305) */
+  takeAudio(): Int16Array
   /** Idempotent; leaves the player paused with its real-time loop running again. */
   end(): Promise<void>
 }
@@ -38,17 +42,24 @@ export interface CaptureHost {
   /** The engine sizes its own buffer during a capture; the stage must stop writing it. */
   lockBuffer(): void
   unlockBuffer(): void
+  /** Real-time sound off while a capture owns the engine's audio. */
+  holdAudio(held: boolean): void
 }
 
 export function createEngineCapture(host: CaptureHost): EngineCapture & { isActive(): boolean } {
   let capturing = false
   let ending: Promise<void> | null = null
+  let scratch = 0
 
   const finish = async (): Promise<void> => {
     try {
       // A lost context leaves no module to call; the throttle must still be released.
-      host.module()?._q2l_capture_end()
+      const mod = host.module()
+      mod?._q2l_capture_end()
+      if (mod && scratch !== 0) mod._free(scratch)
     } finally {
+      scratch = 0
+      host.holdAudio(false)
       host.unlockBuffer()
       try {
         await host.setThrottle(false)
@@ -74,9 +85,11 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
         await host.setThrottle(true)
         mod._q2l_set_paused(1)
         host.lockBuffer()
+        host.holdAudio(true)
         try {
           mod._q2l_capture_begin(seed, width, height)
         } catch (error) {
+          host.holdAudio(false)
           host.unlockBuffer()
           throw error
         }
@@ -99,6 +112,31 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       mod._q2l_step(ms)
       const s = readState(mod.HEAPU8, mod._q2l_state())
       return { frameSeq: s.frameSeq, ...clockOf(s) }
+    },
+    takeAudio() {
+      const mod = host.module()
+      if (!capturing || !mod) throw new Error('no capture running')
+      if (scratch === 0) {
+        scratch = mod._malloc(TAKE_FRAMES * BYTES_PER_FRAME)
+        if (scratch === 0) throw new Error('audio scratch allocation failed')
+      }
+      const chunks: Int16Array[] = []
+      let total = 0
+      for (;;) {
+        const frames = mod._q2l_audio_take(scratch, TAKE_FRAMES)
+        // HEAP16 is replaced when the wasm memory grows: read it after every take.
+        const start = scratch >> 1
+        chunks.push(mod.HEAP16.slice(start, start + frames * 2))
+        total += frames * 2
+        if (frames < TAKE_FRAMES) break
+      }
+      const out = new Int16Array(total)
+      let at = 0
+      for (const chunk of chunks) {
+        out.set(chunk, at)
+        at += chunk.length
+      }
+      return out
     },
     clock() {
       const mod = host.module()

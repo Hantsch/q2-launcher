@@ -124,7 +124,10 @@ async function main() {
 
   moduleOptions.arguments = [
     ...['+set', 'basedir', '/q2', '+set', 'homedir', '/q2home'],
-    ...['+set', 's_enable', '0', '+set', 'cl_autopause', '0', '+set', 'scr_showpause', '0'],
+    ...(captureConfig?.dumpWav
+      ? ['+set', 's_enable', '1', '+set', 's_driver', 'web', '+set', 's_khz', '48']
+      : ['+set', 's_enable', '0']),
+    ...['+set', 'cl_autopause', '0', '+set', 'scr_showpause', '0'],
     ...['+set', 'cl_demowait', '1', '+demo', demoName],
   ]
   moduleOptions.preRun = [
@@ -179,6 +182,19 @@ function applyCaptureStyle() {
   Object.assign(canvas.style, { width: '800px', height: '600px', objectFit: 'contain' })
 }
 
+// The web driver's ring (RING_FRAMES in engine/patches/0008-*): a take never returns more.
+const RING_FRAMES = 0x8000
+
+// Takes everything a step painted. HEAP16 is re-read per take: a heap growth detaches the old view.
+function takeAudio(engine, audio) {
+  for (;;) {
+    const got = engine._q2l_audio_take(audio.scratch, RING_FRAMES)
+    const start = audio.scratch / 2
+    audio.chunks.push(engine.HEAP16.slice(start, start + got * 2))
+    if (got < RING_FRAMES) return
+  }
+}
+
 // Main calls these through executeJavaScript after the first picture; each returns its failures.
 function installCapture(engine, loop) {
   const { width: W, height: H, frames } = captureConfig
@@ -220,12 +236,29 @@ function installCapture(engine, loop) {
       failures.push(`scr_scale ${scale}, expected ${expected}`)
 
     const pictures = []
+    const audio = captureConfig.dumpWav
+      ? { chunks: [], ms: 0, scratch: engine._malloc(RING_FRAMES * 4) }
+      : null
     for (let i = 0; i < frames; i++) {
-      engine._q2l_step(17)
+      const ms = audio ? Math.round(((i + 1) * 1000) / 60) - Math.round((i * 1000) / 60) : 17
+      engine._q2l_step(ms)
+      if (audio) {
+        audio.ms += ms
+        takeAudio(engine, audio)
+      }
       // Same task as the step: the WebGL drawing buffer is not preserved past it.
       pictures.push(canvas.toDataURL('image/png'))
     }
-    return { failures, frames: pictures, rect: { x: Math.round(rect.x), y: Math.round(rect.y) } }
+    const rectOut = { x: Math.round(rect.x), y: Math.round(rect.y) }
+    if (!audio) return { failures, frames: pictures, rect: rectOut }
+    engine._free(audio.scratch)
+    const pcm = new Int16Array(audio.chunks.reduce((n, c) => n + c.length, 0))
+    let at = 0
+    for (const chunk of audio.chunks) {
+      pcm.set(chunk, at)
+      at += chunk.length
+    }
+    return { failures, frames: pictures, rect: rectOut, audio: pcm, audioMs: audio.ms }
   }
 
   window.spikeCaptureEnd = () => {

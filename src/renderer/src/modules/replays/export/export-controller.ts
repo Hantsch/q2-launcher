@@ -1,5 +1,13 @@
-import { Mp4OutputFormat, Output, StreamTarget, VideoSample, VideoSampleSource } from 'mediabunny'
+import {
+  AudioSample,
+  Mp4OutputFormat,
+  Output,
+  StreamTarget,
+  VideoSample,
+  VideoSampleSource,
+} from 'mediabunny'
 import type * as Mediabunny from 'mediabunny'
+import { AUDIO_SAMPLE_RATE, audioFramesForStep } from '@shared/replays/audio-frames'
 import { exportFrameCount, type ExportFps, type ExportRange } from '@shared/replays/export-config'
 import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { HudOptions, PlayerCommand } from '@shared/replays/player-api'
@@ -18,7 +26,12 @@ import { createSinkStream, SinkWriteError } from './sink-stream'
 
 export type ExportMediabunny = Pick<
   typeof Mediabunny,
-  'Output' | 'Mp4OutputFormat' | 'StreamTarget' | 'VideoSampleSource' | 'VideoSample'
+  | 'Output'
+  | 'Mp4OutputFormat'
+  | 'StreamTarget'
+  | 'VideoSampleSource'
+  | 'VideoSample'
+  | 'AudioSample'
 >
 
 export const MEDIABUNNY: ExportMediabunny = {
@@ -27,6 +40,7 @@ export const MEDIABUNNY: ExportMediabunny = {
   StreamTarget,
   VideoSampleSource,
   VideoSample,
+  AudioSample,
 }
 
 /** The renderer side of the export.open/write/finish/abort handlers. */
@@ -200,6 +214,10 @@ export type RangeExportDeps = Omit<ExportDeps, 'capture'> & {
   /** The player refuses every command while a capture runs, so all of them bracket it. */
   player: { send(command: PlayerCommand): Outcome<void> }
   now?: () => number
+  /** Opens the audio track on `output`; required when `audio` is on. */
+  audioTrack?: (output: MbOutput) => {
+    add(sample: InstanceType<ExportMediabunny['AudioSample']>): Promise<void>
+  }
   /** Resolves after the next engine frame of the real-time loop. */
   nextFrame?: () => Promise<void>
 }
@@ -214,6 +232,8 @@ export type RangeExportOptions = {
   suggestedName: string
   demoId: string
   fastStart?: false | 'fragmented'
+  /** Takes each step's sound into the file; off never touches the capture's audio. */
+  audio: boolean
   /** The HUD setting put back afterwards; the engine offers no way to read a cvar. */
   draw2d: HudOptions['draw2d']
   signal: AbortSignal
@@ -248,6 +268,7 @@ export async function runRangeExport(
   const now = deps.now ?? (() => performance.now())
   const nextFrame = deps.nextFrame ?? defaultNextFrame
   const { range, fps, signal } = opts
+  if (opts.audio && !deps.audioTrack) throw new Error('audio export needs an audioTrack')
 
   const choice = chooseVideoEncoder(await deps.probe(), deps.platform)
   if (choice.tier === 'unavailable') return { kind: 'failed', key: choice.reasonKey }
@@ -279,6 +300,7 @@ export async function runRangeExport(
   try {
     const track = createOutput(mb, deps.sink, handle, choice, opts)
     output = track.output
+    const audio = opts.audio ? deps.audioTrack!(output) : null
     await output.start()
 
     sendOrThrow(deps.player, { kind: 'pause' })
@@ -313,6 +335,10 @@ export async function runRangeExport(
       positionMs = stepped.positionMs
     }
 
+    // Sound made while positioning is not part of the range.
+    if (audio) deps.capture.takeAudio()
+    let audioMs = 0
+
     const startedAt = now()
     let lastReportAt = startedAt
     let frames = 0
@@ -327,12 +353,37 @@ export async function runRangeExport(
       if (signal.aborted) return await cancelled()
       const targetMs = range.fromMs + Math.round(i * frameMs)
       if (range.toMs !== null && targetMs >= range.toMs) break
-      const stepped = deps.capture.step(Math.max(0, targetMs - positionMs))
+      const stepMs = Math.max(0, targetMs - positionMs)
+      const stepped = deps.capture.step(stepMs)
       positionMs = stepped.positionMs
       // The step that runs into the demo's end shows no picture of the demo any more.
       if (stepped.ended) break
       // The canvas has no preserved drawing buffer: the frame is taken before any await.
-      await encodeFrame(mb, track.source, createFrame(deps.canvas, frameTiming(i, fps)))
+      const frame = createFrame(deps.canvas, frameTiming(i, fps))
+      let pcm: Int16Array | null = null
+      if (audio) {
+        pcm = deps.capture.takeAudio()
+        const expected = audioFramesForStep(stepMs, AUDIO_SAMPLE_RATE)
+        if (pcm.length / 2 !== expected) {
+          frame.close()
+          throw new Error(
+            `step ${i} (${stepMs} ms) took ${pcm.length / 2} audio frames, expected ${expected}`,
+          )
+        }
+      }
+      await encodeFrame(mb, track.source, frame)
+      if (audio && pcm && pcm.length > 0) {
+        await audio.add(
+          new mb.AudioSample({
+            data: pcm,
+            format: 's16',
+            numberOfChannels: 2,
+            sampleRate: AUDIO_SAMPLE_RATE,
+            timestamp: audioMs / 1000,
+          }),
+        )
+      }
+      audioMs += stepMs
       frames = i + 1
       const at = now()
       if (at - lastReportAt >= PROGRESS_INTERVAL_MS) {

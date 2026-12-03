@@ -28,6 +28,8 @@ export interface AudioOutput {
   start(module: AudioOutputModule): Promise<void>
   setVolume(volume: { percent: number; muted: boolean }): void
   pause(paused: boolean): void
+  /** While held the context is suspended and the capture owns the engine's sound; release only clears the gate. (story 305) */
+  hold(held: boolean): void
   /** Idempotent; releases the worklet, the context and the engine-side scratch buffer. */
   close(): void
   stats(): AudioOutputStats
@@ -56,6 +58,7 @@ export function createAudioOutput({
   let ptr = 0
   let started = false
   let closed = false
+  let held = false
   // The hook is fed only once the worklet loaded, so a fixture run never sees a half-built output.
   let hooked = false
   let gain = 1
@@ -125,7 +128,7 @@ export function createAudioOutput({
   }
 
   const onStatus = (status: StatusMessage): void => {
-    if (!module) return
+    if (!module || held) return
     consumedFrames = status.consumedFrames
     underruns = status.underruns
     try {
@@ -178,6 +181,11 @@ export function createAudioOutput({
       if (closed || !context) return
       const ctx = context
       void (paused ? ctx.suspend() : ctx.resume()).then(publish, () => undefined)
+    },
+
+    hold(next) {
+      held = next
+      if (held && !closed && context) void context.suspend().then(publish, () => undefined)
     },
 
     close,

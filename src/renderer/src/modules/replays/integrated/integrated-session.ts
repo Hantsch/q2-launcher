@@ -69,6 +69,10 @@ export function pauseIntegratedAudio(paused: boolean): void {
   audio?.pause(paused)
 }
 
+export function holdIntegratedAudio(held: boolean): void {
+  audio?.hold(held)
+}
+
 export function closeIntegratedAudio(): void {
   const output = audio
   audio = null

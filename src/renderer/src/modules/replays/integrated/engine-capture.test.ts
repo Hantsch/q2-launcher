@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { adaptEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters } from './fake-engine'
 import { createIntegratedPlayer } from './integrated-player'
-import type { IntegratedHooks } from './integrated-session'
+import { holdIntegratedAudio, type IntegratedHooks } from './integrated-session'
 
 vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
 vi.mock('./integrated-session', () => ({
@@ -12,6 +12,7 @@ vi.mock('./integrated-session', () => ({
   stopIntegrated: vi.fn(),
   setIntegratedVolume: vi.fn(),
   pauseIntegratedAudio: vi.fn(),
+  holdIntegratedAudio: vi.fn(),
   onEngineLost: vi.fn(() => () => undefined),
 }))
 
@@ -83,6 +84,27 @@ describe('step-mode capture', () => {
     t.runFrame()
     expect(frames()).toBe(before)
     expect(t.queue.size).toBe(0)
+  })
+
+  it('begin holds the real-time sound and the end releases it', async () => {
+    const t = await setup()
+    vi.mocked(holdIntegratedAudio).mockClear()
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    expect(vi.mocked(holdIntegratedAudio).mock.calls).toEqual([[true]])
+    await t.player.capture().end()
+    expect(vi.mocked(holdIntegratedAudio).mock.calls).toEqual([[true], [false]])
+  })
+
+  it('takeAudio returns everything painted since the last take, across several takes', async () => {
+    const t = await setup()
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    t.player.capture().step(10)
+    t.player.capture().step(20)
+    expect(t.player.capture().takeAudio().length).toBe(48 * 30 * 2)
+    expect(t.player.capture().takeAudio().length).toBe(0)
+    t.player.capture().step(1000)
+    expect(t.player.capture().takeAudio().length).toBe(48 * 1000 * 2)
+    await t.player.capture().end()
   })
 
   it('after the capture ends the real-time loop runs again, paused', async () => {

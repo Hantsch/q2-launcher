@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { wavBytes } from '../../scripts/lib/wav.mjs'
 import { startEngineWindow } from '../lib/engine-window.mjs'
 
 const SPIKE_DIR = dirname(fileURLToPath(import.meta.url))
@@ -20,24 +21,6 @@ const SAMPLE_RATE = 48000
 
 const failures = []
 let finished = false
-
-function wav(pcm) {
-  const bytes = pcm.length * 2
-  const header = Buffer.alloc(44)
-  header.write('RIFF', 0)
-  header.writeUInt32LE(36 + bytes, 4)
-  header.write('WAVEfmt ', 8)
-  header.writeUInt32LE(16, 16)
-  header.writeUInt16LE(1, 20)
-  header.writeUInt16LE(2, 22)
-  header.writeUInt32LE(SAMPLE_RATE, 24)
-  header.writeUInt32LE(SAMPLE_RATE * 4, 28)
-  header.writeUInt16LE(4, 32)
-  header.writeUInt16LE(16, 34)
-  header.write('data', 36)
-  header.writeUInt32LE(bytes, 40)
-  return Buffer.concat([header, Buffer.from(pcm.buffer, pcm.byteOffset, bytes)])
-}
 
 function checkBoot(boot) {
   if (boot.driver !== 'web') failures.push('boot check: the driver init line is missing')
@@ -75,7 +58,8 @@ function writeResults(runs) {
       failures.push(`run ${i}: ${run.mismatches} step(s) with a wrong frame count`)
     if (run.nonZeroSamples === 0) failures.push(`run ${i}: every sample is zero`)
   }
-  if (first.pcm) writeFileSync(join(RESULTS_DIR, 'capture-run1.wav'), wav(first.pcm))
+  if (first.pcm)
+    writeFileSync(join(RESULTS_DIR, 'capture-run1.wav'), wavBytes(first.pcm, SAMPLE_RATE))
   if (runs.length >= 2) {
     const hashes = runs.map((run) => run.sha256)
     const equal = hashes.every((h) => h === hashes[0])

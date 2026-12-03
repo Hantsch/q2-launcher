@@ -4,6 +4,7 @@ import { useLauncher } from '../../../store/useLauncher'
 import { exportAbort, exportFinish, exportOpen, exportWrite } from '../client'
 import { createEngineCapture } from '../integrated/engine-capture'
 import type { EngineHost } from '../integrated/engine-module'
+import { holdIntegratedAudio } from '../integrated/integrated-session'
 import { probeVideoEncoder } from './encoder-probe'
 import { MEDIABUNNY, runVideoExport, type ExportOptions } from './export-controller'
 
@@ -25,6 +26,7 @@ export function installExportHarness(host: EngineHost): void {
     setThrottle: (active) => invoke('window:exportThrottle', { active }),
     lockBuffer: () => host.lockBuffer(),
     unlockBuffer: () => host.unlockBuffer(),
+    holdAudio: holdIntegratedAudio,
   })
   window.__q2lExportVideo = (opts) => {
     const platform = useLauncher.getState().appInfo?.platform ?? 'win32'

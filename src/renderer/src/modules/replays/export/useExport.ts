@@ -116,6 +116,7 @@ export function createExportActions(env: ExportEnv = defaultEnv) {
             seed: SEED,
             suggestedName: exportFileName(options.demoFileName, options.range),
             draw2d: RESTORE_DRAW2D,
+            audio: false,
             signal: abort.signal,
             onProgress: (progress) => {
               const finishing = progress.frames !== null && progress.frame >= progress.frames
