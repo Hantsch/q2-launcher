@@ -1,7 +1,7 @@
 ---
 sprint: S40
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress # planned | in-progress | done
+branch: dev # set by /sprint
 milestone: tech debt
 ---
 
