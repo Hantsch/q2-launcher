@@ -64,7 +64,7 @@ Order D1 → D2 → D3. No IPC, no main-process change, no new i18n key.
   - `src/renderer/src/views/PlannedModuleView.tsx`: replace the icon tile + `h1` + badge + description block with `<PageHeader title={t(module.titleKey)} subtitle={<><Badge tone="neutral">{t('module.planned.badge')}</Badge><span>{t(module.descriptionKey)}</span></>} />`; the rest of the view and its `max-w-2xl` frame stay (story 343).
   - `docs/systems/config-module.md`: in the file list entry for `ConfigListScreen.tsx`, note that its header is the kit `PageHeader`.
   - New flow `scripts/flows/page-header-geometry.mjs` (mirror `scripts/flows/config-header-geometry.mjs`'s step/shot/assert shape; navigate with `nav-home`/`nav-<moduleId>`/`nav-downloads`/`nav-settings` test ids from `TitleBar.tsx`), at the default 1280x800: on Library (`nav-library`), Config list (`nav-config`), Downloads (`nav-downloads`), Settings (`nav-settings`) and Assets (`nav-assets`) assert exactly one `h1` in the main pane and that it is inside `[data-testid="page-header"]`. On the collection pages (Library, Config list, Downloads, Assets) read in one `page.evaluate` the header's rect, the `h1` rect and computed `font-size`/`line-height`, the status line rect, and the actions rect, and assert: `h1` left = header left (±1 px); `h1` font-size and line-height equal on every page; status line left = `h1` left and its top − `h1` bottom equal on every page (±1 px); where actions exist, actions right = header right and actions bottom = header bottom (±1 px). Register the flow in `scripts/flows/areas.json` under the `ui-kit` area and the areas of the screens it visits.
-  Tests: e2e `scripts/flows/page-header-geometry.mjs` › flow `page-header-geometry`.
+    Tests: e2e `scripts/flows/page-header-geometry.mjs` › flow `page-header-geometry`.
 
 - **D3 — Mods, Demos and Servers use `PageHeader strip`; no hand-built header left.**
   Archetype DS-A2 (`#browser` in `archetypes.tsx` › `BrowserScreen`: `PageHeader strip` with status line and actions). Need → component: title/status/actions → `PageHeader` (`@renderer/components/ui/PageHeader`) with `strip`.
@@ -76,7 +76,7 @@ Order D1 → D2 → D3. No IPC, no main-process change, no new i18n key.
   - `CHANGELOG.md` `## Unreleased` › `### Changed`: "Every screen has the same page header; Mods shows its installation as one line." (fold into an existing design-baseline line of this sprint if one is there).
   - Extend `scripts/flows/page-header-geometry.mjs`: Mods, Demos (`nav-replays`) and Servers each have exactly one `h1`, inside `[data-testid="page-header"]`; Mods joins the collection-page geometry assertions of D2 (status line under the title at the same gap, same font size).
   - `scripts/design-scan.test.mjs`: new test that runs the scan over the real surface (the file list the "the surface is the renderer sources…" test already builds) and expects no `DS-C6` hit.
-  Tests: e2e `scripts/flows/page-header-geometry.mjs` › flow `page-header-geometry`; unit `scripts/design-scan.test.mjs` › "the renderer has no hand-built page header".
+    Tests: e2e `scripts/flows/page-header-geometry.mjs` › flow `page-header-geometry`; unit `scripts/design-scan.test.mjs` › "the renderer has no hand-built page header".
 
 ## Model Hints
 

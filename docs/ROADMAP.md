@@ -34,15 +34,15 @@ Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, chang
 
 Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.md); the first two increments are one sprint.
 
-| #         | Milestone                                    | Status          | Sprint                            | Note                                                          |
-| --------- | -------------------------------------------- | --------------- | --------------------------------- | ------------------------------------------------------------- |
-| 12.1      | Toolchain and spikes (281–285)               | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism |
-| 12.2      | Playback in the canvas (286–291)             | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode       |
-| 12.3      | One player API, sound (292–297)              | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound     |
-| 12.4      | Video export without sound (298–303)         | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane unrun (no Docker), see TD-080                     |
-| 12.5      | Sound export, A/V sync, options (304–310)    | planned         | [S42](sprints/S42/sprint.md)      | After TD-080 (engine lane must run once)                      |
-| 12.6      | Fallbacks, robustness, MVD2 spike (311–315)  | planned         | [S43](sprints/S43/sprint.md)      | Plus 330; spike 311 decides 319                               |
-| 12.7      | Packaging, licences, parity (316–319)        | planned         | [S44](sprints/S44/sprint.md)      | Plus 328 (Linux flow quarantine)                              |
+| #    | Milestone                                   | Status          | Sprint                            | Note                                                          |
+| ---- | ------------------------------------------- | --------------- | --------------------------------- | ------------------------------------------------------------- |
+| 12.1 | Toolchain and spikes (281–285)              | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism |
+| 12.2 | Playback in the canvas (286–291)            | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode       |
+| 12.3 | One player API, sound (292–297)             | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound     |
+| 12.4 | Video export without sound (298–303)        | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane unrun (no Docker), see TD-080                     |
+| 12.5 | Sound export, A/V sync, options (304–310)   | planned         | [S42](sprints/S42/sprint.md)      | After TD-080 (engine lane must run once)                      |
+| 12.6 | Fallbacks, robustness, MVD2 spike (311–315) | planned         | [S43](sprints/S43/sprint.md)      | Plus 330; spike 311 decides 319                               |
+| 12.7 | Packaging, licences, parity (316–319)       | planned         | [S44](sprints/S44/sprint.md)      | Plus 328 (Linux flow quarantine)                              |
 
 ## Open / unprioritised
 

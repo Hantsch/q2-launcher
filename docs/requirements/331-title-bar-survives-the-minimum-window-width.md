@@ -40,7 +40,7 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 ## Deliverables
 
 - [x] **D1 — The title bar fits 940 px: icon-only nav below `xl`, proven by one flow.**
-  Files: `src/renderer/src/components/shell/TitleBar.tsx`, new `scripts/flows/title-bar-min-width.mjs`, `scripts/flows/areas.json`, `docs/design/README.md`, `CHANGELOG.md`.
+      Files: `src/renderer/src/components/shell/TitleBar.tsx`, new `scripts/flows/title-bar-min-width.mjs`, `scripts/flows/areas.json`, `docs/design/README.md`, `CHANGELOG.md`.
   - Archetype DS-A0 shell chrome; reference is the app itself. No new kit component; token literals in `NavItem` (`text-compact`, `tracking-[0.14em]`, the `rgb()` glow) are left untouched (story 344 owns them).
   - `NavItem`: the visible label becomes `<span className="sr-only xl:not-sr-only">{label}</span>` (give it `data-nav-label`), the button gets `title={label}`; padding `px-3 xl:px-4`. Icon, `aria-current`, planned dot and active underline stay. Tailwind `lg` = 1024 px (no custom breakpoint in `styles/index.css`).
   - The right-hand `div` (UpdateButton, utility modules, Settings, separator, window buttons) gets `shrink-0`. Wordmark outer `div` gets `data-testid="titlebar-wordmark"`; its existing size step at `lg` stays.
@@ -73,8 +73,9 @@ Summary: NavItem labels are `sr-only xl:not-sr-only` with `title` and `data-nav-
 Change type: fix
 Commit message: `331: title bar keeps Settings and window controls in view at 940 (icon-only nav below xl)`
 Decisions:
+
 - Label breakpoint moved from `lg` to `xl`: labels at 1024 overflowed the bar by ~153 px (flow-measured). AC2 holds literally (icons below `lg`, labels at 1280); the flow's 1024 step asserts icons-only plus no overflow.
 - design-scan: 6 hits on TitleBar.tsx, all on untouched lines (story 344 / DS-C1 own them), none new.
-Verification: build, typecheck, lint green; `npx vitest run --changed HEAD` green (3 tests). Flow `npm run ui:flows -- scripts/flows/title-bar-min-width.mjs` passed (28 s): AC1/AC2/AC3 steps plus 1024 and 1280 steps; mutation check (label made visible) made it fail. Review 1 (default): PASS on AC1-3, no bugs; only `lg`/`xl` wording drift, fixed in this file.
-BLOCKER: `e2e-story` (`--affected`) selects essentially every flow (all declare nav-* testids) and each slice call was moved to the background at ~180 s, so the slices are INCONCLUSIVE, not observed. Needs the sprint gate (`npm run ui:flows`) to confirm no neighbouring flow clicks nav items by visible text.
-tiers: D 1 / hard 0 · review default · cycles 1 · agents 7
+  Verification: build, typecheck, lint green; `npx vitest run --changed HEAD` green (3 tests). Flow `npm run ui:flows -- scripts/flows/title-bar-min-width.mjs` passed (28 s): AC1/AC2/AC3 steps plus 1024 and 1280 steps; mutation check (label made visible) made it fail. Review 1 (default): PASS on AC1-3, no bugs; only `lg`/`xl` wording drift, fixed in this file.
+  BLOCKER: `e2e-story` (`--affected`) selects essentially every flow (all declare nav-* testids) and each slice call was moved to the background at ~180 s, so the slices are INCONCLUSIVE, not observed. Needs the sprint gate (`npm run ui:flows`) to confirm no neighbouring flow clicks nav items by visible text.
+  tiers: D 1 / hard 0 · review default · cycles 1 · agents 7

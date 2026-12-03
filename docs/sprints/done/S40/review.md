@@ -4,11 +4,11 @@ Tech-debt sprint: the unit tests no longer depend on the Windows TEMP form or th
 
 ## Overview
 
-| Story | Status | Commit |
-| ----- | ------ | ------ |
-| 346 Test temp paths are canonical, the zone is pinned | done | `9356496c` 346: canonical test temp dirs via helper, TZ pinned, guards in test-kit |
-| 347 Tests run on the shipped Node, waits have one budget | done | `f10be750` 347: Node 24 parity warn/refuse, 10 s wait budget, 60 s timeouts, margin list |
-| 345 The sprint gate runs the release check's shape | done | `baf5553a` 345: check:runner runs ci.yml checks under runner env; sprint gate row + profile test key |
+| Story                                                    | Status | Commit                                                                                               |
+| -------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| 346 Test temp paths are canonical, the zone is pinned    | done   | `9356496c` 346: canonical test temp dirs via helper, TZ pinned, guards in test-kit                   |
+| 347 Tests run on the shipped Node, waits have one budget | done   | `f10be750` 347: Node 24 parity warn/refuse, 10 s wait budget, 60 s timeouts, margin list             |
+| 345 The sprint gate runs the release check's shape       | done   | `baf5553a` 345: check:runner runs ci.yml checks under runner env; sprint gate row + profile test key |
 
 ## Implemented stories
 
@@ -42,11 +42,11 @@ All criteria of 345, 346 and 347 are proven by named tests listed in each story'
 
 ## Tier record
 
-| Story | Ds | hard Ds | Review | Cycles | Agents | Build min |
-| ----- | -- | ------- | ------ | ------ | ------ | --------- |
-| 346 | 16 | 0 | default | 1 | 17 | 21 |
-| 347 | 5 | 1 | default | 1 | 9 | 23 |
-| 345 | 3 | 0 | default | 1 | 5 | 10 |
-| Total | 24 | 1 | default ×3 | 3 | 31 | 54 |
+| Story | Ds  | hard Ds | Review     | Cycles | Agents | Build min |
+| ----- | --- | ------- | ---------- | ------ | ------ | --------- |
+| 346   | 16  | 0       | default    | 1      | 17     | 21        |
+| 347   | 5   | 1       | default    | 1      | 9      | 23        |
+| 345   | 3   | 0       | default    | 1      | 5      | 10        |
+| Total | 24  | 1       | default ×3 | 3      | 31     | 54        |
 
 No second-stage (hard) review ran, so none found anything the default review missed.
