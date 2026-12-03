@@ -27,6 +27,9 @@ cd "$SRC"
 [ -d .git ] || { git init -q; git remote add origin "$REPO"; }
 git fetch -q --depth 1 origin "$COMMIT"
 git checkout -q -f "$COMMIT"
+# On a Windows bind mount the stat cache can match a file an earlier run patched, so reset --hard
+# would keep it; without an index every tracked file is rewritten from the commit.
+rm -f .git/index
 git reset -q --hard "$COMMIT"
 git clean -fdxq
 

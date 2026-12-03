@@ -1,18 +1,13 @@
-PASS a clean build writes q2pro.js and q2pro.wasm (40s)
+PASS a clean build writes q2pro.js and q2pro.wasm (39s)
 PASS the build checks out the UPSTREAM commit (0s)
-PASS a patch that does not apply fails the build and writes no artefact (7s)
-PASS two builds produce the same wasm hash (73s)
-PASS check-config shows curl and openal disabled and no server or game target (30s)
+PASS a patch that does not apply fails the build and writes no artefact (10s)
+PASS two builds produce the same wasm hash (80s)
+PASS check-config shows curl and openal disabled and no server or game target (28s)
 PASS the artefact carries no server, game, curl or openal symbols (1s)
-PASS each optimisation level builds its own artefact (185s)
+PASS each optimisation level builds its own artefact (181s)
 PASS a build leaves the working tree clean (0s)
-all checks passed
-
-# partial run (--only=patch)
-PASS a patch that does not apply fails the build and writes no artefact (8s)
-all checks passed
-
-# partial run (--only=clean)
-PASS a clean build writes q2pro.js and q2pro.wasm (44s)
-PASS a build leaves the working tree clean (0s)
+PASS the build output has no warning about an invalid exported function or runtime method (0s)
+PASS the built module exposes the emscripten main-loop pause and resume exports (0s)
+PASS the default build links -O2 for the web without assertions (0s)
+PASS the debug build carries -O0 -g -sASSERTIONS=2 into resources/engine/debug (55s)
 all checks passed

@@ -1,0 +1,105 @@
+{
+  "ac3": {
+    "pass": true,
+    "first": 9,
+    "last": 68
+  },
+  "ac4": {
+    "pass": true,
+    "state": {
+      "version": 1,
+      "frame_seq": 69,
+      "demo_state": 2,
+      "position_ms": 1426,
+      "frames_read": 14,
+      "file_progress": 0.03399386629462242,
+      "paused": 0,
+      "seeking": 0,
+      "speed": 1,
+      "pov_client": 0,
+      "stats": [100, 0, 0, 0],
+      "error_seq": 0,
+      "map": "demo1",
+      "pov_name": "Player",
+      "error": ""
+    }
+  },
+  "ac5": {
+    "pass": true,
+    "samples": 39,
+    "maxDeviation": 0.9300000000000068
+  },
+  "ac6": {
+    "pass": true,
+    "position": 11426,
+    "positions": [11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426, 11426]
+  },
+  "ac7": {
+    "pass": true,
+    "pauseChange": 0.053019602993012185,
+    "restoreChange": 0
+  },
+  "ac8": {
+    "pass": true,
+    "sawSeeking": true,
+    "position": 20042
+  },
+  "ac9": {
+    "pass": true,
+    "relativePosition": 15042,
+    "percentPosition": 13542,
+    "percentProgress": 0.5009534955024719
+  },
+  "ac13": {
+    "pass": true,
+    "forwardDelta": 1,
+    "backDelta": -1,
+    "paused": [1, 1]
+  },
+  "ac10": {
+    "pass": true,
+    "error": "CL_ParseServerMessage: illegible server message: 255",
+    "demo_state": 4
+  },
+  "ac11": {
+    "pass": true,
+    "frames_read": [2, 3]
+  },
+  "ac12": {
+    "pass": true,
+    "fov": ["90", "90"],
+    "warning": "q2l_set_cvar: fov is not settable by the host",
+    "crosshair": ["1", "0"]
+  },
+  "ac1": {
+    "pass": true,
+    "exports": [
+      "q2l_init",
+      "q2l_resize",
+      "q2l_render_size",
+      "q2l_audio_take",
+      "q2l_audio_consumed",
+      "q2l_audio_capture",
+      "q2l_step",
+      "q2l_seed",
+      "q2l_frames_rendered",
+      "q2l_capture_begin",
+      "q2l_capture_end",
+      "q2l_console",
+      "q2l_demo_eof",
+      "q2l_frame",
+      "q2l_state",
+      "q2l_seek",
+      "q2l_set_paused",
+      "q2l_set_speed",
+      "q2l_set_volume",
+      "q2l_set_cvar",
+      "q2l_play_demo"
+    ],
+    "missing": []
+  },
+  "cspViolations": 0,
+  "cspViolationSamples": [],
+  "engineError": null,
+  "failures": []
+}

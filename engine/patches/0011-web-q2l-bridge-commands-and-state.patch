@@ -65,7 +65,7 @@ index a2eb9dc..ef74113 100644
                      "********************\n", com_errorMsg);
 diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
 new file mode 100644
-index 0000000..519d4c2
+index 0000000..71b2864
 --- /dev/null
 +++ b/src/unix/q2l_bridge.c
 @@ -0,0 +1,375 @@
@@ -201,7 +201,7 @@ index 0000000..519d4c2
 +    // position. cl.time lerps from servertime - frametime up to servertime,
 +    // which gives the sub-frame part.
 +    sub = cl.time - (cl.servertime - CL_FRAMETIME);
-+    s->position_ms = cls.demo.frames_read * 100 + Q_clip(sub, 0, 99);
++    s->position_ms = cls.demo.frames_read * 100 + Q_clip(sub, 0, 100);
 +    s->frames_read = cls.demo.frames_read;
 +    s->file_progress = cls.demo.file_progress;
 +    s->paused = sv_paused->integer != 0;

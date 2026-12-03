@@ -3,14 +3,14 @@ From: Q2 Launcher <engine@q2launcher.invalid>
 Date: Thu, 1 Jan 2026 00:00:00 +0000
 Subject: [PATCH 12/12] web: capture the engine one picture per step
 
-Deterministic capture for the launcher's video export: between q2l_capture_begin and q2l_capture_end every q2l_step renders exactly one picture, decided by the demo, the seed and the step sequence, never by the host clock. Begin saves and forces cl_async 1, r_maxfps 0, cl_flares 0 and cl_paused 0 (the host pauses before a capture, and a paused demo would render the same picture every step), activates the client so a blurred page cannot drop it to 60 fps, runs a queued seek at once so it cannot land inside the capture, seeds the random generator, clears leftover particles and temp entities and starts the client clock at the beginning of the current server frame, so two captures after the same seek lerp alike; end restores every saved cvar, the pause and the activation. While capturing, a frame takes com_eventTime from the stepped clock. q2l_state_t's frame_seq becomes the refresh counter, q2l_frames_rendered, instead of a count of frame calls. A capture of width x height sets the canvas drawing buffer to that size, runs the mode change for it and scales the HUD with the height, scr_scale = max(1, height / 480), so an export at any resolution keeps the 640x480 HUD proportion; end restores scr_scale and leaves the buffer to the host, which locks the canvas against its own resizing for the capture and restores the size after it. q2l_render_size reports the size the refresh draws at. Width and height of 0, 0 keep the canvas size and scr_scale.
+Deterministic capture for the launcher's video export: between q2l_capture_begin and q2l_capture_end every q2l_step renders exactly one picture, decided by the demo, the seed and the step sequence, never by the host clock. Begin saves and forces cl_async 1, r_maxfps 0, cl_flares 0 and cl_paused 0 (the host pauses before a capture, and a paused demo would render the same picture every step), activates the client so a blurred page cannot drop it to 60 fps, runs a queued seek at once so it cannot land inside the capture, seeds the random generator, clears leftover particles and temp entities and starts the client clock at the beginning of the current server frame, so two captures after the same seek lerp alike; end restores every saved cvar, the pause and the activation. Begin and end publish q2l_state_t at once, so a host that reads it before the next step sees the capture's start and the restored pause. While capturing, a frame takes com_eventTime from the stepped clock. q2l_state_t's frame_seq becomes the refresh counter, q2l_frames_rendered, instead of a count of frame calls. A capture of width x height sets the canvas drawing buffer to that size, runs the mode change for it and scales the HUD with the height, scr_scale = max(1, height / 480), so an export at any resolution keeps the 640x480 HUD proportion; end restores scr_scale and leaves the buffer to the host, which locks the canvas against its own resizing for the capture and restores the size after it. q2l_render_size reports the size the refresh draws at. Width and height of 0, 0 keep the canvas size and scr_scale.
 ---
  meson.build                 |   2 +-
  src/unix/q2l_bridge.c       |  18 +++++-
  src/unix/q2l_bridge.h       |  15 +++++
- src/unix/q2l_step.c         | 153 +++++++++++++++++++++++++++++++++++++++++++-
+ src/unix/q2l_step.c         | 159 +++++++++++++++++++++++++++++++++++++++++++-
  src/unix/video/emscripten.c |  18 +++++-
- 5 files changed, 201 insertions(+), 5 deletions(-)
+ 5 files changed, 207 insertions(+), 5 deletions(-)
 
 diff --git a/meson.build b/meson.build
 index af1e80d..51fb3f5 100644
@@ -26,7 +26,7 @@ index af1e80d..51fb3f5 100644
      '-sINVOKE_RUN=0',
      '--profiling-funcs',
 diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
-index 519d4c2..f34fcae 100644
+index 71b2864..9012510 100644
 --- a/src/unix/q2l_bridge.c
 +++ b/src/unix/q2l_bridge.c
 @@ -112,7 +112,9 @@ void q2l_write_state(void)
@@ -92,7 +92,7 @@ index d2a172e..1f8425f 100644
 +// capture the host owns the buffer size; it also restores it after the end.
 +void q2l_set_buffer_size(int width, int height);
 diff --git a/src/unix/q2l_step.c b/src/unix/q2l_step.c
-index 46dcd16..ffefbff 100644
+index 46dcd16..f0cab55 100644
 --- a/src/unix/q2l_step.c
 +++ b/src/unix/q2l_step.c
 @@ -41,7 +41,8 @@ q2l_step
@@ -105,7 +105,7 @@ index 46dcd16..ffefbff 100644
  =================
  */
  EMSCRIPTEN_KEEPALIVE void q2l_step(int ms)
-@@ -68,6 +69,156 @@ EMSCRIPTEN_KEEPALIVE int q2l_frames_rendered(void)
+@@ -68,6 +69,162 @@ EMSCRIPTEN_KEEPALIVE int q2l_frames_rendered(void)
      return com_framesRendered;
  }
  
@@ -228,6 +228,10 @@ index 46dcd16..ffefbff 100644
 +        cl.keylerpfrac = 0;
 +#endif
 +    }
++
++    // Begin moves the clock and may run a seek: publish now, or a host reading
++    // q2l_state before the first step sees the frame before the capture.
++    q2l_write_state();
 +}
 +
 +EMSCRIPTEN_KEEPALIVE void q2l_capture_end(void)
@@ -253,6 +257,8 @@ index 46dcd16..ffefbff 100644
 +        Z_Free(q2l_capture.scr_scale);
 +        q2l_capture.scr_scale = NULL;
 +    }
++
++    q2l_write_state();
 +
 +    // Cleared last: an ERR_DROP during the restore leaves the capture open, so
 +    // a second end restores everything again.

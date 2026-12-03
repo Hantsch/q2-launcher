@@ -1,33 +1,33 @@
 {
   "size": {
     "wasmGzipBytes": {
-      "max": null,
-      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+      "max": 600000,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: 413237 bytes gzip + 25 %, rounded up to 0.1 MB"
     }
   },
   "time": {
     "startupMs": {
-      "maxFactor": null,
-      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
     },
     "firstFrameMs": {
-      "maxFactor": null,
-      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
     },
     "meanFrameMs": {
-      "maxFactor": null,
-      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
     },
     "step1080pMs": {
-      "maxFactor": null,
-      "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
     }
   },
   "reference": {
-    "step1080pMs": null,
-    "cpu": null,
-    "gpu": null,
-    "date": null,
-    "origin": "unmeasured - run npm run engine:build, engine:budget -- --baseline, engine:budget -- --pin (story 298)"
+    "step1080pMs": 0.25,
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+    "gpu": "NVIDIA GeForce RTX 4080",
+    "date": "2026-12-03",
+    "origin": "npm run engine:budget -- --renderer=gpu --reference"
   }
 }

@@ -24,7 +24,8 @@ Object.assign(document.body.style, { margin: '0', background: '#000' })
 watchCsp()
 
 const canvas = document.createElement('canvas')
-canvas.id = 'canvas'
+// The engine's video driver binds to this id (patch 0009).
+canvas.id = 'q2l-engine-canvas'
 canvas.width = WIDTH
 canvas.height = HEIGHT
 Object.assign(canvas.style, { display: 'block', width: `${WIDTH}px`, height: `${HEIGHT}px` })
