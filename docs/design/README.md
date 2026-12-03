@@ -143,24 +143,25 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 
 ### The kit — in code
 
-| Part                                                                                            | Use                                                                             |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`; `sm`/`md`/`lg`)                      | every clickable rectangle with a word                                           |
-| `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip) |
-| `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                     |
-| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                              |
-| `Switch`                                                                                        | an on/off setting in a setting row                                              |
-| `Checkbox`                                                                                      | an on/off filter or option in a list                                            |
-| `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                               |
-| `SegmentedControl`                                                                              | a choice of one among 2–4 modes in a toolbar                                    |
-| `MultiSelect`, `DateRangePicker`                                                                | a choice of many, a date filter                                                 |
-| `Tabs` + `TabPanel`                                                                             | switching panels inside one view (manual activation, arrow keys)                |
-| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                       | surfaces, the stencil label, separation, label/value rows                       |
-| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot` | status words and dots                                                           |
-| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                              | empty, loading, progress                                                        |
-| `Modal`, `ConfirmDialog`, `NameDialog`                                                          | every dialog                                                                    |
-| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                        | overlays                                                                        |
-| `ErrorBoundary`                                                                                 | the render-crash fallback, scoped per module                                    |
+| Part                                                                                            | Use                                                                                |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`; `sm`/`md`/`lg`)                      | every clickable rectangle with a word                                              |
+| `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip)    |
+| `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                        |
+| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                                 |
+| `Switch`                                                                                        | an on/off setting in a setting row                                                 |
+| `Checkbox`                                                                                      | an on/off filter or option in a list                                               |
+| `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                                  |
+| `PageHeader`                                                                                    | a view's `h1`, one status line, the view's actions; `strip` for the browser header |
+| `SegmentedControl`                                                                              | a choice of one among 2–4 modes in a toolbar                                       |
+| `MultiSelect`, `DateRangePicker`                                                                | a choice of many, a date filter                                                    |
+| `Tabs` + `TabPanel`                                                                             | switching panels inside one view (manual activation, arrow keys)                   |
+| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                       | surfaces, the stencil label, separation, label/value rows                          |
+| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot` | status words and dots                                                              |
+| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                              | empty, loading, progress                                                           |
+| `Modal`, `ConfirmDialog`, `NameDialog`                                                          | every dialog                                                                       |
+| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                        | overlays                                                                           |
+| `ErrorBoundary`                                                                                 | the render-crash fallback, scoped per module                                       |
 
 ### Planned parts — planned
 
@@ -170,7 +171,6 @@ callers onto it; the reference then imports the kit's copy.
 
 | Part                            | Use                                                                                | Replaces                                                                                                                                                                |
 | ------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PageHeader`                    | a view's `h1`, one status line, the view's actions                                 | 8 hand-built headers (`LibraryView`, `SettingsView`, `PlannedModuleView`, `ConfigListScreen`, `DownloadsView`, `ModsView`, `ReplaysView`, `ServersToolbar`)             |
 | `SectionHeader`                 | the `h2` of a panel, settings section or detail pane, with description and actions | `SettingsSection`'s 16 px title, per-panel titles, `ServerDetailHeader`'s title                                                                                         |
 | `StatTile`                      | one number with its label                                                          | `LibraryView`'s local `StatTile` (20 px), `PlaytimeTile`'s value cells                                                                                                  |
 | `SelectableRow`                 | a list row the user picks; chosen = flame bar + tint                               | raw row buttons in `ConfigListScreen`, `DemoFolderRow`, `CareItemRow`, `ControlsRow`, `ControlsEntryRow`                                                                |
@@ -184,7 +184,7 @@ callers onto it; the reference then imports the kit's copy.
 
 | Need                                                                       | Component                                                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| a view's title and actions                                                 | `PageHeader` (planned)                                                               |
+| a view's title and actions                                                 | `PageHeader`                                                                         |
 | a panel/section title                                                      | `SectionHeader` (planned)                                                            |
 | the one action a dialog or empty state exists for                          | `Button variant="primary"`                                                           |
 | the view's main action while PLAY owns the window                          | `Button variant="neutral"` (`sm` in a header)                                        |
@@ -241,7 +241,7 @@ callers onto it; the reference then imports the kit's copy.
 - **DS-C4 Overlays from the kit — partly.** Portals and full-window layers only in the kit.
   Today: `AssignmentsMenu` and `BindSlot` build their own.
 - **DS-C5 Tabs from the kit — in code.** `role="tablist"` only inside `Tabs` (tested).
-- **DS-C6 Page header — planned.** See `PageHeader`.
+- **DS-C6 Page header — in code.** See `PageHeader`.
 - **DS-C7 Tables — planned.** See `DataTable`.
 - **DS-C8 Status words — in code.** `Badge` tones: `neutral` facts, `flame` the active/default
   thing, `success`/`warning`/`danger` state, `strogg` live telemetry.
@@ -453,7 +453,7 @@ in the script's `ALLOW` table (keycap step, wordmark, the crash fallback, a chat
 | DS-C3  | 0    | 0     | browser dialog                                      |
 | DS-C4  | 2    | 2     | portal / full-window layer outside the kit          |
 | DS-C5  | 0    | 0     | hand-built tab strip                                |
-| DS-C6  | 8    | 8     | hand-built page header                              |
+| DS-C6  | 0    | 0     | hand-built page header                              |
 | DS-C7  | 3    | 3     | hand-built table                                    |
 | DS-C10 | 3    | 2     | pre-wrapped or HTML text                            |
 | DS-V1  | 3    | 1     | literal UI text                                     |
@@ -501,7 +501,7 @@ gaps, **mixed** = kit plus hand-built shapes, **own** = mostly hand-built.
 
 | Screen           | Files                                                                                                                                                                                                                                                                    | Archetype         | Kit   | Main gaps                                                                                                                                                                                                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shell chrome     | `components/shell/*` (`TitleBar`, `InstallationRail`, `ActionBar`, `UpdatePopover`, `NavJobBadge`), `ui/Toasts`                                                                                                                                                          | A0                | mixed | raw nav and rail buttons; literal glow shadows; ActionBar select asks for 24 px, renders 36                                                                                                            |
+| Shell chrome     | `components/shell/*` (`TitleBar`, `InstallationRail`, `ActionBar`, `UpdatePopover`, `NavJobBadge`), `ui/Toasts`                                                                                                                                                          | A0                | mixed | raw nav and rail buttons; literal glow shadows; ActionBar select asks for 24 px, renders 36                                                                                                                                            |
 | Home             | `modules/home/HomeView`, `NewsHero`, `components/Slide*`, `dashboard/*`                                                                                                                                                                                                  | A5                | mixed | 5 raw carousel buttons; raw tile buttons; `text-base` tile values; tracking literals ; review: hero pushes the tiles under the action bar, tiles misaligned                                                                            |
 | Library          | `views/LibraryView`, `components/installations/{ChecksList,RunnerSection,EngineSection}`                                                                                                                                                                                 | A1                | kit   | hand-built header and StatTile (20 px); runner pills; `Select h-7` override                                                                                                                                                            |
 | Config list      | `modules/config/components/ConfigListScreen`, `InstallationProfilesPanel`                                                                                                                                                                                                | A1                | mixed | hand-built header; raw row buttons (SelectableRow) ; review: wrong frame (`max-w-[92rem]`), list is not cards                                                                                                                          |

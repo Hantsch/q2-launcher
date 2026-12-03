@@ -260,7 +260,8 @@
         "servers-scan-settings",
         "servers-master-sources",
         "replays-name-templates",
-        "harness-offscreen"
+        "harness-offscreen",
+        "page-header-geometry"
       ],
       "why": "Settings sections and the native dialogs they open for folders and files."
     },
@@ -380,7 +381,7 @@
         "installation-remove-from-disk",
         "mods-install-refused",
         "servers-detail",
-        "config-header-geometry"
+        "page-header-geometry"
       ],
       "why": "Shared primitives, drag and drop, overlays and toasts are used by every module; these flows drive dialogs, menus, tabs, drag lists and pickers."
     },

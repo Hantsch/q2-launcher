@@ -37,7 +37,7 @@ export const RULES = {
   'DS-C3': 'browser dialog',
   'DS-C4': 'hand-built overlay outside the kit',
   'DS-C5': 'hand-built tab strip',
-  'DS-C6': 'hand-built page header (planned PageHeader)',
+  'DS-C6': 'hand-built page header (use PageHeader)',
   'DS-C7': 'hand-built table (planned DataTable)',
   'DS-C10': 'raw multi-line or HTML text outside the code view',
   'DS-V1': 'literal UI text instead of an i18n key',

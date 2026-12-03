@@ -24,6 +24,7 @@ import { EngineBadge } from '@renderer/components/ui/EngineBadge'
 import { HoverCard } from '@renderer/components/ui/HoverCard'
 import { Menu } from '@renderer/components/ui/Menu'
 import { Popover } from '@renderer/components/ui/Popover'
+import { PageHeader } from '@renderer/components/ui/PageHeader'
 import {
   Badge,
   Divider,
@@ -47,7 +48,6 @@ import {
   ChoiceCard,
   DataTable,
   InputSm,
-  PageHeader,
   SectionHeader,
   SelectableRow,
   SelectSm,
@@ -405,14 +405,14 @@ export function KitScreen() {
           </KeyValue>
           <KeyValue label={t('common.label.engine')}>R1Q2</KeyValue>
         </div>
-      </Block>
-
-      <Block id="Planned" title="Parts the kit is missing" planned>
         <PageHeader
           title={t('common.label.library')}
           subtitle={t('library.subtitle', { count: 13 })}
           actions={<Button size="sm">{t('rail.add')}</Button>}
         />
+      </Block>
+
+      <Block id="Planned" title="Parts the kit is missing" planned>
         <SectionHeader
           title={t('settings.section.appearance')}
           description={t('settings.sectionHint.appearance')}

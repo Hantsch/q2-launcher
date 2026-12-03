@@ -10,3 +10,16 @@
 - 2026-12-03 12:11 · 331 · review 1 · started
 - 2026-12-03 12:14 · 331 · review 1 · done
 - 2026-12-03 12:14 · 331 · story · blocked: e2e-story affected slices not observable
+- 2026-12-03T12:14:37 · 336 · build · started
+- 2026-12-03 12:14 · 336 · D1 PageHeader in kit · started
+- 2026-12-03 12:18 · 336 · D1 PageHeader in kit · done
+- 2026-12-03 12:18 · 336 · D2 column screens · started
+- 2026-12-03 12:21 · 336 · D2 column screens · done
+- 2026-12-03 12:21 · 336 · D3 strip screens · started
+- 2026-12-03 12:26 · 336 · D3 strip screens · done
+- 2026-12-03 12:26 · 336 · verify · started
+- 2026-12-03 12:30 · 336 · verify · narrow: unit/lint/build green; affected e2e exceeded ceiling, running named flows
+- 2026-12-03 12:45 · 336 · verify · done
+- 2026-12-03 12:45 · 336 · review 1 · started
+- 2026-12-03 12:46 · 336 · review 1 · done
+- 2026-12-03 12:46 · 336 · story · done

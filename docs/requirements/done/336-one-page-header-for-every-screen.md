@@ -1,7 +1,7 @@
 ---
 id: 336
 title: One page header for every screen
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,10 +14,10 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The kit exports `PageHeader`; the reference page shows it in place of its planned marker.
-- [ ] **AC2** — Library, Config list, Downloads, Mods, Servers, Demos, Settings and Assets render their header with it.
-- [ ] **AC3** — The design scan reports no DS-C6 hit.
-- [ ] **AC4** — Header title, count and actions line up at the same position on every collection page at 1280x800.
+- [x] **AC1** — The kit exports `PageHeader`; the reference page shows it in place of its planned marker.
+- [x] **AC2** — Library, Config list, Downloads, Mods, Servers, Demos, Settings and Assets render their header with it.
+- [x] **AC3** — The design scan reports no DS-C6 hit.
+- [x] **AC4** — Header title, count and actions line up at the same position on every collection page at 1280x800.
 
 ## Open Questions
 
@@ -92,3 +92,12 @@ Review: → default — the wrong-looking-right risk (a screen keeping its own `
 - AC4 → e2e `scripts/flows/page-header-geometry.mjs` › flow `page-header-geometry` — header geometry on Library, Config list, Downloads, Assets, Mods at 1280x800 (D2 + D3; see Decisions for what "same position" measures)
 
 ## Done
+
+Eight screens (Library, Config list, Downloads, Settings, Assets, Mods, Demos, Servers) now render the kit `PageHeader` (`strip` on Mods/Demos/Servers); the reference page shows it as a kit part and the design scan reports no DS-C6 hit. Mods shows its installation as one status line; Assets drops its icon tile.
+
+Change type: feat
+Commit message: 336: PageHeader in the kit, all eight screens use it; page-header-geometry flow
+Verification: narrow gate. build, typecheck, lint, `vitest run --changed HEAD` (201), design-scan/design-reference/flow-select tests green; design scan: no hit on changed lines, DS-C6 0. e2e: `ui:flows -- --affected --shard` exceeded the 10-minute ceiling (one slice stopped, ~26 flows passed, 1 care-drift-sync-now timeout that passed on a single rerun; second slice never run). Instead run by name and passed: page-header-geometry, config-header-geometry, mods-view, mods-catalog, mods-detail, care-drift-sync-now, replays-installation-scope, replays-scope-none-selected, home-tile-states, servers-module-shell/list-states/refresh-shown/scan-settings, replays-module-shell/list-empty/playback-mode, downloads-tab/badge-count, settings-downloads-section, demo-actions-bind, home-route-roundtrip/dashboard-arrange/dashboard-keyboard. Not run: the rest of the affected selection (never observed).
+AC -> test: AC1 PageHeader.test.tsx + design-reference.test.mjs passed; AC2+AC4 flow page-header-geometry passed; AC3 design-scan.test.mjs "the renderer has no hand-built page header" passed. No manual residue. Review: stage 1 PASS, no cycles.
+Decisions: `ui-kit` area was at the 12-flow cap, so page-header-geometry replaced config-header-geometry there (still in 3 other areas); it is registered only under `ui-kit` and settings, so a lone change to ServersToolbar/ModsView may not select it under --affected (open point for the maintainer). Flows must run against `build:dev`: after `npm run build` (production) nav-mods is absent and every mods flow fails at its first click. Replays header actions gap changed gap-4 to gap-2 and items-end alignment (consequence of PageHeader).
+tiers: D 3 / hard 0 · review default · cycles 0 · agents 6

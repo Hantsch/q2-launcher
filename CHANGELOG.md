@@ -19,6 +19,7 @@ version section when a release actually ships.
 
 ### Changed
 
+- Every screen has the same page header; Mods shows its installation as one line.
 - The launcher window appears right away, before settings finish loading.
 - Large server and demo lists sort faster, and downloads no longer slow the window down.
 

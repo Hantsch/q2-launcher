@@ -6,6 +6,7 @@ import type { DownloadFailure } from '@shared/modules/downloads'
 import { useLauncher } from '../../store/useLauncher'
 import { useModuleMutation, useModuleQuery } from '../../lib/useModuleQuery'
 import { formatBytes } from '../../lib/format'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState, KeyValue, Panel, SectionLabel } from '../../components/ui/primitives'
 import {
   dismissDownloadFailure,
@@ -133,12 +134,10 @@ export function DownloadsView() {
   return (
     <div className="h-full overflow-y-auto scrollbar-gutter-stable">
       <div className="mx-auto max-w-3xl space-y-4 p-6">
-        <header className="space-y-1">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.downloads')}
-          </h1>
-          <p className="text-xs text-ink-muted">{t('module.downloads.description')}</p>
-        </header>
+        <PageHeader
+          title={t('common.label.downloads')}
+          subtitle={t('module.downloads.description')}
+        />
 
         <Panel className="space-y-2 p-4">
           <SectionLabel>{t('downloads.cache.title')}</SectionLabel>

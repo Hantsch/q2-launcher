@@ -11,7 +11,7 @@ import {
   SettingsScreen,
 } from './archetypes'
 import { KitScreen, TokensScreen } from './kit-screens'
-import { PageHeader } from './planned'
+import { PageHeader } from '@renderer/components/ui/PageHeader'
 
 interface ReferenceScreen {
   /** The URL hash that opens it alone: `design.html#<id>`. */
@@ -40,14 +40,14 @@ const SCREENS: ReferenceScreen[] = [
     id: 'collection',
     title: 'Collection page',
     rule: 'DS-A1',
-    planned: ['PageHeader', 'StatTile'],
+    planned: ['StatTile'],
     Screen: CollectionScreen,
   },
   {
     id: 'browser',
     title: 'Browser',
     rule: 'DS-A2',
-    planned: ['PageHeader', 'SearchField', 'SelectableRow', 'SectionHeader', 'DataTable'],
+    planned: ['SearchField', 'SelectableRow', 'SectionHeader', 'DataTable'],
     Screen: BrowserScreen,
   },
   {
@@ -61,7 +61,7 @@ const SCREENS: ReferenceScreen[] = [
     id: 'settings',
     title: 'Settings page',
     rule: 'DS-A4',
-    planned: ['PageHeader', 'SectionHeader'],
+    planned: ['SectionHeader'],
     Screen: SettingsScreen,
   },
   {

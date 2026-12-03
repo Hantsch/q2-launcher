@@ -10,7 +10,6 @@ import { FIELD_BASE, Input, type SelectOption } from '@renderer/components/ui/co
  * `src/renderer/src/components/ui/` - then the reference imports the kit's and this copy goes.
  */
 export const PLANNED_PARTS = [
-  'PageHeader',
   'SectionHeader',
   'StatTile',
   'SelectableRow',
@@ -20,34 +19,6 @@ export const PLANNED_PARTS = [
   'SearchField',
   'Control size sm',
 ] as const
-
-/** A view's title line: h1, one status line, the view's actions on the right. */
-export function PageHeader({
-  title,
-  subtitle,
-  actions,
-  className,
-}: {
-  title: string
-  subtitle?: ReactNode
-  actions?: ReactNode
-  className?: string
-}) {
-  return (
-    <header
-      data-planned="PageHeader"
-      className={cn('flex flex-wrap items-end justify-between gap-3', className)}
-    >
-      <div className="min-w-0 space-y-1">
-        <h1 className="font-display text-2xl tracking-title text-ink uppercase">{title}</h1>
-        {subtitle && (
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">{subtitle}</p>
-        )}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </header>
-  )
-}
 
 /** The title of a panel, a settings section or a dialog: h2 on the title step. */
 export function SectionHeader({

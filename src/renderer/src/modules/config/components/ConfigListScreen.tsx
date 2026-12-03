@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight, FilePlus2, SlidersHorizontal } from 'lucide-react'
 import { formatRelativeTime } from '../../../lib/format'
 import { Button } from '../../../components/ui/Button'
+import { PageHeader } from '../../../components/ui/PageHeader'
 import { Badge, EmptyState, Panel, SectionLabel } from '../../../components/ui/primitives'
 import { useConfigProfiles } from '../config-profiles-store'
 import { InstallationProfilesPanel } from '../InstallationProfilesPanel'
@@ -19,26 +20,21 @@ export function ConfigListScreen({
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.config')}
-          </h1>
-          <p className="text-xs text-ink-muted">
-            {t('config.subtitle', { count: profiles.length })}
-          </p>
-        </div>
-
-        <Button
-          variant="neutral"
-          size="sm"
-          data-testid="config-create-profile"
-          icon={<FilePlus2 className="size-3.5" />}
-          onClick={onCreate}
-        >
-          {t('config.newProfile')}
-        </Button>
-      </header>
+      <PageHeader
+        title={t('common.label.config')}
+        subtitle={t('config.subtitle', { count: profiles.length })}
+        actions={
+          <Button
+            variant="neutral"
+            size="sm"
+            data-testid="config-create-profile"
+            icon={<FilePlus2 className="size-3.5" />}
+            onClick={onCreate}
+          >
+            {t('config.newProfile')}
+          </Button>
+        }
+      />
 
       {profiles.length === 0 ? (
         <Panel className="mt-6">

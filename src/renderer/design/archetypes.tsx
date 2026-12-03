@@ -23,12 +23,12 @@ import { Badge, KeyValue, Panel, SectionLabel, StatusDot } from '@renderer/compo
 import { SegmentedControl } from '@renderer/components/ui/SegmentedControl'
 import { TabPanel, Tabs } from '@renderer/components/ui/Tabs'
 import { SettingsNav } from '@renderer/components/settings/SettingsNav'
+import { PageHeader } from '@renderer/components/ui/PageHeader'
 import { cn } from '@renderer/lib/cn'
 import { ChromeFrame } from './ChromeFrame'
 import {
   ChoiceCard,
   DataTable,
-  PageHeader,
   SearchField,
   SectionHeader,
   SelectableRow,
@@ -158,7 +158,7 @@ export function BrowserScreen() {
     <ChromeFrame>
       <div className="flex h-full flex-col">
         <PageHeader
-          className="border-b border-line px-5 py-4"
+          strip
           title={t('common.label.servers')}
           subtitle={
             <>

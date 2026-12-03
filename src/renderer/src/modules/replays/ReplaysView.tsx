@@ -29,6 +29,7 @@ import {
 import { scopeDemoRows, type DemoListScope } from '@shared/replays/list-scope'
 import { Button } from '../../components/ui/Button'
 import { Switch } from '../../components/ui/controls'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/primitives'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
@@ -797,35 +798,36 @@ export function ReplaysView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line px-5 py-4">
-        <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.demos')}
-          </h1>
-          <p className="text-xs text-ink-muted" data-testid="replays-scope-label">
+      <PageHeader
+        strip
+        title={t('common.label.demos')}
+        subtitle={
+          <span data-testid="replays-scope-label">
             {scope.kind === 'installation' && activeInstallation !== null
               ? t('replays.scope.installation', { name: activeInstallation.name })
               : t('replays.scope.all')}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <PlaybackModeSwitch testIdPrefix="replays-playback-mode" />
-          <Switch
-            checked={showAll}
-            onChange={setShowAll}
-            label={t('replays.scope.all')}
-            testId="replays-scope-all"
-          />
-          <Button
-            variant="neutral"
-            onClick={() => void scanStart()}
-            disabled={scanning}
-            data-testid="replays-refresh"
-          >
-            {scanning ? t('common.action.scanning') : t('replays.list.refresh')}
-          </Button>
-        </div>
-      </header>
+          </span>
+        }
+        actions={
+          <>
+            <PlaybackModeSwitch testIdPrefix="replays-playback-mode" />
+            <Switch
+              checked={showAll}
+              onChange={setShowAll}
+              label={t('replays.scope.all')}
+              testId="replays-scope-all"
+            />
+            <Button
+              variant="neutral"
+              onClick={() => void scanStart()}
+              disabled={scanning}
+              data-testid="replays-refresh"
+            >
+              {scanning ? t('common.action.scanning') : t('replays.list.refresh')}
+            </Button>
+          </>
+        }
+      />
 
       <ReplaysListStatus
         listState={listState}

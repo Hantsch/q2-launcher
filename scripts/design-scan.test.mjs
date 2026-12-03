@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { metrics, parseAddedLines, scanText, stripComments, surfaceFiles } from './design-scan.mjs'
 
@@ -136,6 +137,15 @@ describe('design-scan', () => {
     expect(m.byRule['DS-T2']).toEqual({ hits: 1, files: 1 })
     expect(m.fontSizes).toEqual({ sm: 1, base: 1 })
     expect(m.rawButtons).toBe(1)
+  })
+
+  test('the renderer has no hand-built page header', () => {
+    const hits = surfaceFiles().flatMap((f) =>
+      scanText(f, readFileSync(f, 'utf8'))
+        .hits.filter((h) => h.rule === 'DS-C6')
+        .map((h) => `${f}:${h.line}`),
+    )
+    expect(hits).toEqual([])
   })
 
   test('the surface is the renderer sources, style sheets and English locales, no tests', () => {

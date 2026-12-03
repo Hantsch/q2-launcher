@@ -80,7 +80,7 @@ tags) and `index.ts` (drives the stages).
 
 **Renderer** (`src/renderer/src/modules/config/`)
 
-- `ConfigView.tsx` + `components/ConfigListScreen.tsx`, `ConfigDetailHeader.tsx`,
+- `ConfigView.tsx` + `components/ConfigListScreen.tsx` (its header is the kit `PageHeader`), `ConfigDetailHeader.tsx`,
   `ConfigTabStrip.tsx`, `ConfigTabContent.tsx` — layout, profile list, detail header, the tab strip
   (Overview, Settings, Controls, Aliases, Raw File, Care, Unsaved changes).
 - `config-profiles-store.ts` (`useConfigProfiles`, the list) and `lib/ProfileDraftProvider.tsx`

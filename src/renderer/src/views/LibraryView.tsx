@@ -34,6 +34,7 @@ import { RunnerSection } from '../components/installations/RunnerSection'
 import { InstallationTile } from '../components/installations/InstallationTile'
 import { useAddInstallationEntries } from '../components/installations/useAddInstallationEntries'
 import { Menu } from '../components/ui/Menu'
+import { PageHeader } from '../components/ui/PageHeader'
 
 /**
  * The library module's view: every installation with its health and the actions
@@ -54,49 +55,44 @@ export function LibraryView() {
   return (
     <div className="h-full overflow-y-auto scrollbar-gutter-stable">
       <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-              {t('common.label.library')}
-            </h1>
-            <p className="text-xs text-ink-muted">
-              {t('library.subtitle', { count: installations.length })}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Menu items={addEntries} side="below" label={t('rail.add')}>
-              {({ open, toggle }) => (
+        <PageHeader
+          title={t('common.label.library')}
+          subtitle={t('library.subtitle', { count: installations.length })}
+          actions={
+            <>
+              <Menu items={addEntries} side="below" label={t('rail.add')}>
+                {({ open, toggle }) => (
+                  <Button
+                    variant="neutral"
+                    size="sm"
+                    icon={<Plus className="size-3.5" />}
+                    data-testid="library-add"
+                    aria-expanded={open}
+                    aria-haspopup="menu"
+                    onClick={toggle}
+                  >
+                    {t('rail.add')}
+                  </Button>
+                )}
+              </Menu>
+              {installations.length > 0 && (
                 <Button
-                  variant="neutral"
+                  variant="ghost"
                   size="sm"
-                  icon={<Plus className="size-3.5" />}
-                  data-testid="library-add"
-                  aria-expanded={open}
-                  aria-haspopup="menu"
-                  onClick={toggle}
+                  icon={<RefreshCw className={cn('size-3.5', checking && 'animate-spin')} />}
+                  disabled={checking}
+                  onClick={async () => {
+                    setChecking(true)
+                    await validateAll()
+                    setChecking(false)
+                  }}
                 >
-                  {t('rail.add')}
+                  {t('library.revalidateAll')}
                 </Button>
               )}
-            </Menu>
-            {installations.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<RefreshCw className={cn('size-3.5', checking && 'animate-spin')} />}
-                disabled={checking}
-                onClick={async () => {
-                  setChecking(true)
-                  await validateAll()
-                  setChecking(false)
-                }}
-              >
-                {t('library.revalidateAll')}
-              </Button>
-            )}
-          </div>
-        </header>
+            </>
+          }
+        />
 
         {stats && installations.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">

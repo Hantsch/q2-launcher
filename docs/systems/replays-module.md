@@ -33,7 +33,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 
 **Renderer** (`src/renderer/src/modules/replays/`)
 
-- `ReplaysView.tsx`, `components/VirtualDemoList.tsx`, `components/DemoRow.tsx`, `DemoListFilterBar.tsx`, `ReplaysListStatus.tsx` — the list.
+- `ReplaysView.tsx` (header: the kit `PageHeader`), `components/VirtualDemoList.tsx`, `components/DemoRow.tsx`, `DemoListFilterBar.tsx`, `ReplaysListStatus.tsx` — the list.
 - `components/BulkActionBar.tsx`, `components/SelectionSummary.tsx`, `useBulkActions.ts` — the Delete/Tag/Move bar shows from one selected demo (and while an outcome is shown). The detail pane beside the list is empty until a demo is chosen, then its detail, and the selection summary from two.
 - `components/DemoDetailPanel.tsx`, `components/InPlaceField.tsx`, `components/TagInput.tsx`, `components/SidesField.tsx`, `components/SidesEditor.tsx`, `RenameDemoDialog.tsx` — the detail is one view, edited in place: every text fact is an `InPlaceField` saving per field (Enter or leaving it; Escape reverts) through the editor store's single `edit` write path; the roster opens `SidesEditor`, saved when focus leaves it; an archive entry is read-only.
 - `components/DemoCommentsList.tsx` — the detail's time-sorted comments (edit, delete; read-only for an archive entry) via the editor store's `commentEdit`, applied to the freshly read sidecar in the per-demo write queue.

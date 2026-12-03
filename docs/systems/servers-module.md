@@ -47,7 +47,7 @@ This document describes the module as built. `servers` is a registered module; i
 
 **Renderer** (`src/renderer/src/modules/servers/`)
 
-- `ServersView.tsx`, `ServersTabStrip.tsx`, `ServersToolbar.tsx`, `ServersModeToggle.tsx`,
+- `ServersView.tsx`, `ServersTabStrip.tsx`, `ServersToolbar.tsx` (header: the kit `PageHeader`), `ServersModeToggle.tsx`,
   `ServerListHeader.tsx`, `ServerListFilterBar.tsx`, `ServerRow.tsx`, `ServersListStatus.tsx` —
   the list.
 - `ServerDetailView.tsx` and its `ServerDetailSection.tsx`, `ServerPlayersPanel.tsx`,
