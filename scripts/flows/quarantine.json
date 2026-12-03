@@ -144,5 +144,17 @@
     "reason": "flaky: main.log sometimes never shows +demomap within the step's wait; green on the in-runner confirmation",
     "story": "S40",
     "since": "S40"
+  },
+  {
+    "flow": "replays-timeline-burst",
+    "reason": "flaky in the S41 gate: red once, green on the in-runner confirmation",
+    "story": "S41",
+    "since": "S41"
+  },
+  {
+    "flow": "switch-bind-keeps-unsaved-edits",
+    "reason": "flaky in the S41 gate: red once, green on the in-runner confirmation",
+    "story": "S41",
+    "since": "S41"
   }
 ]

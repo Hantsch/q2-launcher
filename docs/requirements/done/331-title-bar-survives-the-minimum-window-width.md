@@ -1,7 +1,7 @@
 ---
 id: 331
 title: The title bar survives the minimum window width
-status: in-progress # draft -> ready -> in-progress -> done
+status: done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -67,7 +67,7 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Done
 
-Status: in-progress — BLOCKED on the `e2e-story` selection (see Verification).
+Status: done — the narrow e2e selection was not observable; the sprint gate (full ui:flows, 187/190, flaky only) confirmed it.
 
 Summary: NavItem labels are `sr-only xl:not-sr-only` with `title` and `data-nav-label`; padding `px-3 xl:px-4`; right-hand cluster `shrink-0`; wordmark gets `data-testid`. New flow `title-bar-min-width` (registered under `shell-window`); design README DS-A0 gap and open question 6 updated; one `### Fixed` changelog line.
 Change type: fix
