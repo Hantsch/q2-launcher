@@ -62,3 +62,21 @@
 - 2026-12-04 06:10:53 · 313 · review 1 fixes · started
 - 2026-12-04 06:14:20 · 313 · review 1 fixes · done
 - 2026-12-04 06:14:20 · 313 · story · done
+- 2026-12-04 06:15:39 · 314 · build · started
+- 2026-12-04 06:15:53 · 314 · D1 export.open webm container · started
+- 2026-12-04 06:18:12 · 314 · D1 export.open webm container · done
+- 2026-12-04 06:18:12 · 314 · D2 ClipRecorder · started
+- 2026-12-04 06:23:10 · 314 · D2 ClipRecorder · done
+- 2026-12-04 06:23:10 · 314 · D3 Clip button and flows · started
+- 2026-12-04 06:25:00 · 314 · D3 Clip button and flows · done
+- 2026-12-04 06:25:06 · 314 · D4 docs · done
+- 2026-12-04 06:25:06 · 314 · verify · started
+- 2026-12-04 06:29:33 · 314 · verify · blocked: replays-clip-record duration 1.5s
+- 2026-12-04 06:29:33 · 314 · fix clip duration · started
+- 2026-12-04 06:31:02 · 314 · fix clip duration · done
+- 2026-12-04 06:31:02 · 314 · verify · done
+- 2026-12-04 06:31:02 · 314 · review 1 · started
+- 2026-12-04 06:32:25 · 314 · review 1 · done
+- 2026-12-04 06:32:25 · 314 · review 1 fixes · started
+- 2026-12-04 06:33:35 · 314 · review 1 fixes · done
+- 2026-12-04 06:34:49 · 314 · story · done

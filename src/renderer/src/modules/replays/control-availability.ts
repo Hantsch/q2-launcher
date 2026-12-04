@@ -14,6 +14,7 @@ export type SteeringControl =
   | 'comment'
   | 'cinema'
   | 'fullscreen'
+  | 'clip'
 
 export interface ControlAvailabilityInput {
   mode: PlayerMode
@@ -47,6 +48,7 @@ const CONTROLS: readonly SteeringControl[] = [
   'comment',
   'cinema',
   'fullscreen',
+  'clip',
 ]
 
 /**
@@ -94,5 +96,6 @@ export function controlAvailability(
     comment: seekOk ? ON : NO_REASON,
     cinema: ON,
     fullscreen: ON,
+    clip: integrated ? ON : off('replays.player.unavailable.clipEngineMode'),
   }
 }

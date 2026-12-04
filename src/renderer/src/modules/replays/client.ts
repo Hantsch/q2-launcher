@@ -33,7 +33,7 @@ import type { SidecarFields } from '@shared/replays/sidecar'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import type { DemoListFilter } from '@shared/replays/list-filter'
 import type { TimelineAction } from '@shared/replays/timeline'
-import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
+import type { ExportContainer, ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { Outcome } from '@shared/types'
 import { createModuleClient } from '../moduleClient'
 
@@ -398,8 +398,9 @@ export function resetModWarningTrusted(): Promise<Outcome<ReplaysModWarning>> {
 export function exportOpen(req: {
   demoId: string
   suggestedName: string
+  container?: ExportContainer
 }): Promise<Outcome<ReplaysExportOpenResult>> {
-  return client.call(REPLAYS_HANDLERS.exportOpen, req)
+  return client.call(REPLAYS_HANDLERS.exportOpen, { container: 'mp4', ...req })
 }
 
 export function exportAudioFlags(): Promise<Outcome<ReplaysExportAudioFlags>> {

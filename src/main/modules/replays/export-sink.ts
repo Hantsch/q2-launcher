@@ -5,7 +5,7 @@ import {
   unlink as fsUnlink,
   type FileHandle,
 } from 'node:fs/promises'
-import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
+import type { ExportContainer, ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import { fail, ok, type Outcome } from '@shared/types/common'
 import { errnoCode } from './fs-steps'
 
@@ -32,8 +32,17 @@ export const nodeExportSinkFs: ExportSinkFs = {
   unlink: (path) => fsUnlink(path),
 }
 
+/** Native save-dialog filter per container; names stay i18n-free like the dialog's other filters. */
+export function exportSaveFilters(
+  container: ExportContainer,
+): { name: string; extensions: string[] }[] {
+  return container === 'webm'
+    ? [{ name: 'WebM video', extensions: ['webm'] }]
+    : [{ name: 'MP4 video', extensions: ['mp4'] }]
+}
+
 export interface ExportSinkDeps {
-  pickSaveFile(defaultName: string): Promise<string | null>
+  pickSaveFile(defaultName: string, container: ExportContainer): Promise<string | null>
   demoKnown(demoId: string): Promise<boolean>
   fs?: ExportSinkFs
   newHandle?: () => string
@@ -45,7 +54,11 @@ const FINISHED_LIMIT = 8
 const FINISHED_TTL_MS = 30 * 60 * 1000
 
 export interface ExportSink {
-  open(req: { demoId: string; suggestedName: string }): Promise<Outcome<ReplaysExportOpenResult>>
+  open(req: {
+    demoId: string
+    suggestedName: string
+    container?: ExportContainer
+  }): Promise<Outcome<ReplaysExportOpenResult>>
   write(req: { handle: string; position: number; bytes: Uint8Array }): Promise<Outcome<void>>
   finish(req: { handle: string }): Promise<Outcome<void>>
   abort(req: { handle: string }): Promise<Outcome<void>>
@@ -151,9 +164,9 @@ export function createExportSink(deps: ExportSinkDeps): ExportSink {
   }
 
   const sink: ExportSink = {
-    async open({ demoId, suggestedName }) {
+    async open({ demoId, suggestedName, container = 'mp4' }) {
       if (!(await deps.demoKnown(demoId))) return fail('replays.export.error.unknownDemo')
-      const target = await deps.pickSaveFile(suggestedName)
+      const target = await deps.pickSaveFile(suggestedName, container)
       if (target === null) return ok({ cancelled: true })
       const partPath = `${target}.part`
       let file: FileHandle

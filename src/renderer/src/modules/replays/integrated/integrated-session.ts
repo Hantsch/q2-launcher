@@ -44,6 +44,8 @@ interface Session {
   token: string | null
   /** Set once the demo command ran: only then is there something to disconnect. */
   module: RawEngineModule | null
+  /** The engine's canvas, set together with `module`. */
+  canvas: HTMLCanvasElement | null
   frame: number | null
 }
 
@@ -71,6 +73,13 @@ export function pauseIntegratedAudio(paused: boolean): void {
 
 export function holdIntegratedAudio(held: boolean): void {
   audio?.hold(held)
+}
+
+/** What a clip records: the playing session's picture and sound; null outside a started demo. (story 314) */
+export function getClipSources(): { canvas: HTMLCanvasElement; audio: MediaStream } | null {
+  const session = current
+  if (!session || session.stopped || !session.canvas || !audio) return null
+  return { canvas: session.canvas, audio: audio.captureStream() }
 }
 
 export function closeIntegratedAudio(): void {
@@ -271,6 +280,7 @@ export async function playIntegrated(
     preparing: null,
     token: null,
     module: null,
+    canvas: null,
     frame: null,
   }
   current = session
@@ -299,8 +309,11 @@ export async function playIntegrated(
   hooks.onLoading()
 
   let module: RawEngineModule
+  let canvas: HTMLCanvasElement
   try {
-    module = (await engineLoader.load()).module
+    const host = await engineLoader.load()
+    module = host.module
+    canvas = host.canvas
     if (session.stopped) return
     if (!(await writeManifest(module, prepared.value, session))) return
     // One frame lets the loading state paint before the demo command blocks the thread.
@@ -312,6 +325,7 @@ export async function playIntegrated(
     return
   }
   session.module = module
+  session.canvas = canvas
   void output.start(module)
   hooks.onPlaying()
   pollEnd(session, module, hooks)

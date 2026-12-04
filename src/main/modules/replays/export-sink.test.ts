@@ -8,6 +8,7 @@ import { unwrapOk } from '../../../test-support/outcome'
 import { installTempDir } from '../../../test-support/temp-dir'
 import {
   createExportSink,
+  exportSaveFilters,
   nodeExportSinkFs,
   type ExportSink,
   type ExportSinkFs,
@@ -110,11 +111,19 @@ describe('export sink', () => {
     expect(reveal).toHaveBeenCalledTimes(2)
   })
 
+  it('a webm open offers the WebM filter and passes the container to the dialog', async () => {
+    expect(exportSaveFilters('webm')).toEqual([{ name: 'WebM video', extensions: ['webm'] }])
+    expect(exportSaveFilters('mp4')).toEqual([{ name: 'MP4 video', extensions: ['mp4'] }])
+    const { sink, pickSaveFile } = makeSink()
+    await sink.open({ demoId: DEMO, suggestedName: 'clip.webm', container: 'webm' })
+    expect(pickSaveFile).toHaveBeenCalledWith('clip.webm', 'webm')
+  })
+
   it('chunks written out of order, including a jump back to position 0, give the expected file after finish', async () => {
     const { sink, pickSaveFile, target } = makeSink()
     await writeFile(target, 'an older export that is replaced')
     const handle = await openHandle(sink)
-    expect(pickSaveFile).toHaveBeenCalledWith('clip.mp4')
+    expect(pickSaveFile).toHaveBeenCalledWith('clip.mp4', 'mp4')
 
     expect(await sink.write({ handle, position: 6, bytes: text('world!') })).toEqual(ok(undefined))
     expect(await sink.write({ handle, position: 0, bytes: text('hel') })).toEqual(ok(undefined))

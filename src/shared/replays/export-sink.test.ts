@@ -35,6 +35,20 @@ describe('export sink contract', () => {
     expect(replaysExportWriteSchema.safeParse({ ...ok, handle: 'not-a-uuid' }).success).toBe(false)
   })
 
+  it('a webm open requires a .webm name', () => {
+    const open = { demoId: 'd1', suggestedName: 'clip.webm', container: 'webm' }
+    expect(replaysExportOpenSchema.safeParse(open).success).toBe(true)
+    expect(replaysExportOpenSchema.safeParse({ ...open, suggestedName: 'clip.mp4' }).success).toBe(
+      false,
+    )
+    expect(
+      replaysExportOpenSchema.safeParse({ demoId: 'd1', suggestedName: 'clip.webm' }).success,
+    ).toBe(false)
+    expect(
+      replaysExportOpenSchema.parse({ demoId: 'd1', suggestedName: 'clip.mp4' }).container,
+    ).toBe('mp4')
+  })
+
   it('a chunk of exactly the maximum size is accepted', () => {
     const bytes = new Uint8Array(EXPORT_CHUNK_MAX_BYTES)
     expect(replaysExportWriteSchema.safeParse({ handle: HANDLE, position: 0, bytes }).success).toBe(

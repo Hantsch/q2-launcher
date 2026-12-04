@@ -30,6 +30,7 @@ import { Select } from '../../../components/ui/controls'
 import { useOverlayRegistration } from '../../../lib/overlay-registry'
 import { cn } from '../../../lib/cn'
 import { ExportDialog } from '../export/ExportDialog'
+import { useClipStore } from '../export/clip-store'
 import { useExportStore, selectExportLocked } from '../export/export-store'
 import { getSessionPlayer, usePlaybackStore } from '../playback-store'
 import { useHudOptionsStore } from '../hud-options-store'
@@ -82,6 +83,9 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const seekReasonId = useId()
   const stepReasonId = useId()
   const exportReasonId = useId()
+  const clipPhase = useClipStore((s) => s.phase)
+  const clipElapsedS = useClipStore((s) => s.elapsedS)
+  const clipReasonId = useId()
   const [exportOpen, setExportOpen] = useState(false)
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
@@ -171,6 +175,8 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
 
   const comments = demo?.sidecar.values.comments ?? []
   const canExport = session.capabilities.export
+  const canClip = availability.clip.enabled
+  const clipRecording = clipPhase === 'recording'
   const commentReason =
     demo === null
       ? null
@@ -552,13 +558,40 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         {demo !== null && !fullscreen && (
           <Button
             size="sm"
-            className={cn('ml-2', FOCUS_RING)}
+            className={cn(
+              'ml-2',
+              FOCUS_RING,
+              clipPhase !== 'idle' && 'cursor-not-allowed opacity-45',
+            )}
             disabled={!canExport || exporting || pv?.error != null}
+            aria-disabled={clipPhase !== 'idle' || undefined}
             aria-describedby={canExport ? undefined : exportReasonId}
-            onClick={() => setExportOpen(true)}
+            onClick={() => {
+              if (clipPhase === 'idle') setExportOpen(true)
+            }}
             data-testid="replays-timeline-export"
           >
             {t('replays.export.trigger')}
+          </Button>
+        )}
+        {demo !== null && !fullscreen && (
+          <Button
+            size="sm"
+            className={cn(FOCUS_RING, !canClip && 'cursor-not-allowed opacity-45')}
+            aria-pressed={clipRecording}
+            aria-disabled={!canClip || undefined}
+            disabled={clipPhase === 'saving' || exporting}
+            aria-describedby={canClip ? undefined : clipReasonId}
+            onClick={() => {
+              if (!canClip) return
+              if (clipRecording) void useClipStore.getState().stop()
+              else useClipStore.getState().start()
+            }}
+            data-testid="replays-timeline-clip"
+          >
+            {clipRecording
+              ? t('replays.clip.recording', { time: formatPlaybackPosition(clipElapsedS * 1000) })
+              : t('replays.clip.start')}
           </Button>
         )}
       </div>
@@ -567,6 +600,13 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           id={exportReasonId}
           reasonKey="replays.player.unavailable.exportEngineMode"
           testId="replays-timeline-export-reason"
+        />
+      )}
+      {demo !== null && !fullscreen && !canClip && (
+        <UnavailableHint
+          id={clipReasonId}
+          reasonKey="replays.player.unavailable.clipEngineMode"
+          testId="replays-timeline-clip-reason"
         />
       )}
       {exportOpen && demo !== null && canExport && (

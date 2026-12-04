@@ -2734,6 +2734,11 @@
         "notPrimaryDisplay": "Not available: the launcher is not on the primary display. Move it there to watch in cinema mode."
       }
     },
+    "clip": {
+      "limitReached": "The clip reached its length limit and was saved.",
+      "recording": "Recording {{time}}",
+      "start": "Clip"
+    },
     "comments": {
       "add": "Add comment",
       "archiveReadOnly": "Demos inside a zip cannot carry comments",
@@ -3221,6 +3226,7 @@
         "lockedWhilePlaying": "Stop the demo to switch"
       },
       "unavailable": {
+        "clipEngineMode": "Clip recording is only available in integrated mode.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",

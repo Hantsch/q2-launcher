@@ -25,7 +25,7 @@ import {
   createDemoPlay,
   launcherSweepDirs,
 } from './demo-play'
-import { createExportSink } from './export-sink'
+import { createExportSink, exportSaveFilters } from './export-sink'
 import { createFfmpegExport, nodeExportFfmpegFs, nodeFfmpegSpawn } from './export-ffmpeg'
 import { executableFileName } from '../../lib/platform'
 import { resolveResourcePath } from '../../lib/resource-path'
@@ -587,11 +587,8 @@ export const replaysModule: MainModule = {
     })
     // The renderer names a demo by id and gets a handle back; the picked path stays in main.
     const exportSink = createExportSink({
-      pickSaveFile: (name) =>
-        app.dialog.pickSaveFile({
-          defaultName: name,
-          filters: [{ name: 'MP4', extensions: ['mp4'] }],
-        }),
+      pickSaveFile: (name, container) =>
+        app.dialog.pickSaveFile({ defaultName: name, filters: exportSaveFilters(container) }),
       demoKnown: (id) => Promise.resolve(scanService.resolveFile(id) !== undefined),
       reveal: (p) => app.os.showItemInFolder(p),
     })

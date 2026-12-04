@@ -160,6 +160,17 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   const exportText = ((await exportReason.textContent()) ?? '').trim()
   if (exportText !== 'Export is only available in integrated mode.')
     fail(`the export reason reads ${JSON.stringify(exportText)}`)
+
+  step('in engine mode Clip is disabled with its reason')
+  const clipButton = page.getByTestId('replays-timeline-clip')
+  await clipButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if ((await clipButton.getAttribute('aria-disabled')) !== 'true')
+    fail('Clip must be aria-disabled in engine mode')
+  const clipReason = page.getByTestId('replays-timeline-clip-reason')
+  await clipReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const clipText = ((await clipReason.textContent()) ?? '').trim()
+  if (clipText !== 'Clip recording is only available in integrated mode.')
+    fail(`the clip reason reads ${JSON.stringify(clipText)}`)
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await timeline.waitFor({ state: 'detached', timeout: 10_000 })
 }

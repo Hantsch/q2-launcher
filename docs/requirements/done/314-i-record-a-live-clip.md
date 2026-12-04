@@ -1,7 +1,7 @@
 ---
 id: 314
 title: I record a live clip of the playback
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -34,22 +34,22 @@ Expected manual residue: recording a clip of a real demo — smooth, sound in sy
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In integrated mode with a demo playing, pressing "Clip" starts a recording.
-- [ ] **AC2** — While recording, the button shows the recording state and the running duration as
+- [x] **AC1** — In integrated mode with a demo playing, pressing "Clip" starts a recording.
+- [x] **AC2** — While recording, the button shows the recording state and the running duration as
       visible text, not only as colour.
-- [ ] **AC3** — Pressing again opens the save dialog with a suggested name.
-- [ ] **AC4** — After confirming, the file read with Mediabunny `Input` has one video and one
+- [x] **AC3** — Pressing again opens the save dialog with a suggested name.
+- [x] **AC4** — After confirming, the file read with Mediabunny `Input` has one video and one
       audio track, and its duration is within ± 0.5 s of the recording time
       (`npm run ui:flow -- replays-clip-record`, fake engine, 3 s recording).
-- [ ] **AC5** — When `MediaRecorder.isTypeSupported` refuses MP4, the recording is WebM
+- [x] **AC5** — When `MediaRecorder.isTypeSupported` refuses MP4, the recording is WebM
       (VP9/Opus), the save dialog suggests `.webm`, and no error is shown.
-- [ ] **AC6** — A recording ends cleanly and the save dialog follows when the demo ends, playback
+- [x] **AC6** — A recording ends cleanly and the save dialog follows when the demo ends, playback
       is stopped or the mode switches.
-- [ ] **AC7** — Cancelling the save dialog leaves no file behind.
-- [ ] **AC8** — In engine mode "Clip" is visibly disabled with the text "Clip recording is only
+- [x] **AC7** — Cancelling the save dialog leaves no file behind.
+- [x] **AC8** — In engine mode "Clip" is visibly disabled with the text "Clip recording is only
       available in integrated mode." (`replays.player.unavailable.clipEngineMode`;
       `npm run ui:flow -- replays-integrated-timeline`, engine-mode section).
-- [ ] **AC9** — `npx vitest run src/renderer/src/modules/replays/export/clip-recorder.test.ts`
+- [x] **AC9** — `npx vitest run src/renderer/src/modules/replays/export/clip-recorder.test.ts`
       covers the MIME choice with the WebM fallback, the buffer limit and the stop at demo end.
 
 ## Open Questions
@@ -121,7 +121,7 @@ Expected manual residue: recording a clip of a real demo — smooth, sound in sy
   `save(sink, demoId, suggestedName)`: `open({container})`; on `cancelled` write nothing; else
   write chunks sequentially at a tracked offset, `finish`; `abort` on any write failure.
   New `src/renderer/src/modules/replays/export/clip-store.ts` (zustand): `idle | recording |
-  saving`, elapsed seconds; subscribes to `usePlaybackStore` and stops-then-saves when
+saving`, elapsed seconds; subscribes to `usePlaybackStore` and stops-then-saves when
   `integratedPhase` becomes `finished`, `session` becomes null, or `session.kind` leaves
   `integrated`; limit stop pushes a toast via `useLauncher.getState().pushToast`
   (`src/renderer/src/lib/toast.ts`) with key `replays.clip.limitReached`. Suggested name:
@@ -179,3 +179,15 @@ Expected manual residue: recording a clip of a real demo — smooth, sound in sy
 Coverage: AC1–AC4, AC8 → D3 (on D1+D2); AC5–AC7, AC9 → D2 (AC5 also D1); docs → D4.
 
 ## Done
+
+Live clip of integrated playback: "Clip" button beside Export, `ClipRecorder` (MP4 with WebM fallback, 10 min / 1 GiB buffer, stop on demo end / stop / mode switch, one save), `clip-store`, `export.open` with optional `container`, flow `replays-clip-record`, engine-mode reason step, docs and changelog.
+
+Change type: feat
+
+Commit message: `314: live clip of integrated playback (Clip button, ClipRecorder MP4/WebM, export.open container, clip flow)`
+
+Verification (narrow gate): build, lint, typecheck green; `vitest run --changed HEAD` 214 files / 2205 tests green; flows via `ui:flows -- --affected ... --shard=1/2,2/2` green for `replays-integrated-timeline`; `replays-clip-record` red once (1.5 s: the fake demo ended at 1.5 s and the clip correctly stopped), fixed in the flow (`setFakeDemoLength`), then green with `replays-integrated-timeline` and `replays-integrated-export` re-run singly after the review fixes. Review 1 (default): findings fixed (abort on any write/finish failure, video tracks stopped, Export locked while clipping, stale `exportOpen` doc); re-verified by the replays vitest suite, typecheck, lint and the three flows.
+AC map: AC1-AC4 flow `replays-clip-record` passed; AC3/AC5 `clip-recorder.test.ts` + `export-sink.test.ts` "a webm open requires a .webm name" passed; AC6, AC7, AC9 `clip-recorder.test.ts` passed; AC8 `replays-integrated-timeline` engine-mode step passed.
+Manual residue: smoothness and A/V sync of a clip of a real demo (needs real engine, real audio, a human).
+Decisions: unfixed review notes - no timeout for a recorder that never fires stop/error (browser guarantees it), no unit test for the main-handler filter wiring (helper tested, flow covers the dialog), `ClipSink`/`ClipSources` stay local types since the shared `ExportSink` lacks `container`; Clip stays hidden in fullscreen like Export.
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 9

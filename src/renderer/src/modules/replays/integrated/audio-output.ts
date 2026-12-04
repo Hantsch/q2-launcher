@@ -35,6 +35,8 @@ export interface AudioOutput {
   stats(): AudioOutputStats
   /** The level (never the muted 0) last set, once. Null when unchanged since the last take. */
   takeChangedVolume(): number | null
+  /** The engine's sound as a stream, at the same gain as the speakers; one stream per output. (story 314) */
+  captureStream(): MediaStream
 }
 
 interface StatusMessage {
@@ -54,6 +56,8 @@ export function createAudioOutput({
     context = null
   }
   let node: AudioWorkletNode | null = null
+  // Created on first capture only, so a play that records nothing feeds no second destination.
+  let capture: MediaStreamAudioDestinationNode | null = null
   let module: AudioOutputModule | null = null
   let ptr = 0
   let started = false
@@ -114,6 +118,7 @@ export function createAudioOutput({
       }
       node = null
     }
+    capture = null
     if (context) void context.close().catch(() => undefined)
     if (module && ptr !== 0) {
       try {
@@ -152,6 +157,7 @@ export function createAudioOutput({
         if (closed) return
         const created = new AudioWorkletNode(ctx, 'q2l-audio', { outputChannelCount: [2] })
         created.connect(ctx.destination)
+        if (capture) created.connect(capture)
         node = created
         hooked = true
         created.port.onmessage = (event: MessageEvent<StatusMessage>) => {
@@ -190,6 +196,15 @@ export function createAudioOutput({
 
     close,
     stats,
+
+    captureStream() {
+      if (!context || closed) return new MediaStream()
+      if (!capture) {
+        capture = context.createMediaStreamDestination()
+        node?.connect(capture)
+      }
+      return capture.stream
+    },
 
     takeChangedVolume() {
       const level = changedVolume

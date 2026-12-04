@@ -14,20 +14,35 @@ const FORBIDDEN_NAME_CHARS = /[/\\:*?"<>|]/
 const hasControlChar = (n: string): boolean =>
   [...n].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)
 
-export const exportSuggestedNameSchema = z
+const exportNameSafetySchema = z
   .string()
   .min(1)
   .max(200)
-  .refine((n) => /\.mp4$/i.test(n), 'must end in .mp4')
   .refine(
     (n) => !FORBIDDEN_NAME_CHARS.test(n) && !hasControlChar(n),
     'must not contain path or reserved characters',
   )
   .refine((n) => !n.includes('..'), 'must not contain ..')
 
+export const exportSuggestedNameSchema = exportNameSafetySchema.refine(
+  (n) => /\.mp4$/i.test(n),
+  'must end in .mp4',
+)
+
+export const EXPORT_CONTAINERS = ['mp4', 'webm'] as const
+export type ExportContainer = (typeof EXPORT_CONTAINERS)[number]
+
 export const replaysExportOpenSchema = z
-  .object({ demoId: exportDemoIdSchema, suggestedName: exportSuggestedNameSchema })
+  .object({
+    demoId: exportDemoIdSchema,
+    suggestedName: exportNameSafetySchema,
+    container: z.enum(EXPORT_CONTAINERS).default('mp4'),
+  })
   .strict()
+  .refine((r) => r.suggestedName.toLowerCase().endsWith(`.${r.container}`), {
+    message: 'must end in the container extension',
+    path: ['suggestedName'],
+  })
 
 export const replaysExportWriteSchema = z
   .object({

@@ -56,6 +56,17 @@ describe('controlAvailability', () => {
     })
   })
 
+  it('clip recording is only available in integrated mode', () => {
+    expect(controlAvailability(base).clip).toEqual({
+      enabled: false,
+      reasonKey: 'replays.player.unavailable.clipEngineMode',
+    })
+    expect(
+      controlAvailability({ ...base, mode: 'integrated', capabilities: INTEGRATED_CAPABILITIES })
+        .clip,
+    ).toEqual({ enabled: true, reasonKey: null })
+  })
+
   it('integrated mode allows a step only while paused', () => {
     const integrated = {
       ...base,
