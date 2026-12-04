@@ -138,11 +138,5 @@
     "story": "234",
     "since": "S34",
     "platform": "linux"
-  },
-  {
-    "flow": "replays-play-r1q2",
-    "reason": "flaky: main.log sometimes never shows +demomap within the step's wait; green on the in-runner confirmation",
-    "story": "S40",
-    "since": "S40"
   }
 ]
