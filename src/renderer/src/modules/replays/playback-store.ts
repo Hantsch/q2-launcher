@@ -86,6 +86,8 @@ export interface PlaybackSession {
   fullscreen: boolean
   /** Who plays the demo: the engine window (main) or the in-launcher canvas. (story 291) */
   kind: PlayerMode
+  /** The installation an integrated session loads its demo from; Retry reloads with it. */
+  installationId?: string
   /** Story 187: preview (the stage), cinema (the overlay) or fullscreen, from the display event. */
   mode: PlaybackMode
   /** Story 187: whether cinema can run now, and the reason key when it cannot. */
@@ -132,6 +134,8 @@ interface PlaybackStoreState {
   setIntegratedPhase: (phase: IntegratedPhase | null) => void
   beginSession: (demoName: string, knownDurationMs: number | null, demo?: SessionDemo) => void
   endSession: () => void
+  /** Integrated only: reloads the session's demo at the last known position; resolves to the refusal, or null. */
+  retryIntegrated: () => Promise<LocalizedMessage | null>
   /** Asks main to end the demo; resolves to the refusal to show, or null when the request was accepted. */
   requestStop: () => Promise<LocalizedMessage | null>
   /** Story 184: sends a timeline action optimistically; resolves to the refusal to show, or null. */
@@ -340,6 +344,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       session: {
         demoName,
         demoId: demo?.id ?? null,
+        ...(demo?.installationId !== undefined ? { installationId: demo.installationId } : {}),
         archived: demo?.archived ?? false,
         pendingSeekS: integrated ? null : (demo?.startAtS ?? null),
         knownDurationMs,
@@ -397,6 +402,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         case 'error':
           if (loaded) {
             fold(event)
+            // The canvas overlay already shows a lost GPU context.
+            if (event.key !== 'replays.integrated.error.gpuLost') {
+              get().setStageReason(
+                { key: event.key, ...(event.params ? { params: event.params } : {}) },
+                false,
+              )
+            }
             return
           }
           get().setIntegratedPhase(null)
@@ -486,6 +498,20 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       stageEngineModeOffer: false,
       integratedPhase: null,
     })
+  },
+  retryIntegrated: async () => {
+    const session = get().session
+    if (session?.kind !== 'integrated' || session.demoId === null) return null
+    const startAtMs = session.playerView?.positionMs
+    return sendCommand(
+      {
+        kind: 'load',
+        demoId: session.demoId,
+        installationId: session.installationId ?? '',
+        ...(startAtMs !== null && startAtMs !== undefined ? { startAtMs } : {}),
+      },
+      () => Promise.resolve(fail('replays.playback.error.noSession')),
+    )
   },
   requestStop: async () => {
     const setStopping = (stopping: boolean): void =>

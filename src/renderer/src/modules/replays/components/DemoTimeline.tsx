@@ -127,6 +127,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     paused,
     ended,
     fullscreen,
+    failed: pv?.error ?? null,
   })
   // R1Q2 case of the helper: one combined reason line stands for every control.
   const gate = (control: SteeringControl) =>
@@ -552,7 +553,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           <Button
             size="sm"
             className={cn('ml-2', FOCUS_RING)}
-            disabled={!canExport || exporting}
+            disabled={!canExport || exporting || pv?.error != null}
             aria-describedby={canExport ? undefined : exportReasonId}
             onClick={() => setExportOpen(true)}
             data-testid="replays-timeline-export"

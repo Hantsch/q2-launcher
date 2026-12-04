@@ -14,7 +14,7 @@ import type { ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { HudOptions, PlayerCommand } from '@shared/replays/player-api'
 import { stepCadence } from '@shared/replays/step-cadence'
 import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
-import type { EngineCapture } from '../integrated/engine-capture'
+import { EngineLostError, type EngineCapture } from '../integrated/engine-capture'
 import {
   chooseVideoEncoder,
   selectAudioTier,
@@ -82,6 +82,7 @@ export type VideoExportOptions = {
 }
 
 const CHUNK_SIZE = 2 * 1024 * 1024
+const GPU_LOST: LocalizedMessage = { key: 'replays.export.error.gpuLost' }
 const ENCODE_FAILED: LocalizedMessage = { key: 'replays.export.error.encodeFailed' }
 
 class ExportStepError extends Error {
@@ -103,6 +104,7 @@ const frameTiming = (i: number, fps: number): FrameTiming => {
 
 function failureOf(error: unknown): LocalizedMessage {
   if (error instanceof SinkWriteError || error instanceof ExportStepError) return error.localized
+  if (error instanceof EngineLostError) return GPU_LOST
   return ENCODE_FAILED
 }
 

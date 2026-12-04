@@ -1033,6 +1033,7 @@ describe('replays module lifecycle', () => {
     const demosDir = join(dir, 'baseq2', 'demos')
     await mkdir(demosDir, { recursive: true })
     await writeFile(join(demosDir, 'x.dm2'), 'x')
+    await writeFile(join(dir, 'baseq2', 'pak0.pak'), 'pak')
     const state = new StateStore(join(dir, 'state.json'), { migrations: 'none' })
     await state.load()
     state.patchSettings({ activeInstallationId: 'inst-1' })

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../../components/ui/Button'
 import { usePlaybackStore } from '../playback-store'
 import { engineLoader, type EngineLoader } from './engine-loader'
 import type { EngineHost } from './engine-module'
@@ -36,6 +37,17 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       setAttempt((n) => n + 1)
     }
   }, [problem, phase])
+
+  // A discard from elsewhere (a new load, pagehide) leaves this host dead: re-attach on the next
+  // loading phase, without the lost text.
+  const [discarded, setDiscarded] = useState(false)
+  useEffect(() => loader.onDiscard(() => setDiscarded(true)), [loader])
+  useEffect(() => {
+    if (discarded && phase === 'loading') {
+      setDiscarded(false)
+      setAttempt((n) => n + 1)
+    }
+  }, [discarded, phase])
 
   useEffect(() => {
     const container = containerRef.current
@@ -126,13 +138,22 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       />
       {problem && (
         <div
-          className="absolute inset-0 flex items-center justify-center bg-panel p-4 text-center text-sm text-ink"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-panel p-4 text-center text-sm text-ink"
           role="status"
           data-testid="replays-engine-lost"
         >
           {problem === 'lost'
-            ? t('replays.integrated.error.contextLost')
+            ? t('replays.integrated.error.gpuLost')
             : t('replays.integrated.error.engineStartFailed')}
+          {problem === 'lost' && (
+            <Button
+              size="sm"
+              onClick={() => void usePlaybackStore.getState().retryIntegrated()}
+              data-testid="replays-engine-retry"
+            >
+              {t('common.action.retry')}
+            </Button>
+          )}
         </div>
       )}
     </div>

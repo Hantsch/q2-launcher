@@ -309,4 +309,91 @@ describe('fake engine capture', () => {
     expect(raw._q2l_audio_take(16, 0x8000)).toBe(0)
     raw._q2l_capture_end()
   })
+
+  describe('failure switches', () => {
+    const start = async (): Promise<Awaited<ReturnType<typeof factory>>> => {
+      const canvas = document.createElement('canvas')
+      canvas.getContext = (() => null) as typeof canvas.getContext
+      const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+      counters().files['/q2/baseq2/demos/a.dm2'] = 1
+      return raw
+    }
+
+    it('load records a map error on the next demo command, with the default or given message', async () => {
+      const raw = await start()
+      counters().failOn = 'load'
+      raw.callMain(['+demo', 'a.dm2'])
+      expect(counters().state).toMatchObject({
+        demoState: 4,
+        errorSeq: 1,
+        error: "Couldn't load maps/q2dm1.bsp: No such file or directory",
+      })
+      counters().failOn = 'load'
+      counters().failMessage = 'custom'
+      raw.ccall('q2l_console', null, ['string'], ['demo a.dm2'])
+      expect(counters().state).toMatchObject({ demoState: 4, errorSeq: 2, error: 'custom' })
+      expect(counters().failMessage).toBeNull()
+    })
+
+    it('load publishes the error to the state struct at once, before any frame', async () => {
+      const raw = await start()
+      counters().failOn = 'load'
+      raw.ccall('q2l_console', null, ['string'], ['demo a.dm2'])
+      const read = readState(raw.HEAPU8, raw._q2l_state())
+      expect(read.errorSeq).toBe(1)
+      expect(read.error).toContain('maps/q2dm1.bsp')
+    })
+
+    it('frame records a read error after one second of play', async () => {
+      vi.useFakeTimers()
+      try {
+        const raw = await start()
+        counters().failOn = 'frame'
+        raw.callMain(['+demo', 'a.dm2'])
+        vi.advanceTimersByTime(999)
+        expect(counters().state.demoState).toBe(0)
+        vi.advanceTimersByTime(1)
+        expect(counters().state).toMatchObject({
+          demoState: 4,
+          errorSeq: 1,
+          error: "Couldn't read demo: Unexpected end of file",
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('oom makes the next frame throw once, with the default or given message', async () => {
+      const raw = await start()
+      counters().failOn = 'oom'
+      expect(() => raw._q2l_frame(0)).toThrow('Aborted(OOM)')
+      expect(() => raw._q2l_frame(1)).not.toThrow()
+      counters().failOn = 'oom'
+      counters().failMessage = 'out of memory'
+      expect(() => raw._q2l_frame(2)).toThrow('out of memory')
+    })
+
+    it('a new demo command resets the demo state and the error', async () => {
+      const raw = await start()
+      counters().failOn = 'load'
+      raw.callMain(['+demo', 'a.dm2'])
+      raw.ccall('q2l_console', null, ['string'], ['demo a.dm2'])
+      expect(counters().state).toMatchObject({ demoState: 0, error: '', errorSeq: 1 })
+    })
+
+    it('a failure is one-shot and fires only for its own trigger', async () => {
+      const raw = await start()
+      counters().failOn = 'oom'
+      raw.callMain(['+demo', 'a.dm2'])
+      expect(counters().state.errorSeq).toBe(0)
+      expect(counters().failOn).toBe('oom')
+      counters().failOn = 'load'
+      raw._q2l_frame(0)
+      expect(counters().failOn).toBe('load')
+      raw.callMain(['+demo', 'a.dm2'])
+      expect(counters().failOn).toBeNull()
+      raw.callMain(['+demo', 'a.dm2'])
+      expect(counters().state.errorSeq).toBe(1)
+    })
+  })
 })

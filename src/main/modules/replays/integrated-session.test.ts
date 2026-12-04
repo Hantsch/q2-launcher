@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, open, realpath, rename, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, open, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { replaysIntegratedPrepareSchema, type DiscoveredDemo } from '@shared/modules/replays'
@@ -159,6 +159,17 @@ describe('preparing an integrated session', () => {
     expect(await s.prepare('d1', 'q2')).toEqual({
       ok: false,
       error: { key: 'replays.integrated.error.dataTooLarge', params: { sizeMb: 3 } },
+    })
+    expect(await served(s, 'tok-1', 0)).toBeNull()
+  })
+
+  it('a manifest without pak0.pak is refused as missing data and leaves no token', async () => {
+    const { root } = await fixture()
+    await rm(join(root, 'BaseQ2', 'PAK0.PAK'))
+    const { s } = session({ root })
+    expect(await s.prepare('d1', 'q2')).toEqual({
+      ok: false,
+      error: { key: 'replays.integrated.error.missingData', params: { file: 'pak0.pak' } },
     })
     expect(await served(s, 'tok-1', 0)).toBeNull()
   })

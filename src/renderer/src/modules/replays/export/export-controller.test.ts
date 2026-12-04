@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PlayerCommand } from '@shared/replays/player-api'
 import { fail, ok } from '@shared/types'
-import type { CaptureClock, EngineCapture } from '../integrated/engine-capture'
+import { EngineLostError, type CaptureClock, type EngineCapture } from '../integrated/engine-capture'
 import type { EncoderProbe } from './encoder-choice'
 import {
   runRangeExport,
@@ -323,7 +323,7 @@ describe('video export outcomes', () => {
     expect(h.sink.abort).not.toHaveBeenCalled()
   })
 
-  it('a failing add cancels the output, aborts the sink and ends the capture', async () => {
+  it('an encoder error reports encodeFailed and aborts the file', async () => {
     const h = harness({
       add: (_s, i) => (i === 0 ? Promise.reject(new Error('encoder died')) : Promise.resolve()),
     })
@@ -332,6 +332,20 @@ describe('video export outcomes', () => {
     expect(result).toEqual(fail('replays.export.error.encodeFailed'))
     expect(h.outputs[0].calls).toContain('cancel')
     expect(h.outputs[0].calls).not.toContain('finalize')
+    expect(h.sink.abort).toHaveBeenCalledWith({ handle: '00000000-0000-4000-8000-000000000000' })
+    expect(h.sink.finish).not.toHaveBeenCalled()
+    expect(h.capture.end).toHaveBeenCalledTimes(1)
+  })
+
+  it('an engine lost during the capture cancels the output, aborts the file and reports gpuLost', async () => {
+    const h = harness()
+    h.capture.step.mockImplementation(() => {
+      throw new EngineLostError()
+    })
+    const result = await runVideoExport(h.deps, OPTS)
+
+    expect(result).toEqual(fail('replays.export.error.gpuLost'))
+    expect(h.outputs[0].calls).toContain('cancel')
     expect(h.sink.abort).toHaveBeenCalledWith({ handle: '00000000-0000-4000-8000-000000000000' })
     expect(h.sink.finish).not.toHaveBeenCalled()
     expect(h.capture.end).toHaveBeenCalledTimes(1)

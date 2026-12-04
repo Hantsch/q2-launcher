@@ -35,7 +35,9 @@ vi.mock('../integrated/engine-loader', () => {
   const canvas = document.createElement('canvas')
   canvas.setAttribute('data-testid', 'replays-engine-canvas')
   const host = { canvas, resize() {}, pauseLoop() {}, resumeLoop() {}, disconnect() {} }
-  return { engineLoader: { load: async () => host, discard() {} } }
+  return {
+    engineLoader: { load: async () => host, discard() {}, onDiscard: () => () => undefined },
+  }
 })
 
 // An inert integrated player: the stage is under test, not the engine behind it.

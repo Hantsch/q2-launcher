@@ -1,5 +1,6 @@
 import type { PlayerCapabilities } from '@shared/replays/player-api'
 import type { PlayerMode } from '@shared/replays/player-mode'
+import type { LocalizedMessage } from '@shared/types/common'
 
 export type SteeringControl =
   | 'toggle'
@@ -21,6 +22,8 @@ export interface ControlAvailabilityInput {
   paused: boolean
   ended: boolean
   fullscreen: boolean
+  /** The session's engine failed after it loaded: nothing can be steered any more. */
+  failed?: LocalizedMessage | null
 }
 
 export interface Availability {
@@ -55,6 +58,14 @@ export function controlAvailability(
 ): Record<SteeringControl, Availability> {
   const { mode, capabilities, controlsReason, paused, ended } = input
   const integrated = mode === 'integrated'
+
+  if (input.failed) {
+    const locked = off(input.failed.key)
+    return Object.fromEntries(CONTROLS.map((c) => [c, locked])) as Record<
+      SteeringControl,
+      Availability
+    >
+  }
 
   // A session that cannot be steered at all shares one reason across every control.
   if (!integrated && !capabilities.seek && controlsReason !== null) {

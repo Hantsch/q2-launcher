@@ -19,7 +19,12 @@ export const AAC_TIERS_CASE = 'aac-tiers'
 
 // The lane case that exports a range with sound and checks each sound against its demo time. (story 307)
 export const AV_SYNC_CASE = 'av-sync'
-export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE, AV_SYNC_CASE]
+
+// The lane case that plays a truncated demo and needs the engine's error to map to demoCorrupt. (story 312)
+export const CORRUPT_DEMO_CASE = 'corrupt-demo'
+
+// The cases that draw no golden frames; --update and --break-frame make no sense for them.
+export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE, AV_SYNC_CASE, CORRUPT_DEMO_CASE]
 
 // The lane case that renders with the HUD off against its own golden and checks the status bar is gone. (story 308)
 export const EXPORT_OPTIONS_CASE = 'export-options'

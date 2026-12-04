@@ -11,3 +11,27 @@
 - 2026-12-04 04:51:07 · 311 · review 1 · started
 - 2026-12-04 04:52:38 · 311 · review 1 · done
 - 2026-12-04 04:53:49 · 311 · story · done
+- 2026-12-04 04:54:30 · 312 · build · started
+- 2026-12-04 04:54 · 312 · D1 Engine error mapper · started
+- 2026-12-04 04:56:03 · 312 · D1 Engine error mapper · done
+- 2026-12-04 04:56:03 · 312 · D2 Main refuses manifest without pak0 · done
+- 2026-12-04 04:56:03 · 312 · D3 Fake engine failure switches · started
+- 2026-12-04 04:57:17 · 312 · D3 Fake engine failure switches · done
+- 2026-12-04 04:57:17 · 312 · D4 Player reports every engine failure · started
+- 2026-12-04 05:01:37 · 312 · D4 Player reports every engine failure · done
+- 2026-12-04 05:01:37 · 312 · D5 Failure after load locks timeline · started
+- 2026-12-04 05:02:51 · 312 · D5 Failure after load locks timeline · done
+- 2026-12-04 05:02:51 · 312 · D6 Lost GPU text Retry re-attach · started
+- 2026-12-04 05:06:27 · 312 · D6 Lost GPU text Retry re-attach · done
+- 2026-12-04 05:06:27 · 312 · D7 Export ends on lost engine · started
+- 2026-12-04 05:07:47 · 312 · D7 Export ends on lost engine · done
+- 2026-12-04 05:07:47 · 312 · D8 Two flows · started
+- 2026-12-04 05:13:46 · 312 · D8 Two flows · started (re-dispatch after PARTIAL)
+- 2026-12-04 05:21:04 · 312 · D8 Two flows · done
+- 2026-12-04 05:21:04 · 312 · D9 Engine case docs changelog · started
+- 2026-12-04 05:23:58 · 312 · D9 Engine case docs changelog · done
+- 2026-12-04 05:24:03 · 312 · verify · started
+- 2026-12-04 05:28:22 · 312 · verify · done
+- 2026-12-04 05:28:22 · 312 · review 1 · started
+- 2026-12-04 05:29:47 · 312 · review 1 · done
+- 2026-12-04 05:29:48 · 312 · story · done

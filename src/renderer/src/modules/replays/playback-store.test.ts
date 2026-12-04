@@ -276,17 +276,36 @@ describe('playback store', () => {
     expect(state.session?.playerView).toBeNull()
   })
 
-  it('an integrated error after loaded shows in the session instead of the stage', () => {
+  it('an error after loaded shows on the stage without the engine-mode offer', () => {
     beginIntegrated()
     emit({ kind: 'loaded', map: 'q2dm1', durationMs: null, pov: null })
     expect(usePlaybackStore.getState().integratedPhase).toBe('playing')
     emit({ kind: 'error', key: 'replays.integrated.error.engine' })
     const state = usePlaybackStore.getState()
-    expect(state.stageReason).toBeNull()
+    expect(state.stageReason).toEqual({ key: 'replays.integrated.error.engine' })
+    expect(state.stageEngineModeOffer).toBe(false)
     expect(state.session?.playerView?.error).toEqual({
       key: 'replays.integrated.error.engine',
       params: undefined,
     })
+  })
+
+  it('a lost GPU context after loaded is left to the canvas overlay', () => {
+    beginIntegrated()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: null, pov: null })
+    emit({ kind: 'error', key: 'replays.integrated.error.gpuLost' })
+    expect(usePlaybackStore.getState().stageReason).toBeNull()
+  })
+
+  it('Retry reloads the demo at the last position', async () => {
+    beginIntegrated()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: null, pov: null })
+    emit({ kind: 'position', positionMs: 42_000, durationMs: null })
+    fake.send.mockClear()
+    expect(await usePlaybackStore.getState().retryIntegrated()).toBeNull()
+    expect(fake.send.mock.calls).toEqual([
+      [{ kind: 'load', demoId: 'x', installationId: 'i1', startAtMs: 42_000 }],
+    ])
   })
 
   it('has no session until one begins, then starts at 1x with no view', () => {

@@ -2881,6 +2881,7 @@
         "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "gpuLost": "The graphics device was reset during the export. The partial video was deleted.",
         "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound.",
         "openFailed": "The video file could not be created there. Choose another location.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
@@ -3036,12 +3037,15 @@
     "integrated": {
       "canvasLabel": "Demo playback, 3D view",
       "error": {
-        "contextLost": "The 3D view was lost. Press Play to restart.",
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
+        "demoCorrupt": "This demo file is damaged and cannot be played further.",
         "engine": "The demo stopped with an engine error: {{detail}}",
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
         "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
+        "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
         "loadFailed": "The demo could not be loaded into the launcher.",
+        "missingData": "Integrated playback is missing {{file}}. Play this demo in engine mode.",
+        "outOfMemory": "Integrated playback ran out of memory. Play this demo in engine mode.",
         "superseded": "Another playback was prepared in the meantime. Try again."
       },
       "loading": "Loading demo…",

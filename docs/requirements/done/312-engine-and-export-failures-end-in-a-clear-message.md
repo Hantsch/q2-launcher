@@ -1,7 +1,7 @@
 ---
 id: 312
 title: Engine and export failures end in a clear message
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -37,35 +37,35 @@ player recover through Retry?
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — A truncated `.dm2` played in integrated mode emits `error` with
+- [x] **AC1** — A truncated `.dm2` played in integrated mode emits `error` with
       `replays.integrated.error.demoCorrupt`; the stage shows the text and the timeline is locked.
-- [ ] **AC2** — After the failure in AC1 another demo plays without a restart.
-- [ ] **AC3** — A manifest without `pak0.pak`, or a demo whose map is missing, emits
+- [x] **AC2** — After the failure in AC1 another demo plays without a restart.
+- [x] **AC3** — A manifest without `pak0.pak`, or a demo whose map is missing, emits
       `replays.integrated.error.missingData` with the map or file name as a parameter, plus a
       visible "Play in engine mode" hint.
-- [ ] **AC4** — A manifest over the size cap is refused by main in `integrated.prepare` with
+- [x] **AC4** — A manifest over the size cap is refused by main in `integrated.prepare` with
       `replays.integrated.error.dataTooLarge`, before any data is loaded.
-- [ ] **AC5** — A WebGL context loss during playback (simulated with `WEBGL_lose_context`)
+- [x] **AC5** — A WebGL context loss during playback (simulated with `WEBGL_lose_context`)
       pauses the player and shows `replays.integrated.error.gpuLost` with "Retry".
-- [ ] **AC6** — Retry after a context loss rebuilds engine and session and resumes at the last
+- [x] **AC6** — Retry after a context loss rebuilds engine and session and resumes at the last
       position.
-- [ ] **AC7** — A context loss or encoder failure during an export cancels it
+- [x] **AC7** — A context loss or encoder failure during an export cancels it
       (`output.cancel()`, `export.abort`), deletes the partial file and shows
       `replays.export.error.gpuLost` or `replays.export.error.encoder`
       (`npm run ui:flow -- replays-export-context-loss`: no file in the target folder).
-- [ ] **AC8** — An `export.write` failing with `ENOSPC` ends the export with
+- [x] **AC8** — An `export.write` failing with `ENOSPC` ends the export with
       `replays.export.error.diskFull` and deletes the partial file
       (`npx vitest run src/main/modules/replays/export-sink.test.ts`).
-- [ ] **AC9** — Quitting the launcher during an export waits in `before-quit` for the cancel (at
+- [x] **AC9** — Quitting the launcher during an export waits in `before-quit` for the cancel (at
       most 5 s) and leaves no partial file.
-- [ ] **AC10** — A failed engine allocation (OOM, simulated through a small `MAXIMUM_MEMORY` test
+- [x] **AC10** — A failed engine allocation (OOM, simulated through a small `MAXIMUM_MEMORY` test
       build or the fake engine) emits `replays.integrated.error.outOfMemory` and discards the
       engine instance.
-- [ ] **AC11** — `npx vitest run src/renderer/src/modules/replays/integrated/errors.test.ts` maps
+- [x] **AC11** — `npx vitest run src/renderer/src/modules/replays/integrated/errors.test.ts` maps
       every key named above, `npm run ui:flow -- replays-integrated-errors` shows the text for each
       `failOn` case, and `npm run test:engine -- --only=corrupt-demo` gives `demoCorrupt` for the
       truncated test demo with the real engine.
-- [ ] **AC12** — Every key is in `locale/en.json`, and the "Limitations" section of
+- [x] **AC12** — Every key is in `locale/en.json`, and the "Limitations" section of
       `docs/systems/replays-module.md` names the known limits (size cap, MVD2 status).
 
 ## Open Questions
@@ -120,7 +120,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
 
 ## Deliverables
 
-- [ ] **D1 — Engine error mapper.** New `src/renderer/src/modules/replays/integrated/errors.ts`
+- [x] **D1 — Engine error mapper.** New `src/renderer/src/modules/replays/integrated/errors.ts`
       exports `mapEngineError(stateError: string, demoState: number): Extract<PlayerEvent, { kind: 'error' }>`
       (`PlayerEvent` from `@shared/replays/player-api`). A pattern table, first match wins,
       case-insensitive: `Couldn't read demo` → `replays.integrated.error.demoCorrupt`;
@@ -135,13 +135,13 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       `src/renderer/src/i18n/__snapshots__/en.bundle.json`. Test `errors.test.ts` (same folder):
       one case per row incl. the real texts `Couldn't read demo: Unexpected end of file` and
       `Couldn't load maps/q2dm1.bsp: No such file or directory`, and the shortening.
-- [ ] **D2 — Main refuses a manifest without pak0.** `src/main/modules/replays/integrated-session.ts`:
+- [x] **D2 — Main refuses a manifest without pak0.** `src/main/modules/replays/integrated-session.ts`:
       after the manifest is collected and before the size cap check (~line 349), when no file has
       vpath `baseq2/pak0.pak`, `return fail('replays.integrated.error.missingData', { file: 'pak0.pak' })`
       (a `MISSING_DATA` const beside `DATA_TOO_LARGE`). Test in
       `src/main/modules/replays/integrated-session.test.ts`: "a manifest without pak0.pak is refused
       as missing data and leaves no token"; give existing fixtures there a pak0 where they need one.
-- [ ] **D3 — Fake engine failure switches.** `src/renderer/src/modules/replays/integrated/fake-engine.ts`:
+- [x] **D3 — Fake engine failure switches.** `src/renderer/src/modules/replays/integrated/fake-engine.ts`:
       counters get `failOn: 'load' | 'frame' | 'oom' | null` and `failMessage: string | null`
       (one-shot, like `failNext`). `load`: the next demo command (callMain `+demo` or console `demo`)
       records an error in the state struct (`errorSeq++`, `demoState = 4`, `error` = message, default
@@ -151,7 +151,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       `demoState` and `error` like the real engine. `scripts/lib/fake-engine.mjs`: add
       `setFakeFailOn(page, mode, message?)` — sets the counters directly when present, else
       intercepts the first assignment exactly like `setFakeDemoLength`. Tests in `fake-engine.test.ts`.
-- [ ] **D4 — The integrated player reports every engine failure.** `integrated-player.ts` (same
+- [x] **D4 — The integrated player reports every engine failure.** `integrated-player.ts` (same
       folder) + `integrated-player.test.ts`, plus `engine-loader.ts` (+ test):
       (a) the `errorSeq` branch of `diff` and the `_q2l_frame` catch in `tick` both emit
       `mapEngineError(text, demoState)` (from `./errors`) instead of the raw `ENGINE_ERROR`;
@@ -168,7 +168,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       allocation reports outOfMemory and the next load starts a new instance", "a lost context pauses,
       reports gpuLost, and a load with startAtMs resumes at the last position", "after an engine
       error another demo loads and plays". The `gpuLost` locale key arrives in D6.
-- [ ] **D5 — A failure after load shows on the stage and locks the timeline.**
+- [x] **D5 — A failure after load shows on the stage and locks the timeline.**
       `src/renderer/src/modules/replays/playback-store.ts`: in `onIntegratedEvent`'s `error` case
       after `loaded`, also `setStageReason({ key, params }, false)` — except `gpuLost`, which the
       canvas overlay shows (D6). `control-availability.ts`: a new input `failed: LocalizedMessage | null`;
@@ -178,7 +178,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       text (`replays-stage-reason`). Tests in `control-availability.test.ts` ("a failed session locks
       every steering control with its reason") and `playback-store.test.ts` ("an error after loaded
       shows on the stage without the engine-mode offer").
-- [ ] **D6 — Lost GPU: text, Retry, re-attach.** `integrated/EngineCanvas.tsx` (+ test): the `lost`
+- [x] **D6 — Lost GPU: text, Retry, re-attach.** `integrated/EngineCanvas.tsx` (+ test): the `lost`
       overlay shows `replays.integrated.error.gpuLost` ("The graphics device was reset. Retry continues
       where the demo stopped.") — rename `contextLost` in `replays/locale/en.json` and the snapshot —
       and below it a kit `Button size="sm"` (`components/ui/Button`, as the stage's "Play in engine
@@ -191,7 +191,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       as the lost path does, without the lost text. Update the expected text in
       `scripts/flows/replays-integrated-canvas.mjs`. Tests: "Retry reloads the demo at the last
       position", "a discarded instance is replaced on the next play".
-- [ ] **D7 — Export ends on a lost engine.** `src/renderer/src/modules/replays/integrated/engine-capture.ts`:
+- [x] **D7 — Export ends on a lost engine.** `src/renderer/src/modules/replays/integrated/engine-capture.ts`:
       a step or capture call while `module()` is null throws a new exported `EngineLostError`.
       `export/export-controller.ts` `failureOf`: `EngineLostError` → `{ key: 'replays.export.error.gpuLost' }`
       (the existing catch already runs `output.cancel()` and `sink.abort`). Key in `replays/locale/en.json`
@@ -199,7 +199,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       video was deleted." + snapshot. Tests in `export-controller.test.ts`: "an engine lost during
       the capture cancels the output, aborts the file and reports gpuLost", and an existing or new
       "an encoder error reports encodeFailed and aborts the file".
-- [ ] **D8 — Two flows.** Mirror `scripts/flows/replays-integrated-export.mjs` (fixture, save file,
+- [x] **D8 — Two flows.** Mirror `scripts/flows/replays-integrated-export.mjs` (fixture, save file,
       fake engine) and register both like it in `scripts/flows/areas.json`.
       `scripts/flows/replays-integrated-errors.mjs` steps: `failOn 'frame'` → stage reason shows
       the demoCorrupt text, timeline controls `aria-disabled`; another demo then plays (loaded);
@@ -211,7 +211,7 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
       export gpuLost text, no `.mp4` and no `.part` in the target folder; then start another export
       and close the app via `titlebar-close` (as `quit-persists-state.mjs`), wait for close → target
       folder still empty.
-- [ ] **D9 — Engine case, docs, changelog.** `scripts/engine/test-engine.mjs` (+ the case-name const
+- [x] **D9 — Engine case, docs, changelog.** `scripts/engine/test-engine.mjs` (+ the case-name const
       in `golden.mjs` next to `AV_SYNC_CASE`): case `corrupt-demo`, run only with
       `--only=corrupt-demo`, copies a demo from `tests/engine/demos/` truncated to 60 % of its bytes,
       plays it in the real engine until `error_seq > 0`, maps `error` through `errors.ts` (bundled
@@ -265,3 +265,22 @@ Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existin
   Retry — needs real GPU hardware and a driver reset no automated runner can trigger.
 
 ## Done
+
+Integrated playback and exports now end in a clear, localized message for broken demos, missing data, out-of-memory and GPU resets; the launcher stays usable and a lost GPU offers Retry at the last position. An export hit by a lost engine reports `replays.export.error.gpuLost` and deletes its partial file.
+
+Change type: fix
+
+Commit message: `312: engine and export failures end in a clear message (mapper, pak0 refusal, gpuLost + Retry, export gpuLost, two flows, corrupt-demo engine case)`
+
+Verification (narrow gate): build, typecheck, lint, design-scan green; `npx vitest run --changed HEAD` 185 files / 1867 tests green (+ replays and i18n folders, 1390 tests); e2e `ui:flows --affected` both shards plus `ui:flow -- replays-integrated-canvas` green (flows `replays-integrated-errors`, `replays-export-context-loss`); engine `node scripts/engine/test-engine.mjs --only corrupt-demo` green. AC1-AC12 each walked: named test ran and passed. Review: stage 1 PASS, no fix cycle.
+Manual residue: real GPU driver reset or sleep/resume during playback recovers through Retry (needs real hardware).
+
+Decisions (build):
+- The fake engine `recordError` now writes the state struct (`publishState`); it had only updated the counters, so `onPlaying` could not see the load error.
+- The engine case is run as `npm run test:engine -- --only corrupt-demo` (space form, the script's existing convention); `--only=corrupt-demo` is not parsed by `parseArgs`.
+- `index.test.ts` fixture gained `baseq2/pak0.pak` because of the new pak0 refusal.
+- Engine-loader `teardown` ignores a throw from `disconnect()` (an aborted module throws on every ccall).
+- The export trigger in `DemoTimeline.tsx` is also disabled on `pv.error`; unfixed review note: no visible reason text for gpuLost there (reason shows on the canvas overlay). The EngineCanvas "Retry reloads..." test asserts the call only; the last-position proof is in `playback-store.test.ts`. The unused `_demoState` mapper parameter is kept for the specified signature.
+- The AC9 flow closes via `dispatchEvent('click')` on `titlebar-close` because the modal export dialog's backdrop covers the titlebar.
+
+tiers: D 9 / hard 1 · review default · cycles 0 · agents 14

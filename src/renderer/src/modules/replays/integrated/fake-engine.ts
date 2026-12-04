@@ -22,6 +22,10 @@ export interface FakeEngineCounters {
   bridgeCalls: (string | number)[][]
   /** Makes the named engine call throw once; the harness sets it before the call. */
   failNext: 'step' | 'captureBegin' | 'captureEnd' | null
+  /** One-shot engine failure: `load`/`frame` record a demo error on the next demo command, `oom` throws in the next frame. */
+  failOn: 'load' | 'frame' | 'oom' | null
+  /** Replaces the failure's default message; cleared with `failOn`. */
+  failMessage: string | null
   /** The struct the engine would publish; the harness may set fields between frames. */
   state: FakeEngineState
   /** The demo clock the engine publishes: real ms x speed while a demo plays unpaused, moved by seeks. */
@@ -116,6 +120,8 @@ const factory: EngineFactory = (args) => {
     audioConsumed: 0,
     bridgeCalls: [],
     failNext: null,
+    failOn: null,
+    failMessage: null,
     get positionMs(): number {
       return counters.state.positionMs
     },
@@ -165,7 +171,25 @@ const factory: EngineFactory = (args) => {
     counters.state.demoState = 0
   }
 
+  const recordError = (fallback: string): void => {
+    const s = counters.state
+    s.errorSeq += 1
+    s.demoState = 4
+    s.error = counters.failMessage ?? fallback
+    counters.failMessage = null
+    // The real engine writes the struct in place: a command that errors is readable at once.
+    publishState()
+  }
+
   const startDemo = (name: string): void => {
+    counters.state.demoState = 0
+    counters.state.error = ''
+    if (counters.failOn === 'load') {
+      counters.failOn = null
+      clearDemo()
+      recordError("Couldn't load maps/q2dm1.bsp: No such file or directory")
+      return
+    }
     if (!(`/q2/${game}/demos/${name}` in counters.files)) {
       say(`Couldn't open demos/${name}`)
       return
@@ -174,6 +198,11 @@ const factory: EngineFactory = (args) => {
     demoLoaded = true
     counters.state.positionMs = 0
     lastFrameMs = null
+    if (counters.failOn === 'frame') {
+      counters.failOn = null
+      demoTimer = setTimeout(() => recordError("Couldn't read demo: Unexpected end of file"), 1000)
+      return
+    }
     demoTimer = setTimeout(() => {
       demoEof = 1
       // The real engine publishes the end as demo_state 3 on its next frame.
@@ -406,6 +435,12 @@ const factory: EngineFactory = (args) => {
     _free: () => undefined,
     HEAP16: heap16,
     _q2l_frame: (nowMs) => {
+      if (counters.failOn === 'oom') {
+        const message = counters.failMessage ?? 'Aborted(OOM)'
+        counters.failOn = null
+        counters.failMessage = null
+        throw new Error(message)
+      }
       counters.frames += 1
       const s = counters.state
       if (demoLoaded && s.paused === 0 && lastFrameMs !== null)

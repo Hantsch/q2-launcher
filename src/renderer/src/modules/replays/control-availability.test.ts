@@ -36,6 +36,19 @@ describe('controlAvailability', () => {
     expect(result.hud).toEqual({ enabled: false, reasonKey: 'replays.playback.r1q2' })
   })
 
+  it('a failed session locks every steering control with its reason', () => {
+    const result = controlAvailability({
+      ...base,
+      mode: 'integrated',
+      capabilities: INTEGRATED_CAPABILITIES,
+      paused: true,
+      failed: { key: 'replays.integrated.error.engine' },
+    })
+    for (const control of Object.values(result)) {
+      expect(control).toEqual({ enabled: false, reasonKey: 'replays.integrated.error.engine' })
+    }
+  })
+
   it('engine mode disables the step with its reason', () => {
     expect(controlAvailability(base).step).toEqual({
       enabled: false,

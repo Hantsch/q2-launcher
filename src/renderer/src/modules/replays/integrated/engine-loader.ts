@@ -6,11 +6,17 @@ const ENGINE_BASE = '/engine/'
 export interface EngineLoader {
   load(): Promise<EngineHost>
   discard(): void
+  /** Called after every discard, once the dropped instance (if any) is torn down. */
+  onDiscard(listener: () => void): () => void
 }
 
 function teardown(host: EngineHost): void {
   host.pauseLoop()
-  host.disconnect()
+  try {
+    host.disconnect()
+  } catch {
+    // An aborted module throws on every call; its canvas must still leave the page.
+  }
   host.canvas.remove()
 }
 
@@ -18,6 +24,7 @@ function teardown(host: EngineHost): void {
 export function createEngineLoader(importFactory: () => Promise<EngineFactory>): EngineLoader {
   let pending: Promise<EngineHost> | null = null
   let instance: EngineHost | null = null
+  const discardListeners = new Set<() => void>()
 
   const load = (): Promise<EngineHost> => {
     if (pending) return pending
@@ -64,10 +71,18 @@ export function createEngineLoader(importFactory: () => Promise<EngineFactory>):
     instance = null
     pending = null
     if (old) teardown(old)
+    for (const listener of [...discardListeners]) listener()
+  }
+
+  const onDiscard = (listener: () => void): (() => void) => {
+    discardListeners.add(listener)
+    return () => {
+      discardListeners.delete(listener)
+    }
   }
 
   window.addEventListener('pagehide', discard)
-  return { load, discard }
+  return { load, discard, onDiscard }
 }
 
 const engineUrl = `${ENGINE_BASE}q2pro.js`

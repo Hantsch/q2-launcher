@@ -27,3 +27,38 @@ export const setFakeDemoLength = (page, ms) =>
       },
     })
   }, ms)
+
+/**
+ * Arms a one-shot engine failure (`load`, `frame` or `oom`) with an optional message. Sets the counters
+ * directly once the engine has registered them, else intercepts their first assignment like
+ * `setFakeDemoLength`.
+ */
+export const setFakeFailOn = (page, mode, message) =>
+  page.evaluate(
+    ({ mode, message }) => {
+      const arm = (counters) => {
+        counters.failOn = mode
+        counters.failMessage = message ?? null
+      }
+      if (globalThis.__q2lFakeEngine) {
+        arm(globalThis.__q2lFakeEngine)
+        return
+      }
+      let counters
+      Object.defineProperty(globalThis, '__q2lFakeEngine', {
+        configurable: true,
+        get: () => counters,
+        set: (value) => {
+          counters = value
+          arm(counters)
+          Object.defineProperty(globalThis, '__q2lFakeEngine', {
+            value: counters,
+            writable: true,
+            configurable: true,
+            enumerable: true,
+          })
+        },
+      })
+    },
+    { mode, message: message ?? null },
+  )

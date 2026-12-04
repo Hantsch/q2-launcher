@@ -33,6 +33,7 @@ const FILE_MISSING = 'replays.play.error.fileMissing'
 const GAME_DIR_MISSING = 'replays.play.error.gameDirMissing'
 const UNSAFE_NAME = 'replays.play.unavailable.unsafeName'
 const MVD2 = 'replays.player.unavailable.mvd2Integrated'
+const MISSING_DATA = 'replays.integrated.error.missingData'
 const DATA_TOO_LARGE = 'replays.integrated.error.dataTooLarge'
 const GAME_DIR_OUTSIDE = 'replays.integrated.error.gameDirOutside'
 /** A later prepare started while this one ran; only the latest may hold the session. */
@@ -345,6 +346,8 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     const files = [...found.entries()]
       .sort(([a], [b]) => byName(a, b))
       .map(([vpath, source]) => ({ vpath, source }))
+
+    if (!found.has('baseq2/pak0.pak')) return fail(MISSING_DATA, { file: 'pak0.pak' })
 
     const total = files.reduce((sum, f) => sum + f.source.size, demoSource.value.size)
     if (total > limitBytes) return fail(DATA_TOO_LARGE, { sizeMb: Math.ceil(total / 2 ** 20) })

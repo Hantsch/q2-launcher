@@ -422,3 +422,4 @@ second roadmap.
 - 309 — Integrated playback goes fullscreen and into cinema · S42 · Integrated cinema is a full-window layer over the same canvas, fullscreen goes through window:setFullScreen; Escape steps fullscreen, cinema, stage.
 - 310 — I choose what the HUD shows in both modes · S42 · A HUD menu in the timeline bar toggles 2D, status bar, crosshair, chat, demo bar and pause in both modes; choices persist per mode and engine sessions restore the config.
 - 311 — Spike: MVD2 demos in the WebAssembly build · S43 · Go for 319 (5 SP): picture, seek both ways, pause and POV switch work in the spike build; MVD2 step() is not pixel-deterministic
+- 312 — Engine and export failures end in a clear message · S43 · mapper, pak0 refusal, gpuLost + Retry, export gpuLost, flows and engine case

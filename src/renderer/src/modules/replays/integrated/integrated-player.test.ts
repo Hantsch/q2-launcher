@@ -8,7 +8,7 @@ import type { IntegratedHooks } from './integrated-session'
 import { createIntegratedPlayer } from './integrated-player'
 import { pauseIntegratedAudio, setIntegratedVolume } from './integrated-session'
 
-vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
+vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.fn() } }))
 vi.mock('./integrated-session', () => ({
   playIntegrated: vi.fn(),
   stopIntegrated: vi.fn(),
@@ -55,6 +55,8 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
     return Promise.resolve()
   })
   const stop = vi.fn(opts.stop ?? (() => Promise.resolve()))
+  const loadEngine = vi.fn(() => Promise.resolve(host))
+  const discardEngine = vi.fn()
   const player = createIntegratedPlayer({
     now: () => clock,
     requestFrame: (cb) => {
@@ -64,7 +66,8 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
     cancelFrame: (id) => {
       queue.delete(id)
     },
-    loadEngine: () => Promise.resolve(host),
+    loadEngine,
+    discardEngine,
     play,
     stop,
     durationOf: () => opts.durationMs ?? 60000,
@@ -110,6 +113,8 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
     events,
     play,
     stop,
+    loadEngine,
+    discardEngine,
     hooks,
     queue,
     loseContext: () => lostListeners.forEach((l) => l()),
@@ -464,6 +469,116 @@ describe('integrated player events', () => {
     await t.started()
     const out = t.player.send({ kind: 'setPov', clientNum: 1 })
     expect(out).toEqual({ ok: false, error: { key: 'replays.player.error.povNeedsMvd2' } })
+  })
+})
+
+describe('integrated player engine failures', () => {
+  it('an engine error recorded during the demo command is reported instead of loaded', async () => {
+    const t = await setup()
+    counters().failOn = 'load'
+    t.play.mockImplementation((_args, h) => {
+      t.hooks.push(h)
+      t.host.module.callMain(['+demo', 'd1.dm2'])
+      return Promise.resolve()
+    })
+    await t.load({ startAtMs: 5000 })
+    t.runFrame()
+    t.hooks[0].onLoading()
+    t.hooks[0].onPlaying()
+    expect(t.events.slice(1)).toEqual([
+      { kind: 'loading', progress: null },
+      {
+        kind: 'error',
+        key: 'replays.integrated.error.missingData',
+        params: { file: 'maps/q2dm1.bsp' },
+      },
+    ])
+    expect(counters().bridgeCalls).toEqual([])
+    expect(t.player.send({ kind: 'pause' }).ok).toBe(false)
+    t.frameWith()
+    expect(kinds(t.events.slice(3))).toEqual([])
+  })
+
+  it('a truncated demo reports demoCorrupt', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ errorSeq: 1, demoState: 4, error: "Couldn't read demo: Unexpected end of file" })
+    t.frameWith()
+    expect(t.events).toEqual([{ kind: 'error', key: 'replays.integrated.error.demoCorrupt' }])
+  })
+
+  it('a failed allocation reports outOfMemory and the next load starts a new instance', async () => {
+    const t = await setup()
+    await t.started()
+    counters().failOn = 'oom'
+    t.runFrame()
+    t.runFrame()
+    expect(t.events).toEqual([{ kind: 'error', key: 'replays.integrated.error.outOfMemory' }])
+    expect(t.discardEngine).toHaveBeenCalledOnce()
+    expect(t.queue.size).toBe(0)
+    expect(t.player.send({ kind: 'pause' }).ok).toBe(false)
+
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const fresh = adaptEngineModule(
+      await factory({ canvas, noInitialRun: true, locateFile: (p) => p }),
+      canvas,
+    )
+    const freshFrame = vi.spyOn(fresh.module, '_q2l_frame')
+    const oldFrame = vi.spyOn(t.host.module, '_q2l_frame')
+    t.loadEngine.mockResolvedValueOnce(fresh)
+    t.events.length = 0
+    await t.load()
+    t.runFrame()
+    t.hooks[1].onPlaying()
+    expect(t.loadEngine).toHaveBeenCalledTimes(2)
+    expect(freshFrame).toHaveBeenCalledOnce()
+    expect(oldFrame).not.toHaveBeenCalled()
+    expect(kinds(t.events)).toEqual(['ready', 'loaded'])
+  })
+
+  it('a lost context pauses, reports gpuLost, and a load with startAtMs resumes at the last position', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ positionMs: 42000 })
+    t.events.length = 0
+    t.loseContext()
+    expect(t.events).toEqual([
+      { kind: 'paused', paused: true },
+      { kind: 'error', key: 'replays.integrated.error.gpuLost' },
+    ])
+    const resumeAt = t.player.latestPosition()
+    expect(resumeAt).toBe(42000)
+
+    counters().bridgeCalls.length = 0
+    await t.load({ startAtMs: resumeAt ?? undefined })
+    t.runFrame()
+    t.hooks[1].onPlaying()
+    expect(counters().bridgeCalls).toEqual([['q2l_seek', 1, 42000]])
+  })
+
+  it('a lost context before any demo has loaded reports nothing', async () => {
+    const t = await setup()
+    await t.load()
+    t.loseContext()
+    expect(kinds(t.events)).toEqual(['ready'])
+  })
+
+  it('after an engine error another demo loads and plays', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ errorSeq: 1, demoState: 4, error: "Couldn't read demo: Unexpected end of file" })
+    expect(kinds(t.events)).toEqual(['error'])
+
+    t.events.length = 0
+    await t.load({ demoId: 'd2' })
+    counters().state.demoState = 1
+    t.runFrame()
+    t.hooks[1].onLoading()
+    t.hooks[1].onPlaying()
+    t.frameWith({ positionMs: 3000 }, 1000)
+    expect(kinds(t.events)).toEqual(['ready', 'loading', 'loaded', 'position'])
+    expect(t.player.send({ kind: 'pause' }).ok).toBe(true)
   })
 })
 

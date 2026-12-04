@@ -13,6 +13,7 @@ import { engineLoader } from './engine-loader'
 import { createEngineCapture, type EngineCapture } from './engine-capture'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
 import { readState, type EngineState } from './engine-state'
+import { mapEngineError } from './errors'
 import {
   holdIntegratedAudio,
   onEngineLost,
@@ -28,8 +29,8 @@ const INVALID_COMMAND = 'replays.playback.error.invalidCommand'
 const STEP_WHILE_PLAYING = 'replays.player.error.stepWhilePlaying'
 const POV_NEEDS_MVD2 = 'replays.player.error.povNeedsMvd2'
 const BUSY_EXPORTING = 'replays.player.error.busyExporting'
-const ENGINE_ERROR = 'replays.integrated.error.engine'
 const ENGINE_START_FAILED = 'replays.integrated.error.engineStartFailed'
+const GPU_LOST = 'replays.integrated.error.gpuLost'
 
 const DEMO_FINISHED = 3
 const POSITION_INTERVAL_MS = 100
@@ -41,6 +42,8 @@ export interface IntegratedPlayerDeps {
   requestFrame(callback: () => void): number
   cancelFrame(id: number): void
   loadEngine(): Promise<EngineHost>
+  /** Drops the engine instance, so the next `loadEngine` builds a fresh one. */
+  discardEngine(): void
   play(args: { demoId: string; installationId: string }, hooks: IntegratedHooks): Promise<void>
   stop(): Promise<void>
   durationOf(demoId: string): number | null
@@ -63,6 +66,7 @@ const defaultDeps: IntegratedPlayerDeps = {
   requestFrame: (callback) => requestAnimationFrame(() => callback()),
   cancelFrame: (id) => cancelAnimationFrame(id),
   loadEngine: () => engineLoader.load(),
+  discardEngine: () => engineLoader.discard(),
   play: playIntegrated,
   stop: stopIntegrated,
   durationOf: () => null,
@@ -134,9 +138,7 @@ export function createIntegratedPlayer(
       const [health, armor, ammo, frags] = s.stats
       emit({ kind: 'hud', stats: { health, armor, ammo, frags } })
     }
-    if (s.errorSeq > prev.errorSeq) {
-      emit({ kind: 'error', key: ENGINE_ERROR, params: { detail: s.error } })
-    }
+    if (s.errorSeq > prev.errorSeq) emit(mapEngineError(s.error, s.demoState))
     // Compared with the last emitted value, not the last read one: a change swallowed by the
     // throttle still goes out on a later frame.
     const due = positionDue
@@ -165,12 +167,14 @@ export function createIntegratedPlayer(
     try {
       mod._q2l_frame(Math.floor(at))
     } catch (error) {
+      // An aborted wasm module throws on every later call: it is dropped before anyone hears of the
+      // error, so neither this loop nor the next load can reach it again. (story 312)
+      const demoState = snapshot?.demoState ?? 0
       snapshot = null
-      emit({
-        kind: 'error',
-        key: ENGINE_ERROR,
-        params: { detail: error instanceof Error ? error.message : String(error) },
-      })
+      module = null
+      engineHost = null
+      deps.discardEngine()
+      emit(mapEngineError(error instanceof Error ? error.message : String(error), demoState))
       return
     }
     // Rescheduled before any listener runs, so a dispose from a listener cancels this request.
@@ -184,20 +188,31 @@ export function createIntegratedPlayer(
     diff(prev, s, at)
   }
 
-  // A lost context ends the loop for good: the module is unusable until a new load.
+  // A lost context ends the loop for good: the module is unusable until a new load. `latest` is
+  // kept, so a retry can load again with `startAtMs` where the demo stopped. (story 312)
   const unsubscribeLost = deps.onLost(() => {
     if (frame !== null) deps.cancelFrame(frame)
     frame = null
+    const wasLoaded = snapshot !== null
     module = null
     engineHost = null
     snapshot = null
+    if (!wasLoaded) return
+    emit({ kind: 'paused', paused: true })
+    emit({ kind: 'error', key: GPU_LOST })
   })
 
   const startLoop = (): void => {
     if (frame === null) frame = deps.requestFrame(tick)
   }
 
-  const hooksFor = (gen: number, startAtMs: number | undefined): IntegratedHooks => ({
+  // `errorBase` is the engine's error_seq just before the demo command: a higher one at onPlaying is
+  // an error the command itself raised (a missing map), which the play never got past.
+  const hooksFor = (
+    gen: number,
+    startAtMs: number | undefined,
+    errorBase: number,
+  ): IntegratedHooks => ({
     onLoading: () => {
       if (live(gen)) emit({ kind: 'loading', progress: null })
     },
@@ -208,6 +223,10 @@ export function createIntegratedPlayer(
       const mod = module
       if (!live(gen) || !mod) return
       const s = readState(mod.HEAPU8, mod._q2l_state())
+      if (s.errorSeq > errorBase) {
+        emit(mapEngineError(s.error, s.demoState))
+        return
+      }
       snapshot = s
       latest = s.positionMs
       // The loaded position counts as emitted; only a later change is a position event.
@@ -249,9 +268,10 @@ export function createIntegratedPlayer(
         engineHost = host
         startLoop()
         playStarted = true
+        const errorBase = readState(host.module.HEAPU8, host.module._q2l_state()).errorSeq
         void deps.play(
           { demoId: command.demoId, installationId: command.installationId },
-          hooksFor(gen, command.startAtMs),
+          hooksFor(gen, command.startAtMs, errorBase),
         )
       },
       () => {

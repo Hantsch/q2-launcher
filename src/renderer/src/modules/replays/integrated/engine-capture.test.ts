@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fail } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createEngineCapture, EngineLostError, type CaptureHost } from './engine-capture'
 import { adaptEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters } from './fake-engine'
 import { createIntegratedPlayer } from './integrated-player'
@@ -209,5 +210,30 @@ describe('step-mode capture', () => {
       ok: false,
       error: { key: 'replays.playback.error.noSession' },
     })
+  })
+})
+
+describe('capture on a lost engine', () => {
+  it('a step with no module throws EngineLostError', async () => {
+    const t = await setup()
+    t.player.send({ kind: 'play' })
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    let module: typeof t.raw | null = t.raw
+    const host = {
+      module: () => module,
+      isReady: () => true,
+      setActive: () => undefined,
+      haltLoop: () => undefined,
+      resumeLoop: () => undefined,
+      setThrottle: () => Promise.resolve(),
+      lockBuffer: () => undefined,
+      unlockBuffer: () => undefined,
+      holdAudio: () => undefined,
+    } satisfies CaptureHost
+    const capture = createEngineCapture(host)
+    await capture.begin({ seed: 1, width: 640, height: 360 })
+    module = null
+    expect(() => capture.step(40)).toThrow(EngineLostError)
+    expect(() => capture.takeAudio()).toThrow(EngineLostError)
   })
 })

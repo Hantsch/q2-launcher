@@ -14,7 +14,7 @@ Engine and export failures (broken demos, missing paks, context loss, full disk)
 ## Stories (in build order)
 
 - [x] 311 — Spike: MVD2 in the WebAssembly build
-- [ ] 312 — Engine and export failures end in a clear message
+- [x] 312 — Engine and export failures end in a clear message
 - [ ] 313 — Exports fall back to ffmpeg
 - [ ] 314 — I record a live clip
 - [ ] 315 — I see map, POV and HUD values

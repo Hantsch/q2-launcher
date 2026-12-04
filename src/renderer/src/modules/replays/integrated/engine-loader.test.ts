@@ -65,6 +65,25 @@ describe('engine loader', () => {
     expect(factory).toHaveBeenCalledTimes(2)
   })
 
+  it('discard tells its listeners and removes the canvas even when the module has aborted', async () => {
+    const { raw, factory, loader } = setup()
+    const discarded = vi.fn()
+    const unsubscribe = loader.onDiscard(discarded)
+    const first = await loader.load()
+    document.body.append(first.canvas)
+    vi.mocked(raw.ccall).mockImplementation(() => {
+      throw new Error('Aborted(OOM)')
+    })
+    loader.discard()
+    expect(discarded).toHaveBeenCalledOnce()
+    expect(first.canvas.isConnected).toBe(false)
+    unsubscribe()
+    loader.discard()
+    expect(discarded).toHaveBeenCalledOnce()
+    expect(await loader.load()).not.toBe(first)
+    expect(factory).toHaveBeenCalledTimes(2)
+  })
+
   it('a load that resolves after discard is torn down', async () => {
     const { raw, loader } = setup()
     const raf = vi.fn(() => 9)

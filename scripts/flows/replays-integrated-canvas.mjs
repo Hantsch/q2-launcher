@@ -157,7 +157,11 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   })
   const lost = page.getByTestId('replays-engine-lost')
   await lost.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  if (!((await lost.textContent()) ?? '').includes('The 3D view was lost. Press Play to restart.'))
+  if (
+    !((await lost.textContent()) ?? '').includes(
+      'The graphics device was reset. Retry continues where the demo stopped.',
+    )
+  )
     fail(`unexpected lost text ${JSON.stringify(await lost.textContent())}`)
   await shot('integrated-context-lost')
   if (await looping(page)) fail('the lost instance must not keep its loop running')

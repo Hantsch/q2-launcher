@@ -31,6 +31,14 @@ const clockOf = (s: EngineState): CaptureClock => ({
   ended: s.demoState === DEMO_FINISHED,
 })
 
+/** The engine's GPU context was lost mid-capture; nothing is left to render or read. */
+export class EngineLostError extends Error {
+  constructor() {
+    super('engine lost')
+    this.name = 'EngineLostError'
+  }
+}
+
 export interface CaptureHost {
   module(): RawEngineModule | null
   isReady(): boolean
@@ -108,14 +116,16 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
     },
     step(ms) {
       const mod = host.module()
-      if (!capturing || !mod) throw new Error('no capture running')
+      if (!capturing) throw new Error('no capture running')
+      if (!mod) throw new EngineLostError()
       mod._q2l_step(ms)
       const s = readState(mod.HEAPU8, mod._q2l_state())
       return { frameSeq: s.frameSeq, ...clockOf(s) }
     },
     takeAudio() {
       const mod = host.module()
-      if (!capturing || !mod) throw new Error('no capture running')
+      if (!capturing) throw new Error('no capture running')
+      if (!mod) throw new EngineLostError()
       if (scratch === 0) {
         scratch = mod._malloc(TAKE_FRAMES * BYTES_PER_FRAME)
         if (scratch === 0) throw new Error('audio scratch allocation failed')
@@ -140,7 +150,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
     },
     clock() {
       const mod = host.module()
-      if (!mod) throw new Error('no engine')
+      if (!mod) throw new EngineLostError()
       return clockOf(readState(mod.HEAPU8, mod._q2l_state()))
     },
     end() {

@@ -7,11 +7,13 @@
 // case (every sound the demo plays lands at its demo time in an exported MP4) runs only with
 // --only av-sync: it takes 8 s, but stays out of the default run while it is red - required
 // sounds buried under louder ones find no onset (see scripts/engine/av-sync-check.mjs).
+// The corrupt-demo case (a demo cut to 60 % raises an engine error that errors.ts maps to demoCorrupt)
+// also runs only with --only corrupt-demo.
 // Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame, a missing
 // golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
-// (story 304, story 305, story 306, story 307, story 308)
+// (story 304, story 305, story 306, story 307, story 308, story 312)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
 // --update records the golden file from a run whose two plays agree (--only export-options: the
@@ -25,6 +27,8 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { mkdtempSync, writeFileSync as writeFile } from 'node:fs'
+import { tmpdir } from 'node:os'
 import sharp from 'sharp'
 import { makeFail, resolveEngineInputs } from '../../spikes/lib/engine-launch.mjs'
 import { REPO_ROOT } from './data.mjs'
@@ -32,6 +36,7 @@ import {
   AAC_TIERS_CASE,
   AUDIO_CAPTURE_CASE,
   AV_SYNC_CASE,
+  CORRUPT_DEMO_CASE,
   EXPORT_OPTIONS_CASE,
   EXPORT_OPTIONS_GOLDEN,
   GOLDEN_SETUP,
@@ -50,12 +55,18 @@ import {
 import { readUpstream } from './lib.mjs'
 import { audioTrackInfo, videoDurationS } from '../lib/mp4-probe.mjs'
 import { runAvSyncCase } from './av-sync-check.mjs'
+import { importTs } from '../lib/import-ts.mjs'
 
 const fail = makeFail('test:engine')
 const UPDATE_COMMAND = 'npm run test:engine -- --update'
 const DEMOS_DIR = join(REPO_ROOT, 'tests', 'engine', 'demos')
 const GOLDEN_DIR = join(REPO_ROOT, 'tests', 'engine', 'golden')
 const MAIN = fileURLToPath(new URL('./golden/main.mjs', import.meta.url))
+const CORRUPT_MAIN = fileURLToPath(new URL('./page/corrupt-demo-main.mjs', import.meta.url))
+const ERRORS_TS = fileURLToPath(
+  new URL('../../src/renderer/src/modules/replays/integrated/errors.ts', import.meta.url),
+)
+const CORRUPT_KEPT = 0.6
 const AUDIO_MAIN = fileURLToPath(new URL('./page/audio-capture-main.mjs', import.meta.url))
 const EXPORT_MAIN = fileURLToPath(new URL('./page/export-main.mjs', import.meta.url))
 const AAC_ENTRY = fileURLToPath(new URL('./page/aac-codec-entry.mjs', import.meta.url))
@@ -93,6 +104,7 @@ const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args
 const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 const runAvSync = picked === AV_SYNC_CASE
+const runCorruptDemo = picked === CORRUPT_DEMO_CASE
 
 // Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
 function runElectron(env, main = MAIN) {
@@ -426,8 +438,58 @@ const exportOptionsCode = runExportOptions ? await runExportOptionsCase() : 0
 
 const avSyncCode = runAvSync ? await runAvSyncLaneCase() : 0
 
+/**
+ * Plays the first demo cut to 60 % of its bytes (in a temp dir, no fixture) until the engine
+ * reports an error, and needs errors.ts to map that text to demoCorrupt.
+ */
+async function runCorruptDemoCase() {
+  const demo = available[0]
+  const dir = mkdtempSync(join(tmpdir(), 'q2l-corrupt-'))
+  try {
+    const bytes = readFileSync(join(DEMOS_DIR, `${demo}.dm2`))
+    writeFile(
+      join(dir, `${CORRUPT_DEMO_CASE}.dm2`),
+      bytes.subarray(0, Math.floor(bytes.length * CORRUPT_KEPT)),
+    )
+    const outFile = join(REPO_ROOT, '.engine-test', CORRUPT_DEMO_CASE, 'error.json')
+    rmSync(outFile, { force: true })
+    const code = await runElectron(
+      {
+        Q2L_SPIKE_ENGINE_DIR: engineDir,
+        Q2L_SPIKE_PAKS: JSON.stringify(paks),
+        Q2L_SPIKE_DEMO: join(dir, `${CORRUPT_DEMO_CASE}.dm2`),
+        Q2L_CORRUPT_DEMO: CORRUPT_DEMO_CASE,
+      },
+      CORRUPT_MAIN,
+    )
+    if (code !== 0) return fail(`${CORRUPT_DEMO_CASE}: the engine run failed (exit ${code})`)
+    const { error } = JSON.parse(readFileSync(outFile, 'utf8'))
+    if (!error) return fail(`${CORRUPT_DEMO_CASE}: the truncated demo raised no engine error`)
+    const { mapEngineError } = await importTs(ERRORS_TS)
+    const mapped = mapEngineError(error, 4)
+    if (mapped.key !== 'replays.integrated.error.demoCorrupt') {
+      console.error(
+        `test:engine: ${CORRUPT_DEMO_CASE}: engine text ${JSON.stringify(error)} mapped to ${mapped.key}`,
+      )
+      return 1
+    }
+    console.log(`test:engine: ${CORRUPT_DEMO_CASE}: ${JSON.stringify(error)} -> ${mapped.key}`)
+    return 0
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+const corruptCode = runCorruptDemo ? await runCorruptDemoCase() : 0
+
 for (const result of results) console.log(`test:engine: ${result.demo}: ${summaryLine(result)}`)
 if (audioCode !== 0) console.error(`test:engine: ${AUDIO_CAPTURE_CASE}: failed (exit ${audioCode})`)
 process.exit(
-  Math.max(exitCode(results), audioCode === 0 ? 0 : 1, aacCode, exportOptionsCode, avSyncCode),
+  Math.max(
+    exitCode(results),
+    audioCode === 0 ? 0 : 1,
+    aacCode,
+    exportOptionsCode,
+    avSyncCode,
+    corruptCode,
+  ),
 )

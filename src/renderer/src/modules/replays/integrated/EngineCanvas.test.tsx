@@ -54,7 +54,11 @@ function fakeLoader() {
   }
   let resolveLoad: (h: EngineHost) => void = () => {}
   const loaded = new Promise<EngineHost>((resolve) => (resolveLoad = resolve))
-  const loader: EngineLoader = { load: vi.fn(() => loaded), discard: vi.fn() }
+  const loader: EngineLoader = {
+    load: vi.fn(() => loaded),
+    discard: vi.fn(),
+    onDiscard: vi.fn(() => () => undefined),
+  }
   return { host, loader, finishLoad: () => act(async () => resolveLoad(host)) }
 }
 
@@ -201,6 +205,7 @@ describe('EngineCanvas', () => {
     const loader: EngineLoader = {
       load: vi.fn(() => Promise.reject(new Error('boom'))),
       discard: vi.fn(),
+      onDiscard: vi.fn(() => () => undefined),
     }
     render(<EngineCanvas loader={loader} />)
     await act(async () => {})
@@ -224,8 +229,8 @@ describe('EngineCanvas', () => {
     expect(host.pauseLoop).toHaveBeenCalled()
     expect(loader.discard).toHaveBeenCalledOnce()
     expect(frames.size).toBe(0)
-    expect(screen.getByRole('status').textContent).toBe(
-      'The 3D view was lost. Press Play to restart.',
+    expect(screen.getByRole('status').textContent).toContain(
+      'The graphics device was reset. Retry continues where the demo stopped.',
     )
   })
 
@@ -235,7 +240,7 @@ describe('EngineCanvas', () => {
     })
   }
 
-  const LOST = 'The 3D view was lost. Press Play to restart.'
+  const LOST = 'The graphics device was reset. Retry continues where the demo stopped.'
 
   it('a context loss tells the integrated session and keeps the lost text', async () => {
     const { host, loader, finishLoad } = fakeLoader()
@@ -244,7 +249,7 @@ describe('EngineCanvas', () => {
     loseContext(host)
 
     expect(engineLost).toHaveBeenCalledOnce()
-    expect(screen.getByRole('status').textContent).toBe(LOST)
+    expect(screen.getByRole('status').textContent).toContain(LOST)
   })
 
   it('after a loss the next Play clears the lost text and attaches a fresh instance', async () => {
@@ -267,14 +272,45 @@ describe('EngineCanvas', () => {
     await finishLoad()
     loseContext(host)
 
-    expect(screen.getByRole('status').textContent).toBe(LOST)
+    expect(screen.getByRole('status').textContent).toContain(LOST)
     expect(loader.load).toHaveBeenCalledTimes(1)
 
     act(() => usePlaybackStore.setState({ integratedPhase: 'playing' }))
-    expect(screen.getByRole('status').textContent).toBe(LOST)
+    expect(screen.getByRole('status').textContent).toContain(LOST)
     act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
 
     expect(screen.queryByRole('status')).toBeNull()
     expect(loader.load).toHaveBeenCalledTimes(2)
+  })
+
+  it('Retry reloads the demo at the last position', async () => {
+    const { host, loader, finishLoad } = fakeLoader()
+    const retry = vi.fn().mockResolvedValue(null)
+    usePlaybackStore.setState({ retryIntegrated: retry })
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    loseContext(host)
+
+    act(() => screen.getByTestId('replays-engine-retry').click())
+
+    expect(retry).toHaveBeenCalledOnce()
+  })
+
+  it('a discarded instance is replaced on the next play', async () => {
+    const { loader, finishLoad } = fakeLoader()
+    let discarded: () => void = () => undefined
+    vi.mocked(loader.onDiscard).mockImplementation((listener) => {
+      discarded = listener
+      return () => undefined
+    })
+    render(<EngineCanvas loader={loader} />)
+    await finishLoad()
+    act(() => discarded())
+    expect(loader.load).toHaveBeenCalledTimes(1)
+
+    act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
+
+    expect(loader.load).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
