@@ -1,7 +1,7 @@
 ---
 sprint: S44
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress
+branch: dev
 milestone: 12.7 — Packaging, licences, parity
 ---
 
