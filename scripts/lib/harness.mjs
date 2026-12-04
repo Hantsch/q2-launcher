@@ -362,8 +362,14 @@ async function launchApp({
   const state = { expectedExit: false }
 
   // `--mute-audio`: a run never plays sound on the maintainer's speakers; playback state is
-  // still driven and asserted, only the output device is silent.
-  const baseArgs = [`--user-data-dir=${resolvedUserDataDir}`, '--mute-audio']
+  // still driven and asserted, only the output device is silent. `--enable-unsafe-swiftshader`:
+  // a Linux CI host has no GPU, and without the software rasteriser WebGL is absent, so the
+  // integrated engine's canvas stays black (flows only, never the product).
+  const baseArgs = [
+    `--user-data-dir=${resolvedUserDataDir}`,
+    '--mute-audio',
+    ...(process.platform === 'linux' ? ['--enable-unsafe-swiftshader'] : []),
+  ]
   const launchArgs = executablePath
     ? [...baseArgs, ...extraArgs]
     : [join(REPO_ROOT, MAIN_ENTRY), ...baseArgs, ...extraArgs]

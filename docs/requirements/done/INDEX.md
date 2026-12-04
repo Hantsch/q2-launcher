@@ -428,3 +428,4 @@ second roadmap.
 - 316 — Release builds ship the engine · S44 · SOURCE.txt provenance, assert-artifacts pre-check, reproducible source tarball, blocking build-engine job, verify:release builds the engine first
 - 317 — The engine's licences are met and shown · S44 · Licence manifest drives package filters, About third-party section and licensing doc (L1–L8 open); Q2PRO COPYING delivered through the engine build
 - 319 — MVD2 demos play in integrated mode · S44 · MVD2 plays integrated with pause, seek, speed and a player picker; engine lane covers it.
+- 318 — Integrated mode is at parity on Linux, covered by flows and documented · S44 · Linux export hints say why, encoder tiers and flow areas pinned, docs updated, Linux flows green

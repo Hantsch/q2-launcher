@@ -14,12 +14,9 @@ version section when a release actually ships.
 
 ### Added
 
-- The installer and the AppImage bring the integrated demo player's engine along.
-- Integrated playback shows the map, the watched player and their health, armor, ammo and frags.
 - Demo playback: a HUD menu turns 2D, status bar, crosshair, chat, demo bar and pause on or off.
-- Demos can play inside the launcher, with sound, seek, speed, frame steps, cinema and fullscreen (experimental), including MVD2 demos with a player picker, switchable in Settings.
-- Record a live clip of integrated playback with one click.
-- Export a demo or a part of it as MP4 video with sound, with HUD, quality, speed and file name options.
+- Play demos inside the launcher (experimental): sound, seek, speed, cinema, MVD2, live clips, player info.
+- Export a demo or part of it as MP4 video with sound, HUD, quality and speed options.
 
 ### Changed
 
@@ -35,7 +32,6 @@ version section when a release actually ships.
 - A watchlist re-check started while browsing LAN no longer stays pending.
 - Unsaved config edits no longer reach disk from an address-book add or switch bind; alias flags survive restarts.
 - Demo playback: play, stop and quitting always end in a clear state.
-- Integrated playback and exports end with a clear message on broken demos, missing data or GPU resets.
 - Radio options are easier to hit, and small labels share one readable size scale.
 - OpenTDM installs on 64-bit Q2PRO — config only, not playable locally there.
 - Dialogs keep keyboard focus while the view behind them updates.

@@ -49,6 +49,28 @@ describe('flow selection on the real tree', () => {
     }
   })
 
+  test('a change under the replays module selects the integrated-mode and export flows', () => {
+    const picked = selected(
+      'src/renderer/src/modules/replays/integrated/EngineCanvas.tsx',
+      'src/renderer/src/modules/replays/export/encoder-choice.ts',
+    )
+    for (const name of [
+      'replays-playback-mode',
+      'replays-play-integrated',
+      'replays-play-mvd2-integrated',
+      'replays-integrated-canvas',
+      'replays-integrated-timeline',
+      'replays-integrated-export',
+      'replays-integrated-export-dialog',
+      'replays-clip-record',
+      'replays-export-options',
+      'replays-export-ffmpeg-unavailable',
+      'replays-export-audio-unavailable',
+    ]) {
+      expect(picked, name).toContain(name)
+    }
+  })
+
   test('every non-test src file is reached by a testid or an area row', () => {
     const unreached = tree.srcFiles.filter((path) => selected(path).length === 0)
     expect(unreached, 'add these to a row in scripts/flows/areas.json').toEqual([])

@@ -111,6 +111,20 @@ describe('selectAudioTier', () => {
     })
   })
 
+  it('a linux host without WebCodecs AAC exports sound through the polyfill tier', () => {
+    const h264: EncoderProbe = {
+      profiles: { high: true, main: true, baseline: true },
+      mediabunny: true,
+    }
+    expect(chooseVideoEncoder(h264, 'linux', OFF)).toMatchObject({
+      tier: 'webcodecs',
+      hardwareAcceleration: 'prefer-software',
+    })
+    expect(selectAudioTier({ webcodecs: false, polyfill: true }, flags)).toEqual({
+      tier: 'polyfill',
+    })
+  })
+
   it('with neither, the ffmpeg flag makes it tier 3', () => {
     expect(selectAudioTier({ webcodecs: false, polyfill: false }, flags, 'ffmpeg')).toEqual({
       tier: 'ffmpeg',

@@ -2963,6 +2963,7 @@
       "unavailable": {
         "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "noH264": "This system has no H.264 video encoder.",
+        "onLinux": "Not available on Linux: {{reason}}",
         "preset": "Your encoder does not accept this quality."
       }
     },

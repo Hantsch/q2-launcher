@@ -5,6 +5,13 @@ import { EXPORT_OPTIONS_DEFAULTS, type ExportOptions } from '@shared/replays/exp
 import { initI18n } from '../../../i18n'
 import { ExportDialog } from './ExportDialog'
 import { useExportStore } from './export-store'
+import { useLauncher } from '../../../store/useLauncher'
+import type { AppInfo } from '@shared/types/common'
+
+// The store's import chain resolves `window.q2` at module scope.
+vi.hoisted(() => {
+  ;(globalThis as unknown as { q2: unknown }).q2 = { invoke: () => undefined, on: () => () => {} }
+})
 
 const probe = vi.fn()
 const start = vi.fn()
@@ -105,6 +112,25 @@ describe('ExportDialog', () => {
     })
     await renderDialog()
     expect((screen.getByTestId('replays-export-start') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByTestId('replays-export-unavailable').textContent).toBe(
+      'This system has no H.264 video encoder.',
+    )
+  })
+
+  it('on linux an unavailable encoder reads Not available on Linux with its reason', async () => {
+    probe.mockResolvedValue({
+      tier: 'unavailable',
+      reasonKey: 'replays.export.unavailable.noH264',
+      audio: { tier: 'webcodecs' },
+    })
+    useLauncher.setState({ appInfo: { platform: 'linux' } as AppInfo })
+    await renderDialog()
+    expect(screen.getByTestId('replays-export-unavailable').textContent).toBe(
+      'Not available on Linux: This system has no H.264 video encoder.',
+    )
+    cleanup()
+    useLauncher.setState({ appInfo: { platform: 'win32' } as AppInfo })
+    await renderDialog()
     expect(screen.getByTestId('replays-export-unavailable').textContent).toBe(
       'This system has no H.264 video encoder.',
     )

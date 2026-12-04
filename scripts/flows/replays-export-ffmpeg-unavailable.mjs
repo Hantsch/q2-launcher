@@ -67,7 +67,10 @@ export default async function flow({ page, step, shot }) {
   await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   if (!(await id('start').isDisabled())) fail('Start must be disabled without an H.264 encoder')
   const reasonText = ((await reason.textContent()) ?? '').trim()
-  if (!reasonText.includes('This system has no H.264 video encoder.'))
-    fail(`the reason reads ${JSON.stringify(reasonText)}`)
+  const expected =
+    process.platform === 'linux'
+      ? 'Not available on Linux: This system has no H.264 video encoder.'
+      : 'This system has no H.264 video encoder.'
+  if (reasonText !== expected) fail(`the reason reads ${JSON.stringify(reasonText)}`)
   await shot('export-ffmpeg-unavailable-dialog')
 }

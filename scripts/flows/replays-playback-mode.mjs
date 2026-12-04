@@ -8,9 +8,12 @@
 import {
   REPLAYS_PLAY_CTF_DEMO,
   REPLAYS_TIMELINE_VARIANT,
+  replaysIntegratedEngineDir,
   replaysTimelineEngineFiles,
+  writeFakeEngine,
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
+import { setFakeDemoLength } from '../lib/fake-engine.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
@@ -19,8 +22,11 @@ const files = replaysTimelineEngineFiles()
 
 export async function setup() {
   writeReplaysTimelineFixture()
+  const engineDir = replaysIntegratedEngineDir()
+  writeFakeEngine(engineDir)
   return {
     env: {
+      Q2L_UI_ENGINE_DIR: engineDir,
       Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog,
       Q2L_UI_ENGINE_QUIT_FILE: files.quitFile,
       Q2L_UI_ENGINE_IGNORE_QUIT_FILE: files.ignoreQuitFile,
@@ -70,10 +76,11 @@ export default async function replaysPlaybackMode({ page, step, shot }) {
   await expectPressed(viewIntegrated, 'true', 'the Demos switch to show integrated')
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
+  // The fake engine, not the built one: a host without resources/engine (CI, the Linux lane) has
+  // none, and the session must outlast the checks below.
+  await setFakeDemoLength(page, 60_000)
   await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
   await play.click({ timeout: TIMEOUT_MS })
-  // This variant has no fake engine, so the stage may end in loading or the canvas without a
-  // picture; what matters is that Play is accepted (no refusal reason) and Stop clears the stage.
   const canvas = page.getByTestId('replays-engine-canvas')
   const loading = page.getByTestId('replays-integrated-loading')
   const reasonNode = page.getByTestId('replays-stage-reason')

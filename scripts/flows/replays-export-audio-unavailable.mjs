@@ -69,8 +69,11 @@ export default async function flow({ page, step, shot }) {
   await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   if (!(await id('sound').isDisabled())) fail('Sound must be disabled without an AAC encoder')
   const reasonText = ((await reason.textContent()) ?? '').trim()
-  if (!reasonText.includes('No AAC encoder is available'))
-    fail(`the reason reads ${JSON.stringify(reasonText)}`)
+  const audioReason =
+    'No AAC encoder is available on this system, so the video is exported without sound.'
+  const expected =
+    process.platform === 'linux' ? `Not available on Linux: ${audioReason}` : audioReason
+  if (reasonText !== expected) fail(`the reason reads ${JSON.stringify(reasonText)}`)
   await shot('export-audio-unavailable-dialog')
 
   step('the export still finishes')

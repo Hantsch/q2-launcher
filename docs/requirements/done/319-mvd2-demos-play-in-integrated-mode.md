@@ -16,10 +16,10 @@ too, and switch the player there, so that I do not have to switch to engine mode
 
 Context:
 
-- Capabilities per mode (`formats`) in [concept §9.2](../concepts/integrated-demo-player.md),
-  eligibility per mode in [concept §9.5](../concepts/integrated-demo-player.md), the C bridge in
-  [concept §9.3](../concepts/integrated-demo-player.md), risk R7 in
-  [concept §11](../concepts/integrated-demo-player.md).
+- Capabilities per mode (`formats`) in [concept §9.2](../../concepts/integrated-demo-player.md),
+  eligibility per mode in [concept §9.5](../../concepts/integrated-demo-player.md), the C bridge in
+  [concept §9.3](../../concepts/integrated-demo-player.md), risk R7 in
+  [concept §11](../../concepts/integrated-demo-player.md).
 - Adopts the spike patches from `spikes/311-mvd2-wasm/patches/` into `engine/patches/`, in order.
 - Existing seek abstraction: `src/shared/replays/demo-control.ts` (`demoSeekCommand` per
   `DemoFormat`); the native path stays unchanged. Existing engine-mode flow:

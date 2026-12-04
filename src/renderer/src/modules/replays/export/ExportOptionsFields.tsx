@@ -10,6 +10,7 @@ import {
 } from '@shared/replays/export-options'
 import { Field, Input, Switch } from '../../../components/ui/controls'
 import { Radio, RadioGroup } from '../../../components/ui/RadioGroup'
+import { useLauncher } from '../../../store/useLauncher'
 import { UnavailableHint } from '../components/UnavailableHint'
 
 const HUDS: readonly ExportHud[] = ['asPlayback', 'off', 'noStatusbar']
@@ -35,6 +36,7 @@ export function ExportOptionsFields({
   fileName,
 }: ExportOptionsFieldsProps) {
   const { t } = useTranslation()
+  const platform = useLauncher((state) => state.appInfo?.platform)
   const soundReasonId = useId()
 
   return (
@@ -67,6 +69,7 @@ export function ExportOptionsFields({
           id={soundReasonId}
           reasonKey={soundReasonKey}
           testId="replays-export-sound-reason"
+          platform={platform}
         />
       )}
       <RadioGroup

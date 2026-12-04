@@ -23,6 +23,7 @@ import { Field, Input, Select } from '../../../components/ui/controls'
 import { KeyValue } from '../../../components/ui/primitives'
 import { ProgressBar } from '../../../components/ui/ProgressBar'
 import { Radio, RadioGroup } from '../../../components/ui/RadioGroup'
+import { useLauncher } from '../../../store/useLauncher'
 import { formatPercent } from '../../../lib/format'
 import { UnavailableHint } from '../components/UnavailableHint'
 import { ExportOptionsFields } from './ExportOptionsFields'
@@ -73,6 +74,7 @@ export function ExportDialog({
   onClose,
 }: ExportDialogProps) {
   const { t } = useTranslation()
+  const platform = useLauncher((state) => state.appInfo?.platform)
   const exporter = useExport()
   const phase = useExportStore((s) => s.phase)
   const progress = useExportStore((s) => s.progress)
@@ -352,6 +354,7 @@ export function ExportDialog({
                 id={unavailableId}
                 reasonKey={unavailableKey}
                 testId="replays-export-unavailable"
+                platform={platform}
               />
             )}
           </>

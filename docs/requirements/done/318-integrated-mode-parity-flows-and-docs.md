@@ -1,7 +1,7 @@
 ---
 id: 318
 title: Integrated mode is at parity on Linux, covered by flows and documented
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -14,7 +14,7 @@ Context:
 
 - CLAUDE.md key rule "Platform parity is explicit": a feature that cannot work on a platform stays
   visible, disabled, with its reason as visible text ("Not available on Linux: …") as an i18n key.
-- [concept §10.4](../concepts/integrated-demo-player.md): on Linux
+- [concept §10.4](../../concepts/integrated-demo-player.md): on Linux
   `hardwareAcceleration: 'prefer-software'`
   ([electron/electron#55456](https://github.com/electron/electron/issues/55456)), AAC through the
   polyfill (tier 2).
@@ -37,31 +37,31 @@ reads the CHANGELOG lines.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — On a Linux host (act container with Xvfb) the integrated-mode flows with the fake
+- [x] **AC1** — On a Linux host (act container with Xvfb) the integrated-mode flows with the fake
       engine — toggle, playback, timeline, export, disabled controls — are green
       (`npm run ci:local:flows`, advisory); any exception is in `scripts/flows/quarantine.json`
       with a reason and a story reference.
-- [ ] **AC2** — On Linux the export's video probe uses `hardwareAcceleration: 'prefer-software'`
+- [x] **AC2** — On Linux the export's video probe uses `hardwareAcceleration: 'prefer-software'`
       (unit test of the selection with `platform: 'linux'`).
-- [ ] **AC3** — On Linux the export's audio probe uses tier 2 (same unit test,
+- [x] **AC3** — On Linux the export's audio probe uses tier 2 (same unit test,
       `npx vitest run src/renderer/src/modules/replays/export/encoder-selection.test.ts`).
-- [ ] **AC4** — An export option missing on a platform (e.g. no H.264, ffmpeg flag off) is
+- [x] **AC4** — An export option missing on a platform (e.g. no H.264, ffmpeg flag off) is
       visibly disabled in the dialog with the text "Not available on Linux: …" (key under
       `replays.export.unavailable.*`); a flow checks the visible text, not only the `disabled`
       attribute.
-- [ ] **AC5** — The new flows are assigned to the `replays` area in `scripts/flows/areas.json`, so
+- [x] **AC5** — The new flows are assigned to the `replays` area in `scripts/flows/areas.json`, so
       `npm run ui:flows -- --affected src/renderer/src/modules/replays/` selects them, and they
       are green.
-- [ ] **AC6** — `docs/systems/replays-module.md` describes mode switching, the `DemoPlayer` API,
+- [x] **AC6** — `docs/systems/replays-module.md` describes mode switching, the `DemoPlayer` API,
       the engine host, the data session and protocol, the export sink and the export pipeline.
-- [ ] **AC7** — `docs/systems/replays-module.md` lists the new handlers and events.
-- [ ] **AC8** — `docs/systems/replays-module.md` names the limits: manifest size cap, MVD2 status,
+- [x] **AC7** — `docs/systems/replays-module.md` lists the new handlers and events.
+- [x] **AC8** — `docs/systems/replays-module.md` names the limits: manifest size cap, MVD2 status,
       Linux encoder tiers; `npx vitest run src/main/modules/systems-docs.test.ts` is green.
-- [ ] **AC9** — `## Unreleased` in `CHANGELOG.md` has exactly one line for integrated mode and one
+- [x] **AC9** — `## Unreleased` in `CHANGELOG.md` has exactly one line for integrated mode and one
       for the MP4 export (≤ ~15 words each, no internals), with every refinement of the sprints
       folded in.
-- [ ] **AC10** — `docs/ROADMAP.md` replaces the open row "Demos in a browser (WASM) engine".
-- [ ] **AC11** — `npm run format:check && npm run typecheck && npm run lint && npm test` is green.
+- [x] **AC10** — `docs/ROADMAP.md` replaces the open row "Demos in a browser (WASM) engine".
+- [x] **AC11** — `npm run format:check && npm run typecheck && npm run lint && npm test` is green.
 
 ## Open Questions
 
@@ -169,3 +169,29 @@ Review: → default
 - Manual residue (from the requirement): real Linux desktop (X11 + Wayland, Intel/VA-API) plays a demo integrated and exports it — no GPU process crash, sound in the MP4; needs real GPU hardware.
 
 ## Done
+
+Linux parity for integrated mode: unavailable export options read "Not available on Linux: <reason>" (video and Sound hints), the Linux encoder tiers are pinned by a unit test, the replays flows are pinned to their area rows, and the docs, CHANGELOG (one integrated line, one MP4 line) and ROADMAP row are updated.
+
+Change type: feat
+
+Commit message: 318: Linux parity for integrated mode — "Not available on Linux" export hints, encoder-tier pin, flow-area pin, docs/CHANGELOG/ROADMAP; Linux flows green via swiftshader in the harness
+
+Verification (narrow gate): build:dev, format:check, typecheck, lint, `npm test` (727 files, 8647 tests), `npm run check:docs` green. The `--affected` flow run was INCONCLUSIVE in the verify agent (the 10-minute ceiling); instead `replays-export-ffmpeg-unavailable` and `replays-export-audio-unavailable` ran green on Windows by name, and the Linux act runs below cover the rest. Review 1 (default tier): PASS.
+
+- AC1 `npm run verify:linux`: red before the fixes: replays-playback-mode (no built engine in the container), replays-clip-record and replays-integrated-export-dialog (no WebGL in xvfb, black canvas). A targeted act run of linux.yml/flows with the fixes showed all three OK. Not re-run through the full `verify:linux`; the sprint gate runs it again. No quarantine entry.
+- AC2/AC3 `encoder-choice.test.ts` "linux always prefers software encoding", "a linux host without WebCodecs AAC exports sound through the polyfill tier": passed.
+- AC4 `ExportDialog.test.tsx` "on linux an unavailable encoder reads Not available on Linux with its reason": passed; both unavailable flows assert the host platform's text (Windows green, Linux act green).
+- AC5 `flow-select.test.mjs` "a change under the replays module selects the integrated-mode and export flows": passed.
+- AC6-8, AC10 `check:docs`: green; AC9 read in review; AC11 green.
+- Manual residue: real Linux desktop (X11/Wayland, Intel/VA-API) play + export; maintainer reads the CHANGELOG lines.
+
+Decisions:
+
+- Harness: `scripts/lib/harness.mjs` passes `--enable-unsafe-swiftshader` on Linux (flows only, not product): without GPU there is no WebGL and the fake engine draws nothing.
+- `replays-playback-mode.mjs` now uses the fake engine (a CI/act host has no built `resources/engine`).
+- Stale from earlier stories, fixed: `areas.json` update-about row gained the two licence files (317); `done/319` concept links repaired.
+- CHANGELOG: also folded the "installer and AppImage bring the engine" line into the integrated line (packaging fact, no user action).
+- `UnavailableHint` `platform` is typed with the shared `Platform`; only `'linux'` changes output.
+- `bundle.test.ts` snapshot (`en.bundle.json`) regenerated for the new key.
+
+tiers: D 5 / hard 0 · review default · cycles 1 · agents 4

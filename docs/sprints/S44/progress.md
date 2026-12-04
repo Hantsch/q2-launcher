@@ -62,3 +62,20 @@
 - 2026-12-04 10:57 · 319 · review 1 · started
 - 2026-12-04 11:03 · 319 · review 1 · done
 - 2026-12-04 11:03 · 319 · story · done
+- 2026-12-04 11:05:52 · 318 · build · started
+- 2026-12-04 11:06 · 318 · D1 unavailable hint Linux prefix · started
+- 2026-12-04 11:08 · 318 · D1 unavailable hint Linux prefix · done
+- 2026-12-04 11:08 · 318 · D2 linux encoder tiers · started
+- 2026-12-04 11:08 · 318 · D2 linux encoder tiers · done
+- 2026-12-04 11:08 · 318 · D3 flow register pin · started
+- 2026-12-04 11:09 · 318 · D3 flow register pin · done
+- 2026-12-04 11:09 · 318 · D4 docs · started
+- 2026-12-04 11:10 · 318 · D4 docs · done
+- 2026-12-04 11:10 · 318 · D5 linux parity run · started
+- 2026-12-04 12:13 · 318 · D5 diagnostic act run on 3 red flows · started
+- 2026-12-04 12:21 · 318 · D5 linux parity run · done
+- 2026-12-04 12:21 · 318 · verify · started
+- 2026-12-04 12:28 · 318 · verify · done
+- 2026-12-04 12:28 · 318 · review 1 · started
+- 2026-12-04 12:31 · 318 · review 1 · done
+- 2026-12-04 12:31 · 318 · story · done
