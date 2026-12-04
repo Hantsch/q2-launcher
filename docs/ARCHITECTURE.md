@@ -52,6 +52,7 @@ file to `ALLOWED_MAIN_SPAWN_NETWORK_FILES` requires a row here.
 | `src/main/modules/home/images/fetch-image.ts` | only mentions `net.fetch` in a comment; fetches with global `fetch` |
 | `src/main/lib/zip-entries.ts`                 | spawns the vendored 7-Zip to list and read zip entries              |
 | `src/main/modules/replays/index.ts`           | resolves the vendored 7-Zip path; spawns nothing itself             |
+| `src/main/modules/replays/export-ffmpeg.ts`   | story 313: spawns the bundled ffmpeg to encode a video export       |
 | `src/main/lib/net/fetcher.ts`                 | story 209: shell-owned download/extract infrastructure              |
 | `src/main/lib/archive/extractor.ts`           | story 209: shell-owned download/extract infrastructure              |
 | `src/main/lib/archive/7za-path.ts`            | story 209: shell-owned download/extract infrastructure              |

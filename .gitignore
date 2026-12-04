@@ -40,6 +40,12 @@ resources/bin/*.7z
 resources/bin/*.tar.xz
 resources/bin/.fetch-7za-tmp/
 
+# Vendored by scripts/fetch-ffmpeg.mjs (story 313): GPL build, never committed or packaged
+resources/bin/ffmpeg.exe
+resources/bin/ffmpeg
+resources/bin/ffmpeg-LICENSE.txt
+resources/bin/.fetch-ffmpeg-tmp/
+
 # WebAssembly engine build (scripts/engine/build.mjs, story 281)
 .engine-build/
 resources/engine/*.js

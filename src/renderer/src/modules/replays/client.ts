@@ -422,6 +422,32 @@ export function exportAbort(req: { handle: string }): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.exportAbort, req)
 }
 
+export function exportFfmpegOpen(req: {
+  demoId: string
+  suggestedName: string
+  fps: number
+  videoBps: number
+  audioBps: number
+}): Promise<Outcome<ReplaysExportOpenResult>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegOpen, req)
+}
+
+export function exportFfmpegPush(req: {
+  handle: string
+  seq: number
+  bytes: Uint8Array<ArrayBuffer>
+}): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegPush, req)
+}
+
+export function exportFfmpegFinish(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegFinish, req)
+}
+
+export function exportFfmpegAbort(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegAbort, req)
+}
+
 export function exportReveal(req: { handle: string }): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.exportReveal, req)
 }

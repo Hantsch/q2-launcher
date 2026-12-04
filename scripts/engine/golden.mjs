@@ -23,8 +23,17 @@ export const AV_SYNC_CASE = 'av-sync'
 // The lane case that plays a truncated demo and needs the engine's error to map to demoCorrupt. (story 312)
 export const CORRUPT_DEMO_CASE = 'corrupt-demo'
 
+// The lane case that exports through the ffmpeg tier and reads the MP4 back. (story 313)
+export const EXPORT_FFMPEG_CASE = 'export-ffmpeg'
+
 // The cases that draw no golden frames; --update and --break-frame make no sense for them.
-export const SOUND_CASES = [AUDIO_CAPTURE_CASE, AAC_TIERS_CASE, AV_SYNC_CASE, CORRUPT_DEMO_CASE]
+export const SOUND_CASES = [
+  AUDIO_CAPTURE_CASE,
+  AAC_TIERS_CASE,
+  AV_SYNC_CASE,
+  CORRUPT_DEMO_CASE,
+  EXPORT_FFMPEG_CASE,
+]
 
 // The lane case that renders with the HUD off against its own golden and checks the status bar is gone. (story 308)
 export const EXPORT_OPTIONS_CASE = 'export-options'

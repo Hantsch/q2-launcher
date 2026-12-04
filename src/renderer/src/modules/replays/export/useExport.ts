@@ -16,6 +16,10 @@ import { useLauncher } from '../../../store/useLauncher'
 import {
   exportAbort,
   exportAudioFlags,
+  exportFfmpegAbort,
+  exportFfmpegFinish,
+  exportFfmpegOpen,
+  exportFfmpegPush,
   exportFinish,
   exportOpen,
   exportReveal,
@@ -55,6 +59,7 @@ export type ExportProbeResult = (
       /** `null` = the preset can be exported, else the reason it cannot. */
       presets: Record<ExportPreset, string | null>
     }
+  | { tier: 'ffmpeg'; presets: Record<ExportPreset, string | null> }
   | { tier: 'unavailable'; reasonKey: string }
 ) & { audio: ExportAudioProbeResult }
 
@@ -119,9 +124,11 @@ export const defaultEnv: ExportEnv = {
     }),
   audioFlags: async () => {
     const flags = await exportAudioFlags()
+    const ffmpeg = flags.ok ? flags.value.ffmpeg : 'off'
     return {
       polyfill: AAC_POLYFILL,
-      ffmpeg: false,
+      ffmpeg: ffmpeg === 'ready',
+      video: { ffmpeg, forceVideoTier: flags.ok ? flags.value.forceVideoTier : null },
       force: flags.ok ? flags.value.forceAudioTier : null,
     }
   },
@@ -153,35 +160,45 @@ export function createExportActions(env: ExportEnv = defaultEnv) {
       const platform = env.platform()
       const { width, height } = exportSize(resolution, aspect)
       const flags = await env.audioFlags()
-      const audioTier = async (bitrate: number) =>
-        selectAudioTier(await env.audioProbe({ bitrate: bitrate as AacBitrate, flags }), flags)
+      const audioTier = async (bitrate: number, videoTier: 'webcodecs' | 'ffmpeg') =>
+        selectAudioTier(
+          await env.audioProbe({ bitrate: bitrate as AacBitrate, flags }),
+          flags,
+          videoTier,
+        )
+      const standardAudio = presetBitrates('standard', resolution, fps).audioBps
       // With no AAC encoder at all, sound drops out of the export; it must not veto the presets.
-      const audioAvailable =
-        audio &&
-        (await audioTier(presetBitrates('standard', resolution, fps).audioBps)).tier !==
-          'unavailable'
+      const audioAvailable = async (videoTier: 'webcodecs' | 'ffmpeg') =>
+        audio && (await audioTier(standardAudio, videoTier)).tier !== 'unavailable'
       const presets = {} as Record<ExportPreset, string | null>
-      let accepted: { hardwareAcceleration: string } | null = null
+      let accepted:
+        { tier: 'webcodecs'; hardwareAcceleration: string } | { tier: 'ffmpeg' } | null = null
       let firstReason = 'replays.export.unavailable.noH264'
       for (const preset of EXPORT_PRESETS) {
         const bitrates = presetBitrates(preset, resolution, fps)
         const choice = chooseVideoEncoder(
           await env.probe({ width, height, fps, bitrate: bitrates.videoBps, platform }),
           platform,
+          flags.video,
         )
-        const audioOk =
-          !audioAvailable || (await audioTier(bitrates.audioBps)).tier !== 'unavailable'
         if (choice.tier === 'unavailable') {
           firstReason = choice.reasonKey
           presets[preset] = 'replays.export.unavailable.preset'
         } else {
+          const audioOk =
+            !(await audioAvailable(choice.tier)) ||
+            (await audioTier(bitrates.audioBps, choice.tier)).tier !== 'unavailable'
           presets[preset] = audioOk ? null : 'replays.export.unavailable.preset'
-          if (presets[preset] === null) accepted ??= choice
+          if (presets[preset] === null)
+            accepted ??= choice.tier === 'ffmpeg' ? { tier: 'ffmpeg' } : choice
         }
       }
-      const audioResult = await audioTier(presetBitrates('standard', resolution, fps).audioBps)
-      return accepted === null
-        ? { tier: 'unavailable', reasonKey: firstReason, audio: audioResult }
+      const audioResult = await audioTier(standardAudio, accepted?.tier ?? 'webcodecs')
+      if (accepted === null) {
+        return { tier: 'unavailable', reasonKey: firstReason, audio: audioResult }
+      }
+      return accepted.tier === 'ffmpeg'
+        ? { tier: 'ffmpeg', presets, audio: audioResult }
         : {
             tier: 'webcodecs',
             hardwareAcceleration: accepted.hardwareAcceleration,
@@ -209,6 +226,12 @@ export function createExportActions(env: ExportEnv = defaultEnv) {
             capture: player.capture(),
             canvas: await env.canvas(),
             sink: env.sink,
+            ffmpeg: {
+              open: exportFfmpegOpen,
+              push: exportFfmpegPush,
+              finish: exportFfmpegFinish,
+              abort: exportFfmpegAbort,
+            },
             probe: () =>
               env.probe({ width, height, fps: chosen.fps, bitrate: bitrates.videoBps, platform }),
             audioProbe: () =>

@@ -60,7 +60,12 @@ function setup(run: ExportEnv['run']) {
     playbackDraw2d: () => 2,
     probe: async () => ({}) as EncoderProbe,
     audioProbe: async () => ({ webcodecs: true, polyfill: false }),
-    audioFlags: async () => ({ polyfill: false, ffmpeg: false, force: null }),
+    audioFlags: async () => ({
+      polyfill: false,
+      ffmpeg: false,
+      video: { ffmpeg: 'off', forceVideoTier: null },
+      force: null,
+    }),
     run,
     sink: {} as never,
     reveal: vi.fn(),

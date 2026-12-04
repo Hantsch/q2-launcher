@@ -50,12 +50,20 @@
         "encoder": "Encoder",
         "audioEncoder": "Sound encoder"
       },
-      "encoder": { "webcodecs": "H.264 ({{profile}}, {{acceleration}})" },
-      "audioEncoder": { "webcodecs": "AAC (system)", "polyfill": "AAC (built-in)" },
+      "encoder": {
+        "webcodecs": "H.264 ({{profile}}, {{acceleration}})",
+        "ffmpeg": "VP9 via ffmpeg"
+      },
+      "audioEncoder": {
+        "webcodecs": "AAC (system)",
+        "polyfill": "AAC (built-in)",
+        "ffmpeg": "AAC (ffmpeg)"
+      },
       "cancelled": "The export was cancelled.",
       "timelineLocked": "Timeline locked while exporting",
       "unavailable": {
         "noH264": "This system has no H.264 video encoder.",
+        "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "preset": "Your encoder does not accept this quality."
       },
       "error": {
@@ -66,6 +74,9 @@
         "openFailed": "The video file could not be created there. Choose another location.",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
+        "ffmpegDisabled": "Exporting through ffmpeg is turned off.",
+        "ffmpegMissing": "The ffmpeg binary was not found. Run npm run fetch:ffmpeg to install it (developer flag).",
+        "outOfOrder": "The video data arrived out of order. Start the export again.",
         "gpuLost": "The graphics device was reset during the export. The partial video was deleted.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
         "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",

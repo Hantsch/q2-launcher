@@ -26,6 +26,7 @@
         "src/main/index.ts",
         "src/main/shutdown.ts",
         "src/main/lib/ui-harness.ts",
+        "src/main/js-yaml.d.ts",
         "src/main/lib/renderer-source.ts",
         "src/main/services/migrations.ts",
         "src/main/services/persistence.ts",
@@ -978,28 +979,39 @@
       "area": "replays-integrated",
       "paths": [
         "src/renderer/src/modules/replays/integrated/**",
-        "src/renderer/src/modules/replays/export/**",
         "src/main/modules/replays/integrated-session.ts",
-        "src/main/modules/replays/export-sink.ts",
-        "src/main/services/engine-data-port.ts",
-        "src/shared/aac-polyfill-flag.ts"
+        "src/main/services/engine-data-port.ts"
       ],
       "flows": [
-        "replays-export-audio-polyfill",
-        "replays-export-audio-unavailable",
-        "replays-export-options",
         "replays-integrated-canvas",
         "replays-integrated-cinema",
         "replays-integrated-errors",
         "replays-integrated-export",
-        "replays-integrated-export-dialog",
-        "replays-export-context-loss",
         "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-playback-mode",
         "replays-stage"
       ],
       "why": "The integrated player: the engine canvas in the stage, its loader and the fake engine the flows run against."
+    },
+    {
+      "area": "replays-export",
+      "paths": [
+        "src/renderer/src/modules/replays/export/**",
+        "src/main/modules/replays/export-sink.ts",
+        "src/main/modules/replays/export-ffmpeg.ts",
+        "src/shared/aac-polyfill-flag.ts"
+      ],
+      "flows": [
+        "replays-export-audio-polyfill",
+        "replays-export-audio-unavailable",
+        "replays-export-ffmpeg-unavailable",
+        "replays-export-options",
+        "replays-integrated-export",
+        "replays-integrated-export-dialog",
+        "replays-export-context-loss"
+      ],
+      "why": "The Export video dialog and its encoders: options, audio and video fallbacks, context loss."
     },
     {
       "area": "replays-stage",

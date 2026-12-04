@@ -35,3 +35,30 @@
 - 2026-12-04 05:28:22 · 312 · review 1 · started
 - 2026-12-04 05:29:47 · 312 · review 1 · done
 - 2026-12-04 05:29:48 · 312 · story · done
+- 2026-12-04 05:30:53 · 313 · build · started
+- 2026-12-04 05:31:51 · 313 · D1 fetch:ffmpeg · started
+- 2026-12-04 05:33:03 · 313 · D1 fetch:ffmpeg · done
+- 2026-12-04 05:33:03 · 313 · D2 spike variant · started
+- 2026-12-04 05:41:24 · 313 · D2 spike variant · done
+- 2026-12-04 05:41:24 · 313 · D3 ffmpeg service · started
+- 2026-12-04 05:46:17 · 313 · D3 ffmpeg service · done
+- 2026-12-04 05:46:17 · 313 · D4 contract + wiring · started
+- 2026-12-04 05:47:54 · 313 · D4 contract + wiring · done
+- 2026-12-04 05:47:54 · 313 · D5 tier 3 selection · started
+- 2026-12-04 05:49:22 · 313 · D5 tier 3 selection · done
+- 2026-12-04 05:49:22 · 313 · D6 FfmpegSink + controller · started
+- 2026-12-04 05:52:12 · 313 · D6 FfmpegSink + controller · done
+- 2026-12-04 05:52:12 · 313 · D7 engine case export-ffmpeg · started
+- 2026-12-04 05:55:03 · 313 · D7 engine case export-ffmpeg · done
+- 2026-12-04 05:55:03 · 313 · D8 unavailable flow · started
+- 2026-12-04 05:55:03 · 313 · D9 release guard + doc · started
+- 2026-12-04 05:56:27 · 313 · D9 release guard + doc · done
+- 2026-12-04 05:57:36 · 313 · D8 unavailable flow · done
+- 2026-12-04 05:57:54 · 313 · verify · started
+- 2026-12-04 06:04:06 · 313 · verify · fixes for 4 reds (catch policy, temp kit, flow sleep, areas row), rerun
+- 2026-12-04 06:07:57 · 313 · verify · done
+- 2026-12-04 06:07:57 · 313 · review 1 · started
+- 2026-12-04 06:10:53 · 313 · review 1 · done
+- 2026-12-04 06:10:53 · 313 · review 1 fixes · started
+- 2026-12-04 06:14:20 · 313 · review 1 fixes · done
+- 2026-12-04 06:14:20 · 313 · story · done

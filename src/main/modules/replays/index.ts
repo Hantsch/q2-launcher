@@ -1,6 +1,7 @@
 import type { ReplaysStageRect } from '@shared/modules/replays'
 import { fail, ok, type LaunchState } from '@shared/types'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +13,7 @@ import {
 } from '@shared/modules/replays'
 import { DEV_MODULES } from '@shared/dev-modules'
 import { forcedAudioTier } from '@shared/replays/export-audio-flags'
+import { ffmpegExportState, forcedVideoTier } from '@shared/replays/export-ffmpeg'
 import { EMPTY_DEMO_LIST_FILTER, normalizeDemoListFilter } from '@shared/replays/list-filter'
 import { uiHarnessIntegratedDataLimit, type UiHarness } from '../../lib/ui-harness'
 import { defineModule } from '../define-module'
@@ -24,6 +26,9 @@ import {
   launcherSweepDirs,
 } from './demo-play'
 import { createExportSink } from './export-sink'
+import { createFfmpegExport, nodeExportFfmpegFs, nodeFfmpegSpawn } from './export-ffmpeg'
+import { executableFileName } from '../../lib/platform'
+import { resolveResourcePath } from '../../lib/resource-path'
 import { createIntegratedSession } from './integrated-session'
 import { isDirectory } from '../../lib/fs-utils'
 import { createDemoBulkTags } from './demo-bulk-tags'
@@ -596,12 +601,50 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.exportFinish, (payload) => exportSink.finish(payload))
     handle(REPLAYS_HANDLERS.exportAbort, (payload) => exportSink.abort(payload))
     handle(REPLAYS_HANDLERS.exportReveal, (payload) => exportSink.reveal(payload))
+    const ffmpegEnabled = DEV_MODULES && app.harness.read('Q2L_EXPORT_FFMPEG') === '1'
+    const ffmpegBinary = resolveResourcePath(
+      { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
+      'bin',
+      executableFileName('ffmpeg'),
+    )
+    const ffmpeg = createFfmpegExport({
+      spawn: nodeFfmpegSpawn,
+      fs: nodeExportFfmpegFs,
+      binaryPath: ffmpegBinary,
+      enabled: ffmpegEnabled,
+      log: (m) => log.warn(m),
+    })
+    onDispose(() => ffmpeg.abortAll())
+    handle(REPLAYS_HANDLERS.exportFfmpegOpen, async (payload) => {
+      if (!ffmpegEnabled) return fail('replays.export.error.ffmpegDisabled')
+      if (scanService.resolveFile(payload.demoId) === undefined) {
+        return fail('replays.export.error.unknownDemo')
+      }
+      const target = await app.dialog.pickSaveFile({
+        defaultName: payload.suggestedName,
+        filters: [{ name: 'MP4', extensions: ['mp4'] }],
+      })
+      if (target === null) return ok({ cancelled: true as const })
+      const opened = await ffmpeg.open(target, {
+        fps: payload.fps,
+        videoBps: payload.videoBps,
+        audioBps: payload.audioBps,
+      })
+      return opened.ok ? ok({ handle: opened.value.handle }) : opened
+    })
+    handle(REPLAYS_HANDLERS.exportFfmpegPush, (payload) =>
+      ffmpeg.push(payload.handle, payload.seq, payload.bytes),
+    )
+    handle(REPLAYS_HANDLERS.exportFfmpegFinish, (payload) => ffmpeg.finish(payload.handle))
+    handle(REPLAYS_HANDLERS.exportFfmpegAbort, (payload) => ffmpeg.abort(payload.handle))
     handle(REPLAYS_HANDLERS.exportAudioFlags, () =>
       ok({
         forceAudioTier: forcedAudioTier(
           app.harness.read('Q2L_EXPORT_FORCE_AUDIO_TIER'),
           DEV_MODULES,
         ),
+        ffmpeg: ffmpegExportState(ffmpegEnabled, existsSync(ffmpegBinary)),
+        forceVideoTier: forcedVideoTier(app.harness.read('Q2L_EXPORT_FORCE_TIER'), DEV_MODULES),
       }),
     )
     handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>

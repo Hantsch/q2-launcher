@@ -1,6 +1,8 @@
 import {
   AudioSample,
   AudioSampleSource,
+  AppendOnlyStreamTarget,
+  MkvOutputFormat,
   Mp4OutputFormat,
   Output,
   StreamTarget,
@@ -17,6 +19,7 @@ import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
 import { EngineLostError, type EngineCapture } from '../integrated/engine-capture'
 import {
   chooseVideoEncoder,
+  type VideoFlags,
   selectAudioTier,
   type AudioFlags,
   type AudioProbe,
@@ -25,12 +28,15 @@ import {
   type HardwareAcceleration,
   type VideoEncoderChoice,
 } from './encoder-choice'
+import { createAppendOnlyFfmpegTarget, type FfmpegPush } from './ffmpeg-sink'
 import { createSinkStream, SinkWriteError } from './sink-stream'
 
 export type ExportMediabunny = Pick<
   typeof Mediabunny,
   | 'Output'
   | 'Mp4OutputFormat'
+  | 'MkvOutputFormat'
+  | 'AppendOnlyStreamTarget'
   | 'StreamTarget'
   | 'VideoSampleSource'
   | 'VideoSample'
@@ -41,6 +47,8 @@ export type ExportMediabunny = Pick<
 export const MEDIABUNNY: ExportMediabunny = {
   Output,
   Mp4OutputFormat,
+  MkvOutputFormat,
+  AppendOnlyStreamTarget,
   StreamTarget,
   VideoSampleSource,
   VideoSample,
@@ -56,12 +64,30 @@ export interface ExportSink {
   abort(req: { handle: string }): Promise<Outcome<void>>
 }
 
+/** Tier 3: the same open/finish/abort as `ExportSink`, but bytes are pushed in order, not written at positions. */
+export interface FfmpegIo {
+  open(req: {
+    demoId: string
+    suggestedName: string
+    fps: number
+    videoBps: number
+    audioBps: number
+  }): Promise<Outcome<ReplaysExportOpenResult>>
+  push: FfmpegPush
+  finish(req: { handle: string }): Promise<Outcome<void>>
+  abort(req: { handle: string }): Promise<Outcome<void>>
+}
+
 export type FrameTiming = { timestamp: number; duration: number }
 
 export type ExportDeps = {
   capture: Pick<EngineCapture, 'begin' | 'step' | 'end'>
   canvas: HTMLCanvasElement
   sink: ExportSink
+  /** Required only when the chosen tier is ffmpeg. */
+  ffmpeg?: FfmpegIo
+  /** Defaults to ffmpeg off. */
+  videoFlags?: VideoFlags
   probe: () => Promise<EncoderProbe>
   platform: string
   createFrame?: (canvas: HTMLCanvasElement, timing: FrameTiming) => VideoFrame
@@ -111,14 +137,32 @@ function failureOf(error: unknown): LocalizedMessage {
 type MbOutput = InstanceType<ExportMediabunny['Output']>
 type MbSource = InstanceType<ExportMediabunny['VideoSampleSource']>
 
+type OutputChoice = Extract<VideoEncoderChoice, { tier: 'webcodecs' | 'ffmpeg' }>
+
 function createOutput(
   mb: ExportMediabunny,
-  sink: ExportSink,
+  deps: Pick<ExportDeps, 'sink' | 'ffmpeg'>,
   handle: string,
-  choice: Extract<VideoEncoderChoice, { tier: 'webcodecs' }>,
+  choice: OutputChoice,
   opts: { fps: number; videoBitrate: number; fastStart?: false | 'fragmented' },
 ): { output: MbOutput; source: MbSource } {
-  const stream = createSinkStream((position, bytes) => sink.write({ handle, position, bytes }))
+  if (choice.tier === 'ffmpeg') {
+    // Matroska append-only never seeks back, which is what a pipe into ffmpeg needs.
+    const output = new mb.Output({
+      format: new mb.MkvOutputFormat({ appendOnly: true }),
+      target: new mb.AppendOnlyStreamTarget(
+        createAppendOnlyFfmpegTarget(deps.ffmpeg!.push, handle),
+      ),
+    })
+    const source = new mb.VideoSampleSource({
+      codec: 'vp9',
+      bitrate: opts.videoBitrate,
+      hardwareAcceleration: 'prefer-software',
+    })
+    output.addVideoTrack(source, { frameRate: opts.fps })
+    return { output, source }
+  }
+  const stream = createSinkStream((position, bytes) => deps.sink.write({ handle, position, bytes }))
   const output = new mb.Output({
     format: new mb.Mp4OutputFormat({ fastStart: opts.fastStart ?? false }),
     target: new mb.StreamTarget(stream, { chunked: true, chunkSize: CHUNK_SIZE }),
@@ -131,6 +175,28 @@ function createOutput(
   })
   output.addVideoTrack(source, { frameRate: opts.fps })
   return { output, source }
+}
+
+type TierIo = Pick<FfmpegIo, 'finish' | 'abort'> & {
+  open(): Promise<Outcome<ReplaysExportOpenResult>>
+}
+
+/** The tier's own open/finish/abort; ffmpeg without its wiring is the missing-binary refusal. */
+function tierIo(
+  deps: Pick<ExportDeps, 'sink' | 'ffmpeg'>,
+  choice: OutputChoice,
+  o: { demoId: string; suggestedName: string; fps: number; videoBps: number; audioBps: number },
+): TierIo | null {
+  if (choice.tier === 'webcodecs') {
+    return {
+      open: () => deps.sink.open({ demoId: o.demoId, suggestedName: o.suggestedName }),
+      finish: deps.sink.finish,
+      abort: deps.sink.abort,
+    }
+  }
+  const io = deps.ffmpeg
+  if (!io) return null
+  return { open: () => io.open(o), finish: io.finish, abort: io.abort }
 }
 
 /** Takes ownership of `frame`: it is closed whether or not the encoder accepts it. */
@@ -155,6 +221,10 @@ async function encodeFrame(
  * when no encoder is available; any failure after open cancels the muxer and has main delete the
  * partial file, and a begun capture is always ended (story 302)
  */
+const NO_FFMPEG: VideoFlags = { ffmpeg: 'off', forceVideoTier: null }
+const NO_FFMPEG_KEY = 'replays.export.unavailable.noFfmpeg'
+const VIDEO_ONLY_AUDIO_BPS = 192_000
+
 export async function runVideoExport(
   deps: ExportDeps,
   opts: VideoExportOptions,
@@ -163,10 +233,18 @@ export async function runVideoExport(
   const createFrame = deps.createFrame ?? defaultCreateFrame
   const { width, height, fps, frames } = opts
 
-  const choice = chooseVideoEncoder(await deps.probe(), deps.platform)
+  const choice = chooseVideoEncoder(await deps.probe(), deps.platform, deps.videoFlags ?? NO_FFMPEG)
   if (choice.tier === 'unavailable') return fail(choice.reasonKey)
+  const io = tierIo(deps, choice, {
+    demoId: opts.demoId,
+    suggestedName: opts.suggestedName,
+    fps,
+    videoBps: opts.videoBitrate,
+    audioBps: VIDEO_ONLY_AUDIO_BPS,
+  })
+  if (!io) return fail(NO_FFMPEG_KEY)
 
-  const opened = await deps.sink.open({ demoId: opts.demoId, suggestedName: opts.suggestedName })
+  const opened = await io.open()
   if (!opened.ok) return opened
   if ('cancelled' in opened.value) return fail('replays.export.cancelled')
   const { handle } = opened.value
@@ -174,7 +252,7 @@ export async function runVideoExport(
   let output: MbOutput | null = null
   let captureBegun = false
   try {
-    const track = createOutput(mb, deps.sink, handle, choice, opts)
+    const track = createOutput(mb, deps, handle, choice, opts)
     output = track.output
     await output.start()
 
@@ -191,19 +269,21 @@ export async function runVideoExport(
     }
 
     await output.finalize()
-    const finished = await deps.sink.finish({ handle })
+    const finished = await io.finish({ handle })
     if (!finished.ok) return finished
     return ok({ frames })
   } catch (error) {
     await output?.cancel().catch(() => undefined)
-    await deps.sink.abort({ handle }).catch(() => undefined)
+    await io.abort({ handle }).catch(() => undefined)
     return { ok: false, error: failureOf(error) }
   } finally {
     if (captureBegun) await deps.capture.end()
   }
 }
 
-export type ExportEncoder = { profile: AvcProfile; hardwareAcceleration: HardwareAcceleration }
+export type ExportEncoder =
+  | { tier: 'webcodecs'; profile: AvcProfile; hardwareAcceleration: HardwareAcceleration }
+  | { tier: 'ffmpeg' }
 
 export type ExportProgress = {
   frame: number
@@ -211,8 +291,8 @@ export type ExportProgress = {
   elapsedMs: number
   etaMs: number | null
   encoder: ExportEncoder
-  /** Which AAC encoder runs; null when the export has no sound. */
-  audioEncoder: 'webcodecs' | 'polyfill' | null
+  /** Which AAC encoder runs (ffmpeg takes PCM and encodes it itself); null when the export has no sound. */
+  audioEncoder: 'webcodecs' | 'polyfill' | 'ffmpeg' | null
 }
 
 export type RangeExportResult =
@@ -277,9 +357,10 @@ const defaultNextFrame = (): Promise<void> =>
 function defaultAudioTrack(
   mb: ExportMediabunny,
   bitrate: number,
+  pcm: boolean,
 ): NonNullable<RangeExportDeps['audioTrack']> {
   return (output) => {
-    const source = new mb.AudioSampleSource({ codec: 'aac', bitrate })
+    const source = new mb.AudioSampleSource(pcm ? { codec: 'pcm-s16' } : { codec: 'aac', bitrate })
     output.addAudioTrack(source)
     return { add: (sample) => source.add(sample) }
   }
@@ -309,27 +390,41 @@ export async function runRangeExport(
   const nextFrame = deps.nextFrame ?? defaultNextFrame
   const { range, fps, signal } = opts
 
-  const choice = chooseVideoEncoder(await deps.probe(), deps.platform)
+  const choice = chooseVideoEncoder(await deps.probe(), deps.platform, deps.audioFlags.video)
   if (choice.tier === 'unavailable') return { kind: 'failed', key: choice.reasonKey }
+  const io = tierIo(deps, choice, {
+    demoId: opts.demoId,
+    suggestedName: opts.suggestedName,
+    fps,
+    videoBps: opts.videoBitrate,
+    audioBps: opts.audio ? opts.audioBitrate : VIDEO_ONLY_AUDIO_BPS,
+  })
+  if (!io) return { kind: 'failed', key: NO_FFMPEG_KEY }
 
   // The tier is settled before the save dialog: no sound encoder means no file is opened.
   let audioEncoder: ExportProgress['audioEncoder'] = null
-  if (opts.audio) {
-    const audioChoice = selectAudioTier(await deps.audioProbe(), deps.audioFlags)
+  if (opts.audio && choice.tier === 'ffmpeg') {
+    audioEncoder = 'ffmpeg'
+  } else if (opts.audio) {
+    const audioChoice = selectAudioTier(await deps.audioProbe(), deps.audioFlags, choice.tier)
     if (audioChoice.tier === 'unavailable') return { kind: 'failed', key: audioChoice.reasonKey }
     if (audioChoice.tier === 'ffmpeg') return { kind: 'failed', key: NO_AUDIO_ENCODER_KEY }
     audioEncoder = audioChoice.tier
   }
 
-  const opened = await deps.sink.open({ demoId: opts.demoId, suggestedName: opts.suggestedName })
+  const opened = await io.open()
   if (!opened.ok) return { kind: 'failed', ...opened.error }
   if ('cancelled' in opened.value) return { kind: 'cancelled' }
   const { handle } = opened.value
 
-  const encoder: ExportEncoder = {
-    profile: choice.profile,
-    hardwareAcceleration: choice.hardwareAcceleration,
-  }
+  const encoder: ExportEncoder =
+    choice.tier === 'ffmpeg'
+      ? { tier: 'ffmpeg' }
+      : {
+          tier: 'webcodecs',
+          profile: choice.profile,
+          hardwareAcceleration: choice.hardwareAcceleration,
+        }
   const total = exportFrameCount(range, fps, opts.durationMs, opts.speed)
   const frameMs = 1000 / fps
   // The engine time one frame covers.
@@ -341,7 +436,7 @@ export async function runRangeExport(
 
   const discard = async (): Promise<void> => {
     await output?.cancel().catch(() => undefined)
-    await deps.sink.abort({ handle }).catch(() => undefined)
+    await io.abort({ handle }).catch(() => undefined)
   }
   const cancelled = async (): Promise<RangeExportResult> => {
     await discard()
@@ -349,10 +444,12 @@ export async function runRangeExport(
   }
 
   try {
-    const track = createOutput(mb, deps.sink, handle, choice, opts)
+    const track = createOutput(mb, deps, handle, choice, opts)
     output = track.output
     const audio = opts.audio
-      ? (deps.audioTrack ?? defaultAudioTrack(mb, opts.audioBitrate))(output)
+      ? (deps.audioTrack ?? defaultAudioTrack(mb, opts.audioBitrate, choice.tier === 'ffmpeg'))(
+          output,
+        )
       : null
     await output.start()
 
@@ -461,7 +558,7 @@ export async function runRangeExport(
     report(now(), frames)
 
     await output.finalize()
-    const finished = await deps.sink.finish({ handle })
+    const finished = await io.finish({ handle })
     if (!finished.ok) return { kind: 'failed', ...finished.error }
     return { kind: 'done', handle, frames }
   } catch (error) {

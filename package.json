@@ -32,6 +32,7 @@
     "measure:scan": "node scripts/measure/scan-pass.mjs",
     "icon": "node scripts/generate-icon.mjs",
     "fetch:7za": "node scripts/fetch-7za.mjs",
+    "fetch:ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "update:geoip": "node scripts/update-geoip.mjs",
     "icons:installations": "node scripts/generate-installation-icons.mjs",
     "news:images": "node scripts/generate-news-images.mjs",

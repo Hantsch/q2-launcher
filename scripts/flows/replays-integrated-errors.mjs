@@ -139,8 +139,14 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
     async () => (await fakeEngineCounters(page)).state.positionMs >= 600,
     TIMEOUT_MS,
   )
-  // The position the store keeps is throttled: it must have caught up before the context goes.
-  await page.waitForTimeout(600)
+  // The store's position is throttled against the engine's clock: let the engine run one throttle
+  // window past the first check so the store has had a report before the context goes.
+  const settled = (await fakeEngineCounters(page)).state.positionMs
+  await poll(
+    'the engine to run past one throttle window',
+    async () => (await fakeEngineCounters(page)).state.positionMs >= settled + 600,
+    TIMEOUT_MS,
+  )
   await page.evaluate(() => {
     const c = document.querySelector('[data-testid="replays-engine-canvas"]')
     c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()

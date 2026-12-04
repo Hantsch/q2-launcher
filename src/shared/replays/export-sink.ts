@@ -52,4 +52,8 @@ export const EXPORT_ERROR_KEYS = [
   'replays.export.error.writeFailed',
   'replays.export.error.openFailed',
   'replays.export.error.finishFailed',
+  'replays.export.error.encodeFailed',
+  'replays.export.error.ffmpegDisabled',
+  'replays.export.error.ffmpegMissing',
+  'replays.export.error.outOfOrder',
 ] as const

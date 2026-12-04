@@ -33,6 +33,16 @@ export async function audioTrackInfo(path) {
   }
 }
 
+/** The primary video track's codec name (`avc`, `vp9`, ...). */
+export async function videoTrackCodec(path) {
+  const { input, track } = await openVideoTrack(path)
+  try {
+    return track.codec
+  } finally {
+    input.dispose()
+  }
+}
+
 /** How many audio tracks the file carries. */
 export async function audioTrackCount(path) {
   const input = new Input({ source: new FilePathSource(path), formats: ALL_FORMATS })

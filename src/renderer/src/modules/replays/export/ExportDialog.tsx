@@ -117,7 +117,8 @@ export function ExportDialog({
   const unavailableKey = probe?.tier === 'unavailable' ? probe.reasonKey : null
   const soundReasonKey = probe?.audio.tier === 'unavailable' ? probe.audio.reasonKey : null
   const soundOn = chosen.audio && soundReasonKey === null
-  const presetReasons = probe?.tier === 'webcodecs' ? probe.presets : null
+  const presetReasons =
+    probe !== null && probe !== undefined && probe.tier !== 'unavailable' ? probe.presets : null
   const preset = acceptedPreset(chosen.preset, presetReasons)
   const nameCheck = validateExportNameTemplate(chosen.nameTemplate)
   const nameError = nameCheck.ok ? null : nameCheck
@@ -387,10 +388,12 @@ export function ExportDialog({
                   )}
                   <KeyValue label={t('replays.export.progress.encoder')}>
                     <span data-testid="replays-export-encoder">
-                      {t('replays.export.encoder.webcodecs', {
-                        profile: progress.encoder.profile,
-                        acceleration: progress.encoder.hardwareAcceleration,
-                      })}
+                      {progress.encoder.tier === 'ffmpeg'
+                        ? t('replays.export.encoder.ffmpeg')
+                        : t('replays.export.encoder.webcodecs', {
+                            profile: progress.encoder.profile,
+                            acceleration: progress.encoder.hardwareAcceleration,
+                          })}
                     </span>
                   </KeyValue>
                   {progress.audioEncoder !== null && (

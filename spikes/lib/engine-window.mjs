@@ -43,6 +43,7 @@ export const env = {
  * - extraFiles: { '/path': { path, type } } servable beside the fixed table (e.g. worklet.js)
  * - jsonRoutes: { '/path': string } served as application/json (config)
  * - manifestExtra: object merged into data/manifest.json
+ * - preload: absolute path of a sandboxed preload replacing the shared report-only one
  * - window: { width, height, focusable, focus }
  * - onReady(win): called once the window exists
  * Returns { dataFiles, getWindow(), exit(code) }.
@@ -61,6 +62,7 @@ export function startEngineWindow(options) {
     extraFiles = {},
     jsonRoutes = {},
     manifestExtra = {},
+    preload = join(LIB_DIR, 'preload.cjs'),
     window: windowOptions = {},
   } = options
   if (!env.engineDir || !env.demo || env.paks.length === 0) {
@@ -140,7 +142,7 @@ export function startEngineWindow(options) {
     // Copied by value from rendererWebPreferences in src/main/window-shared.ts (offscreen
     // variant); a spike may not import src/.
     const webPreferences = {
-      preload: join(LIB_DIR, 'preload.cjs'),
+      preload,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,

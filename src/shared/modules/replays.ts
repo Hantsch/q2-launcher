@@ -23,6 +23,11 @@ import {
   replaysExportWriteSchema,
   type ReplaysExportOpenResult,
 } from '../replays/export-sink'
+import {
+  replaysExportFfmpegOpenSchema,
+  replaysExportFfmpegPushSchema,
+  type ExportFfmpegState,
+} from '../replays/export-ffmpeg'
 import type { ForcedAudioTier } from '../replays/export-audio-flags'
 import { absolutePathSchema } from '../schemas'
 import type { CinemaAvailability } from '../replays/cinema'
@@ -120,6 +125,14 @@ export const REPLAYS_HANDLERS = {
   exportFinish: 'export.finish',
   /** Abandons an export and deletes its partial file. */
   exportAbort: 'export.abort',
+  /** Asks for a save location and starts the bundled ffmpeg; answers a handle, never a path. */
+  exportFfmpegOpen: 'export.ffmpegOpen',
+  /** Pipes one in-order Matroska chunk into the running ffmpeg, by handle. */
+  exportFfmpegPush: 'export.ffmpegPush',
+  /** Closes ffmpeg's input and publishes the encoded file. */
+  exportFfmpegFinish: 'export.ffmpegFinish',
+  /** Kills ffmpeg and deletes the partial file. */
+  exportFfmpegAbort: 'export.ffmpegAbort',
   /** Shows a finished export's file in the file manager, by its handle. */
   exportReveal: 'export.reveal',
   /** The audio tier forced for tests, or null; always null in release builds. */
@@ -679,6 +692,8 @@ export const replaysExportAudioFlagsSchema = z.object({}).strict()
 
 export interface ReplaysExportAudioFlags {
   forceAudioTier: ForcedAudioTier | null
+  ffmpeg: ExportFfmpegState
+  forceVideoTier: 'ffmpeg' | null
 }
 
 /** What `demo.play` reports about the stage - `null` when no rect was sent. */
@@ -856,6 +871,10 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.exportFinish]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportAbort]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportReveal]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportFfmpegOpen]: replaysExportFfmpegOpenSchema,
+  [REPLAYS_HANDLERS.exportFfmpegPush]: replaysExportFfmpegPushSchema,
+  [REPLAYS_HANDLERS.exportFfmpegFinish]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportFfmpegAbort]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportAudioFlags]: replaysExportAudioFlagsSchema,
   [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
@@ -1014,6 +1033,13 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>
     [REPLAYS_HANDLERS.exportAbort]: ReplaysHandler<'export.abort', void>
     [REPLAYS_HANDLERS.exportReveal]: ReplaysHandler<'export.reveal', void>
+    [REPLAYS_HANDLERS.exportFfmpegOpen]: ReplaysHandler<
+      'export.ffmpegOpen',
+      ReplaysExportOpenResult
+    >
+    [REPLAYS_HANDLERS.exportFfmpegPush]: ReplaysHandler<'export.ffmpegPush', void>
+    [REPLAYS_HANDLERS.exportFfmpegFinish]: ReplaysHandler<'export.ffmpegFinish', void>
+    [REPLAYS_HANDLERS.exportFfmpegAbort]: ReplaysHandler<'export.ffmpegAbort', void>
     [REPLAYS_HANDLERS.exportAudioFlags]: ReplaysHandler<
       'export.audioFlags',
       ReplaysExportAudioFlags

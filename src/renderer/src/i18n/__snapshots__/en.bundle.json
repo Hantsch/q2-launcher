@@ -2867,12 +2867,14 @@
         "label": "Aspect ratio"
       },
       "audioEncoder": {
+        "ffmpeg": "AAC (ffmpeg)",
         "polyfill": "AAC (built-in)",
         "webcodecs": "AAC (system)"
       },
       "cancelled": "The export was cancelled.",
       "done": "Done",
       "encoder": {
+        "ffmpeg": "VP9 via ffmpeg",
         "webcodecs": "H.264 ({{profile}}, {{acceleration}})"
       },
       "error": {
@@ -2880,10 +2882,13 @@
         "diskFull": "The disk is full. The partial video was deleted.",
         "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
         "encodeFailed": "The video could not be encoded. The partial file was deleted.",
+        "ffmpegDisabled": "Exporting through ffmpeg is turned off.",
+        "ffmpegMissing": "The ffmpeg binary was not found. Run npm run fetch:ffmpeg to install it (developer flag).",
         "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
         "gpuLost": "The graphics device was reset during the export. The partial video was deleted.",
         "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound.",
         "openFailed": "The video file could not be created there. Choose another location.",
+        "outOfOrder": "The video data arrived out of order. Start the export again.",
         "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
         "unknownDemo": "That demo is no longer in the library.",
         "unknownHandle": "This export is no longer open. Start it again.",
@@ -2947,6 +2952,7 @@
       "title": "Export video",
       "trigger": "Export video…",
       "unavailable": {
+        "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "noH264": "This system has no H.264 video encoder.",
         "preset": "Your encoder does not accept this quality."
       }

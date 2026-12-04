@@ -4,7 +4,8 @@
 // 0's own step is at most one frame long, then per frame one step, the canvas as a video frame
 // stamped round(i·1e6/fps) and that step's sound placed by the controller's own placeStepAudio. The AAC tier is the browser's own encoder, the software encoder registered first, or
 // `auto` (native when supported, as the product picks). Registration cannot be undone, so each
-// tier is its own page load. Used by the aac-tiers and av-sync cases. (story 306, story 307)
+// tier is its own page load. Tier `ffmpeg` is the controller's: VP9 and s16 PCM in append-only Matroska pushed to main, which
+// encodes H.264 + AAC with ffmpeg. Used by the aac-tiers, av-sync and export-ffmpeg cases. (story 306, story 307, story 313)
 
 import { report, watchCsp } from './lib/page.js'
 import { DEMO_ENDED, DEMO_PLAYING, bootEngine } from './engine-page.js'
@@ -39,7 +40,8 @@ async function main() {
   const { fps, seed, range } = config
   const frameMs = 1000 / fps
   const mb = await import('./codec.js')
-  const tier = await pickTier(config.tier, mb)
+  const viaFfmpeg = config.tier === 'ffmpeg'
+  const tier = viaFfmpeg ? 'ffmpeg' : await pickTier(config.tier, mb)
   if (!tier) {
     report({
       type: 'skip',
@@ -86,9 +88,35 @@ async function main() {
   while (seeking())
   engine.ccall('q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '0'])
 
-  const output = new mb.Output({ format: new mb.Mp4OutputFormat(), target: new mb.BufferTarget() })
-  const video = new mb.VideoSampleSource({ codec: 'avc', bitrate: 2_000_000 })
-  const audio = new mb.AudioSampleSource({ codec: 'aac', bitrate: AAC.bitrate })
+  const ffmpegIo = window.spike.ffmpeg
+  let handle = null
+  if (viaFfmpeg) {
+    const opened = await ffmpegIo.open({
+      demoId: config.demo,
+      suggestedName: `${config.demo}.mp4`,
+      fps,
+      videoBps: 2_000_000,
+      audioBps: AAC.bitrate,
+    })
+    if (!opened.ok) throw new Error(`ffmpeg open refused: ${JSON.stringify(opened.error)}`)
+    handle = opened.value.handle
+  }
+  const output = viaFfmpeg
+    ? new mb.Output({
+        format: new mb.MkvOutputFormat({ appendOnly: true }),
+        target: new mb.AppendOnlyStreamTarget(
+          mb.createAppendOnlyFfmpegTarget(ffmpegIo.push, handle),
+        ),
+      })
+    : new mb.Output({ format: new mb.Mp4OutputFormat(), target: new mb.BufferTarget() })
+  const video = new mb.VideoSampleSource(
+    viaFfmpeg
+      ? { codec: 'vp9', bitrate: 2_000_000, hardwareAcceleration: 'prefer-software' }
+      : { codec: 'avc', bitrate: 2_000_000 },
+  )
+  const audio = new mb.AudioSampleSource(
+    viaFfmpeg ? { codec: 'pcm-s16' } : { codec: 'aac', bitrate: AAC.bitrate },
+  )
   output.addVideoTrack(video, { frameRate: fps })
   output.addAudioTrack(audio)
   await output.start()
@@ -185,6 +213,12 @@ async function main() {
   engine._free(scratch)
   if (frames === 0) throw new Error('the range is empty: no frame was captured')
   await output.finalize()
+  if (viaFfmpeg) {
+    const finished = await ffmpegIo.finish(handle)
+    if (!finished.ok) throw new Error(`ffmpeg finish failed: ${JSON.stringify(finished.error)}`)
+    report({ type: 'done', meta: { audioEncoder: tier, frames, audioMs } })
+    return
+  }
 
   let rawBase64
   if (raw) {

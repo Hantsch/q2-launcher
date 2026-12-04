@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PlayerCommand } from '@shared/replays/player-api'
 import { fail, ok } from '@shared/types'
-import { EngineLostError, type CaptureClock, type EngineCapture } from '../integrated/engine-capture'
+import {
+  EngineLostError,
+  type CaptureClock,
+  type EngineCapture,
+} from '../integrated/engine-capture'
 import type { EncoderProbe } from './encoder-choice'
 import {
   runRangeExport,
@@ -118,6 +122,8 @@ function harness(
   const mediabunny = {
     Output: FakeOutput,
     Mp4OutputFormat: FakeFormat,
+    MkvOutputFormat: FakeFormat,
+    AppendOnlyStreamTarget: FakeTarget,
     StreamTarget: FakeTarget,
     VideoSampleSource: FakeSource,
     VideoSample: RecordingSample,
@@ -458,7 +464,12 @@ function rangeHarness(
     capture,
     player,
     audioProbe: async () => ({ webcodecs: true, polyfill: false }),
-    audioFlags: { polyfill: true, ffmpeg: false, force: null },
+    audioFlags: {
+      polyfill: true,
+      ffmpeg: false,
+      video: { ffmpeg: 'off', forceVideoTier: null },
+      force: null,
+    },
     audioTrack: () => ({
       add: async (sample) => {
         audioAdds.push(sample as unknown as FakeAudioSample)
@@ -601,7 +612,7 @@ describe('range export timing', () => {
     expect(progress.map((p) => p.frame)).toEqual([3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 30])
     expect(progress[0]).toMatchObject({ frames: 30, elapsedMs: 300, etaMs: 2_700 })
     expect(progress.at(-1)).toMatchObject({ frame: 30, frames: 30, elapsedMs: 3_000, etaMs: 0 })
-    expect(progress[0].encoder.profile).toBe('high')
+    expect(progress[0].encoder).toMatchObject({ tier: 'webcodecs', profile: 'high' })
   })
 })
 
@@ -879,5 +890,74 @@ describe('range export audio', () => {
     const calls = t.outputs[0].calls
     expect(calls.indexOf('addAudioTrack')).toBeGreaterThanOrEqual(0)
     expect(calls.indexOf('addAudioTrack')).toBeLessThan(calls.indexOf('start'))
+  })
+})
+
+describe('tier-3 export', () => {
+  const FFMPEG_FLAGS = { ffmpeg: 'ready', forceVideoTier: 'ffmpeg' } as const
+  function tier3(add?: (sample: FakeSample, index: number) => Promise<void>) {
+    const t = rangeHarness({ demoEndMs: 60_000, add })
+    const ffmpeg = {
+      open: vi.fn(async () => ok({ handle: HANDLE })),
+      push: vi.fn(async () => ok(undefined)),
+      finish: vi.fn(async () => {
+        t.events.push('ffmpeg-finish')
+        return ok(undefined)
+      }),
+      abort: vi.fn(async () => {
+        t.events.push('ffmpeg-abort')
+        return ok(undefined)
+      }),
+    }
+    const deps: RangeExportDeps = {
+      ...t.deps,
+      audioTrack: undefined,
+      ffmpeg,
+      audioFlags: { ...t.deps.audioFlags, ffmpeg: true, video: FFMPEG_FLAGS },
+    }
+    return { t, ffmpeg, deps }
+  }
+
+  it('a tier-3 export streams in order and reports encoder ffmpeg', async () => {
+    const { t, ffmpeg, deps } = tier3()
+    const progress: ExportProgress[] = []
+    const result = await runRangeExport(
+      deps,
+      rangeOpts({ audio: true, onProgress: (p) => progress.push(p) }),
+    )
+
+    expect(result.kind).toBe('done')
+    expect(ffmpeg.open).toHaveBeenCalledWith({
+      demoId: 'demo-1',
+      suggestedName: 'demo_10-20s.mp4',
+      fps: 30,
+      videoBps: 4_000_000,
+      audioBps: 192_000,
+    })
+    expect(t.formats).toEqual([{ appendOnly: true }])
+    expect(t.sources[0]).toMatchObject({ codec: 'vp9', hardwareAcceleration: 'prefer-software' })
+    expect(t.audioSources[0]).toEqual({ codec: 'pcm-s16' })
+    expect(t.events.filter((e) => ['finalize', 'ffmpeg-finish'].includes(e))).toEqual([
+      'finalize',
+      'ffmpeg-finish',
+    ])
+    expect(t.sink.open).not.toHaveBeenCalled()
+    expect(progress.length).toBeGreaterThan(0)
+    expect(progress.every((p) => p.encoder.tier === 'ffmpeg' && p.audioEncoder === 'ffmpeg')).toBe(
+      true,
+    )
+  })
+
+  it('cancelling a tier-3 export aborts its handle', async () => {
+    const controller = new AbortController()
+    const { t, ffmpeg, deps } = tier3(async (_s, i) => {
+      if (i === 2) controller.abort()
+    })
+    const result = await runRangeExport(deps, rangeOpts({ signal: controller.signal }))
+
+    expect(result).toEqual({ kind: 'cancelled' })
+    expect(ffmpeg.abort).toHaveBeenCalledWith({ handle: HANDLE })
+    expect(ffmpeg.finish).not.toHaveBeenCalled()
+    expect(t.sink.abort).not.toHaveBeenCalled()
   })
 })

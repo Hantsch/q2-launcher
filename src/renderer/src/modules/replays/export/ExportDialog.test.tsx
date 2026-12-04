@@ -206,7 +206,7 @@ describe('ExportDialog', () => {
         frames: 10,
         elapsedMs: 1,
         etaMs: 1,
-        encoder: { profile: 'high', hardwareAcceleration: 'prefer-hardware' },
+        encoder: { tier: 'webcodecs', profile: 'high', hardwareAcceleration: 'prefer-hardware' },
         audioEncoder: 'polyfill',
       } as never,
     })
@@ -222,7 +222,7 @@ describe('ExportDialog', () => {
         frames: 120,
         elapsedMs: 1000,
         etaMs: 75_000,
-        encoder: { profile: 'high', hardwareAcceleration: 'prefer-hardware' },
+        encoder: { tier: 'webcodecs', profile: 'high', hardwareAcceleration: 'prefer-hardware' },
         audioEncoder: null,
       } as never,
     })

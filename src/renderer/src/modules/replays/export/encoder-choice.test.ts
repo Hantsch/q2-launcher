@@ -6,7 +6,14 @@ import {
   selectAudioTier,
   type AudioFlags,
   type EncoderProbe,
+  type VideoFlags,
 } from './encoder-choice'
+
+const OFF: VideoFlags = { ffmpeg: 'off', forceVideoTier: null }
+const NO_AVC: EncoderProbe = {
+  profiles: { high: false, main: false, baseline: false },
+  mediabunny: true,
+}
 
 const bools = [true, false]
 const allProbes: EncoderProbe[] = bools.flatMap((high) =>
@@ -22,6 +29,7 @@ describe('chooseVideoEncoder', () => {
     const r = chooseVideoEncoder(
       { profiles: { high: false, main: true, baseline: true }, mediabunny: true },
       'win32',
+      OFF,
     )
     expect(r).toMatchObject({
       tier: 'webcodecs',
@@ -33,8 +41,8 @@ describe('chooseVideoEncoder', () => {
 
   it('linux always prefers software encoding', () => {
     for (const probe of allProbes) {
-      const linux = chooseVideoEncoder(probe, 'linux')
-      const win = chooseVideoEncoder(probe, 'win32')
+      const linux = chooseVideoEncoder(probe, 'linux', OFF)
+      const win = chooseVideoEncoder(probe, 'win32', OFF)
       if (linux.tier === 'webcodecs') expect(linux.hardwareAcceleration).toBe('prefer-software')
       if (win.tier === 'webcodecs') expect(win.hardwareAcceleration).toBe('no-preference')
     }
@@ -45,8 +53,35 @@ describe('chooseVideoEncoder', () => {
       chooseVideoEncoder(
         { profiles: { high: false, main: false, baseline: false }, mediabunny: true },
         'win32',
+        OFF,
       ),
     ).toEqual({ tier: 'unavailable', reasonKey: 'replays.export.unavailable.noH264' })
+  })
+
+  it('tier 3 is chosen only with the flag and a binary', () => {
+    const tier3 = { tier: 'ffmpeg', codec: 'vp9-intermediate' }
+    expect(chooseVideoEncoder(NO_AVC, 'win32', { ...OFF, ffmpeg: 'ready' })).toEqual(tier3)
+    const avc = { profiles: { high: true, main: true, baseline: true }, mediabunny: true }
+    expect(chooseVideoEncoder(avc, 'win32', { ...OFF, ffmpeg: 'ready' }).tier).toBe('webcodecs')
+    expect(chooseVideoEncoder(avc, 'win32', { ffmpeg: 'ready', forceVideoTier: 'ffmpeg' })).toEqual(
+      tier3,
+    )
+  })
+
+  it('without the flag tier 3 is refused with the H.264 reason', () => {
+    const noH264 = { tier: 'unavailable', reasonKey: 'replays.export.unavailable.noH264' }
+    expect(chooseVideoEncoder(NO_AVC, 'win32', OFF)).toEqual(noH264)
+    const avc = { profiles: { high: true, main: true, baseline: true }, mediabunny: true }
+    expect(chooseVideoEncoder(avc, 'win32', { ffmpeg: 'off', forceVideoTier: 'ffmpeg' })).toEqual(
+      noH264,
+    )
+  })
+
+  it('a missing binary shows its own reason', () => {
+    expect(chooseVideoEncoder(NO_AVC, 'win32', { ...OFF, ffmpeg: 'missing' })).toEqual({
+      tier: 'unavailable',
+      reasonKey: 'replays.export.unavailable.noFfmpeg',
+    })
   })
 
   it('is unavailable when Mediabunny cannot encode', () => {
@@ -54,13 +89,14 @@ describe('chooseVideoEncoder', () => {
       chooseVideoEncoder(
         { profiles: { high: true, main: true, baseline: true }, mediabunny: false },
         'win32',
+        OFF,
       ).tier,
     ).toBe('unavailable')
   })
 })
 
 describe('selectAudioTier', () => {
-  const flags: AudioFlags = { polyfill: true, ffmpeg: true, force: null }
+  const flags: AudioFlags = { polyfill: true, ffmpeg: true, video: OFF, force: null }
   const refusal = { tier: 'unavailable', reasonKey: 'replays.export.error.noAudioEncoder' }
 
   it('WebCodecs AAC is tier 1', () => {
@@ -76,9 +112,15 @@ describe('selectAudioTier', () => {
   })
 
   it('with neither, the ffmpeg flag makes it tier 3', () => {
-    expect(selectAudioTier({ webcodecs: false, polyfill: false }, flags)).toEqual({
+    expect(selectAudioTier({ webcodecs: false, polyfill: false }, flags, 'ffmpeg')).toEqual({
       tier: 'ffmpeg',
     })
+  })
+
+  it('audio ffmpeg is offered only with the ffmpeg video tier', () => {
+    const none = { webcodecs: false, polyfill: false }
+    expect(selectAudioTier(none, flags, 'webcodecs')).toEqual(refusal)
+    expect(selectAudioTier(none, flags)).toEqual(refusal)
   })
 
   it('with neither and no ffmpeg flag it refuses with noAudioEncoder', () => {

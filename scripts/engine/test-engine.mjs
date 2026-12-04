@@ -8,12 +8,13 @@
 // --only av-sync: it takes 8 s, but stays out of the default run while it is red - required
 // sounds buried under louder ones find no onset (see scripts/engine/av-sync-check.mjs).
 // The corrupt-demo case (a demo cut to 60 % raises an engine error that errors.ts maps to demoCorrupt)
-// also runs only with --only corrupt-demo.
+// also runs only with --only corrupt-demo, and so does the export-ffmpeg case (the ffmpeg tier's MP4 is
+// H.264 + AAC and as long as its range; it skips with a note when resources/bin/ffmpeg is missing).
 // Exit 0 when everything is equal, 1 on a golden mismatch, a nondeterministic frame, a missing
 // golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
-// (story 304, story 305, story 306, story 307, story 308, story 312)
+// (story 304, story 305, story 306, story 307, story 308, story 312, story 313)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
 // --update records the golden file from a run whose two plays agree (--only export-options: the
@@ -37,6 +38,7 @@ import {
   AUDIO_CAPTURE_CASE,
   AV_SYNC_CASE,
   CORRUPT_DEMO_CASE,
+  EXPORT_FFMPEG_CASE,
   EXPORT_OPTIONS_CASE,
   EXPORT_OPTIONS_GOLDEN,
   GOLDEN_SETUP,
@@ -53,7 +55,7 @@ import {
   summaryLine,
 } from './golden.mjs'
 import { readUpstream } from './lib.mjs'
-import { audioTrackInfo, videoDurationS } from '../lib/mp4-probe.mjs'
+import { audioTrackInfo, videoDurationS, videoTrackCodec } from '../lib/mp4-probe.mjs'
 import { runAvSyncCase } from './av-sync-check.mjs'
 import { importTs } from '../lib/import-ts.mjs'
 
@@ -70,6 +72,17 @@ const CORRUPT_KEPT = 0.6
 const AUDIO_MAIN = fileURLToPath(new URL('./page/audio-capture-main.mjs', import.meta.url))
 const EXPORT_MAIN = fileURLToPath(new URL('./page/export-main.mjs', import.meta.url))
 const AAC_ENTRY = fileURLToPath(new URL('./page/aac-codec-entry.mjs', import.meta.url))
+const SHARED_DIR = fileURLToPath(new URL('../../src/shared', import.meta.url))
+const MAIN_DIR = fileURLToPath(new URL('../../src/main', import.meta.url))
+const FFMPEG_SERVICE = join(MAIN_DIR, 'modules', 'replays', 'export-ffmpeg.ts')
+const FFMPEG_BIN = join(
+  REPO_ROOT,
+  'resources',
+  'bin',
+  process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg',
+)
+// 3 s at 30 fps: the video must come out within one frame of it.
+const FFMPEG_EXPORT = { range: { fromMs: 1000, toMs: 4000 }, fps: 30 }
 const AUDIO_DEMO = 'move-fire'
 // One AAC frame: what an encoder may pad or cut at either end of a track.
 const AAC_TOLERANCE_S = 1024 / 48000
@@ -105,6 +118,7 @@ const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 const runAvSync = picked === AV_SYNC_CASE
 const runCorruptDemo = picked === CORRUPT_DEMO_CASE
+const runExportFfmpeg = picked === EXPORT_FFMPEG_CASE
 
 // Resolves with the exit code; launchElectron exits the process, which a second demo cannot use.
 function runElectron(env, main = MAIN) {
@@ -262,6 +276,8 @@ async function bundleCodec(outDir) {
     platform: 'browser',
     minify: true,
     outfile: codec,
+    alias: { '@shared': SHARED_DIR },
+    define: { __Q2L_DEV_MODULES__: 'false' },
     logLevel: 'silent',
   })
   return codec
@@ -436,6 +452,80 @@ async function runExportOptionsCase() {
 }
 const exportOptionsCode = runExportOptions ? await runExportOptionsCase() : 0
 
+/** Exports through the ffmpeg tier (VP9 + PCM over IPC into the bundled ffmpeg) and reads the MP4 back. */
+async function runExportFfmpegCase() {
+  if (!existsSync(FFMPEG_BIN)) {
+    console.log(`test:engine: ${EXPORT_FFMPEG_CASE}: skipped, ${FFMPEG_BIN} is missing`)
+    return 0
+  }
+  if (!available.includes(AUDIO_DEMO))
+    return fail(`${EXPORT_FFMPEG_CASE}: needs the ${AUDIO_DEMO} demo`)
+  const outDir = join(REPO_ROOT, '.engine-test', EXPORT_FFMPEG_CASE)
+  rmSync(outDir, { recursive: true, force: true })
+  mkdirSync(outDir, { recursive: true })
+  const codec = await bundleCodec(outDir)
+  const service = join(outDir, 'export-ffmpeg-service.mjs')
+  await build({
+    entryPoints: [FFMPEG_SERVICE],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    external: ['electron'],
+    outfile: service,
+    alias: { '@shared': SHARED_DIR, '@main': MAIN_DIR },
+    define: { __Q2L_DEV_MODULES__: 'false' },
+    logLevel: 'silent',
+  })
+  const out = join(outDir, 'export.mp4')
+  const code = await runElectron(
+    {
+      Q2L_SPIKE_ENGINE_DIR: engineDir,
+      Q2L_SPIKE_PAKS: JSON.stringify(paks),
+      Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${AUDIO_DEMO}.dm2`),
+      Q2L_AUDIO_DEMO: AUDIO_DEMO,
+      Q2L_EXPORT_CONFIG: JSON.stringify({
+        label: EXPORT_FFMPEG_CASE,
+        tier: 'ffmpeg',
+        ...FFMPEG_EXPORT,
+        width,
+        height,
+        seed: GOLDEN_SETUP.seed,
+        rawAudio: false,
+      }),
+      Q2L_EXPORT_OUT: out,
+      Q2L_EXPORT_META: join(outDir, 'meta.json'),
+      Q2L_EXPORT_PCM: '',
+      Q2L_EXPORT_CODEC: codec,
+      Q2L_EXPORT_FFMPEG_MODULE: service,
+      Q2L_EXPORT_FFMPEG_BIN: FFMPEG_BIN,
+      Q2L_EXPORT_FFMPEG: '1',
+      Q2L_EXPORT_FORCE_TIER: 'ffmpeg',
+    },
+    EXPORT_MAIN,
+  )
+  if (code !== 0) return fail(`${EXPORT_FFMPEG_CASE}: the export failed (exit ${code})`)
+  if (!existsSync(out)) return fail(`${EXPORT_FFMPEG_CASE}: ffmpeg wrote no MP4`)
+  if (existsSync(`${out}.part`)) return fail(`${EXPORT_FFMPEG_CASE}: a .part file is left behind`)
+  const { range, fps } = FFMPEG_EXPORT
+  const rangeS = (range.toMs - range.fromMs) / 1000
+  const videoCodec = await videoTrackCodec(out)
+  const audio = await audioTrackInfo(out)
+  const videoS = await videoDurationS(out)
+  console.log(
+    `test:engine: ${EXPORT_FFMPEG_CASE}: video ${videoCodec} ${videoS.toFixed(4)} s, audio ${audio?.codec} ${audio?.durationS.toFixed(4)} s, range ${rangeS} s (one frame ${(1 / fps).toFixed(4)} s)`,
+  )
+  const problems = []
+  if (videoCodec !== 'avc') problems.push(`the video codec is ${videoCodec}, expected avc`)
+  if (audio?.codec !== 'aac') problems.push(`the audio codec is ${audio?.codec}, expected aac`)
+  if (Math.abs(videoS - rangeS) > 1 / fps)
+    problems.push(`the video lasts ${videoS} s, not ${rangeS} s within one frame`)
+  if (audio && Math.abs(audio.durationS - rangeS) > 1 / fps + AAC_TOLERANCE_S)
+    problems.push(`the audio lasts ${audio.durationS} s, not ${rangeS} s within one frame`)
+  for (const problem of problems) console.error(`test:engine: ${EXPORT_FFMPEG_CASE}: ${problem}`)
+  return problems.length === 0 ? 0 : 1
+}
+const exportFfmpegCode = runExportFfmpeg ? await runExportFfmpegCase() : 0
+
 const avSyncCode = runAvSync ? await runAvSyncLaneCase() : 0
 
 /**
@@ -491,5 +581,6 @@ process.exit(
     exportOptionsCode,
     avSyncCode,
     corruptCode,
+    exportFfmpegCode,
   ),
 )

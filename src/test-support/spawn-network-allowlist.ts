@@ -30,6 +30,7 @@ export const ALLOWED_MAIN_SPAWN_NETWORK_FILES: ReadonlySet<string> = new Set([
   'src/main/modules/home/images/fetch-image.ts',
   'src/main/lib/zip-entries.ts',
   'src/main/modules/replays/index.ts',
+  'src/main/modules/replays/export-ffmpeg.ts', // spawns the bundled ffmpeg to encode exports (story 313)
   'src/main/lib/net/fetcher.ts', // shell-owned download/extract infrastructure (story 209)
   'src/main/lib/archive/extractor.ts', // shell-owned download/extract infrastructure (story 209)
   'src/main/lib/archive/7za-path.ts', // shell-owned download/extract infrastructure (story 209)
