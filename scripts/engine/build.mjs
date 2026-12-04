@@ -11,10 +11,12 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { configReport, orderPatches, parseArgs, readUpstream } from './lib.mjs'
+import { ARTEFACTS, formatSourceInfo, readEmsdkImage, sha256 } from './source-info.mjs'
 
 export const fwd = (p) => p.split(String.fromCharCode(92)).join('/')
 export const trimSlash = (p) =>
@@ -27,6 +29,17 @@ export const engineImageTag = (root) =>
     .update(readFileSync(join(root, 'engine/docker/Dockerfile')))
     .digest('hex')
     .slice(0, 12)}`
+
+/**
+ * `path` as the Docker daemon resolves a bind-mount source. A process inside a container that
+ * drives the host's daemon (act's job container on Docker Desktop sees this checkout at /mnt/c/...,
+ * a path the daemon cannot resolve) names the checkout's daemon-side root in `hostRoot`.
+ */
+export function daemonPath(path, root, hostRoot) {
+  const rel = relative(root, path)
+  if (!hostRoot || rel.startsWith('..') || isAbsolute(rel)) return fwd(path)
+  return rel ? `${trimSlash(fwd(hostRoot))}/${fwd(rel)}` : trimSlash(fwd(hostRoot))
+}
 
 function docker(args, opts = {}) {
   // MSYS_NO_PATHCONV stops Git Bash from rewriting the /engine-* container paths.
@@ -61,18 +74,19 @@ export function runEngineBuild(argv) {
   const outName = args.debug ? 'out-debug' : 'out'
   rmSync(join(work, outName), { recursive: true, force: true })
   mkdirSync(work, { recursive: true })
+  const mount = (path) => daemonPath(path, ROOT, process.env.ENGINE_DOCKER_HOST_ROOT)
   const run = docker(
     [
       'run',
       '--rm',
       '-v',
-      `${fwd(work)}:/engine-build`,
+      `${mount(work)}:/engine-build`,
       '-v',
-      `${fwd(patchesDir)}:/engine-patches:ro`,
+      `${mount(patchesDir)}:/engine-patches:ro`,
       '-v',
-      `${fwd(join(ROOT, 'engine/cross'))}:/engine/cross:ro`,
+      `${mount(join(ROOT, 'engine/cross'))}:/engine/cross:ro`,
       '-v',
-      `${fwd(join(dockerDir, 'build.sh'))}:/engine/build.sh:ro`,
+      `${mount(join(dockerDir, 'build.sh'))}:/engine/build.sh:ro`,
       '-e',
       `REPO=${repo}`,
       '-e',
@@ -104,7 +118,20 @@ export function runEngineBuild(argv) {
 
   const dest = join(ROOT, args.debug ? 'resources/engine/debug' : 'resources/engine')
   mkdirSync(dest, { recursive: true })
-  for (const f of ['q2pro.js', 'q2pro.wasm']) copyFileSync(join(work, outName, f), join(dest, f))
+  for (const f of ARTEFACTS) copyFileSync(join(work, outName, f), join(dest, f))
+  if (!args.debug) {
+    const hashOf = (path) => sha256(readFileSync(path))
+    writeFileSync(
+      join(dest, 'SOURCE.txt'),
+      formatSourceInfo({
+        repo,
+        commit,
+        patches: patchOrder.map((name) => ({ name, sha256: hashOf(join(patchesDir, name)) })),
+        emsdk: readEmsdkImage(readFileSync(join(dockerDir, 'Dockerfile'), 'utf8')),
+        artefacts: Object.fromEntries(ARTEFACTS.map((f) => [f, hashOf(join(dest, f))])),
+      }),
+    )
+  }
   const wasmBytes = statSync(join(dest, 'q2pro.wasm')).size
   const elapsed = ((Date.now() - started) / 1000).toFixed(0)
   console.log(`wasm bytes: ${wasmBytes}\nelapsed: ${elapsed}s`)

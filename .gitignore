@@ -50,6 +50,7 @@ resources/bin/.fetch-ffmpeg-tmp/
 .engine-build/
 resources/engine/*.js
 resources/engine/*.wasm
+resources/engine/SOURCE.txt
 resources/engine/debug/
 
 # Engine budget measurements (scripts/engine/budget.mjs, story 298)

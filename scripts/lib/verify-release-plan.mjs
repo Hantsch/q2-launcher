@@ -20,7 +20,6 @@ export function windowsVerifyFlows(uiFlowsDoc) {
  * The host steps, in order: `[{ label, gate, kind, args?, env? }]`. `kind` is what the script
  * executes: `npm` / `node` with `args`, or the two release.mjs calls it handles itself. A failing
  * `gate` skips everything after it; every other failure is reported and the run goes on.
- * A step with `requires` may be skipped, with a reason, when that dependency is unavailable.
  * `ctx.uiFlows` is the parsed `ui-flows.yml` of the tree under test, so a flow added to
  * `windows-verify` runs here without touching this file.
  */
@@ -30,8 +29,12 @@ export function hostSteps({ uiFlows, packagedApp = PACKAGED_APP }) {
     npm('npm ci', ['ci'], { gate: true }),
     // format, typecheck, lint and unit tests - first, because it is the cheapest way to go red.
     npm('npm run check', ['run', 'check'], { gate: true }),
+    // Before anything is packaged, as release.yml's build-engine job precedes both packages. A
+    // missing or unreachable Docker fails here with its own message; it is never a skip.
+    npm('npm run engine:build', ['run', 'engine:build'], { gate: true }),
     npm('npm audit --audit-level=high', ['audit', '--audit-level=high']),
     { label: 'node scripts/release.mjs --print-plan', gate: false, kind: 'release-plan' },
+    { label: 'npm run engine:source -- --version <planned>', gate: false, kind: 'engine-source' },
     // After check: unit tests resolve `electron` to a stub; ui:verify, the flows and packaging
     // need the real binary.
     {
@@ -56,14 +59,19 @@ export function hostSteps({ uiFlows, packagedApp = PACKAGED_APP }) {
       'about-release-notes',
       `--app=${packagedApp}`,
     ]),
+    npm('npm run ui:flow -- packaged-engine --app=<packaged app>', [
+      'run',
+      'ui:flow',
+      '--',
+      'packaged-engine',
+      `--app=${packagedApp}`,
+    ]),
     {
       label: 'node scripts/release.mjs --dry-run --version <planned>',
       gate: false,
       kind: 'release-dry-run',
     },
-    // Last: the only steps that need Docker, so an unreachable daemon skips just these.
-    npm('npm run engine:build', ['run', 'engine:build'], { requires: 'docker' }),
-    npm('npm run test:engine', ['run', 'test:engine'], { requires: 'docker' }),
+    npm('npm run test:engine', ['run', 'test:engine']),
   ]
 }
 
@@ -89,6 +97,16 @@ export const COVERAGE = [
   { match: /^npm run ui:verify$/, step: 'npm run ui:verify' },
   { match: FLOW_RUN, step: 'npm run ui:flow -- $1' },
   { match: /^npm run package:dir:smoke$/, step: 'npm run package:dir:smoke' },
+  { match: /^npm run engine:build$/, step: 'npm run engine:build' },
+  {
+    match: /^npm run engine:source -- --version "\$PLANNED_VERSION"$/,
+    step: 'npm run engine:source -- --version <planned>',
+  },
+  {
+    match:
+      /^npm run ui:flow -- packaged-engine --app="\$\{\{ steps\.smoke-app\.outputs\.path \}\}"$/,
+    step: 'npm run ui:flow -- packaged-engine --app=<packaged app>',
+  },
   {
     match:
       /^npm run ui:flow -- about-release-notes --app="\$\{\{ steps\.smoke-app\.outputs\.path \}\}"$/,
@@ -204,15 +222,13 @@ export function uncovered(runs, coverage = COVERAGE) {
 /**
  * Runs `steps` in order through `execute(step)` (`true` = passed) and returns
  * `[{ label, status, seconds?, reason? }]`. After a failed `gate` every remaining step is
- * `skipped`; any other failure is recorded and the next step still runs, so one run reports every red step. A step for
- * which `skipReason(step)` returns a string is `skipped` with that reason and is not executed.
- * `title` prefixes each step's log line (default `verify:release`).
+ * `skipped`; any other failure is recorded and the next step still runs, so one run reports every red step. `title` prefixes each step's log line (default `verify:release`).
  */
 export function runPhase(
   name,
   steps,
   execute,
-  { log = console.log, now = Date.now, title = 'verify:release', skipReason = () => null } = {},
+  { log = console.log, now = Date.now, title = 'verify:release' } = {},
 ) {
   const results = []
   let gateFailed = false
@@ -220,12 +236,6 @@ export function runPhase(
     const label = `${name}: ${step.label}`
     if (gateFailed) {
       results.push({ label, status: 'skipped' })
-      continue
-    }
-    const reason = skipReason(step)
-    if (reason) {
-      log(`\n=== ${title} - ${label} skipped: ${reason} ===`)
-      results.push({ label, status: 'skipped', reason })
       continue
     }
     log(`\n=== ${title} - ${label} ===`)
@@ -238,7 +248,7 @@ export function runPhase(
   return results
 }
 
-/** Green when every result passed or was skipped with a reason; a gate skip has none and stays red. */
+/** Green only when every step passed; a step skipped behind a failed gate keeps the run red. */
 export function verdict(results) {
-  return results.every((r) => r.status === 'passed' || (r.status === 'skipped' && !!r.reason))
+  return results.every((r) => r.status === 'passed')
 }

@@ -34,6 +34,21 @@ export function linuxRuns(workflows) {
 
 export const isAppImageRun = (run) => run.workflow === APPIMAGE.workflow && run.job === APPIMAGE.job
 
+/**
+ * act flags for a run that builds the engine: its `docker run -v` sources are resolved by the
+ * host's daemon, so the workspace is bound rather than copied in, and on Windows - where act puts
+ * it at /mnt/c/..., which Docker Desktop cannot resolve - the daemon's own path for it is passed
+ * to scripts/engine/build.mjs.
+ * @param {string} dir the host directory act runs in
+ * @param {string} platform `process.platform`
+ */
+export function engineBuildActArgs(dir, platform) {
+  const drive = platform === 'win32' && /^([a-zA-Z]):[\\/](.*)$/.exec(dir)
+  if (!drive) return ['--bind']
+  const daemonDir = `/${drive[1].toLowerCase()}/${drive[2].replaceAll('\\', '/')}`
+  return ['--bind', '--env', `ENGINE_DOCKER_HOST_ROOT=${daemonDir}`]
+}
+
 /** The text that stops verify:linux before anything runs, or `null` when act and Docker are there. */
 export function preflight({ act, docker }) {
   if (act === null || act === undefined) {

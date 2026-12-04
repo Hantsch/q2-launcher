@@ -23,7 +23,7 @@ const SOURCE = readFileSync(
 )
 
 describe('verify:release', () => {
-  test('verify:release starts no act run: its host steps, other than the engine steps, need no Docker', () => {
+  test('verify:release starts no act run: its host steps never start act', () => {
     expect(SOURCE).not.toMatch(/\.\/lib\/act\.mjs/)
     expect(SOURCE).not.toMatch(/\.\/lib\/build-linux-workflow\.mjs/)
     expect(SOURCE).not.toMatch(/\.github\/workflows\//)
@@ -135,6 +135,7 @@ describe('verify:release step order', () => {
     expect(steps.filter((step) => step.gate).map((step) => step.label)).toEqual([
       'npm ci',
       'npm run check',
+      'npm run engine:build',
     ])
   })
 
@@ -169,42 +170,41 @@ describe('verify:release step order', () => {
     expect(results.filter((result) => result.status === 'skipped')).toEqual([])
   })
 
-  test('the engine lane builds the engine and runs test:engine after the release dry run', () => {
+  test('the engine is built before anything is packaged and test:engine runs last', () => {
     const steps = realHostSteps()
     const labels = steps.map((step) => step.label)
-    const dryRun = labels.indexOf('node scripts/release.mjs --dry-run --version <planned>')
-    expect(labels.slice(dryRun + 1)).toEqual(['npm run engine:build', 'npm run test:engine'])
-    for (const step of steps.slice(dryRun + 1)) {
-      expect(step).toMatchObject({ requires: 'docker', gate: false })
-    }
+    expect(labels.indexOf('npm run engine:build')).toBe(labels.indexOf('npm run check') + 1)
+    expect(steps[labels.indexOf('npm run engine:build')]).toMatchObject({ gate: true })
+    expect(labels.indexOf('npm run engine:source -- --version <planned>')).toBeGreaterThan(
+      labels.indexOf('node scripts/release.mjs --print-plan'),
+    )
+    const smoke = labels.indexOf('npm run ui:flow -- about-release-notes --app=<packaged app>')
+    expect(labels[smoke + 1]).toBe('npm run ui:flow -- packaged-engine --app=<packaged app>')
+    expect(labels.at(-1)).toBe('npm run test:engine')
+    for (const step of steps) expect(step).not.toHaveProperty('requires')
   })
 
-  test('a failing engine step turns the run red; only an unreachable Docker skips it, with its reason', () => {
+  test('a failing engine step turns the run red; an engine build that cannot run (no Docker) is red too', () => {
     const steps = realHostSteps()
     const quiet = { log: () => {} }
     const failed = runPhase('host', steps, (step) => step.label !== 'npm run test:engine', quiet)
     expect(failed.at(-1).status).toBe('FAILED')
     expect(verdict(failed)).toBe(false)
 
-    const reason = 'Docker unreachable: daemon not running'
     const invoked = []
-    const skipped = runPhase(
+    const unbuildable = runPhase(
       'host',
       steps,
       (step) => {
         invoked.push(step.label)
-        return true
+        return step.label !== 'npm run engine:build'
       },
-      { ...quiet, skipReason: (step) => (step.requires === 'docker' ? reason : null) },
+      quiet,
     )
-    expect(invoked).not.toContain('npm run engine:build')
-    expect(skipped.slice(-2)).toEqual([
-      { label: 'host: npm run engine:build', status: 'skipped', reason },
-      { label: 'host: npm run test:engine', status: 'skipped', reason },
-    ])
-    expect(verdict(skipped)).toBe(true)
-
-    expect(verdict([{ label: 'host: npm ci', status: 'skipped' }])).toBe(false)
+    expect(invoked.at(-1)).toBe('npm run engine:build')
+    expect(unbuildable.find((r) => r.label === 'host: npm run engine:build').status).toBe('FAILED')
+    expect(unbuildable.at(-1)).toEqual({ label: 'host: npm run test:engine', status: 'skipped' })
+    expect(verdict(unbuildable)).toBe(false)
   })
 })
 

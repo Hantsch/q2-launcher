@@ -212,11 +212,11 @@ describe('flow selection rules', () => {
 })
 
 describe('the flow tiers', () => {
-  test('the tier table names existing flows and 10 to 15 smoke flows', () => {
+  test('the tier table names existing flows and 10 to 16 smoke flows', () => {
     expect(validateTiers(tree.tiers, flowNames)).toEqual([])
     const smoke = tierFlows(tree.tiers, 'smoke', flowNames)
     expect(smoke.length).toBeGreaterThanOrEqual(10)
-    expect(smoke.length).toBeLessThanOrEqual(15)
+    expect(smoke.length).toBeLessThanOrEqual(16)
     const problems = validateTiers({ ghost: 'smoke', [flowNames[0]]: 'fast' }, flowNames)
     expect(problems).toHaveLength(2)
     expect(problems.join(' ')).toContain('ghost')

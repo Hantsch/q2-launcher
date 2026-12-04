@@ -14,6 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
+- The installer and the AppImage bring the integrated demo player's engine along.
 - Integrated playback shows the map, the watched player and their health, armor, ammo and frags.
 - Demo playback: a HUD menu turns 2D, status bar, crosshair, chat, demo bar and pause on or off.
 - Demos can play inside the launcher, with sound, seek, speed, frame steps, cinema and fullscreen (experimental), switchable in Settings.

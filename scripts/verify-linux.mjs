@@ -13,13 +13,19 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import yaml from 'js-yaml'
 import { dockerRunning, removeStaleActContainers, resolveAct } from './lib/act.mjs'
 import { buildLinuxWorkflowText } from './lib/build-linux-workflow.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
-import { isAppImageRun, linuxRuns, preflight, verdict } from './lib/verify-linux.mjs'
+import {
+  engineBuildActArgs,
+  isAppImageRun,
+  linuxRuns,
+  preflight,
+  verdict,
+} from './lib/verify-linux.mjs'
 
 const SNAPSHOT_ROOT = join(tmpdir(), 'q2-launcher-verify-linux')
 const LINUX_DIR = join(SNAPSHOT_ROOT, 'linux')
@@ -110,6 +116,9 @@ function main() {
       workflowFile = planned.file
     }
     console.log(`\n=== verify:linux - ${label} ===`)
+    const buildsEngine = readFileSync(resolve(LINUX_DIR, workflowFile), 'utf-8').includes(
+      'npm run engine:build',
+    )
     const status = spawnSync(
       act,
       [
@@ -124,6 +133,7 @@ function main() {
         ARTIFACT_DIR,
         '--container-options',
         CONTAINER_OPTIONS,
+        ...(buildsEngine ? engineBuildActArgs(LINUX_DIR, process.platform) : []),
       ],
       { cwd: LINUX_DIR, stdio: 'inherit' },
     ).status

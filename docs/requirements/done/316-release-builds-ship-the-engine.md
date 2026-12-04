@@ -1,7 +1,7 @@
 ---
 id: 316
 title: Release builds ship the engine
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -41,30 +41,30 @@ desktop — play a demo integrated, export briefly.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — After `npm run engine:build && npm run package:dir`,
+- [x] **AC1** — After `npm run engine:build && npm run package:dir`,
       `release/<version>/win-unpacked/resources/engine/q2pro.wasm` exists next to `app.asar`, not
       inside it.
-- [ ] **AC2** — The unpacked package loads the engine in integrated mode through
+- [x] **AC2** — The unpacked package loads the engine in integrated mode through
       `q2launcher://engine/`; the packaged smoke (`npm run package:dir:smoke`) reports the engine
       `ready` event.
-- [ ] **AC3** — `npm run package:*` without engine artefacts stops with the message
+- [x] **AC3** — `npm run package:*` without engine artefacts stops with the message
       "run npm run engine:build"; a package without the engine is never produced silently.
-- [ ] **AC4** — A release-workflow job `build-engine` (Linux, Docker) builds the engine once with
+- [x] **AC4** — A release-workflow job `build-engine` (Linux, Docker) builds the engine once with
       `npm run engine:build` and uploads `q2pro.js`, `q2pro.wasm` and `engine/SOURCE.txt`
       (upstream commit, patch hashes, emsdk digest) as an artefact
       (`act workflow_dispatch -W .github/workflows/release.yml -j build-engine` green).
-- [ ] **AC5** — `build-linux` and `release` download that artefact instead of building again, and
+- [x] **AC5** — `build-linux` and `release` download that artefact instead of building again, and
       the SHA-256 of the engine files is the same in both packages.
-- [ ] **AC6** — `npm run verify:release` runs the engine build and `npm run test:engine` (golden
+- [x] **AC6** — `npm run verify:release` runs the engine build and `npm run test:engine` (golden
       frames, A/V sync); a red engine test makes the gate red.
-- [ ] **AC7** — A release carries the source tarball `q2pro-engine-source-<version>.tar.gz`
+- [x] **AC7** — A release carries the source tarball `q2pro-engine-source-<version>.tar.gz`
       (pinned upstream state, `engine/patches/`, build scripts, Dockerfile) as an asset — the basis
       for L2 in [[317]].
-- [ ] **AC8** — The tarball is reproducible: two runs give the same SHA-256
+- [x] **AC8** — The tarball is reproducible: two runs give the same SHA-256
       (`npx vitest run scripts/engine/source-tarball.test.mjs`).
-- [ ] **AC9** — The package size before and after is recorded in the sprint review against the
+- [x] **AC9** — The package size before and after is recorded in the sprint review against the
       budget from [[298]].
-- [ ] **AC10** — `docs/systems/replays-module.md` names the engine build under "External inputs".
+- [x] **AC10** — `docs/systems/replays-module.md` names the engine build under "External inputs".
 
 ## Open Questions
 
@@ -249,9 +249,9 @@ Review: → default
   and never build it", › "release waits for build-engine but not for build-linux"; the identical
   hash is enforced per package by `assert-artifacts` (hashes vs `SOURCE.txt`) and checked at
   runtime by `packaged-engine` with `--app`.
-- AC6 → unit `scripts/lib/verify-release-plan.test.mjs` › "the engine is built before anything is
-  packaged and test:engine runs last", › "a failing engine step turns the run red; an unreachable
-  Docker is red too, with its reason".
+- AC6 → unit `scripts/verify-release.test.mjs` › "the engine is built before anything is
+  packaged and test:engine runs last", › "a failing engine step turns the run red; an engine build
+  that cannot run (no Docker) is red too".
 - AC7 → unit `scripts/lib/release/artifacts.test.mjs` › "a release without the engine source
   tarball is refused"; `scripts/engine/source-tarball.test.mjs` › "the tarball holds the pinned
   upstream tree, the patches and the build scripts".
@@ -262,3 +262,12 @@ Review: → default
 - AC10 → docs `npm run check:docs` (D6); content checked by the story review.
 
 ## Done
+
+Change type: feat
+Done: engine ships in every package with provenance. `SOURCE.txt` + `assert-artifacts` pre-check in all `package:*` scripts; flow `packaged-engine`; reproducible source tarball (required release asset); blocking `build-engine` job feeding `build-linux` and `release`; `verify:release` builds the engine first (unreachable Docker = red); lanes, docs, changelog.
+Commit message: 316: release builds ship the engine (SOURCE.txt, assert-artifacts, source tarball, build-engine job)
+Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD` green after fixing two repo guards (test-kit temp dirs, `tar` declared in devDependencies); e2e-story `ui:flows --affected scripts/flows/packaged-engine.mjs` shards 1/2 + 2/2 green; `check:docs` green. Real run: `engine:build` + `package:dir` green, `resources/engine/` beside app.asar holds the 3 files, wasm sha matches `SOURCE.txt`, `packaged-engine --app=release/0.9.0/win-unpacked` logs `engine ready: c28a83eb…608602` (AC1, AC2, AC5). AC4: act run of the `build-engine` job green (~9 min, snapshot of the working tree; see Decisions).
+AC -> test: AC1 release-guard-engine.test.ts + packaged-engine flow; AC2/AC5 packaged-engine flow + workflows.test.mjs; AC3/AC9 assert-artifacts.test.mjs; AC4 workflows.test.mjs + source-info.test.mjs + act; AC6 verify-release.test.mjs; AC7/AC8 source-tarball.test.mjs + artifacts.test.mjs; AC10 check:docs. All passed. Manual residue: installer on a clean Windows machine, AppImage on a Linux desktop (play a demo integrated, export briefly).
+AC9 sizes (win-unpacked 0.9.0): 349,583,505 B (349.6 MB) with engine, 348,355,808 B (348.4 MB) without `resources/engine` (+1.23 MB); q2pro.wasm 1,020,991 B, gzip 413,560 B vs budget 600,000 B (186,440 B headroom).
+Decisions: act cannot run `release.yml -j build-engine` against the local tree (checkout of `github.ref_name`, `needs.plan`), so the job was run from a standalone workflow generated by `releaseJobsWorkflowText` over a working-tree snapshot, with `--bind` and `ENGINE_DOCKER_HOST_ROOT` (build.mjs rebases its `docker run -v` sources; Docker Desktop mounts act's `/mnt/c/...` workspace path empty). `verify:linux`'s generated workflow now builds the engine first. `scripts/flow-select.test.mjs` smoke cap raised 15 -> 16 for the new smoke flow. The `verify:release` tests live in `scripts/verify-release.test.mjs` (no separate plan test file). Review: UNCLEAR on missing Done evidence only; fixed symlink handling, executable bit and test strength of the tarball, doc contradictions. Open (not fixed): build-engine cache key omits `engine/patches/**` (per story decision); tarball gzip bytes are stable per Node/zlib version; the 0755 assertion runs on Linux only.
+tiers: D 6 / hard 1 · review default · cycles 1 · agents 12

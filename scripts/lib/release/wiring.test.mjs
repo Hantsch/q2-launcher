@@ -46,7 +46,7 @@ describe('release pipeline wiring', () => {
     const entry = config.extraResources.find((e) => e.from === 'resources/engine')
 
     expect(entry.to).toBe('engine')
-    expect(entry.filter).toEqual(['q2pro.js', 'q2pro.wasm'])
+    expect(entry.filter).toEqual(['q2pro.js', 'q2pro.wasm', 'SOURCE.txt'])
   })
 
   test('electron-builder publishes to Hantsch/q2-launcher so latest.yml is written', () => {
@@ -194,19 +194,25 @@ describe('release pipeline wiring', () => {
       expect(readmeWrite.content).toMatch(/\*\*Status:[^\n]*\(1\.0\.1\)/)
     })
 
-    describe('four jobs, one release', () => {
-      test('plan, build-linux, ci and release exist, and release waits for plan and build-linux', () => {
+    describe('five jobs, one release', () => {
+      test('ci, plan, build-engine, build-linux and release exist, and release waits for the builds', () => {
         const workflow = readWorkflow()
 
-        expect(Object.keys(workflow.jobs).sort()).toEqual(['build-linux', 'ci', 'plan', 'release'])
+        expect(Object.keys(workflow.jobs).sort()).toEqual([
+          'build-engine',
+          'build-linux',
+          'ci',
+          'plan',
+          'release',
+        ])
 
         // `needs` is what makes the split safe rather than merely parallel: the Windows job must
         // not start tagging and publishing before the Linux artifacts it has to upload exist, and
         // it must not derive its own version - it consumes the one `plan` decided.
         const needs = workflow.jobs.release.needs
         const needsList = Array.isArray(needs) ? needs : [needs]
-        expect(needsList.sort()).toEqual(['build-linux', 'plan'])
-        expect(workflow.jobs['build-linux'].needs).toBe('plan')
+        expect(needsList.sort()).toEqual(['build-engine', 'build-linux', 'plan'])
+        expect(workflow.jobs['build-linux'].needs).toEqual(['plan', 'build-engine'])
       })
 
       test('plan resolves the version once and every other job consumes that one value', () => {
@@ -250,8 +256,10 @@ describe('release pipeline wiring', () => {
         // The release job downloads that same artifact and points the runner's staging variable
         // at where it landed, which is what gets the Linux files gated by the asset check.
         const releaseSteps = workflow.jobs.release.steps ?? []
-        const download = releaseSteps.find((step) =>
-          String(step.uses ?? '').includes('download-artifact'),
+        const download = releaseSteps.find(
+          (step) =>
+            String(step.uses ?? '').includes('download-artifact') &&
+            step.with?.name === upload.with.name,
         )
         expect(download).toBeDefined()
         expect(download.with.name).toBe(upload.with.name)

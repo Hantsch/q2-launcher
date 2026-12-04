@@ -14,7 +14,8 @@
     "replays-demo-rows": "smoke",
     "replays-play-q2pro": "smoke",
     "about-release-notes": "smoke",
-    "steam-handoff": "smoke"
+    "steam-handoff": "smoke",
+    "packaged-engine": "smoke"
   },
   "areas": [
     {
@@ -807,6 +808,7 @@
         "replays-timeline",
         "replays-play-integrated",
         "replays-play-q2pro",
+        "packaged-engine",
         "replays-stage-unavailable"
       ],
       "why": "The player API adapters and the availability of timeline controls per playback mode."

@@ -215,7 +215,7 @@ describe('Linux jobs never gate and never end red', () => {
     for (const def of Object.values(release.jobs)) expect(def['continue-on-error']).toBeUndefined()
     // Only the Linux artifact download and the packaged smoke may fail without failing the job.
     const exempt = ['Download the Linux artifacts', 'Packaged launch smoke']
-    for (const name of ['plan', 'release'])
+    for (const name of ['plan', 'build-engine', 'release'])
       for (const step of release.jobs[name].steps)
         if (!exempt.includes(step.name))
           expect(step['continue-on-error'], step.name).toBeUndefined()
@@ -311,7 +311,7 @@ describe('release workflow', () => {
 
   test('later release jobs refuse a commit plan did not see', () => {
     const doc = release()
-    for (const job of ['build-linux', 'release']) {
+    for (const job of ['build-engine', 'build-linux', 'release']) {
       const steps = doc.jobs[job].steps
       const after =
         steps[steps.findIndex((s) => String(s.uses ?? '').startsWith('actions/checkout')) + 1]
@@ -343,10 +343,121 @@ describe('release workflow', () => {
     expect(jobs.release.if).toContain('!cancelled()')
     expect(jobs.release.if).toContain('needs.plan.result')
     expect([jobs.release.needs].flat()).toContain('build-linux')
-    const download = jobs.release.steps.find((s) =>
-      String(s.uses ?? '').startsWith('actions/download-artifact'),
-    )
+    const download = jobs.release.steps.find((s) => s.with?.name === 'linux-release-assets')
     expect(download['continue-on-error']).toBe(true)
+  })
+
+  const ENGINE_FILES = [
+    'resources/engine/q2pro.js',
+    'resources/engine/q2pro.wasm',
+    'resources/engine/SOURCE.txt',
+    'release/${{ needs.plan.outputs.version }}/q2pro-engine-source-${{ needs.plan.outputs.version }}.tar.gz',
+  ]
+  const runOf = (step) => String(step.run ?? '')
+  const isEngineDownload = (step) =>
+    String(step.uses ?? '').startsWith('actions/download-artifact') && step.with?.name === 'engine'
+
+  /** A job's `if:` evaluated as the runner would, for the given results of the jobs it needs. */
+  const runsWhen = (expr, results) => {
+    const js = String(expr)
+      .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replace(/!cancelled\(\)/g, 'true')
+      .replace(/needs\.([\w-]+)\.result/g, (_, job) => JSON.stringify(results[job] ?? 'skipped'))
+      .replaceAll("'", '"')
+      .replace(/==/g, '===')
+    return new Function(`return (${js})`)()
+  }
+
+  test('build-engine builds the engine once and uploads the artefacts and the source tarball', () => {
+    const { jobs } = release()
+    const def = jobs['build-engine']
+    expect(def['runs-on']).toBe('ubuntu-latest')
+    expect([def.needs].flat()).toEqual(['plan'])
+    expect(def.if).toBe("${{ !cancelled() && needs.plan.result == 'success' }}")
+    expect(def['continue-on-error']).toBeUndefined()
+    for (const step of def.steps) expect(step['continue-on-error'], step.name).toBeUndefined()
+
+    const checkout = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout'))
+    expect(checkout.with.ref).toBe('${{ github.ref_name }}')
+    const setup = def.steps.find((s) => s.uses === './.github/actions/setup-node-electron')
+    expect(setup.with.electron).toBe('false')
+    const cache = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/cache'))
+    expect(cache.with.path).toBe('.engine-build')
+    expect(cache.with.key).toBe(
+      "engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/docker/**') }}",
+    )
+
+    const builds = Object.values(jobs).flatMap((j) =>
+      j.steps.filter((s) => /engine:build/.test(runOf(s))),
+    )
+    expect(builds.map(runOf)).toEqual(['npm run engine:build'])
+    const build = def.steps.indexOf(builds[0])
+    const source = def.steps.findIndex((s) => /\bengine:source\b/.test(runOf(s)))
+    expect(runOf(def.steps[source])).toBe('npm run engine:source -- --version "$PLANNED_VERSION"')
+    expect(def.steps[source].env.PLANNED_VERSION).toBe('${{ needs.plan.outputs.version }}')
+    const upload = def.steps.findIndex((s) =>
+      String(s.uses ?? '').startsWith('actions/upload-artifact'),
+    )
+    expect(def.steps.indexOf(cache)).toBeLessThan(build)
+    expect(build).toBeLessThan(source)
+    expect(source).toBeLessThan(upload)
+    const { with: up } = def.steps[upload]
+    expect(up.name).toBe('engine')
+    expect(up.path.trim().split('\n')).toEqual(ENGINE_FILES)
+    expect(up['if-no-files-found']).toBe('error')
+    expect(up['retention-days']).toBe(1)
+  })
+
+  test('build-linux and release download the engine artefact and never build it', () => {
+    const { jobs } = release()
+    const packages = {
+      'build-linux': (s) => s.id === 'package',
+      release: (s) => /\bpackage:dir:smoke\b/.test(runOf(s)),
+    }
+    for (const [job, isPackage] of Object.entries(packages)) {
+      const steps = jobs[job].steps
+      const downloads = steps.filter(isEngineDownload)
+      expect(downloads, job).toHaveLength(1)
+      expect(downloads[0].with.path, job).toBe('${{ github.workspace }}')
+      const pkg = steps.findIndex(isPackage)
+      expect(pkg, job).toBeGreaterThan(0)
+      expect(steps.indexOf(downloads[0]), job).toBeLessThan(pkg)
+      for (const step of steps) expect(runOf(step), job).not.toMatch(/engine:(build|source)/)
+    }
+    const linux = jobs['build-linux'].steps.find(isEngineDownload)
+    expect(linux['continue-on-error']).toBe("${{ github.actor != 'nektos/act' }}")
+    expect(linux.if).toBe("${{ !contains(steps.*.outcome, 'failure') }}")
+    expect(jobs.release.steps.find(isEngineDownload)['continue-on-error']).toBeUndefined()
+
+    const steps = jobs.release.steps
+    const flow = (name) => steps.findIndex((s) => runOf(s).includes(`ui:flow -- ${name} --app=`))
+    const engineSmoke = steps[flow('packaged-engine')]
+    expect(engineSmoke.run).toBe(
+      'npm run ui:flow -- packaged-engine --app="${{ steps.smoke-app.outputs.path }}"',
+    )
+    expect(engineSmoke['continue-on-error']).toBeUndefined()
+    expect(flow('about-release-notes')).toBeLessThan(flow('packaged-engine'))
+    const publish = steps.findIndex((s) => runOf(s).includes('scripts/release.mjs'))
+    expect(flow('packaged-engine')).toBeLessThan(publish)
+  })
+
+  test('release waits for build-engine but not for build-linux', () => {
+    const { jobs } = release()
+    expect([jobs['build-linux'].needs].flat()).toEqual(['plan', 'build-engine'])
+    expect([jobs.release.needs].flat()).toEqual(['plan', 'build-engine', 'build-linux'])
+    const ok = { plan: 'success', 'build-engine': 'success' }
+    for (const linux of ['success', 'failure', 'skipped'])
+      expect(runsWhen(jobs.release.if, { ...ok, 'build-linux': linux }), linux).toBe(true)
+    for (const engine of ['failure', 'skipped']) {
+      const results = { ...ok, 'build-engine': engine, 'build-linux': 'skipped' }
+      expect(runsWhen(jobs.release.if, results), engine).toBe(false)
+      expect(runsWhen(jobs['build-linux'].if, results), engine).toBe(false)
+    }
+    expect(runsWhen(jobs['build-linux'].if, ok)).toBe(true)
+    expect(runsWhen(jobs['build-engine'].if, { plan: 'success' })).toBe(true)
+    for (const plan of ['failure', 'skipped'])
+      for (const job of ['build-engine', 'build-linux', 'release'])
+        expect(runsWhen(jobs[job].if, { ...ok, plan }), `${job} after plan ${plan}`).toBe(false)
   })
 
   test('the release job runs no second unit test or typecheck', () => {

@@ -425,3 +425,4 @@ second roadmap.
 - 312 — Engine and export failures end in a clear message · S43 · mapper, pak0 refusal, gpuLost + Retry, export gpuLost, flows and engine case
 - 314 — I record a live clip of the playback · S43 · Clip button records canvas + sound to MP4/WebM and saves through the export sink.
 - 315 — I see the map, the POV player and HUD values while a demo plays · S43 · Integrated playback shows map, POV and throttled HUD values; engine mode says why not; players panel marks the watched player
+- 316 — Release builds ship the engine · S44 · SOURCE.txt provenance, assert-artifacts pre-check, reproducible source tarball, blocking build-engine job, verify:release builds the engine first

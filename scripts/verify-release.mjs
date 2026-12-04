@@ -20,14 +20,14 @@
 //
 // In the snapshot it runs every blocking step of the PR workflows and the release job, in the
 // order of hostSteps() in scripts/lib/verify-release-plan.mjs: npm ci and `npm run check` first
-// (format, typecheck, lint, unit tests - a failure there skips the rest), then the audit, the
-// release plan, the Electron binary, the Windows UI verify (fetch:7za, build:dev, ui:verify and
+// (format, typecheck, lint, unit tests), then `engine:build` (all three are gates: a failure
+// skips the rest, and a missing or unreachable Docker is that failure, never a skip), then the
+// audit, the release plan, `engine:source` at the planned version, the Electron binary, the Windows UI verify (fetch:7za, build:dev, ui:verify and
 // every flow ui-flows.yml's windows-verify job runs, read from the snapshot), the packaged launch
-// smoke (package:dir:smoke, then about-release-notes against the unpacked app) and last
-// `release.mjs --dry-run` at the planned version (the release job's own code minus commit, tag
-// and publish). The engine lane (`engine:build`, `test:engine`) runs after everything else; when
-// `docker info` fails it is skipped with the reason and the run can still be green. Missing engine
-// data is an error there, not a skip, and this script never runs `engine:data`. After the two
+// smoke (package:dir:smoke, then about-release-notes and packaged-engine against the unpacked
+// app), `release.mjs --dry-run` at the planned version (the release job's own code minus commit,
+// tag and publish) and last `test:engine`. Missing engine data is an error, not a skip, and this
+// script never runs `engine:data`. After the two
 // gates a failing step is reported and the run goes on, so one run names every red step. A test (scripts/verify-release.test.mjs) fails when a blocking CI step has
 // no local step here and no stated reason. Linux is not part of this gate: `npm run verify:linux`
 // runs every Linux check under act + Docker. Exit code 0 means every step passed.
@@ -223,6 +223,11 @@ function main() {
         console.log(`planned version: ${plannedVersion}`)
         return true
       }
+      case 'engine-source':
+        return (
+          plannedVersion !== null &&
+          runNpm(['run', 'engine:source', '--', '--version', plannedVersion], { cwd: H, env }) === 0
+        )
       case 'release-dry-run':
         return (
           plannedVersion !== null &&
@@ -239,20 +244,7 @@ function main() {
     uiFlows: loadWorkflow('ui-flows.yml', H),
     packagedApp: join(H, PACKAGED_APP),
   })
-  let dockerReason
-  const skipReason = (step) => {
-    if (step.requires !== 'docker') return null
-    if (dockerReason === undefined) {
-      const probe = spawnSync('docker', ['info'], { encoding: 'utf-8' })
-      const firstLine = (probe.error?.message ?? probe.stderr ?? '').split(/\r?\n/).find(Boolean)
-      dockerReason =
-        probe.error || probe.status !== 0
-          ? `Docker unreachable: ${firstLine ?? 'docker info failed'}`
-          : null
-    }
-    return dockerReason
-  }
-  results.push(...runPhase('host', steps, execute, { skipReason }))
+  results.push(...runPhase('host', steps, execute))
 
   // --- summary -----------------------------------------------------------------
   console.log(`\nverify:release summary - ${subjectLabel} merged into ${base} ${baseSha}`)
@@ -263,8 +255,7 @@ function main() {
   const ok = verdict(results)
   console.log(
     ok
-      ? '\nverify:release: GREEN - the PR checks and the release should pass.' +
-          (dockerReason ? ` (engine lane skipped: ${dockerReason})` : '')
+      ? '\nverify:release: GREEN - the PR checks and the release should pass.'
       : '\nverify:release: RED - fix the failed step(s) above before opening the PR.',
   )
   mkdirSync(dirname(RECORD_PATH), { recursive: true })

@@ -14,12 +14,13 @@ import { collectAssets, expectedAssets } from './artifacts.mjs'
 const VERSION = '1.0.0-beta.1'
 
 describe('expectedAssets', () => {
-  test('returns the exact 4 expected filenames for a version, in stable order', () => {
+  test('returns the exact 5 expected filenames for a version, in stable order', () => {
     expect(expectedAssets(VERSION)).toEqual([
       'Q2-Launcher-1.0.0-beta.1-win-x64.exe',
       'Q2-Launcher-1.0.0-beta.1-win-x64.zip',
       'Q2-Launcher-1.0.0-beta.1-win-x64.exe.blockmap',
       'latest.yml',
+      'q2pro-engine-source-1.0.0-beta.1.tar.gz',
     ])
   })
 
@@ -86,6 +87,15 @@ describe('collectAssets', () => {
     unlinkSync(join(dir(), appImage))
 
     expect(() => collectAssets(dir(), VERSION, 'linux')).toThrow(appImage)
+  })
+
+  test('a release without the engine source tarball is refused', () => {
+    const tarball = 'q2pro-engine-source-1.0.0-beta.1.tar.gz'
+    for (const name of expectedAssets(VERSION, 'win')) {
+      if (name !== tarball) writeFileSync(join(dir(), name), '')
+    }
+
+    expect(() => collectAssets(dir(), VERSION, 'win')).toThrow(tarball)
   })
 
   test('a two-platform check names only the missing Linux asset and refuses', () => {

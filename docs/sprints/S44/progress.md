@@ -1,1 +1,24 @@
 - 2026-12-04 08:59:10 · refine · 316 317 319 318 328 · started
+- 2026-12-04 09:06:37 · 316 · build · started
+- 2026-12-04 09:07 · 316 · D1 engine provenance + assert · started
+- 2026-12-04 09:12 · 316 · D1 engine provenance + assert · done
+- 2026-12-04 09:12 · 316 · D2 packaged-engine flow · started
+- 2026-12-04 09:12 · 316 · D3 source tarball · started
+- 2026-12-04 09:17 · 316 · D2 packaged-engine flow · done
+- 2026-12-04 09:18 · 316 · D3 source tarball · done
+- 2026-12-04 09:19 · 316 · D4 build-engine job · started
+- 2026-12-04 09:40 · 316 · D4 build-engine job · done
+- 2026-12-04 09:40 · 316 · D5 verify:release engine steps · started
+- 2026-12-04 09:41 · 316 · D5 verify:release engine steps · done
+- 2026-12-04 09:41 · 316 · D6 docs lanes changelog · started
+- 2026-12-04 09:42 · 316 · D6 docs lanes changelog · done
+- 2026-12-04 09:42 · 316 · verify · started
+- 2026-12-04 09:48 · 316 · verify · blocked: test-kit.test.mjs temp dirs, declared-imports.test.mjs tar
+- 2026-12-04 09:48 · 316 · fix verify reds · started
+- 2026-12-04 09:49 · 316 · fix verify reds · done
+- 2026-12-04 09:49 · 316 · verify · done
+- 2026-12-04 09:49 · 316 · review 1 · started
+- 2026-12-04 09:52 · 316 · review 1 · done
+- 2026-12-04 09:52 · 316 · review 1 fixes · started
+- 2026-12-04 09:53 · 316 · review 1 fixes · done
+- 2026-12-04 09:53 · 316 · story · done

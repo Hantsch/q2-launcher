@@ -45,11 +45,13 @@ extraResources:
   - from: resources/geoip
     to: geoip
   # WebAssembly engine build (npm run engine:build); served by the renderer protocol handler.
+  # scripts/engine/assert-artifacts.mjs (run by package:*) refuses to package without all three files.
   - from: resources/engine
     to: engine
     filter:
       - 'q2pro.js'
       - 'q2pro.wasm'
+      - 'SOURCE.txt'
 
 asar: true
 electronLanguages:

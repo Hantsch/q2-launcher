@@ -322,7 +322,11 @@ flowchart LR
   - `scripts/engine/build.mjs`
 - **Build output.** `npm run engine:build` fetches the commit into `.engine-build/` (gitignored),
   applies the patches, builds in the container and writes `q2pro.js` + `q2pro.wasm` to
-  `resources/engine/` (gitignored).
+  `resources/engine/` (gitignored), together with `SOURCE.txt` (upstream repo and commit, patch hashes, emsdk image digest and the
+  artefact SHA-256s).
+- **Packaging.** The `package:*` scripts run the `assert-artifacts` pre-check first and fail when
+  `q2pro.js`, `q2pro.wasm` or `SOURCE.txt` is missing. Each release also ships the corresponding
+  source as `q2pro-engine-source-<version>.tar.gz`.
 - **Meson options** [V: q2pro and mashed `meson_options.txt`]:
   - Disabled: `-Dlibcurl=disabled -Dopenal=disabled -Dsdl2=disabled -Dx11=disabled
 -Dwayland=disabled -Davcodec=disabled -Dlibjpeg=disabled`.
@@ -1074,6 +1078,8 @@ are not part of the repo's story format; they are kept here only for sizing the 
 3. **Where the patches and artifacts live.** `engine/` in this repo, or a separate fork repo? Are
    build artifacts committed or built in CI? Working assumption: `engine/` in the repo, artifacts
    not committed, the release job builds them.
+   Resolved by 316: the release job `build-engine` builds the artefacts and ships them via
+   `extraResources`.
 4. **Default mode and rollout.** When does integrated become the default? Should it carry an
    "experimental" label? Working assumption: engine stays the default, integrated is marked
    experimental until increment 7.
@@ -1088,8 +1094,8 @@ are not part of the repo's story format; they are kept here only for sizing the 
 10. **The engine lane in the release path.** Story 304 adds the "engine" lane to CLAUDE.md
     `## Test lanes`. Story 316 puts `npm run test:engine` into `verify:release`, which makes the
     lane **blocking for releases**. That changes lane policy and needs the maintainer.
-    **Resolved by 304:** the lane row is blocking in release-prep; Docker unreachable is skipped
-    with its reason.
+    **Resolved by 304:** the lane row is blocking in release-prep. Docker is required for
+    `verify:release`; an unreachable Docker is red, and the engine lane blocks releases.
 
 ## Sources
 
