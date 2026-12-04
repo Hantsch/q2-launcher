@@ -20,6 +20,7 @@ version section when a release actually ships.
 
 ### Changed
 
+- Home: a shorter news band, so both dashboard tiles fit the first view.
 - Every screen has the same page header; Mods shows its installation as one line.
 - Dialog and settings section titles use the standard title size.
 - The launcher window appears right away, before settings finish loading.

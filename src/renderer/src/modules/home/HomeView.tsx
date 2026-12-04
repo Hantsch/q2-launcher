@@ -6,7 +6,7 @@ import { NewsHero } from './NewsHero'
 /**
  * The home module's screen.
  *
- * One scroller for the whole screen: the news hero (story 083, full-bleed and exactly 320px tall)
+ * One scroller for the whole screen: the news hero (story 083, full-bleed, 40 % of the pane)
  * and the dashboard region below it both live *inside* it, so a tall dashboard scrolls the hero
  * away instead of squeezing itself under a pinned header (User feedback: "die ganze page soll
  * scrollable sein wenn overflow ist"). The hero still brings no horizontal padding of its own -

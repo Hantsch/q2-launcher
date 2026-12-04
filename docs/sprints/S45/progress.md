@@ -13,3 +13,17 @@
 - 2026-12-04 18:43:37 · 332 · review 1 · done
 - 2026-12-04 18:43:37 · 332 · story · done
 - 2026-12-04 18:43:52 · 333 · build · started
+- 2026-12-04 18:44:19 · 333 · D1 Hero cap and kit controls · started
+- 2026-12-04 18:45:38 · 333 · D1 Hero cap and kit controls · done
+- 2026-12-04 18:45:38 · 333 · D2 Tiles fit first view · started
+- 2026-12-04 18:47:11 · 333 · D2 Tiles fit first view · done
+- 2026-12-04 18:47:21 · 333 · D3 Docs · started
+- 2026-12-04 18:47:32 · 333 · D3 Docs · done
+- 2026-12-04 18:47:32 · 333 · verify · started
+- 2026-12-04 18:54:12 · 333 · verify · blocked: i18n snapshot stale, home-first-view no-overflow red (config-profiles-tile-list scrolls), fixing
+- 2026-12-04 18:58:02 · 333 · verify · started (re-run after fixes)
+- 2026-12-04 19:11:54 · 333 · verify · done
+- 2026-12-04 19:11:54 · 333 · review 1 · started
+- 2026-12-04 19:15:01 · 333 · review 1 · done
+- 2026-12-04 19:15:07 · 333 · story · done
+- 2026-12-04 19:15:16 · 334 · build · started

@@ -43,6 +43,9 @@ async function fetchConfigProfilesData(): Promise<SyncStates> {
   return new Map(entries)
 }
 
+/** Rows shown before the rest are left to the config screen; keeps the tile inside its default cells. */
+const MAX_TILE_ROWS = 4
+
 const STATE_TONE: Record<CareSyncState, BadgeTone> = {
   inSync: 'success',
   outOfSync: 'warning',
@@ -106,14 +109,25 @@ export function ConfigProfilesTile() {
   return (
     <DashboardTileFrame title={title} state="filled">
       <ul
-        className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         data-testid="config-profiles-tile-list"
         tabIndex={0}
       >
-        {rows.map((row) => (
+        {rows.slice(0, MAX_TILE_ROWS).map((row) => (
           <ConfigProfileRowItem key={row.id} row={row} onOpen={() => onOpenProfile(row.id)} />
         ))}
       </ul>
+      {rows.length > MAX_TILE_ROWS && (
+        <Button
+          variant="link"
+          size="sm"
+          className="self-start"
+          data-testid="config-profiles-tile-show-all"
+          onClick={() => setRoute('/config')}
+        >
+          {t('home.dashboard.tiles.configProfiles.showAll', { total: rows.length })}
+        </Button>
+      )}
     </DashboardTileFrame>
   )
 }
@@ -127,12 +141,12 @@ function ConfigProfileRowItem({ row, onOpen }: { row: ConfigProfileRow; onOpen: 
         type="button"
         onClick={onOpen}
         data-testid={`config-profiles-tile-row-${row.id}`}
-        className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-panel px-2 py-1.5 text-left hover:bg-hover"
+        className="flex w-full items-center justify-between gap-2 rounded-sm border border-line bg-panel px-2 py-1 text-left hover:bg-hover"
       >
         <span className="min-w-0 flex-1 truncate text-xs text-ink" data-selectable>
           {row.name}
         </span>
-        <span className="flex shrink-0 flex-wrap items-center gap-1">
+        <span className="flex shrink-0 flex-nowrap items-center gap-1">
           <Badge tone={STATE_TONE[row.own]} testId={`config-profiles-tile-own-${row.id}`}>
             {t('home.dashboard.tiles.configProfiles.own.label')}:{' '}
             {t(`home.dashboard.tiles.configProfiles.state.${row.own}`)}

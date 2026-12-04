@@ -318,8 +318,8 @@ documents which template names the current launcher understands.
 
 ## 7. The news hero
 
-- **Height: 320px**, about half of the main area at a 1280×820 window — decided on the prototype
-  (§11, variant A). The hero spans the full width between the installation rail and the window
+- **Height: 40 % of the home pane, floor 240px** (story 333; 254px at 1280×800) so both default
+  tiles fit the first view. This replaces the 320px decided on the prototype (§11, variant A). The hero spans the full width between the installation rail and the window
   edge; there is no column beside it.
 - **Rotation:** auto-advance on an interval _(placeholder: 8 s — not decided)_, dots for direct
   selection, previous/next, and an explicit pause control (the Blizzard reference's shape, and the
@@ -570,7 +570,7 @@ hero and the dashboard, so it is deliberately not part of this concept — see o
 - **HOME-A6** — The layout engine and the feed pipeline are pure, unit-tested modules.
 - **HOME-A7** — `CLAUDE.md` carries a deviation row for feed images against the "no image assets"
   rule.
-- **HOME-A8** — The built home screen matches the composition the prototype decided: a 320px hero
+- **HOME-A8** — The built home screen matches the composition the prototype decided: a hero capped at 40 % of the pane
   above the dashboard, no fixed column beside it, and a default layout of the two v1 modules at
   6 × 5 cells each (`docs/prototypes/home/a-large-hero.html` is the reference).
 

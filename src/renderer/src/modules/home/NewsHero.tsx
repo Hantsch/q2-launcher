@@ -2,6 +2,7 @@ import type { NewsSlide } from '@shared/modules/home'
 import { ChevronLeft, ChevronRight, Pause, Play, RefreshCw } from 'lucide-react'
 import { useEffect, useReducer, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button, IconButton } from '../../components/ui/Button'
 import { cn } from '../../lib/cn'
 import { formatRelativeTime } from '../../lib/format'
 import { carouselReducer, createCarouselState, isRunning } from './carousel'
@@ -14,7 +15,7 @@ import { feedState } from './feedState'
 import { useReducedMotion } from './useReducedMotion'
 
 /**
- * The home screen's news hero (story 083): a fixed 320px carousel across the top of the home
+ * The home screen's news hero (story 083): a carousel capped at 40% of the home pane (240px floor) across the top of the home
  * view, driven by `carousel.ts`'s pure state machine and rendering one slide through the
  * three fixed templates.
  *
@@ -146,7 +147,7 @@ export function NewsHero({
     <section
       aria-label={t('home.hero.label')}
       data-testid="home-hero"
-      className="home-hero h-80 shrink-0 border-b border-line bg-panel"
+      className="home-hero h-2/5 min-h-60 shrink-0 border-b border-line bg-panel"
       onMouseEnter={() => {
         if (!state.hovered) dispatch({ type: 'hoverEnter' })
       }}
@@ -191,10 +192,14 @@ export function NewsHero({
             >
               {t('home.hero.stale.asOf', { time: formatAsOfDate(retrievedAt) ?? '' })}
             </span>
-            <button type="button" className="home-hero-stale-refresh" onClick={() => onRefresh?.()}>
-              <RefreshCw className="size-3.5" aria-hidden="true" />
+            <Button
+              variant="neutral"
+              size="sm"
+              icon={<RefreshCw className="size-3.5" aria-hidden="true" />}
+              onClick={() => onRefresh?.()}
+            >
               {t('home.hero.stale.refresh')}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -207,51 +212,47 @@ export function NewsHero({
 
       {count > 1 ? (
         <div className="home-hero-controls">
-          <button
-            type="button"
-            className="home-hero-ctl"
-            aria-label={t('home.hero.previous')}
+          <IconButton
+            size="sm"
+            label={t('home.hero.previous')}
             onClick={() => dispatch({ type: 'prev' })}
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
-          </button>
+          </IconButton>
 
           <div role="group" aria-label={t('home.hero.dots')} className="home-hero-dots">
             {slides.map((item, dotIndex) => (
-              <button
+              <IconButton
                 key={item.id}
-                type="button"
-                className="home-hero-ctl"
-                aria-label={t('home.hero.goToSlide', { position: dotIndex + 1 })}
+                size="sm"
+                label={t('home.hero.goToSlide', { position: dotIndex + 1 })}
                 aria-current={dotIndex === index ? 'true' : undefined}
                 onClick={() => dispatch({ type: 'goto', index: dotIndex })}
               >
                 <span className="home-hero-dot-mark" />
-              </button>
+              </IconButton>
             ))}
           </div>
 
           {/* the position is readable as text, not only as a lit dot. */}
-          <p className="home-hero-counter">
+          <p className="home-hero-counter numeric px-1.5 text-xs text-ink-dim">
             {/* `total`, not `count`: an interpolation named `count` would send i18next looking
                 for a plural suffix this key deliberately does not have. */}
             {t('home.hero.counter', { position: index + 1, total: count })}
           </p>
 
-          <button
-            type="button"
-            className="home-hero-ctl"
-            aria-label={t('home.hero.next')}
+          <IconButton
+            size="sm"
+            label={t('home.hero.next')}
             onClick={() => dispatch({ type: 'next' })}
           >
             <ChevronRight className="size-4" aria-hidden="true" />
-          </button>
+          </IconButton>
 
-          <button
-            type="button"
-            className="home-hero-ctl"
+          <IconButton
+            size="sm"
             aria-pressed={state.latched}
-            aria-label={state.latched ? t('home.hero.resume') : t('home.hero.pause')}
+            label={state.latched ? t('home.hero.resume') : t('home.hero.pause')}
             onClick={() => dispatch({ type: 'toggleLatch' })}
           >
             {state.latched ? (
@@ -259,7 +260,7 @@ export function NewsHero({
             ) : (
               <Pause className="size-4" aria-hidden="true" />
             )}
-          </button>
+          </IconButton>
         </div>
       ) : null}
     </section>

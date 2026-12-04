@@ -65,7 +65,7 @@ export function PlaytimeTile() {
 
   return (
     <DashboardTileFrame title={title} state="filled">
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" tabIndex={0}>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto" tabIndex={0}>
         <div className="grid grid-cols-4 gap-1.5" data-testid="playtime-tile-status">
           <StatBlock
             label={t('home.dashboard.tiles.playtime.status.total')}

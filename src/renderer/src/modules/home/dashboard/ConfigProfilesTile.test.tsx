@@ -142,4 +142,19 @@ describe('ConfigProfilesTile', () => {
 
     expect(setRoute).toHaveBeenCalledWith('/config', 'p1')
   })
+
+  it('a list longer than four profiles shows four rows and a link to the rest', async () => {
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => profile(id, `Profile ${id}`))
+    listConfigProfiles.mockResolvedValueOnce({ ok: true, value: six })
+    getProfileSyncState.mockResolvedValue({ ok: true, value: syncState('inSync') })
+
+    render(<ConfigProfilesTile />)
+
+    const showAll = await screen.findByTestId('config-profiles-tile-show-all')
+    expect(screen.getAllByTestId(/^config-profiles-tile-row-/)).toHaveLength(4)
+    expect(showAll.textContent).toContain('6')
+
+    fireEvent.click(showAll)
+    expect(setRoute).toHaveBeenCalledWith('/config')
+  })
 })

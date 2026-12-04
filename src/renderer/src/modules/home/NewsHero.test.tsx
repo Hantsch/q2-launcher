@@ -70,16 +70,36 @@ afterEach(() => {
 })
 
 describe('the news hero', () => {
-  it('AC1: is a fixed 320px region the user cannot resize, move or dismiss', () => {
+  it('every carousel control is a labelled icon button and the counter is text', () => {
+    render(<NewsHero slides={slides} />)
+
+    const region = screen.getByTestId('home-hero')
+    const controls = [
+      screen.getByRole('button', { name: hero.previous }),
+      screen.getByRole('button', { name: hero.next }),
+      screen.getByRole('button', { name: hero.pause }),
+      ...slides.map((_, index) => screen.getByRole('button', { name: dotName(index + 1) })),
+    ]
+    for (const control of controls) {
+      expect(control.getAttribute('aria-label')).toBeTruthy()
+      expect(control.getAttribute('title')).toBe(control.getAttribute('aria-label'))
+    }
+    const counter = region.querySelector('.home-hero-counter')
+    expect(counter?.tagName).toBe('P')
+    expect(counter?.closest('button')).toBeNull()
+  })
+
+  it('AC1: is a capped region the user cannot resize, move or dismiss', () => {
     render(<NewsHero slides={slides} />)
 
     const region = screen.getByTestId('home-hero')
     const classes = region.className.split(/\s+/)
-    // 320px, and not a flex item that can be squeezed by whatever sits below it.
-    expect(classes).toContain('h-80')
+    // 40% of the pane with a 240px floor, and not a flex item that can be squeezed.
+    expect(classes).toContain('h-2/5')
+    expect(classes).toContain('min-h-60')
     expect(classes).toContain('shrink-0')
     // No height utility that would let it grow or shrink with content.
-    expect(classes.some((name) => /^(h-full|h-auto|min-h-|max-h-|flex-1)/.test(name))).toBe(false)
+    expect(classes.some((name) => /^(h-full|h-auto|max-h-|flex-1)/.test(name))).toBe(false)
 
     // No affordance to move, resize or hide it: nothing draggable, no resizer, and every control
     // it does have is one of the four documented carousel controls.

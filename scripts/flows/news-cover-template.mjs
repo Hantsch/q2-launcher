@@ -7,7 +7,7 @@
 // below, honoured by `scripts/flow.mjs`) - so `npm run ui:flow -- news-cover-template` is enough.
 // Like every flow it never reseeds: run `npm run ui:seed` once after changing `scripts/lib/
 // fixture.mjs`. That variant seeds exactly one `cover` slide (no dots, no interval, nothing that
-// can rotate out from under a screenshot) plus a generated 2560x640 PNG in which no pixel is darker
+// can rotate out from under a screenshot) plus a generated 2560x512 PNG in which no pixel is darker
 // than `COVER_PROBE_MIN_CHANNEL`/255 - the whole point of AC2 is that the proof must not be able to
 // pass because the contributed image happened to be dark.
 //

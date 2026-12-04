@@ -2175,6 +2175,7 @@
           "own": {
             "label": "File"
           },
+          "showAll": "All {{total}} profiles",
           "state": {
             "failed": "Failed",
             "inSync": "In sync",

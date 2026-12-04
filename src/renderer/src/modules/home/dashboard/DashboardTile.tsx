@@ -137,8 +137,8 @@ export function DashboardTile({
       className="relative flex min-h-0 flex-col gap-2 overflow-hidden p-4"
       style={style}
     >
-      <div className="flex items-center justify-between gap-2">
-        {arrangeMode && (
+      {arrangeMode && (
+        <div className="flex items-center justify-between gap-2">
           <div className="flex shrink-0 items-center gap-1">
             <span ref={moveDrag.setNodeRef} className="inline-flex">
               <IconButton
@@ -168,8 +168,8 @@ export function DashboardTile({
               <X className="size-3.5" />
             </IconButton>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <ErrorBoundary

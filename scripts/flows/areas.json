@@ -754,6 +754,7 @@
       "flows": [
         "home-dashboard-arrange",
         "home-dashboard-keyboard",
+        "home-first-view",
         "home-tile-states",
         "home-route-roundtrip",
         "home-hero-carousel",
@@ -1189,7 +1190,8 @@
         "src/renderer/src/modules/servers/list-*.ts",
         "src/renderer/src/modules/servers/server-format.ts",
         "src/renderer/src/modules/servers/useServerScan.ts",
-        "src/renderer/src/modules/servers/ServerDetailSection.tsx"
+        "src/renderer/src/modules/servers/ServerDetailSection.tsx",
+        "src/renderer/src/lib/browser-layout.ts"
       ],
       "flows": [
         "servers-list-states",

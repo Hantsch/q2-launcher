@@ -88,5 +88,8 @@ Events: `HOME_EVENTS` pushes `newsChanged`, only when a refresh changed the deli
 - `schemaAhead` and `lastRefreshFailed` describe the last refresh in this process and are not
   persisted.
 - A failed fetch is silent: the last cached feed stays, with a stale marker, never a dialog.
+- The hero is `h-2/5 min-h-60` of the home pane; prev, next, dots and pause are kit `IconButton`s.
+  The tile header row renders only in arrange mode; the config profiles tile shows at most 4
+  profiles plus a link to Config.
 - The dashboard knows two tiles; the grid is fixed (12 columns, 40 px rows) and only placement
   is configurable.

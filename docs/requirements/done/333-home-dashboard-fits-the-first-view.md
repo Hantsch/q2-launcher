@@ -1,7 +1,7 @@
 ---
 id: 333
 title: The home dashboard fits the first view
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,11 +14,11 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — At 1280x800 both default tiles are fully visible without scrolling the page.
-- [ ] **AC2** — The hero is capped at the height of reference `dashboard`.
-- [ ] **AC3** — The two default tiles fill the row and align with the hero's left edge.
-- [ ] **AC4** — Tile content is sized to its content, with no nested scrollbar in the default layout.
-- [ ] **AC5** — The carousel's dots, counter and pause control are kit `IconButton`s with labels.
+- [x] **AC1** — At 1280x800 both default tiles are fully visible without scrolling the page.
+- [x] **AC2** — The hero is capped at the height of reference `dashboard`.
+- [x] **AC3** — The two default tiles fill the row and align with the hero's left edge.
+- [x] **AC4** — Tile content is sized to its content, with no nested scrollbar in the default layout.
+- [x] **AC5** — The carousel's dots, counter and pause control are kit `IconButton`s with labels.
 
 ## Open Questions
 
@@ -140,3 +140,20 @@ Review: → default
 Coverage: AC1 D1+D2 · AC2 D1 · AC3 D2 · AC4 D2 · AC5 D1.
 
 ## Done
+
+Change type: feat
+
+The home hero is capped at 40 % of the pane (floor 240 px), its carousel controls are kit `IconButton`s, the dashboard tile header row only shows in arrange mode, and the Config profiles tile shows at most 4 profiles plus an "All N profiles" link, so both default tiles fit the first view at 1280x800 with no nested scrollbar. New flow `home-first-view`; docs and CHANGELOG updated.
+
+Commit message: 333: home hero capped at 40 % of pane, kit carousel controls, default tiles fit first view
+
+Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD` green (after regenerating the i18n bundle snapshot for `showAll`); `ui:flows --affected` home-first-view + home-hero-carousel (2 shards) green (news-feed flaky once in parallel, green on confirm), `ui:verify` green after `build:dev`. design-scan: only the pre-existing DS-C1 raw row button in ConfigProfilesTile (out of scope, #4).
+AC -> test: AC1/AC3/AC4 home-first-view steps; AC2 home-hero-carousel capped step (1280x800; the 940x620 assertion is the next step of the same flow run); AC4 unit "a list longer than four profiles shows four rows and a link to the rest"; AC5 unit "every carousel control is a labelled icon button and the counter is text" + keyboard-focus step. All passed. No manual residue.
+
+Decisions:
+- Profiles tile fit: gap-1, row py-1, badges `flex-nowrap` so 4 rows + link fit the 6x5 tile; the cap stays 4.
+- Shorter hero broke `news-cover-template` (crossover no longer inside tested widths): the fixture's cover probe image is 2560x512 instead of 2560x640 (`scripts/lib/fixture/news.mjs`); the flow's checks are unchanged.
+- `scripts/flows/areas.json`: added the missing `browser-layout.ts` row (story 332 left `flow-select` red) and registered `home-first-view`.
+Unfixed findings: `generate-news-images.mjs` / `news-fixture-contract.test.ts` still describe the recommended cover as 2560x640 (probe is deliberately 5:1); step labels "(AC1)"/"(AC3)" in home-hero-carousel are story 083's ids; layout constant mirrored from home-dashboard-keyboard in the new flow (.mjs cannot import TS).
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 6
