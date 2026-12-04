@@ -75,6 +75,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 - `playbackModeRead` / `playbackModeSet` — the persisted player mode; set returns the stored value.
 - `hudOptionsRead` / `hudOptionsSet` — the persisted HUD options of both modes; set takes `{ mode, options }` and returns the stored record.
 - `exportOptionsRead` / `exportOptionsWrite` — the persisted export options; write returns the stored value.
+- `exportAudioFlags` — which AAC tier the export may use (native, polyfill or none), with the forced tier of a harness run.
 - `demosReveal` / `demosCopyPath` / `demoRename` — reveal, copy the resolved path, rename demo+sidecar.
 - `demoMove` — moves a loose demo and its sidecar into another folder of a source (target real path inside the root). Refuses archive entries and folders, a playing demo, a running scan, a clash.
 - `folderCreate` — creates a folder in a source folder, listed without a rescan; returns the ref. Refuses an invalid or existing name, archive folders, an outside folder, a running scan.

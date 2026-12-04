@@ -141,3 +141,6 @@
 - 2026-12-04T02:12:49 · 310 · verify 2 · started
 - 2026-12-04T03:08:00 · 310 · verify 2 · done
 - 2026-12-04T03:08:28 · 310 · story · done
+- 2026-12-04T03:10:00 · gate · short suites · started
+- 2026-12-04T03:10:09 · gate · e2e-all · started
+- 2026-12-04T03:36:45 · gate · e2e-all · done

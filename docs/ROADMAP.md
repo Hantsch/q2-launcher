@@ -2,8 +2,8 @@
 
 ## Where we stand
 
-_As of 2026-12-03._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39).
-S41 (stories 331, 335, 336, 341, 344, design baseline A) is on `dev` ([S41 review](sprints/done/S41/review.md)): the title bar keeps Settings and the window controls at 940 px, every screen has one page header, titles use the 18px step, off-scale type and spacing literals are tokens, and kit `Select`/`Input` have working small sizes. S39 and S40 are on `dev` as before; the engine lane (patches 0011/0012, budgets) never ran without Docker, so TD-080 comes first. Open stories are planned: S42–S44 milestones 12.5–12.7, S45–S46 design B and C (332–334, 337–340, 342, 343). Next: `/sprint S42`. Merging `dev` is the user's.
+_As of 2026-12-03._ Phases 1–4 and 7–11 are done, and Mods milestone 5.1 is done (S31). Current: Phase 12, milestones 12.1–12.4 done (S39), 12.5 built except story 307 (S42).
+S41 (stories 331, 335, 336, 341, 344, design baseline A) is on `dev` ([S41 review](sprints/done/S41/review.md)): the title bar keeps Settings and the window controls at 940 px, every screen has one page header, titles use the 18px step, off-scale type and spacing literals are tokens, and kit `Select`/`Input` have working small sizes. S39 and S40 are on `dev` as before; the engine lane (patches 0011/0012, budgets) never ran without Docker, TD-080 is paid in S42. Open stories are planned: S42–S44 milestones 12.5–12.7, S45–S46 design B and C (332–334, 337–340, 342, 343). S42 (stories 304–306, 308–310) is on `dev` ([S42 review](sprints/done/S42/review.md)): golden frames guard the picture, exports carry AAC sound with options, integrated playback has fullscreen, cinema and a HUD menu; 307 waits on an A/V test demo. Next: `/sprint S43`. Merging `dev` is the user's.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327 reaches users only then), the S37 manual residue ([testplan](sprints/done/S37/testplan.md)), pushing `dev` and the S36 manual residue ([testplan](sprints/done/S36/testplan.md)), 234 AC3 GitHub half, the manual residue in the S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md) testplans.
 
 ## Stage
@@ -39,9 +39,9 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | 12.1 | Toolchain and spikes (281–285)                                                | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism     |
 | 12.2 | Playback in the canvas (286–291)                                              | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode           |
 | 12.3 | One player API, sound (292–297)                                               | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound         |
-| 12.4 | Video export without sound (298–303)                                          | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane unrun (no Docker), see TD-080                         |
+| 12.4 | Video export without sound (298–303)                                          | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane verified in S42                                       |
 | DA   | Design baseline A: chrome, headers, type, kit sizes (331, 335, 336, 341, 344) | done 2026-12-03 | [S41](sprints/done/S41/review.md) | Title bar, page header, token cleanup; B and C follow in S45, S46 |
-| 12.5 | Sound export, A/V sync, options (304–310)                                     | planned         | [S42](sprints/S42/sprint.md)      | After TD-080 (engine lane must run once)                          |
+| 12.5 | Sound export, A/V sync, options (304–310)                                     | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                      |
 | 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                   | planned         | [S43](sprints/S43/sprint.md)      | Plus 330; spike 311 decides 319                                   |
 | 12.7 | Packaging, licences, parity (316–319)                                         | planned         | [S44](sprints/S44/sprint.md)      | Plus 328 (Linux flow quarantine)                                  |
 
