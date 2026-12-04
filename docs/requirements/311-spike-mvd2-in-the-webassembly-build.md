@@ -1,7 +1,7 @@
 ---
 id: 311
 title: 'Spike: MVD2 demos in the WebAssembly build'
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -65,14 +65,109 @@ confirmed in the sprint review.
 
 ## Open Questions
 
+- ~~Which MVD2 does the automated run use?~~ Answered in Decisions (Sprint).
+- ~~Where does the spike build come from without touching `engine/`?~~ Answered in Decisions (Sprint).
+- ~~What makes the verdict Go?~~ Answered in Decisions (Sprint).
+
 ## Decisions (Sprint)
+
+- **Own build script, not `npm run engine:build`:** `spikes/311-mvd2-wasm/build.mjs` runs the same
+  pinned image with a spike copy of `build.sh` — `engine:build` writes into `resources/engine/`,
+  which 312–315 use, and AC8 forbids changing `engine/docker/build.sh`.
+- **Build output:** the container works in the shared `.engine-build/` (sources reset per build) but
+  writes `/engine-build/out-311`, copied to `spikes/311-mvd2-wasm/build/` — never run concurrently
+  with another engine build, as for every engine build.
+- **Test demo:** the run uses the fixture `PFAU_20221127-053327_q2dm1.mvd2` with
+  `Q2L_SPIKE_Q2DIR` (retail data was used on this machine by spike 284); only if no retail data is
+  present does the spike record a `base1` MVD2 with a native Q2PRO and commit it under
+  `spikes/311-mvd2-wasm/fixtures/` — the fixture has real players, which POV switching needs.
+- **Go criterion:** Go when picture, seek both ways and pause work with patches confined to the
+  web branch; a failing POV switch alone lowers the [[319]] estimate but is no No-Go — POV is an
+  added capability, playback is the point.
+- **Timebox:** if 1.5 days end before AC1 holds, `RESULT.md` records No-Go with the blocker as the
+  reason — a spike that ends on facts is done.
+- **Determinism method:** as spike 285 — one engine instance, two `q2l_capture_begin` runs with the
+  same seed, a hash per stepped frame — so the result compares with the `.dm2` result.
+- **AC8 is a build-time check, not a kept test:** a pinned test on `engine/` would go red the day
+  [[319]] adopts the patches.
 
 ## Plan
 
+1. D1 (hard): spike build (`build.mjs`, `build.sh` copy with `-Dmvd-client=true`, socket-stub
+   patch in `patches/`) plus `harness.mjs --demo` that shows a picture → AC1.
+2. D2: harness probe and `--determinism` modes measure seek, pause, POV and step hashes into
+   `results/` → AC2–AC5.
+3. D3: `RESULT.md` (answers with proof, patches, `q2l_state_t` changes, estimate, Go/No-Go), the
+   concept's open point 6 on No-Go, and the docs test that pins the result → AC2–AC8.
+
 ## Deliverables
+
+- **D1 — The spike build shows an MVD2 picture.** Files: `spikes/311-mvd2-wasm/build.mjs`,
+  `spikes/311-mvd2-wasm/build.sh`, `spikes/311-mvd2-wasm/patches/*.patch`,
+  `spikes/311-mvd2-wasm/harness.mjs`, `main.mjs`, `app/index.html`, `app/boot.js`,
+  `spikes/311-mvd2-wasm/README.md`, `.gitignore` (add `spikes/311-mvd2-wasm/build/`).
+  - `build.mjs` reuses `engineImageTag`, `fwd` from `scripts/engine/build.mjs` and `readUpstream`,
+    `orderPatches` from `scripts/engine/lib.mjs`; it stages `engine/patches/*` followed by
+    `spikes/311-mvd2-wasm/patches/*` into `spikes/311-mvd2-wasm/build/patches/`, mounts the spike
+    `build.sh` over `/engine/build.sh`, and copies `q2pro.{js,wasm}` from `.engine-build/out-311`
+    to `spikes/311-mvd2-wasm/build/`. The spike `build.sh` is `engine/docker/build.sh` with
+    `OUT=/engine-build/out-311` and an explicit `-Dmvd-client=true`; nothing under `engine/` changes.
+  - First check whether `NET_Config(NET_SERVER)` fails or only warns under Emscripten's socket
+    emulation (log it into `results/`), then stub in the web branch (`os_*` or `NET_Config`)
+    without real sockets; loopback stays in memory.
+  - Harness mirrors `spikes/284-demo-frame-in-electron/harness.mjs` through
+    `spikes/lib/engine-launch.mjs` (`resolveEngineInputs` with `engineDir` = the spike build dir,
+    `launchElectron`) and `spikes/lib/engine-window.mjs`; `--demo <path.mvd2>` puts the demo into
+    the engine FS, issues `demo <name>`, waits for frames and writes
+    `spikes/311-mvd2-wasm/results/frame.png` plus `results/metrics.json`. It exits non-zero when
+    the picture is uniform (black) or `q2l_state().demo_state` never reports playing.
+  - Test: `node spikes/311-mvd2-wasm/harness.mjs --demo docs/fixtures/demos/PFAU_20221127-053327_q2dm1.mvd2` exits 0.
+- **D2 — The harness measures seek, pause, POV and determinism.** Files:
+  `spikes/311-mvd2-wasm/harness.mjs`, `app/boot.js`, `README.md`.
+  - `--probe` (with `--demo`): through `q2l_console` and `q2l_state` (offsets per
+    `engine/q2l_state_layout.json`), record `position_ms` before/after `mvdseek +30` and `mvdseek
+    -20`; `position_ms` over 30 steps while `mvdpause` is on and after it is off; `pov_client` /
+    `pov_name` before/after `follow <other>` and `chase`. Writes `results/probe.json` (raw values +
+    console lines) and never fails on a negative answer — it records it.
+  - `--determinism`: the spike-285 method (one instance, two `q2l_capture_begin` runs, same seed,
+    hash per stepped frame) on the MVD2; writes `results/report.json`
+    `{ demo, frames, runs: [hashes[], hashes[]], equal }` with `equal` computed from the lists.
+  - Test: both commands exit 0 and write their JSON.
+- **D3 — The result and its pin.** Files: `spikes/311-mvd2-wasm/RESULT.md`,
+  `docs/concepts/integrated-demo-player.md` (§17 point 6, only on No-Go),
+  `scripts/engine/spike-result.docs.test.mjs` (new `describe` for the MVD2 spike, next to the 281 one).
+  - `RESULT.md`: one section each for seek (both directions), pause, POV, determinism, each
+    answering yes/no and citing its proof file in `results/`; the patches needed (files, approx.
+    lines); the `q2l_state_t` changes (position from `MVD_GetDemoStatus`, pause from `mvdpause`);
+    an estimate for [[319]] in story points; a line starting `Go` or `No-Go` with the reason.
+  - On No-Go the reason goes into the concept's §17 point 6 and MVD2 stays in engine mode.
+  - Docs test: the result has a `^(Go|No-Go)` line; every cited `results/` file exists;
+    `report.json`'s `equal` matches its two hash lists and `RESULT.md` states the same verdict; the
+    result names the patches, `q2l_state_t` and a point estimate.
+  - Check before done (not a kept test): `git status --short engine/` is empty.
 
 ## Model Hints
 
+- D1 → deliverable-hard: the socket stub must keep the local MVD server and the loopback client
+  working while `NET_Config(NET_SERVER)` opens no sockets — a stub that silently skips the server
+  path still yields a non-crashing run, so the picture and `demo_state` checks are the only guard.
+- Review: → default
+
 ## Acceptance Tests
+
+Spike: the engine runs are local (Docker + game data, the `engine` lane); the docs test runs in
+`npm run check:docs`.
+
+- AC1 → engine run `node spikes/311-mvd2-wasm/harness.mjs --demo docs/fixtures/demos/PFAU_20221127-053327_q2dm1.mvd2` (exit 0, non-uniform `results/frame.png`) (D1)
+- AC2 → engine run `harness.mjs --demo … --probe` + docs `scripts/engine/spike-result.docs.test.mjs` › "every answer of the MVD2 spike cites a measurement that exists" (D2, D3)
+- AC3 → same as AC2 (D2, D3)
+- AC4 → same as AC2 (D2, D3)
+- AC5 → engine run `harness.mjs --determinism` + docs `scripts/engine/spike-result.docs.test.mjs` › "the MVD2 determinism verdict matches its two hash lists" (D2, D3)
+- AC6 → docs `scripts/engine/spike-result.docs.test.mjs` › "the MVD2 spike result names its patches, state changes and estimate" (D3)
+- AC7 → docs `scripts/engine/spike-result.docs.test.mjs` › "the MVD2 spike result ends in Go or No-Go" (D3)
+- AC8 → build-time check `git status --short engine/` empty (D3) — not kept as a test: it would
+  fail once [[319]] adopts the patches.
+- Manual residue: watching the fixture MVD2 play integrated and confirming the go/no-go — the
+  verdict is the maintainer's, confirmed in the sprint review.
 
 ## Done

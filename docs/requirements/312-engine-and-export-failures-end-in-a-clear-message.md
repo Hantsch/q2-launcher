@@ -1,7 +1,7 @@
 ---
 id: 312
 title: Engine and export failures end in a clear message
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -70,14 +70,198 @@ player recover through Retry?
 
 ## Open Questions
 
+_All answered under Decisions (Sprint)._
+
 ## Decisions (Sprint)
+
+- ~~Encoder failure key~~ → the existing `replays.export.error.encodeFailed` is the "encoder" key of
+  AC7; no new `encoder` key. Reason: the controller already maps every non-sink failure to it, and
+  keys.test forbids two keys with one text.
+- ~~`contextLost` vs `gpuLost`~~ → `replays.integrated.error.contextLost` is renamed to `gpuLost`
+  (one key for the loss, text names Retry). Reason: AC5 names `gpuLost`; two keys for one state drift.
+- ~~Where Retry lives / `webglcontextrestored`~~ → a kit `Button` on the canvas's lost overlay; it
+  reloads the same demo on the same player with `startAtMs` = last position on a fresh instance and
+  canvas. No listener on `webglcontextrestored`. Reason: Emscripten's GL objects die with the old
+  context anyway, and an explicit Retry never restarts behind the user's back.
+- ~~How a missing `pak0.pak` is detected~~ → main refuses `integrated.prepare` with `missingData`
+  `{ file: 'pak0.pak' }` when the manifest has no `baseq2/pak0.pak`; a missing map comes from the
+  engine text `Couldn't load maps/….bsp: No such file or directory`. Reason: without pak0 the engine
+  dies with ERR_FATAL, which the bridge does not record; main can refuse before loading anything.
+- ~~OOM proof~~ → fake engine only (`failOn: 'oom'`), no `MAXIMUM_MEMORY` test build. Reason: the AC
+  allows it, and a second engine build costs a Docker run for one thrown string.
+- ~~AC9 bound~~ → no main change: the replays module's `onDispose(exportSink.abortAll)` already runs
+  inside `installShutdown`'s 3000 ms bound (≤ 5 s); a flow step proves no file is left. Reason: the
+  behaviour exists; only its proof is missing.
+- ~~What errors.test covers~~ → every key reachable from an engine text (`demoCorrupt`,
+  `missingData`, `outOfMemory`, unknown → `engine`); `gpuLost` and `dataTooLarge` are proven where
+  they originate (player test, main test). Reason: they never pass through the mapper.
+- ~~Engine-mode hint~~ → kept as today: an error before `loaded` shows the "Play in engine mode"
+  button; an error after `loaded` shows on the stage reason row without it and locks the timeline.
+  Reason: AC3's cases all fail before `loaded`; a corrupt demo fails in engine mode too.
+- ~~Detail shortening~~ → first line of the engine text, at most 120 characters plus "…". Reason:
+  the stage reason row is one line.
+- ~~Truncated test demo~~ → the engine case truncates a copy of a shipped `tests/engine/demos/`
+  demo at run time; no new binary fixture. No engine rebuild is needed (the bridge already records
+  ERR_DROP). Reason: smallest fixture, nothing to keep in sync.
 
 ## Plan
 
+1. D1 pure mapper + its keys; D2 main refuses a manifest without pak0 (after D1, the key exists).
+2. D3 fake engine `failOn`; D4 (hard) the integrated player routes every engine failure through
+   the mapper, discards a dead instance and reports a lost context.
+3. D5 store/stage/timeline: a post-load error shows on the stage and locks the timeline; D6 the
+   lost overlay gets `gpuLost` + Retry and re-attaches a replaced instance.
+4. D7 export: a lost engine during capture → `replays.export.error.gpuLost`.
+5. D8 two flows; D9 engine case `corrupt-demo`, systems doc, changelog.
+
+Already done and only named as proof: AC4 (main cap), AC8 (ENOSPC), AC9's mechanism.
+Engine work: D9 runs `npm run test:engine -- --only=corrupt-demo` on the existing build in
+`.engine-build/`; never concurrent with another engine build (Docker via cmd.exe).
+
 ## Deliverables
+
+- [ ] **D1 — Engine error mapper.** New `src/renderer/src/modules/replays/integrated/errors.ts`
+      exports `mapEngineError(stateError: string, demoState: number): Extract<PlayerEvent, { kind: 'error' }>`
+      (`PlayerEvent` from `@shared/replays/player-api`). A pattern table, first match wins,
+      case-insensitive: `Couldn't read demo` → `replays.integrated.error.demoCorrupt`;
+      `Couldn't load (\S+): No such file or directory` → `replays.integrated.error.missingData`
+      `{ file: <captured path> }`; `Z_Malloc|Z_TagMalloc|out of memory|Aborted\(OOM\)|Cannot enlarge memory`
+      → `replays.integrated.error.outOfMemory`; anything else → `replays.integrated.error.engine`
+      `{ detail }` with detail = first line, max 120 chars + "…". Keys in
+      `src/renderer/src/modules/replays/locale/en.json` under `replays.integrated.error`:
+      `demoCorrupt` "This demo file is damaged and cannot be played further.", `missingData`
+      "Integrated playback is missing {{file}}. Play this demo in engine mode.", `outOfMemory`
+      "Integrated playback ran out of memory. Play this demo in engine mode."; refresh
+      `src/renderer/src/i18n/__snapshots__/en.bundle.json`. Test `errors.test.ts` (same folder):
+      one case per row incl. the real texts `Couldn't read demo: Unexpected end of file` and
+      `Couldn't load maps/q2dm1.bsp: No such file or directory`, and the shortening.
+- [ ] **D2 — Main refuses a manifest without pak0.** `src/main/modules/replays/integrated-session.ts`:
+      after the manifest is collected and before the size cap check (~line 349), when no file has
+      vpath `baseq2/pak0.pak`, `return fail('replays.integrated.error.missingData', { file: 'pak0.pak' })`
+      (a `MISSING_DATA` const beside `DATA_TOO_LARGE`). Test in
+      `src/main/modules/replays/integrated-session.test.ts`: "a manifest without pak0.pak is refused
+      as missing data and leaves no token"; give existing fixtures there a pak0 where they need one.
+- [ ] **D3 — Fake engine failure switches.** `src/renderer/src/modules/replays/integrated/fake-engine.ts`:
+      counters get `failOn: 'load' | 'frame' | 'oom' | null` and `failMessage: string | null`
+      (one-shot, like `failNext`). `load`: the next demo command (callMain `+demo` or console `demo`)
+      records an error in the state struct (`errorSeq++`, `demoState = 4`, `error` = message, default
+      `Couldn't load maps/q2dm1.bsp: No such file or directory`). `frame`: after 1 s of play the
+      same recording with default `Couldn't read demo: Unexpected end of file`. `oom`: the next
+      `_q2l_frame` throws `new Error(message ?? 'Aborted(OOM)')`. A new demo command resets
+      `demoState` and `error` like the real engine. `scripts/lib/fake-engine.mjs`: add
+      `setFakeFailOn(page, mode, message?)` — sets the counters directly when present, else
+      intercepts the first assignment exactly like `setFakeDemoLength`. Tests in `fake-engine.test.ts`.
+- [ ] **D4 — The integrated player reports every engine failure.** `integrated-player.ts` (same
+      folder) + `integrated-player.test.ts`, plus `engine-loader.ts` (+ test):
+      (a) the `errorSeq` branch of `diff` and the `_q2l_frame` catch in `tick` both emit
+      `mapEngineError(text, demoState)` (from `./errors`) instead of the raw `ENGINE_ERROR`;
+      (b) `load` records `errorBase = readState(...).errorSeq` just before `deps.play`; `onPlaying`
+      emits the mapped error instead of `loaded` when `s.errorSeq > errorBase` (an ERR_DROP during the
+      blocking demo command, e.g. a missing map);
+      (c) a throw out of `_q2l_frame` also discards the instance: new dep `discardEngine()` (default
+      `engineLoader.discard`), `module = engineHost = snapshot = null`, so the next `load` builds a
+      fresh instance; `engine-loader.ts` gets `onDiscard(listener): () => void`, fired by `discard`;
+      (d) the existing `onLost` handler additionally emits `{ kind: 'paused', paused: true }` then
+      `{ kind: 'error', key: 'replays.integrated.error.gpuLost' }` when a demo was loaded, and keeps
+      `latest` so `latestPosition()` still answers. Tests: "an engine error recorded during the demo
+      command is reported instead of loaded", "a truncated demo reports demoCorrupt", "a failed
+      allocation reports outOfMemory and the next load starts a new instance", "a lost context pauses,
+      reports gpuLost, and a load with startAtMs resumes at the last position", "after an engine
+      error another demo loads and plays". The `gpuLost` locale key arrives in D6.
+- [ ] **D5 — A failure after load shows on the stage and locks the timeline.**
+      `src/renderer/src/modules/replays/playback-store.ts`: in `onIntegratedEvent`'s `error` case
+      after `loaded`, also `setStageReason({ key, params }, false)` — except `gpuLost`, which the
+      canvas overlay shows (D6). `control-availability.ts`: a new input `failed: LocalizedMessage | null`;
+      when set, every steering control (seek, speed, step, pause, export, cinema) is disabled with that
+      reason; Play/Stop stay. `components/DemoTimeline.tsx` passes `pv?.error ?? null`. Archetype: the
+      Demos stage (DS-A1 detail pane); no new component — reasons render as today's visible reason
+      text (`replays-stage-reason`). Tests in `control-availability.test.ts` ("a failed session locks
+      every steering control with its reason") and `playback-store.test.ts` ("an error after loaded
+      shows on the stage without the engine-mode offer").
+- [ ] **D6 — Lost GPU: text, Retry, re-attach.** `integrated/EngineCanvas.tsx` (+ test): the `lost`
+      overlay shows `replays.integrated.error.gpuLost` ("The graphics device was reset. Retry continues
+      where the demo stopped.") — rename `contextLost` in `replays/locale/en.json` and the snapshot —
+      and below it a kit `Button size="sm"` (`components/ui/Button`, as the stage's "Play in engine
+      mode" button in `DemoStage.tsx`) labelled with the shell's existing `Retry` key under `common` in
+      `en.shell.json`, `data-testid="replays-engine-retry"`. Click → new store action
+      `retryIntegrated()` in `playback-store.ts`: sends `load` for the session's `demoId` and
+      installation (keep `installationId` on the integrated session) with
+      `startAtMs = playerView.positionMs`; the existing 'loading' effect re-attaches. EngineCanvas also
+      subscribes to `loader.onDiscard` (D4) and re-runs its load effect on the next `loading` phase,
+      as the lost path does, without the lost text. Update the expected text in
+      `scripts/flows/replays-integrated-canvas.mjs`. Tests: "Retry reloads the demo at the last
+      position", "a discarded instance is replaced on the next play".
+- [ ] **D7 — Export ends on a lost engine.** `src/renderer/src/modules/replays/integrated/engine-capture.ts`:
+      a step or capture call while `module()` is null throws a new exported `EngineLostError`.
+      `export/export-controller.ts` `failureOf`: `EngineLostError` → `{ key: 'replays.export.error.gpuLost' }`
+      (the existing catch already runs `output.cancel()` and `sink.abort`). Key in `replays/locale/en.json`
+      under `replays.export.error`: "The graphics device was reset during the export. The partial
+      video was deleted." + snapshot. Tests in `export-controller.test.ts`: "an engine lost during
+      the capture cancels the output, aborts the file and reports gpuLost", and an existing or new
+      "an encoder error reports encodeFailed and aborts the file".
+- [ ] **D8 — Two flows.** Mirror `scripts/flows/replays-integrated-export.mjs` (fixture, save file,
+      fake engine) and register both like it in `scripts/flows/areas.json`.
+      `scripts/flows/replays-integrated-errors.mjs` steps: `failOn 'frame'` → stage reason shows
+      the demoCorrupt text, timeline controls `aria-disabled`; another demo then plays (loaded);
+      `failOn 'load'` → missingData text with the map and `replays-stage-play-engine` visible;
+      fixture's `baseq2/pak0.pak` renamed away → missingData `pak0.pak` + engine-mode button (restore
+      it); `failOn 'oom'` → outOfMemory text, next Play paints again; `WEBGL_lose_context` → gpuLost
+      overlay, `replays-engine-retry` → playing again with position ≥ the position before the loss.
+      `scripts/flows/replays-export-context-loss.mjs`: start an export, lose the context mid-way →
+      export gpuLost text, no `.mp4` and no `.part` in the target folder; then start another export
+      and close the app via `titlebar-close` (as `quit-persists-state.mjs`), wait for close → target
+      folder still empty.
+- [ ] **D9 — Engine case, docs, changelog.** `scripts/engine/test-engine.mjs` (+ the case-name const
+      in `golden.mjs` next to `AV_SYNC_CASE`): case `corrupt-demo`, run only with
+      `--only=corrupt-demo`, copies a demo from `tests/engine/demos/` truncated to 60 % of its bytes,
+      plays it in the real engine until `error_seq > 0`, maps `error` through `errors.ts` (bundled
+      with esbuild as `av-sync-check.mjs` imports `onset.ts`) and fails unless the key is
+      `replays.integrated.error.demoCorrupt`. `docs/systems/replays-module.md` Limitations: replace
+      the lost-context sentence (gpuLost + Retry at the last position), add the 1 GiB data cap
+      (`dataTooLarge`), missing pak0/map → `missingData`, OOM discards the instance, MVD2 not yet in
+      integrated mode (story 319). `CHANGELOG.md` `## Unreleased` `### Fixed`: one line, e.g.
+      "Integrated playback and exports end with a clear message on broken demos, missing data or GPU resets."
 
 ## Model Hints
 
+- D4 → deliverable-hard: the error-before-`loaded` baseline, the instance discard and the lost
+  handler all touch the player's generation/loop state, where a wrong ordering either emits
+  `loaded` over an error, keeps stepping a dead module, or breaks the next load (AC2's regression).
+- Review: → default
+
 ## Acceptance Tests
+
+- AC1 → e2e `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors (step "a
+  truncated demo shows demoCorrupt and locks the timeline"); unit
+  `src/renderer/src/modules/replays/integrated/integrated-player.test.ts` › "a truncated demo reports demoCorrupt"
+- AC2 → e2e `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors; unit
+  `integrated-player.test.ts` › "after an engine error another demo loads and plays"
+- AC3 → unit `src/main/modules/replays/integrated-session.test.ts` › "a manifest without pak0.pak is
+  refused as missing data and leaves no token"; unit `integrated-player.test.ts` › "an engine error
+  recorded during the demo command is reported instead of loaded"; e2e
+  `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors (hint visible)
+- AC4 → unit `src/main/modules/replays/integrated-session.test.ts` › "game data over the limit is
+  refused with its size in MB" (exists)
+- AC5, AC6 → unit `integrated-player.test.ts` › "a lost context pauses, reports gpuLost, and a load
+  with startAtMs resumes at the last position"; unit `EngineCanvas.test.tsx` › "Retry reloads the
+  demo at the last position"; e2e `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors
+- AC7 → unit `src/renderer/src/modules/replays/export/export-controller.test.ts` › "an engine lost
+  during the capture cancels the output, aborts the file and reports gpuLost"; e2e
+  `scripts/flows/replays-export-context-loss.mjs` › replays-export-context-loss
+- AC8 → unit `src/main/modules/replays/export-sink.test.ts` › "a write failing with ENOSPC answers
+  diskFull and deletes the partial file" (exists)
+- AC9 → e2e `scripts/flows/replays-export-context-loss.mjs` › replays-export-context-loss (quit
+  step); unit `src/main/modules/replays/export-sink.test.ts` › "abort while writes are in flight
+  leaves no file" (exists)
+- AC10 → unit `integrated-player.test.ts` › "a failed allocation reports outOfMemory and the next
+  load starts a new instance"; e2e `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors
+- AC11 → unit `src/renderer/src/modules/replays/integrated/errors.test.ts`; e2e
+  `scripts/flows/replays-integrated-errors.mjs` › replays-integrated-errors; engine lane
+  `npm run test:engine -- --only=corrupt-demo` (local, needs the built engine)
+- AC12 → unit `src/renderer/src/i18n/keys.test.ts` › "every leaf key is referenced literally or under
+  an allowlisted dynamic prefix" and `bundle.test.ts` › "the merged bundle matches the pre-split
+  snapshot"; the Limitations text is checked by /build's systems-doc review (D9), not a test.
+- manual residue: on a real GPU, a driver reset or sleep/resume during playback recovers through
+  Retry — needs real GPU hardware and a driver reset no automated runner can trigger.
 
 ## Done
