@@ -43,6 +43,7 @@ vi.mock('./demo-player', async () => {
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
     playbackCinema: vi.fn(),
+    setWindowFullScreen: vi.fn(async () => {}),
     playbackStop: () => handlers.stop(),
     playbackVolume: (v: unknown) => handlers.volume(v),
     playbackDisplayRead: () => new Promise(() => {}),
@@ -55,6 +56,7 @@ vi.mock('./client', (importOriginal) =>
 )
 
 import { usePlaybackStore } from './playback-store'
+import { playbackCinema, setWindowFullScreen } from './client'
 import { expected } from './optimistic-timeline'
 
 const okResult = { ok: true, value: undefined }
@@ -95,6 +97,36 @@ describe('playback store', () => {
       installationId: 'i1',
       startAtMs: 5000,
     })
+  })
+
+  it('integrated cinema is a local mode and never asks main for the cinema window', async () => {
+    beginIntegrated()
+    await usePlaybackStore.getState().setCinema(true)
+    expect(usePlaybackStore.getState().session?.mode).toBe('cinema')
+    await usePlaybackStore.getState().setCinema(false)
+    expect(usePlaybackStore.getState().session?.mode).toBe('preview')
+    expect(playbackCinema).not.toHaveBeenCalled()
+  })
+
+  it('integrated fullscreen asks the window and leaving it lands in cinema', async () => {
+    beginIntegrated()
+    await usePlaybackStore.getState().sendTimeline({ kind: 'fullscreen' })
+    expect(setWindowFullScreen).toHaveBeenLastCalledWith(true)
+    expect(usePlaybackStore.getState().session).toMatchObject({
+      mode: 'fullscreen',
+      fullscreen: false,
+    })
+    expect(handlers.timeline).not.toHaveBeenCalled()
+    await usePlaybackStore.getState().setWindowFullscreen(false)
+    expect(setWindowFullScreen).toHaveBeenLastCalledWith(false)
+    expect(usePlaybackStore.getState().session?.mode).toBe('cinema')
+  })
+
+  it('ending an integrated session in fullscreen leaves the window fullscreen', async () => {
+    beginIntegrated()
+    await usePlaybackStore.getState().setWindowFullscreen(true)
+    usePlaybackStore.getState().endSession()
+    expect(setWindowFullScreen).toHaveBeenLastCalledWith(false)
   })
 
   it('an integrated volume change goes through the player and never calls playback.volume', async () => {

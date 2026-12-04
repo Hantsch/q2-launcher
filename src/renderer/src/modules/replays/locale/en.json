@@ -256,7 +256,6 @@
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
-        "viewIntegratedMode": "Cinema and fullscreen are not available in integrated mode yet.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",

@@ -1,7 +1,7 @@
 ---
 id: 309
 title: Integrated playback goes fullscreen and into cinema mode
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -39,21 +39,21 @@ Expected manual residue: real engine, cinema and fullscreen on a 1440p and a 4K 
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In integrated mode with a demo playing, choosing "Cinema" makes the canvas fill
+- [x] **AC1** — In integrated mode with a demo playing, choosing "Cinema" makes the canvas fill
       the main window's whole content area.
-- [ ] **AC2** — In integrated cinema, `CinemaOverlay` lies over the canvas with the timeline
+- [x] **AC2** — In integrated cinema, `CinemaOverlay` lies over the canvas with the timeline
       controls and fades after inactivity, as today.
-- [ ] **AC3** — Integrated cinema opens no second `BrowserWindow`.
-- [ ] **AC4** — From integrated cinema, "Fullscreen", F11 or a double-click on the canvas puts
+- [x] **AC3** — Integrated cinema opens no second `BrowserWindow`.
+- [x] **AC4** — From integrated cinema, "Fullscreen", F11 or a double-click on the canvas puts
       the main window into fullscreen.
-- [ ] **AC5** — Escape or a second double-click leaves fullscreen again.
-- [ ] **AC6** — Switching stage → cinema → stage reports each new canvas size to the engine (fake
+- [x] **AC5** — Escape or a second double-click leaves fullscreen again.
+- [x] **AC6** — Switching stage → cinema → stage reports each new canvas size to the engine (fake
       engine: resize counter and size), and playback continues without a restart.
-- [ ] **AC7** — With the overlay visible in integrated cinema, timeline shortcuts are not
+- [x] **AC7** — With the overlay visible in integrated cinema, timeline shortcuts are not
       swallowed by the canvas: Space pauses.
-- [ ] **AC8** — In engine mode cinema and fullscreen behave as before
+- [x] **AC8** — In engine mode cinema and fullscreen behave as before
       (`npm run ui:flow -- replays-cinema` and `npm run ui:flow -- replays-fullscreen` green).
-- [ ] **AC9** — If a new IPC channel was added, contract, schema, handler and allowlist agree
+- [x] **AC9** — If a new IPC channel was added, contract, schema, handler and allowlist agree
       (`npx vitest run src/main/modules/handler-coverage.test.ts` green).
 
 ## Open Questions
@@ -151,8 +151,8 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
 
 ## Deliverables
 
-- [ ] **D1 — `window:setFullScreen` channel.** Add `'window:setFullScreen': { req: { enter: boolean };
-    res: void }` to the window-chrome block of `src/shared/ipc.ts` (and its channel list, next to
+- [x] **D1 — `window:setFullScreen` channel.** Add `'window:setFullScreen': { req: { enter: boolean };
+res: void }` to the window-chrome block of `src/shared/ipc.ts` (and its channel list, next to
       `'window:exportThrottle'`). Add `windowSetFullScreenSchema` to `src/shared/ipc-schemas.ts`,
       mirroring `windowExportThrottleSchema` (`z.object({ enter: z.boolean() }).strict()` or that
       schema's exact shape). In `src/main/ipc/window.ts` register the handler: it calls
@@ -165,7 +165,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       "setFullScreen goes to the window that asked" and "an offscreen harness run never
       fullscreens the window". The existing `src/main/ipc/index.test.ts` › "registers every
       non-dev-only channel and does not throw when isDev is false" must stay green.
-- [ ] **D2 — Kit part `FullWindowLayer`.** New `src/renderer/src/components/ui/FullWindowLayer.tsx`:
+- [x] **D2 — Kit part `FullWindowLayer`.** New `src/renderer/src/components/ui/FullWindowLayer.tsx`:
       `FullWindowLayer({ active, className, style, children, ...rest })` renders **one** `div` in
       both states — inactive with the caller's `className`/`style`, active with
       `fixed inset-0 z-50 bg-void` and no caller placement style. It never portals and never
@@ -178,7 +178,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       integrated cinema), a need → component row, and DS-T10's `50` entry gains "full-window
       layer". If `components/ui/ui-kit-adoption.test.ts` or `ui-kit-tokens.test.ts` list kit parts,
       add it there.
-- [ ] **D3 — Store: integrated cinema and fullscreen.** In
+- [x] **D3 — Store: integrated cinema and fullscreen.** In
       `src/renderer/src/modules/replays/client.ts` add `setWindowFullScreen(enter: boolean)`
       invoking `'window:setFullScreen'` with `{ enter }` through a lazy
       `await import('../../../lib/bridge')`, exactly as `integrated/integrated-player.ts:77-80` does
@@ -198,7 +198,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       is a local mode and never asks main for the cinema window", "integrated fullscreen asks the
       window and leaving it lands in cinema", "ending an integrated session in fullscreen leaves
       the window fullscreen".
-- [ ] **D4 — Strip enables cinema and fullscreen in integrated mode.** In
+- [x] **D4 — Strip enables cinema and fullscreen in integrated mode.** In
       `src/renderer/src/modules/replays/control-availability.ts` drop the integrated `view`
       reason: `cinema` and `fullscreen` are `ON` in both modes. In
       `src/renderer/src/modules/replays/components/DemoTimeline.tsx` remove `viewReasonId`,
@@ -211,7 +211,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       fullscreen") and `components/DemoTimeline.test.tsx` (the integrated cinema and fullscreen
       buttons are enabled with no reason line; a paused integrated Fullscreen does not send
       `togglePause`).
-- [ ] **D5 — `CinemaOverlay` steers an integrated session.** File
+- [x] **D5 — `CinemaOverlay` steers an integrated session.** File
       `src/renderer/src/modules/replays/cinema/CinemaOverlay.tsx` (+ `CinemaOverlay.test.tsx`).
       Everything below applies only when `session?.kind === 'integrated'`; the engine-mode path
       (the cinema window) stays byte-for-byte in behaviour. Read position, paused and speed from
@@ -228,7 +228,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       double-click on the picture toggle fullscreen in an integrated session", "Escape leaves
       fullscreen first, then cinema", "a double-click on the controls does not toggle
       fullscreen"; the existing engine-mode tests stay green unchanged.
-- [ ] **D6 — The stage becomes the cinema.** File
+- [x] **D6 — The stage becomes the cinema.** File
       `src/renderer/src/modules/replays/components/DemoStage.tsx` (+ `DemoStage.test.tsx`). Render
       the picture box (`pictureRef`, `data-testid="replays-stage-picture"`) through `FullWindowLayer`
       from `components/ui/FullWindowLayer` (D2), `active` while `mode === 'integrated'` and the
@@ -259,7 +259,7 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
       from the stage: enter cinema → `resizes` grew and `lastResize` equals canvas CSS size ×
       DPR; Escape → stage → `resizes` grew again and `lastResize` equals the stage size;
       `instances === 1`, one `mainArgs` entry, and `positionMs` still advances.
-- [ ] **D7 — Docs.** `docs/systems/replays-module.md`: line ~45 ("cinema and fullscreen are disabled
+- [x] **D7 — Docs.** `docs/systems/replays-module.md`: line ~45 ("cinema and fullscreen are disabled
       with a visible reason") and line ~107 ("but no cinema or fullscreen") now say: integrated
       cinema is a full-window layer of the main window (`FullWindowLayer`) hosting
       `CinemaOverlay` over the same canvas, fullscreen is that layer on a window fullscreened via
@@ -313,3 +313,26 @@ scripts/flows/replays-integrated-cinema.mjs` (picks up `replays-cinema*`, `repla
   fullscreens its offscreen window.
 
 ## Done
+
+Integrated cinema is a display state of the main window: the stage's picture box turns into a full-window
+`FullWindowLayer` (new kit part) hosting `CinemaOverlay` over the same canvas, which never remounts. Fullscreen
+goes through the new shell channel `window:setFullScreen` (left alone under the offscreen harness); Escape steps
+fullscreen, cinema, stage. Engine-mode cinema is unchanged.
+
+Change type: feat
+Commit message: 309: integrated playback goes fullscreen and into cinema
+
+Decisions taken in the build: a fresh integrated session starts in `preview` mode (the overlay test asserts that);
+the fake demo ends after 1.5 s and an ended demo blocks cinema, so `setFakeDemoLength` joined `scripts/lib/fake-engine.mjs`
+and the new flow plus `replays-play-integrated` use it; the new flow waits for the `cinema-toggle` label to change
+before the second Space (the player reads state back a frame after the engine).
+
+Verification (narrow gate; the full gate is the sprint's): `npm run typecheck`, `npm run lint`, `npx vitest run --changed HEAD`
+(185 files, 1775 tests), `handler-coverage.test.ts` + `src/main/ipc/index.test.ts`, `design-scan` (one pre-existing DS-T8
+hit at `CinemaOverlay.tsx:169`, untouched line), `build:dev`, flows `replays-integrated-cinema`, `replays-cinema`,
+`replays-fullscreen`, `replays-cinema-enter`, `replays-cinema-fullscreen`, `replays-integrated-canvas`, `replays-play-integrated`
+all green. AC to test mapping as in `## Acceptance Tests` verified (each named flow step printed, each named unit test passed).
+Review 1 (default): PASS; one finding fixed (a tautological `DemoTimeline.test.tsx` fullscreen test rewritten). Unfixed, noted:
+`setWindowFullscreen` sets the mode after an await without re-checking the session (edge case only).
+Manual residue: real engine in cinema and fullscreen on a 1440p and a 4K monitor (DPR 1.5/2): sharp picture, no stutter when switching.
+tiers: D 7 / hard 1 · review default · cycles 1 · agents 11

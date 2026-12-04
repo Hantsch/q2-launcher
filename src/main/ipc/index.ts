@@ -187,7 +187,7 @@ export function registerAllIpc(app: AppContext, unlock: UnlockService): void {
   registerAppIpc(app)
   registerFeaturesIpc(app)
   registerUnlockIpc(unlock)
-  registerWindowIpc()
+  registerWindowIpc(app.harness.offscreen)
   registerSettingsIpc(app)
   registerInstallationsIpc(app)
   registerDetectionIpc(app)

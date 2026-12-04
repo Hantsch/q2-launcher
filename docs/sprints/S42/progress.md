@@ -94,3 +94,25 @@
 - 2026-12-04T00:32:13 · 308 · review 1 · done
 - 2026-12-04T00:32:13 · 308 · fix review findings · started
 - 2026-12-04T00:33:35 · 308 · story · done
+- 2026-12-04T00:33:54 · 309 · build · started
+- 2026-12-04T00:34:13 · 309 · D1 window:setFullScreen channel · started
+- 2026-12-04T00:34:13 · 309 · D2 FullWindowLayer kit part · started
+- 2026-12-04T00:35:17 · 309 · D2 FullWindowLayer kit part · done
+- 2026-12-04T00:35:21 · 309 · D1 window:setFullScreen channel · done
+- 2026-12-04T00:35:21 · 309 · D3 store integrated cinema/fullscreen · started
+- 2026-12-04T00:37:07 · 309 · D3 store integrated cinema/fullscreen · done
+- 2026-12-04T00:37:07 · 309 · D4 strip enables cinema/fullscreen · started
+- 2026-12-04T00:38:21 · 309 · D4 strip enables cinema/fullscreen · done
+- 2026-12-04T00:38:21 · 309 · D5 CinemaOverlay integrated · started
+- 2026-12-04T00:39:36 · 309 · D5 CinemaOverlay integrated · done
+- 2026-12-04T00:39:36 · 309 · D6 stage becomes the cinema · started
+- 2026-12-04T00:47:43 · 309 · D6 stage becomes the cinema · done
+- 2026-12-04T00:47:43 · 309 · D7 docs · started
+- 2026-12-04T00:47:50 · 309 · D7 docs · done
+- 2026-12-04T00:47:50 · 309 · verify · started
+- 2026-12-04T01:04:40 · 309 · verify · done
+- 2026-12-04T01:04:40 · 309 · review 1 · started
+- 2026-12-04T01:06:22 · 309 · review 1 · done
+- 2026-12-04T01:06:22 · 309 · fix review finding · started
+- 2026-12-04T01:07:41 · 309 · fix review finding · done
+- 2026-12-04T01:07:41 · 309 · story · done

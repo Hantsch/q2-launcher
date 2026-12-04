@@ -4,7 +4,9 @@ import { usePlaybackStore } from '../playback-store'
 import { useStageReport } from '../useStageReport'
 import { fitAspect, type FitRect } from '../stage-fit'
 import { Button } from '../../../components/ui/Button'
+import { FullWindowLayer } from '../../../components/ui/FullWindowLayer'
 import { EngineCanvas } from '../integrated/EngineCanvas'
+import { CinemaOverlay } from '../cinema/CinemaOverlay'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import type { LocalizedMessage } from '@shared/types'
 
@@ -36,6 +38,10 @@ export function DemoStage({ reason, mode = 'engine', onPlayInEngineMode }: DemoS
   const showCanvas = usePlaybackStore(
     (s) => mode === 'integrated' && s.session?.kind === 'integrated',
   )
+  const cinema = usePlaybackStore(
+    (s) =>
+      mode === 'integrated' && s.session?.kind === 'integrated' && s.session.mode !== 'preview',
+  )
 
   useEffect(() => {
     const el = areaRef.current
@@ -53,8 +59,13 @@ export function DemoStage({ reason, mode = 'engine', onPlayInEngineMode }: DemoS
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-5" data-testid="replays-stage">
       <div ref={areaRef} className="relative min-h-0 flex-1">
-        <div
+        {/* The picture box turns into the cinema in place: the layer is one element in every state
+            and the canvas keeps its child slot, because remounting EngineCanvas pauses the engine
+            loop for good. No ancestor up to the shell may set transform, filter, contain or
+            container-type, or the fixed layer is trapped inside it (story 309). */}
+        <FullWindowLayer
           ref={pictureRef}
+          active={cinema}
           className="absolute flex items-center justify-center border border-line bg-panel text-sm text-ink-muted"
           style={{ left: fit.x, top: fit.y, width: fit.width, height: fit.height }}
           data-testid="replays-stage-picture"
@@ -69,7 +80,12 @@ export function DemoStage({ reason, mode = 'engine', onPlayInEngineMode }: DemoS
               {t('replays.integrated.loading')}
             </p>
           )}
-        </div>
+          {cinema && (
+            <div className="absolute inset-0">
+              <CinemaOverlay />
+            </div>
+          )}
+        </FullWindowLayer>
       </div>
       {shownReason && (
         <div className="flex items-center gap-3">

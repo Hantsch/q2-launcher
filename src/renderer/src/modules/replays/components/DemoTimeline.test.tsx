@@ -13,6 +13,8 @@ vi.hoisted(() => {
   ;(globalThis as unknown as { q2: unknown }).q2 = { invoke: vi.fn(), on: vi.fn(() => () => {}) }
 })
 
+const playerSend = vi.fn(() => ({ ok: true as const, value: undefined }))
+
 // An inert integrated player: the strip is under test, not the engine behind it.
 vi.mock('../demo-player', async (importOriginal) => {
   const original = await importOriginal<typeof import('../demo-player')>()
@@ -24,7 +26,7 @@ vi.mock('../demo-player', async (importOriginal) => {
         : {
             mode,
             capabilities: api.INTEGRATED_CAPABILITIES,
-            send: () => ({ ok: true, value: undefined }),
+            send: (...args: unknown[]) => (playerSend as (...a: unknown[]) => unknown)(...args),
             subscribe: () => () => {},
             dispose: async () => {},
           },
@@ -34,11 +36,13 @@ vi.mock('../demo-player', async (importOriginal) => {
 const playbackTimeline = vi.fn()
 const playbackStop = vi.fn()
 const playbackCinema = vi.fn()
+const setWindowFullScreen = vi.fn(async (_enter: boolean) => {})
 vi.mock('../client', (importOriginal) =>
   mockClient<typeof import('../client')>(importOriginal, {
     playbackTimeline: (...args: unknown[]) => playbackTimeline(...args),
     playbackStop: (...args: unknown[]) => playbackStop(...args),
     playbackCinema: (...args: unknown[]) => playbackCinema(...args),
+    setWindowFullScreen: (enter: boolean) => setWindowFullScreen(enter),
     playbackDisplayRead: () => new Promise(() => {}),
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
@@ -495,17 +499,27 @@ describe('DemoTimeline frame steps and integrated view', () => {
     expect(testid('duration').textContent).toBe('1:00')
   })
 
-  it('integrated mode disables cinema and fullscreen with the reason as text', () => {
+  it('integrated mode enables cinema and fullscreen with no reason line', () => {
     beginKind('integrated')
     render(createElement(DemoTimeline))
-    const reason = testid('view-reason')
-    expect(reason.textContent).toContain('not available in integrated mode')
+    expect(screen.queryByTestId('replays-timeline-view-reason')).toBeNull()
     for (const id of ['cinema', 'fullscreen']) {
-      expect(testid(id).getAttribute('aria-disabled')).toBe('true')
-      expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
+      expect(testid(id).getAttribute('aria-disabled')).toBeNull()
+      expect(testid(id).getAttribute('aria-describedby')).toBeNull()
     }
-    fireEvent.click(testid('fullscreen'))
-    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('a paused integrated fullscreen does not send togglePause', async () => {
+    beginKind('integrated')
+    setView({ paused: true, positionMs: 5000 })
+    playerSend.mockClear()
+    setWindowFullScreen.mockClear()
+    render(createElement(DemoTimeline))
+    await act(async () => {
+      fireEvent.click(testid('fullscreen'))
+    })
+    expect(setWindowFullScreen).toHaveBeenCalledWith(true)
+    expect(playerSend).not.toHaveBeenCalledWith({ kind: 'togglePause' })
   })
 })
 

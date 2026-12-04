@@ -125,7 +125,7 @@ stylesheet order (DS-C2).
 ### DS-T10 Layers — in code
 
 `0–1` inside one component · `10` sticky header inside a pane · `20` shell chrome, sticky grid
-headers · `30` a floating control inside a pane · `40` hover card · `50` menu, popover, dialog ·
+headers · `30` a floating control inside a pane · `40` hover card · `50` menu, popover, dialog, full-window layer ·
 `60` toasts. No other z-index.
 
 ### DS-T11 Focus — in code
@@ -138,26 +138,27 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 
 ### The kit — in code
 
-| Part                                                                                            | Use                                                                                |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`; `sm`/`md`/`lg`)                      | every clickable rectangle with a word                                              |
-| `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip)    |
-| `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                        |
-| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                                 |
-| Control size `xs\|sm\|lg` (with `md`)                                                           | `size="xs\|sm\|md\|lg"` on `Select` and `Input` (24/28/36/44 px)                   |
-| `Switch`                                                                                        | an on/off setting in a setting row                                                 |
-| `Checkbox`                                                                                      | an on/off filter or option in a list                                               |
-| `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                                  |
-| `PageHeader`                                                                                    | a view's `h1`, one status line, the view's actions; `strip` for the browser header |
-| `SegmentedControl`                                                                              | a choice of one among 2–4 modes in a toolbar                                       |
-| `MultiSelect`, `DateRangePicker`                                                                | a choice of many, a date filter                                                    |
-| `Tabs` + `TabPanel`                                                                             | switching panels inside one view (manual activation, arrow keys)                   |
-| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                       | surfaces, the stencil label, separation, label/value rows                          |
-| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot` | status words and dots                                                              |
-| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                              | empty, loading, progress                                                           |
-| `Modal`, `ConfirmDialog`, `NameDialog`                                                          | every dialog                                                                       |
-| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                        | overlays                                                                           |
-| `ErrorBoundary`                                                                                 | the render-crash fallback, scoped per module                                       |
+| Part                                                                                            | Use                                                                                     |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`; `sm`/`md`/`lg`)                      | every clickable rectangle with a word                                                   |
+| `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip)         |
+| `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                             |
+| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                                      |
+| Control size `xs\|sm\|lg` (with `md`)                                                           | `size="xs\|sm\|md\|lg"` on `Select` and `Input` (24/28/36/44 px)                        |
+| `Switch`                                                                                        | an on/off setting in a setting row                                                      |
+| `Checkbox`                                                                                      | an on/off filter or option in a list                                                    |
+| `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                                       |
+| `PageHeader`                                                                                    | a view's `h1`, one status line, the view's actions; `strip` for the browser header      |
+| `SegmentedControl`                                                                              | a choice of one among 2–4 modes in a toolbar                                            |
+| `MultiSelect`, `DateRangePicker`                                                                | a choice of many, a date filter                                                         |
+| `Tabs` + `TabPanel`                                                                             | switching panels inside one view (manual activation, arrow keys)                        |
+| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                       | surfaces, the stencil label, separation, label/value rows                               |
+| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot` | status words and dots                                                                   |
+| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                              | empty, loading, progress                                                                |
+| `Modal`, `ConfirmDialog`, `NameDialog`                                                          | every dialog                                                                            |
+| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                        | overlays                                                                                |
+| `ErrorBoundary`                                                                                 | the render-crash fallback, scoped per module                                            |
+| `FullWindowLayer`                                                                               | a surface that takes the whole window without remounting its content: integrated cinema |
 
 ### Planned parts — planned
 
@@ -180,6 +181,7 @@ callers onto it; the reference then imports the kit's copy.
 | Need                                                                       | Component                                                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | a view's title and actions                                                 | `PageHeader`                                                                         |
+| a surface that goes full-window without remounting                         | `FullWindowLayer`                                                                    |
 | a panel/section title                                                      | `SectionHeader` (planned)                                                            |
 | the one action a dialog or empty state exists for                          | `Button variant="primary"`                                                           |
 | the view's main action while PLAY owns the window                          | `Button variant="neutral"` (`sm` in a header)                                        |

@@ -24,6 +24,7 @@ import {
   playbackStop,
   playbackVolume,
   playbackTimeline,
+  setWindowFullScreen,
 } from './client'
 import { createDemoPlayer } from './demo-player'
 import {
@@ -148,6 +149,8 @@ interface PlaybackStoreState {
   applyState: (state: 'playing' | 'finished' | 'ended') => void
   /** Story 187: asks main to enter or leave cinema; resolves to the refusal to show, or null. */
   setCinema: (enter: boolean) => Promise<LocalizedMessage | null>
+  /** Integrated only: the launcher window enters or leaves fullscreen; resolves to the refusal, or null. */
+  setWindowFullscreen: (enter: boolean) => Promise<LocalizedMessage | null>
   applyDisplay: (p: DisplayUpdate) => void
 }
 
@@ -454,6 +457,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       .catch(() => {})
   },
   endSession: () => {
+    // The window is the launcher's own: a session must not leave it fullscreen behind.
+    if (get().session?.kind === 'integrated' && get().session?.mode === 'fullscreen') {
+      void setWindowFullScreen(false).catch(() => {})
+    }
     unsubscribeAll()
     clearTimers()
     disposePlayer()
@@ -483,6 +490,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   sendTimeline: async (action) => {
     // The game window is the launcher's to toggle; it has no chain and no readback.
     if (action.kind === 'fullscreen') {
+      if (get().session?.kind === 'integrated') return get().setWindowFullscreen(true)
       try {
         const result = await playbackTimeline(action)
         return result.ok ? null : result.error
@@ -557,12 +565,34 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     if (seekS !== null) void get().sendTimeline({ kind: 'seekTo', seconds: seekS })
   },
   setCinema: async (enter) => {
+    const current = get().session
+    if (current?.kind === 'integrated') {
+      if (!enter && current.mode === 'fullscreen') {
+        const error = await get().setWindowFullscreen(false)
+        if (error !== null) return error
+      }
+      set((s) =>
+        s.session === null ? s : { session: { ...s.session, mode: enter ? 'cinema' : 'preview' } },
+      )
+      return null
+    }
     try {
       const result = await playbackCinema(enter)
       return result.ok ? null : result.error
     } catch {
       return { key: 'replays.timeline.error' }
     }
+  },
+  setWindowFullscreen: async (enter) => {
+    try {
+      await setWindowFullScreen(enter)
+    } catch {
+      return { key: 'replays.timeline.error' }
+    }
+    set((s) =>
+      s.session === null ? s : { session: { ...s.session, mode: enter ? 'fullscreen' : 'cinema' } },
+    )
+    return null
   },
   applyDisplay: (p) =>
     set((s) => {

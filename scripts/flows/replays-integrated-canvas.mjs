@@ -12,6 +12,7 @@ import {
   REPLAYS_PLAY_CTF_DEMO,
   writeReplaysIntegratedFixture,
 } from '../lib/fixture.mjs'
+import { fakeEngineCounters } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
@@ -23,8 +24,6 @@ export async function setup() {
 }
 
 const fail = makeFail('replays-integrated-canvas')
-
-const counters = (page) => page.evaluate(() => ({ ...globalThis.__q2lFakeEngine }))
 
 // The host drives the engine, so a loop is running exactly when frames keep arriving.
 const looping = (page) =>
@@ -83,7 +82,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   await shot('integrated-canvas')
 
   step('resizing the window resizes the drawing buffer to CSS size x devicePixelRatio')
-  const before = await counters(page)
+  const before = await fakeEngineCounters(page)
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows()[0]
     const [w, h] = win.getSize()
@@ -91,7 +90,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   })
   await poll(
     'the engine to be told about the resize',
-    async () => (await counters(page)).resizes > before.resizes,
+    async () => (await fakeEngineCounters(page)).resizes > before.resizes,
     TIMEOUT_MS,
   )
   await poll(
@@ -113,7 +112,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   await page.keyboard.type('hello q2')
   if ((await field.inputValue()) !== 'hello q2')
     fail(`the field holds ${JSON.stringify(await field.inputValue())}, not what was typed`)
-  const typed = await counters(page)
+  const typed = await fakeEngineCounters(page)
   if (typed.keyEvents !== 0) fail(`the engine saw ${typed.keyEvents} key events while typing`)
   const focusable = await page.evaluate(() => {
     const c = document.querySelector('[data-testid="replays-engine-canvas"]')
@@ -127,14 +126,14 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   step('Stop pauses the engine loop and disconnects')
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached', timeout: 10_000 })
-  const stopped = await counters(page)
+  const stopped = await fakeEngineCounters(page)
   if (await looping(page)) fail('the engine loop must not run after Stop')
   if (stopped.disconnects <= before.disconnects) fail('Stop must disconnect the engine')
 
   step('Play again reuses the one engine instance')
   await playDemo()
   await expectPainted(page, 'after the second Play')
-  const again = await counters(page)
+  const again = await fakeEngineCounters(page)
   if (again.instances !== 1) fail(`instances is ${again.instances} after Play again, not 1`)
   if (!(await looping(page))) fail('the engine loop must run again after Play')
 
@@ -148,7 +147,8 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
     .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   if (!(await canvas.isVisible())) await playDemo()
   await expectPainted(page, 'after returning to Demos')
-  if ((await counters(page)).instances !== 1) fail('returning must not create a second instance')
+  if ((await fakeEngineCounters(page)).instances !== 1)
+    fail('returning must not create a second instance')
 
   step('a lost WebGL context shows the restart text')
   await page.evaluate(() => {

@@ -167,6 +167,13 @@ export function playbackCinema(enter: boolean): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.playbackCinema, { enter })
 }
 
+/** Makes the launcher window fullscreen or windowed (integrated playback). (story 309) */
+export async function setWindowFullScreen(enter: boolean): Promise<void> {
+  // Loaded on use: the bridge throws at import time where there is no preload.
+  const { invoke } = await import('../../lib/bridge')
+  return invoke('window:setFullScreen', { enter })
+}
+
 /** Story 187: the current display state, read once when a session begins. */
 export function playbackDisplayRead(): Promise<Outcome<ReplaysPlaybackDisplay>> {
   return client.call(REPLAYS_HANDLERS.playbackDisplayRead, {})

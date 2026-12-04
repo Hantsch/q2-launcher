@@ -2,6 +2,7 @@
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
 import { mockClient } from '../../../test-support/mock-client'
 import { initI18n } from '../../../i18n'
 
@@ -48,6 +49,22 @@ afterEach(() => {
   playbackCinema.mockReset()
   vi.useRealTimers()
 })
+
+const beginIntegrated = (patch: Record<string, unknown> = {}): void =>
+  act(() => {
+    usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
+      id: 'd1',
+      archived: false,
+      kind: 'integrated',
+      installationId: 'i1',
+    })
+    usePlaybackStore.setState((state) => ({
+      session: state.session && {
+        ...state.session,
+        playerView: { ...(state.session.playerView ?? INITIAL_PLAYER_VIEW), ...patch },
+      },
+    }))
+  })
 
 const sent = (): unknown[] => playbackTimeline.mock.calls.map((c) => c[0])
 
@@ -122,5 +139,68 @@ describe('CinemaOverlay', () => {
     expect(root.getAttribute('data-controls')).toBe('visible')
     expect(playbackTimeline).not.toHaveBeenCalled()
     expect(playbackCinema).not.toHaveBeenCalled()
+  })
+
+  describe('integrated session', () => {
+    const spies = (): {
+      fullscreen: ReturnType<typeof vi.fn>
+      cinema: ReturnType<typeof vi.fn>
+    } => {
+      const fullscreen = vi.fn().mockResolvedValue(null)
+      const cinema = vi.fn().mockResolvedValue(null)
+      act(() => usePlaybackStore.setState({ setWindowFullscreen: fullscreen, setCinema: cinema }))
+      return { fullscreen, cinema }
+    }
+
+    it("an integrated overlay shows the player's position and pause", () => {
+      beginIntegrated({ positionMs: 42_000, paused: true })
+      render(createElement(CinemaOverlay))
+      expect(screen.getByTestId('cinema-position').textContent).toBe('0:42')
+      expect(screen.getByTestId('cinema-toggle').getAttribute('aria-label')).toBe('Play')
+      expect(screen.getByTestId('cinema-root').getAttribute('data-mode')).toBe('preview')
+    })
+
+    it('F11 and a double-click on the picture toggle fullscreen in an integrated session', () => {
+      beginIntegrated()
+      const { fullscreen } = spies()
+      render(createElement(CinemaOverlay))
+      const root = screen.getByTestId('cinema-root')
+      expect(fireEvent.keyDown(root, { key: 'F11' })).toBe(false)
+      fireEvent.keyDown(root, { key: 'f', code: 'KeyF' })
+      fireEvent.doubleClick(root)
+      expect(fullscreen).toHaveBeenCalledTimes(3)
+      expect(fullscreen.mock.calls.every((c) => c[0] === true)).toBe(true)
+      expect(playbackTimeline).not.toHaveBeenCalled()
+    })
+
+    it('Escape leaves fullscreen first, then cinema', () => {
+      beginIntegrated()
+      const { fullscreen, cinema } = spies()
+      act(() =>
+        usePlaybackStore.setState((s) => ({
+          session: s.session && { ...s.session, mode: 'fullscreen' },
+        })),
+      )
+      render(createElement(CinemaOverlay))
+      const root = screen.getByTestId('cinema-root')
+      fireEvent.keyDown(root, { key: 'Escape', code: 'Escape' })
+      expect(fullscreen).toHaveBeenCalledWith(false)
+      expect(cinema).not.toHaveBeenCalled()
+      act(() =>
+        usePlaybackStore.setState((s) => ({
+          session: s.session && { ...s.session, mode: 'cinema' },
+        })),
+      )
+      fireEvent.keyDown(root, { key: 'Escape', code: 'Escape' })
+      expect(cinema).toHaveBeenCalledWith(false)
+    })
+
+    it('a double-click on the controls does not toggle fullscreen', () => {
+      beginIntegrated()
+      const { fullscreen } = spies()
+      render(createElement(CinemaOverlay))
+      fireEvent.doubleClick(screen.getByTestId('cinema-toggle'))
+      expect(fullscreen).not.toHaveBeenCalled()
+    })
   })
 })

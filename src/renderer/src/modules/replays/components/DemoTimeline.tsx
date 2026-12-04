@@ -79,7 +79,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const engineReasonId = useId()
   const seekReasonId = useId()
   const stepReasonId = useId()
-  const viewReasonId = useId()
   const exportReasonId = useId()
   const [exportOpen, setExportOpen] = useState(false)
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
@@ -132,8 +131,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           'aria-disabled': true as const,
           ...(locked ? { 'aria-describedby': engineReasonId } : {}),
         }
-  const viewReasonKey = availability.cinema.reasonKey
-  const showViewReason = !locked && !fullscreen && integrated && viewReasonKey !== null
   const showStepReason = !locked && !fullscreen && !integrated
   // Leaving cinema is always possible; entering needs availability and a demo that has not ended.
   const cinemaBlocked =
@@ -202,8 +199,9 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
 
   async function enterFullscreen(): Promise<void> {
     if (exporting || !availability.fullscreen.enabled) return
-    // A paused demo would sit frozen behind the fullscreen window with no visible way to resume.
-    if (paused && !(await send({ kind: 'togglePause' }, 'toggle'))) return
+    // An engine-mode demo paused behind the fullscreen window has no visible way to resume; the
+    // integrated player keeps its own controls in fullscreen.
+    if (!integrated && paused && !(await send({ kind: 'togglePause' }, 'toggle'))) return
     await send({ kind: 'fullscreen' }, 'fullscreen')
   }
 
@@ -498,11 +496,9 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               aria-describedby={
                 locked
                   ? engineReasonId
-                  : showViewReason
-                    ? viewReasonId
-                    : cinemaReason !== null && !inCinema
-                      ? cinemaReasonId
-                      : undefined
+                  : cinemaReason !== null && !inCinema
+                    ? cinemaReasonId
+                    : undefined
               }
               onClick={() => void toggleCinema()}
               className={cn(FOCUS_RING, cinemaBlocked && 'cursor-not-allowed opacity-45')}
@@ -519,7 +515,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               disabled={ended || exporting}
               onClick={() => void enterFullscreen()}
               {...gate('fullscreen')}
-              aria-describedby={locked ? engineReasonId : showViewReason ? viewReasonId : undefined}
+              aria-describedby={locked ? engineReasonId : undefined}
               className={cn(
                 FOCUS_RING,
                 !availability.fullscreen.enabled && 'cursor-not-allowed opacity-45',
@@ -579,13 +575,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           id={engineReasonId}
           reasonKey={engineReason.key}
           testId="replays-playback-engine-reason"
-        />
-      )}
-      {showViewReason && (
-        <UnavailableHint
-          id={viewReasonId}
-          reasonKey={viewReasonKey}
-          testId="replays-timeline-view-reason"
         />
       )}
       {showStepReason && (

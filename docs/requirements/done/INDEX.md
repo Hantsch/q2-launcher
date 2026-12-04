@@ -419,3 +419,4 @@ second roadmap.
 - 305 — Audio is captured per step · S42 · patch 0013 + per-step takeAudio give the export exactly 48·ms frames per step as timestamped AudioSamples (off until 306); lane case and --dump-wav prove it.
 - 306 — Exports have AAC sound with a fallback chain · S42 · AAC via WebCodecs, then a build-flagged built-in polyfill, else Sound is disabled with a visible reason; engine case aac-tiers and two flows pin it.
 - 308 — I choose export options · S42 · The export dialog sets HUD, sound, quality, speed and file name; choices persist, HUD/speed are restored after the export.
+- 309 — Integrated playback goes fullscreen and into cinema · S42 · Integrated cinema is a full-window layer over the same canvas, fullscreen goes through window:setFullScreen; Escape steps fullscreen, cinema, stage.

@@ -18,6 +18,7 @@ import {
   REPLAYS_PLAY_CTF_DEMO,
   writeReplaysIntegratedPlayFixture,
 } from '../lib/fixture.mjs'
+import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
@@ -55,7 +56,6 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   const canvas = page.getByTestId('replays-engine-canvas')
   const timeline = page.getByTestId('replays-timeline')
-  const engineState = () => page.evaluate(() => ({ ...globalThis.__q2lFakeEngine }))
   const consoleLines = () => page.evaluate(() => window.__q2lEngineConsole?.() ?? [])
 
   async function playSelected() {
@@ -109,25 +109,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     }).observe(document.body, { childList: true, subtree: true })
   })
   // Long enough to hear 10 s of tone, short enough to still end inside expectFinished's window.
-  // The fake registers its counters on the first load, after this point: intercept that one
-  // assignment so the first demo already runs with the long duration.
-  await page.evaluate(() => {
-    let counters
-    Object.defineProperty(globalThis, '__q2lFakeEngine', {
-      configurable: true,
-      get: () => counters,
-      set: (value) => {
-        counters = value
-        counters.demoPlayMs = 14_000
-        Object.defineProperty(globalThis, '__q2lFakeEngine', {
-          value: counters,
-          writable: true,
-          configurable: true,
-          enumerable: true,
-        })
-      },
-    })
-  })
+  await setFakeDemoLength(page, 14_000)
   await playSelected()
   await canvas.waitFor({ state: 'visible', timeout: 15_000 })
   if (!(await page.evaluate(() => window.__q2lSawLoading))) fail('the loading text never showed')
@@ -139,7 +121,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
       timeout: 15_000,
     })
     .catch(() => fail('the engine was never started'))
-  const soundArgs = ((await engineState()).mainArgs[0] ?? []).join(' ')
+  const soundArgs = ((await fakeEngineCounters(page)).mainArgs[0] ?? []).join(' ')
   for (const part of ['s_driver web', 's_khz 48'])
     if (!soundArgs.includes(part)) fail(`callMain args lack "${part}": ${soundArgs}`)
   await page
@@ -151,7 +133,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   if (!(audio.consumedFrames >= 8 * 48_000))
     fail(`the sound consumed too few frames: ${JSON.stringify(audio)}`)
   if (!(audio.underruns <= 1)) fail(`the sound underran: ${JSON.stringify(audio)}`)
-  if (!((await engineState()).audioTaken > 0)) fail('the engine never handed out sound')
+  if (!((await fakeEngineCounters(page)).audioTaken > 0)) fail('the engine never handed out sound')
 
   step('the volume slider is enabled and sets the audio gain')
   const volume = page.getByTestId('replays-timeline-volume')
@@ -164,7 +146,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   )
 
   step('the engine got the manifest under /q2, the launcher args and the session cvars')
-  const engine = await engineState()
+  const engine = await fakeEngineCounters(page)
   const paths = Object.keys(engine.files)
   if (!paths.some((p) => p.startsWith('/q2/baseq2/') && p.endsWith('.pak')))
     fail(`no base pak under /q2: ${JSON.stringify(paths)}`)
@@ -235,12 +217,12 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await playSelected()
   await expectFinished('gz demo')
   if (
-    !Object.keys((await engineState()).files).some((p) =>
+    !Object.keys((await fakeEngineCounters(page)).files).some((p) =>
       /^\/q2\/baseq2\/demos\/_launcher\/.+\.dm2\.gz$/.test(p),
     )
   )
     fail(
-      `the gz demo is not under demos/_launcher/: ${JSON.stringify(Object.keys((await engineState()).files))}`,
+      `the gz demo is not under demos/_launcher/: ${JSON.stringify(Object.keys((await fakeEngineCounters(page)).files))}`,
     )
   await stop()
 
@@ -254,12 +236,12 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await playSelected()
   await expectFinished('zip-entry demo')
   if (
-    !Object.keys((await engineState()).files).some((p) =>
+    !Object.keys((await fakeEngineCounters(page)).files).some((p) =>
       /^\/q2\/baseq2\/demos\/_launcher\/.+\.dm2$/.test(p),
     )
   )
     fail(
-      `the zip demo is not under demos/_launcher/: ${JSON.stringify(Object.keys((await engineState()).files))}`,
+      `the zip demo is not under demos/_launcher/: ${JSON.stringify(Object.keys((await fakeEngineCounters(page)).files))}`,
     )
   await stop()
   if (launchCount(logPath) !== launchesBefore) fail('integrated play must not launch a client')

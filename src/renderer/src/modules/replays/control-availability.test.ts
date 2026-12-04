@@ -46,4 +46,15 @@ describe('controlAvailability', () => {
       false,
     )
   })
+
+  it('integrated mode offers cinema and fullscreen', () => {
+    const integrated = {
+      ...base,
+      mode: 'integrated' as const,
+      capabilities: INTEGRATED_CAPABILITIES,
+    }
+    const result = controlAvailability(integrated)
+    expect(result.cinema).toEqual({ enabled: true, reasonKey: null })
+    expect(result.fullscreen).toEqual({ enabled: true, reasonKey: null })
+  })
 })

@@ -986,6 +986,7 @@
         "replays-export-audio-unavailable",
         "replays-export-options",
         "replays-integrated-canvas",
+        "replays-integrated-cinema",
         "replays-integrated-export",
         "replays-integrated-export-dialog",
         "replays-integrated-timeline",
@@ -1030,6 +1031,7 @@
         "replays-cinema-enter",
         "replays-cinema-fullscreen",
         "replays-cinema-unavailable",
+        "replays-integrated-cinema",
         "replays-stage",
         "replays-fullscreen"
       ],

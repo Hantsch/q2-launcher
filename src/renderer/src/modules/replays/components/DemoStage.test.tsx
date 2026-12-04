@@ -154,6 +154,43 @@ describe('DemoStage', () => {
     expect(client.sendStageRect).not.toHaveBeenCalled()
   })
 
+  it('an integrated session in cinema puts the picture in the full-window layer and keeps the same canvas', async () => {
+    act(() =>
+      usePlaybackStore.getState().beginSession('d.dm2', null, {
+        id: 'd',
+        archived: false,
+        kind: 'integrated',
+      }),
+    )
+    render(<DemoStage mode="integrated" />)
+    await act(async () => {})
+    const picture = screen.getByTestId('replays-stage-picture')
+    // A remount would build a new host element even though the loader hands back the same canvas.
+    const canvasHost = screen.getByTestId('replays-engine-canvas').parentElement
+    expect(picture.className).not.toContain('fixed')
+    expect(screen.queryByTestId('cinema-root')).toBeNull()
+
+    await act(async () => {
+      await usePlaybackStore.getState().setCinema(true)
+    })
+    expect(screen.getByTestId('replays-stage-picture')).toBe(picture)
+    expect(picture.className.split(' ')).toEqual(expect.arrayContaining(['fixed', 'inset-0']))
+    expect(picture.style.width).toBe('')
+    expect(picture.style.left).toBe('')
+    expect(screen.getByTestId('replays-engine-canvas').parentElement).toBe(canvasHost)
+    const root = screen.getByTestId('cinema-root')
+    expect(picture.contains(root)).toBe(true)
+    expect(root.getAttribute('data-mode')).toBe('cinema')
+
+    await act(async () => {
+      await usePlaybackStore.getState().setCinema(false)
+    })
+    expect(screen.getByTestId('replays-stage-picture')).toBe(picture)
+    expect(picture.className).not.toContain('fixed')
+    expect(screen.getByTestId('replays-engine-canvas').parentElement).toBe(canvasHost)
+    expect(screen.queryByTestId('cinema-root')).toBeNull()
+  })
+
   it('the stage shows the loading text while an integrated demo loads', async () => {
     act(() => {
       const store = usePlaybackStore.getState()

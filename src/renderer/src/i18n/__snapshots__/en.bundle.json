@@ -3207,7 +3207,6 @@
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
-        "viewIntegratedMode": "Cinema and fullscreen are not available in integrated mode yet.",
         "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO."
       }
     },

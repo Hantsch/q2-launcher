@@ -64,7 +64,6 @@ export function controlAvailability(
   }
 
   const seekOk = capabilities.seek
-  const view = integrated ? off('replays.player.unavailable.viewIntegratedMode') : ON
   return {
     toggle: seekOk ? ON : NO_REASON,
     jump: seekOk ? ON : NO_REASON,
@@ -79,7 +78,7 @@ export function controlAvailability(
     console: capabilities.hud ? ON : NO_REASON,
     // A comment pins the playback position and pauses to compose, so it needs seeking.
     comment: seekOk ? ON : NO_REASON,
-    cinema: view,
-    fullscreen: view,
+    cinema: ON,
+    fullscreen: ON,
   }
 }

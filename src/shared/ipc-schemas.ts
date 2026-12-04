@@ -69,6 +69,9 @@ export const windowGetStateSchema: z.ZodType<IpcInvokeMap['window:getState']['re
 export const windowExportThrottleSchema: z.ZodType<IpcInvokeMap['window:exportThrottle']['req']> = z
   .object({ active: z.boolean() })
   .strict()
+export const windowSetFullScreenSchema: z.ZodType<IpcInvokeMap['window:setFullScreen']['req']> = z
+  .object({ enter: z.boolean() })
+  .strict()
 
 // ---- settings -----------------------------------------------------------------
 
