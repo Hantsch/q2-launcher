@@ -21,9 +21,9 @@ Background:
 
 Context:
 
-- [concept §10.4](../concepts/integrated-demo-player.md) (tiers 1–3),
-  [concept §12](../concepts/integrated-demo-player.md) (licence points L4/L6, for legal
-  clarification, no legal advice), risk R4 in [concept §11](../concepts/integrated-demo-player.md).
+- [concept §10.4](../../concepts/integrated-demo-player.md) (tiers 1–3),
+  [concept §12](../../concepts/integrated-demo-player.md) (licence points L4/L6, for legal
+  clarification, no legal advice), risk R4 in [concept §11](../../concepts/integrated-demo-player.md).
 - Prior work: samples per frame from [[305]] (`q2l_audio_take`, 48 kHz S16 stereo); probe and
   video pipeline from [[302]] (`ExportController`); the matrix from [[282]]
   (`spikes/282-webcodecs-matrix/RESULT.md`).

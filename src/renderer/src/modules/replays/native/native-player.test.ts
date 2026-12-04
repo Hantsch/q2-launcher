@@ -178,6 +178,24 @@ describe('native engine-mode player', () => {
     expect(client.playbackTimeline).not.toHaveBeenCalled()
   })
 
+  it('an R1Q2 session refuses HUD options', async () => {
+    const { handlers, player, client } = setup()
+    handlers.display?.(
+      display({ controlsUnavailable: { key: 'replays.playback.unavailable.r1q2' } }),
+    )
+    const out = await player.send({ kind: 'setHud', options: { crosshair: false } })
+    expect(out.ok).toBe(false)
+    expect(client.consoleSend).not.toHaveBeenCalled()
+  })
+
+  it('crosshair off sends exactly the console line crosshair 0', async () => {
+    const { handlers, player, client } = setup()
+    handlers.display?.(display())
+    const out = await player.send({ kind: 'setHud', options: { crosshair: false } })
+    expect(out.ok).toBe(true)
+    expect(client.consoleSend.mock.calls).toEqual([['crosshair 0']])
+  })
+
   it('step is refused in engine mode without IPC', () => {
     const { player, client, launch } = setup()
     expect(player.send({ kind: 'step', frames: 1 })).toEqual({
@@ -249,7 +267,6 @@ describe('native engine-mode player', () => {
     const { player, handlers } = setup()
     const commands: PlayerCommand[] = [
       { kind: 'step', frames: 1 },
-      { kind: 'setHud', options: { crosshair: true } },
       { kind: 'setPov', clientNum: 1 },
       { kind: 'seek', target: { kind: 'percent', percent: 50 } },
       { kind: 'nonsense' } as unknown as PlayerCommand,

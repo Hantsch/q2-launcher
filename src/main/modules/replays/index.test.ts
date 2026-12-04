@@ -1,4 +1,5 @@
 import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -564,6 +565,35 @@ describe('replays module', () => {
       })
     })
 
+    it('HUD options persist across a reload', async () => {
+      const options = {
+        draw2d: 0,
+        chatHud: false,
+        crosshair: false,
+        demoBar: true,
+        showPause: true,
+      }
+      const stored = await invoke(REPLAYS_HANDLERS.hudOptionsSet, { mode: 'integrated', options })
+      expect(stored).toEqual({
+        ok: true,
+        value: { engine: DEFAULT_HUD_OPTIONS.engine, integrated: options },
+      })
+      expect(await invoke(REPLAYS_HANDLERS.hudOptionsRead)).toEqual(stored)
+
+      await state.settle()
+      const reloaded = new StateStore(filePath, { migrations: 'none' })
+      await reloaded.load()
+      expect(replaysState(reloaded).get().hudOptions.integrated).toEqual(options)
+    })
+
+    it('a HUD options write with an unknown field is rejected', async () => {
+      const options = { ...DEFAULT_HUD_OPTIONS.engine, bogus: 1 }
+      expect(await invoke(REPLAYS_HANDLERS.hudOptionsSet, { mode: 'engine', options })).toEqual({
+        ok: false,
+        error: { key: 'ipc.error.invalidPayload' },
+      })
+    })
+
     it('modWarning.trustMod rejects an unsafe game dir', async () => {
       for (const gameDir of ['..', '.', '', 'a/b', 'a\\b', 'C:\\x', 'x'.repeat(65), 'ctf mod']) {
         expect(await invoke(REPLAYS_HANDLERS.modWarningTrustMod, { gameDir })).toEqual({
@@ -861,6 +891,11 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.listSetFilter]: { filter: EMPTY_DEMO_LIST_FILTER },
         [REPLAYS_HANDLERS.playbackModeRead]: undefined,
         [REPLAYS_HANDLERS.playbackModeSet]: { mode: 'engine' },
+        [REPLAYS_HANDLERS.hudOptionsRead]: undefined,
+        [REPLAYS_HANDLERS.hudOptionsSet]: {
+          mode: 'engine',
+          options: DEFAULT_HUD_OPTIONS.engine,
+        },
         [REPLAYS_HANDLERS.exportOptionsRead]: undefined,
         [REPLAYS_HANDLERS.exportOptionsWrite]: { options: EXPORT_OPTIONS_DEFAULTS },
         [REPLAYS_HANDLERS.modWarningRead]: undefined,

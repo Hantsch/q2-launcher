@@ -1,3 +1,4 @@
+import type { HudOptions } from '@shared/replays/player-api'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import type { ExportOptions } from '@shared/replays/export-options'
 import {
@@ -364,6 +365,17 @@ export function readPlaybackMode(): Promise<Outcome<PlayerMode>> {
 
 export function setPlaybackMode(mode: PlayerMode): Promise<Outcome<PlayerMode>> {
   return client.call(REPLAYS_HANDLERS.playbackModeSet, { mode })
+}
+
+export function readHudOptions(): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
+  return client.call(REPLAYS_HANDLERS.hudOptionsRead)
+}
+
+export function setHudOptions(
+  mode: PlayerMode,
+  options: HudOptions,
+): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
+  return client.call(REPLAYS_HANDLERS.hudOptionsSet, { mode, options })
 }
 
 export function exportOptionsRead(): Promise<Outcome<ExportOptions>> {

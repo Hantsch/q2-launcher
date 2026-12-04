@@ -1,9 +1,9 @@
 import { checkLine } from '@shared/replays/console-line'
+import { hudCvarSettings } from '@shared/replays/hud-options'
 import {
   INTEGRATED_CAPABILITIES,
   playerCommandSchema,
   type DemoPlayer,
-  type HudOptions,
   type PlayerCommand,
   type PlayerEvent,
   type PovInfo,
@@ -35,14 +35,6 @@ const DEMO_FINISHED = 3
 const POSITION_INTERVAL_MS = 100
 // A dm2 server frame is 100 ms, so one step is one relative seek of that size.
 const STEP_MS = 100
-
-const HUD_CVARS = {
-  draw2d: 'scr_draw2d',
-  chatHud: 'scr_chathud',
-  crosshair: 'crosshair',
-  demoBar: 'scr_demobar',
-  showPause: 'scr_showpause',
-} as const satisfies Record<keyof HudOptions, string>
 
 export interface IntegratedPlayerDeps {
   now(): number
@@ -328,14 +320,14 @@ export function createIntegratedPlayer(
       case 'setVolume':
         setIntegratedVolume({ percent: command.percent, muted: command.muted })
         break
-      case 'setHud':
-        for (const option of Object.keys(HUD_CVARS) as (keyof HudOptions)[]) {
-          const value = command.options[option]
-          if (value === undefined) continue
-          const text = typeof value === 'boolean' ? (value ? '1' : '0') : String(value)
-          mod.ccall('q2l_set_cvar', null, ['string', 'string'], [HUD_CVARS[option], text])
+      case 'setHud': {
+        const settings = hudCvarSettings(command.options)
+        if (!settings.ok) return settings
+        for (const { name, value } of settings.value) {
+          mod.ccall('q2l_set_cvar', null, ['string', 'string'], [name, value])
         }
         break
+      }
       case 'setPov':
         return fail(POV_NEEDS_MVD2)
       case 'console':

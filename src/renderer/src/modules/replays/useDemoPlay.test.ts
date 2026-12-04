@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import type { DemoRow } from '@shared/modules/replays'
 import { i18next as i18n, initI18n } from '../../i18n'
 
@@ -48,6 +49,7 @@ vi.mock('./client', (importOriginal) =>
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
+    readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
     playbackDisplayRead: () => new Promise(() => {}),
   }),
 )

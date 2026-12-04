@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
 import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
 import { StateStore } from '../../services/state'
 import { parseReplaysState, replaysState } from './persisted'
@@ -24,6 +25,7 @@ describe('parseReplaysState', () => {
       listSort: null,
       demoVolume: null,
       playbackMode: 'engine',
+      hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
@@ -99,6 +101,7 @@ describe('parseReplaysState', () => {
       listSort: null,
       demoVolume: null,
       playbackMode: 'engine',
+      hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
@@ -281,6 +284,22 @@ describe('parseReplaysState playbackMode', () => {
     expect(mixed.playbackMode).toBe('engine')
     expect(mixed.demoVolume).toBe(40)
     expect(mixed.listSort).toEqual(sort)
+  })
+})
+
+describe('parseReplaysState hudOptions', () => {
+  it('HUD options parse forgivingly per mode', () => {
+    expect(parseReplaysState({}).hudOptions).toEqual(DEFAULT_HUD_OPTIONS)
+    const engine = { ...DEFAULT_HUD_OPTIONS.engine, draw2d: 0, crosshair: false }
+    const broken = parseReplaysState({
+      hudOptions: { engine, integrated: { draw2d: 9, extra: true } },
+    })
+    expect(broken.hudOptions.integrated).toEqual(DEFAULT_HUD_OPTIONS.integrated)
+    expect(broken.hudOptions.engine).toEqual(engine)
+    for (const bad of ['x', 7, null, [1]])
+      expect(parseReplaysState({ hudOptions: bad }).hudOptions, String(bad)).toEqual(
+        DEFAULT_HUD_OPTIONS,
+      )
   })
 })
 

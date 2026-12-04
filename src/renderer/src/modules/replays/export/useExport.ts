@@ -23,6 +23,7 @@ import {
 } from '../client'
 import type { EngineCapture } from '../integrated/engine-capture'
 import { engineLoader } from '../integrated/engine-loader'
+import { useHudOptionsStore } from '../hud-options-store'
 import { getSessionPlayer, usePlaybackStore } from '../playback-store'
 import { aacPolyfill } from './aac-polyfill'
 import {
@@ -99,14 +100,17 @@ export interface ExportEnv {
 
 const SEED = 1
 
-const defaultEnv: ExportEnv = {
+export const defaultEnv: ExportEnv = {
   player: getSessionPlayer,
   canvas: async () => (await engineLoader.load()).canvas,
   platform: () => useLauncher.getState().appInfo?.platform ?? 'win32',
   positionMs: () => usePlaybackStore.getState().session?.playerView?.positionMs ?? 0,
   playbackSpeed: () => nearestSpeed(usePlaybackStore.getState().session?.speed ?? 1),
-  // The engine cannot read a cvar; the persisted value is supplied by story 310. (story 310)
-  playbackDraw2d: () => 2 as const,
+  // The engine cannot read a cvar, so the remembered value stands in for the playing HUD.
+  playbackDraw2d: () => {
+    const kind = usePlaybackStore.getState().session?.kind ?? 'integrated'
+    return useHudOptionsStore.getState().options[kind].draw2d
+  },
   probe: probeVideoEncoder,
   audioProbe: (input) =>
     probeAudioEncoder(input, {

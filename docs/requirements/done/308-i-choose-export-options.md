@@ -12,8 +12,8 @@ a video that fits its purpose: a highlight clip without HUD, a small video to sh
 
 Context:
 
-- Step mode and speed in [concept §10.1](../concepts/integrated-demo-player.md), `HudOptions` in
-  [concept §9.1](../concepts/integrated-demo-player.md), open question F7 (defaults) in the
+- Step mode and speed in [concept §10.1](../../concepts/integrated-demo-player.md), `HudOptions` in
+  [concept §9.1](../../concepts/integrated-demo-player.md), open question F7 (defaults) in the
   concept's open points.
 - Extends the export dialog from [[303]] (range, resolution, fps, progress, cancel).
 - Demo name templates already exist (`src/shared/replays/name-template.ts`,

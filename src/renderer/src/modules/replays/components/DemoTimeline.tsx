@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AppWindow,
@@ -31,10 +31,12 @@ import { useOverlayRegistration } from '../../../lib/overlay-registry'
 import { cn } from '../../../lib/cn'
 import { ExportDialog } from '../export/ExportDialog'
 import { useExportStore, selectExportLocked } from '../export/export-store'
-import { usePlaybackStore } from '../playback-store'
+import { getSessionPlayer, usePlaybackStore } from '../playback-store'
+import { useHudOptionsStore } from '../hud-options-store'
 import { controlAvailability, type SteeringControl } from '../control-availability'
 import type { RowPatcher } from '../demo-editor-store'
 import { UnavailableHint } from './UnavailableHint'
+import { HudMenu } from './HudMenu'
 import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
 import { createTimeline } from '../optimistic-timeline'
@@ -84,6 +86,9 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
   const optimistic = session?.optimistic
+  useEffect(() => {
+    void useHudOptionsStore.getState().load()
+  }, [])
   const shown = useExpectedTimeline(
     optimistic ?? createEmpty,
     session !== null &&
@@ -486,6 +491,13 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         {/* Story 187: YouTube-style view buttons - cinema (theater) and fullscreen; none once fullscreen. */}
         {!fullscreen && (
           <>
+            <HudMenu
+              mode={session.kind}
+              player={getSessionPlayer()}
+              available={availability.hud.enabled && !exporting}
+              describedBy={locked ? engineReasonId : undefined}
+              focusRing={FOCUS_RING}
+            />
             <IconButton
               size="lg"
               label={

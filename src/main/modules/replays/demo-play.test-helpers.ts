@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
 import { type DiscoveredDemo } from '@shared/modules/replays'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import type { HudOptions } from '@shared/replays/player-api'
 import { ok, type Installation, type LaunchInput, type LaunchState } from '@shared/types'
 import { canonicalizePath } from '../../lib/fs-utils'
 import { createDemoPlay, type DemoPlayLaunch } from './demo-play'
@@ -123,6 +125,8 @@ export interface Setup {
   }) => () => void
   /** The level the last demo session ended at; null when none was remembered. */
   demoVolume?: number | null
+  /** The engine player's remembered HUD options; the engine defaults when omitted. */
+  hudOptions?: HudOptions
 }
 
 export function harness({
@@ -140,6 +144,7 @@ export function harness({
   cvarRestore,
   onStageSession,
   demoVolume = null,
+  hudOptions = DEFAULT_HUD_OPTIONS.engine,
 }: Setup) {
   const fake = fakeLaunch(running)
   const sessions = { begin: vi.fn(), end: vi.fn() }
@@ -165,6 +170,7 @@ export function harness({
     cvarRestore,
     onStageSession,
     demoVolume: () => demoVolume,
+    hudOptions: () => hudOptions,
     launch: fake.launch,
     sessions,
     discoveryContext: () => ({

@@ -26,6 +26,8 @@ import {
   playbackTimeline,
   setWindowFullScreen,
 } from './client'
+import { hudDiffFromDefaults } from '@shared/replays/hud-options'
+import { useHudOptionsStore } from './hud-options-store'
 import { createDemoPlayer } from './demo-player'
 import {
   applyReadback,
@@ -328,6 +330,8 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     const integrated = demo?.kind === 'integrated'
     // Created before the display subscription below: both listen to the display event.
     const next = createDemoPlayer(integrated ? 'integrated' : 'engine')
+    // Idempotent; 'loaded' usually finds the read answered, else it waits for it.
+    const hudLoad = integrated ? useHudOptionsStore.getState().load() : null
     set({
       // An integrated session has no armStage call of its own: the canvas needs the stage.
       ...(integrated ? { stageArmed: true } : {}),
@@ -362,6 +366,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         const playerView = reducePlayerView(s.session.playerView, event)
         return { session: { ...s.session, playerView, view: mirrorOf(playerView) } }
       })
+    const applyRememberedHud = (): void => {
+      const diff = hudDiffFromDefaults(
+        'integrated',
+        useHudOptionsStore.getState().options.integrated,
+      )
+      if (Object.keys(diff).length > 0) void next.send({ kind: 'setHud', options: diff })
+    }
     const onIntegratedEvent = (event: PlayerEvent): void => {
       switch (event.kind) {
         case 'ready': {
@@ -376,6 +387,8 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
           loaded = true
           get().setIntegratedPhase('playing')
           fold(event)
+          if (useHudOptionsStore.getState().loaded) applyRememberedHud()
+          else void hudLoad?.then(() => player === next && applyRememberedHud())
           return
         case 'finished':
           get().setIntegratedPhase('finished')

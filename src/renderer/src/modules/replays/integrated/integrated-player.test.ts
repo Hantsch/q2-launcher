@@ -213,6 +213,16 @@ describe('integrated player commands', () => {
     ])
   })
 
+  it('turning the 2D HUD off sets scr_draw2d 0 in the engine', async () => {
+    const t = await setup()
+    await t.started()
+    t.ccall.mockClear()
+    t.player.send({ kind: 'setHud', options: { draw2d: 0 } })
+    expect(t.ccall.mock.calls).toEqual([
+      ['q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '0']],
+    ])
+  })
+
   it('a console line with a control character is refused and never reaches the engine', async () => {
     const t = await setup()
     await t.started()

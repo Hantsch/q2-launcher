@@ -116,3 +116,28 @@
 - 2026-12-04T01:06:22 · 309 · fix review finding · started
 - 2026-12-04T01:07:41 · 309 · fix review finding · done
 - 2026-12-04T01:07:41 · 309 · story · done
+- 2026-12-04T01:08:07 · 310 · build · started
+- 2026-12-04T01:08:32 · 310 · D1 HUD option map · started
+- 2026-12-04T01:09:54 · 310 · D1 HUD option map · done
+- 2026-12-04T01:09:54 · 310 · D2 adapters · started
+- 2026-12-04T01:11:39 · 310 · D2 adapters · done
+- 2026-12-04T01:11:39 · 310 · D3 persistence · started
+- 2026-12-04T01:14:56 · 310 · D3 persistence · done
+- 2026-12-04T01:14:56 · 310 · D4 engine launch · started
+- 2026-12-04T01:17:45 · 310 · D4 engine launch · done
+- 2026-12-04T01:17:45 · 310 · D5 Menu checkable · started
+- 2026-12-04T01:22:13 · 310 · D5 Menu checkable · done
+- 2026-12-04T01:22:13 · 310 · D6 renderer state · started
+- 2026-12-04T01:50:22 · 310 · D6 renderer state · done
+- 2026-12-04T01:50:22 · 310 · D7 HUD menu UI · started
+- 2026-12-04T01:54:41 · 310 · D7 HUD menu UI · done
+- 2026-12-04T01:54:41 · 310 · verify · started
+- 2026-12-04T02:05:01 · 310 · verify · blocked: replays-hud-options flow, 105 unhandled errors, check:docs links
+- 2026-12-04T02:09:58 · 310 · fix verify findings · done
+- 2026-12-04T02:09:58 · 310 · review 1 · started
+- 2026-12-04T02:11:26 · 310 · review 1 · done
+- 2026-12-04T02:11:26 · 310 · fix review findings · started
+- 2026-12-04T02:12:49 · 310 · fix review findings · done
+- 2026-12-04T02:12:49 · 310 · verify 2 · started
+- 2026-12-04T03:08:00 · 310 · verify 2 · done
+- 2026-12-04T03:08:28 · 310 · story · done

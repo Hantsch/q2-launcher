@@ -11,6 +11,8 @@ import {
   validateExportNameTemplate,
   type ExportOptions,
 } from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { hudOptionsSchema, type HudOptions } from '@shared/replays/player-api'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import { DEFAULT_PLAYER_MODE, playerModeSchema, type PlayerMode } from '@shared/replays/player-mode'
 import {
@@ -50,6 +52,8 @@ export interface ReplaysState {
   demoVolume: number | null
   /** Which player plays a demo; missing or invalid loads as the default. */
   playbackMode: PlayerMode
+  /** HUD options remembered per player mode; each mode falls back to its own defaults. */
+  hudOptions: Record<PlayerMode, HudOptions>
   exportOptions: ExportOptions
 }
 
@@ -180,8 +184,19 @@ export function parseReplaysState(raw: unknown): ReplaysState {
     listSort,
     demoVolume,
     playbackMode,
+    hudOptions: parseHudOptions((raw as { hudOptions?: unknown } | null)?.hudOptions),
     exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
   }
+}
+
+/** Each mode is judged alone, so one broken object never resets the other mode's HUD. */
+function parseHudOptions(raw: unknown): Record<PlayerMode, HudOptions> {
+  const stored = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  const pick = (mode: PlayerMode): HudOptions => {
+    const parsed = hudOptionsSchema.safeParse(stored[mode])
+    return parsed.success ? parsed.data : { ...DEFAULT_HUD_OPTIONS[mode] }
+  }
+  return { engine: pick('engine'), integrated: pick('integrated') }
 }
 
 /** Each field is judged alone, so one stale value never resets the user's other export choices. */
@@ -211,6 +226,14 @@ export function setPlaybackMode(state: StateStore, mode: PlayerMode): void {
   replaysState(state).update((live) => ({ ...live, playbackMode: mode }))
 }
 
+/** Remembers one mode's HUD options through the same section handle. */
+export function setHudOptions(state: StateStore, mode: PlayerMode, options: HudOptions): void {
+  replaysState(state).update((live) => ({
+    ...live,
+    hudOptions: { ...live.hudOptions, [mode]: { ...options } },
+  }))
+}
+
 /** Remembers the level a demo session ended at; the same section handle every other slot writes through. */
 export function rememberDemoVolume(state: StateStore, percent: number): void {
   replaysState(state).update((live) => ({ ...live, demoVolume: percent }))
@@ -229,6 +252,7 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     listSort: null,
     demoVolume: null,
     playbackMode: DEFAULT_PLAYER_MODE,
+    hudOptions: structuredClone(DEFAULT_HUD_OPTIONS),
     exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
   }),
 }

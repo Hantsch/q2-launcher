@@ -114,6 +114,21 @@ const cvars = new Map([
   ['timescale', '1'],
   ['vid_fullscreen', '0'],
   ['s_volume', '0.7'],
+  ['scr_draw2d', '2'],
+  ['scr_chathud', '1'],
+  ['crosshair', '1'],
+  ['scr_demobar', '1'],
+  ['scr_showpause', '1'],
+])
+const LOGGED_CVARS = new Set([
+  'timescale',
+  'vid_fullscreen',
+  's_volume',
+  'scr_draw2d',
+  'scr_chathud',
+  'crosshair',
+  'scr_demobar',
+  'scr_showpause',
 ])
 const aliases = new Map()
 const demo = { playing: false, paused: false, posMs: 0 }
@@ -497,7 +512,7 @@ function execLine(raw) {
       print(`"${cmd}" is "${cvar(cmd)}"`)
       return
     }
-    if (cmd === 'timescale' || cmd === 'vid_fullscreen' || cmd === 's_volume') logCommand(tokens)
+    if (LOGGED_CVARS.has(cmd)) logCommand(tokens)
     cvars.set(cmd, args[0])
     return
   }

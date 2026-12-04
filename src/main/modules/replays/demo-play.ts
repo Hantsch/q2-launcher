@@ -13,6 +13,8 @@ import {
   demoPlayEligibility,
   type DemoPlayEngine,
 } from '@shared/replays/demo-play'
+import { HUD_CVAR_NAMES, hudCvarSettings, hudDiffFromDefaults } from '@shared/replays/hud-options'
+import type { HudOptions } from '@shared/replays/player-api'
 import {
   fail,
   ok,
@@ -45,16 +47,19 @@ import type { EngineIo } from './playback-channel/types'
 import type { PlaybackSessions } from './playback-sessions'
 
 /**
- * Every cvar a launch may override with `+set` and whose archived line is put back after the session.
- * `s_volume` is set on every channel play, so a level changed live can never be archived into the
- * installation's own config (story 237).
+ * Every cvar a launch may override with `+set` and whose archived line is put back after the session,
+ * each name once. `s_volume` is set on every channel play, so a level changed live can never be
+ * archived into the installation's own config (story 237); the HUD cvars likewise (story 310).
  */
-export const SESSION_RESTORE_CVARS = [
-  ...STAGE_CVAR_NAMES,
-  ...NOTIFY_SESSION_CVARS,
-  ...MOUSE_SESSION_CVARS,
-  's_volume',
-] as const
+export const SESSION_RESTORE_CVARS: readonly string[] = [
+  ...new Set([
+    ...STAGE_CVAR_NAMES,
+    ...NOTIFY_SESSION_CVARS,
+    ...MOUSE_SESSION_CVARS,
+    's_volume',
+    ...HUD_CVAR_NAMES,
+  ]),
+]
 
 /**
  * Story 159: `demo.play` - the one path where a renderer-sent demo id becomes a spawned process.
@@ -75,7 +80,7 @@ export const SESSION_RESTORE_CVARS = [
  * An in-place play never gets a copy, so nothing on that path ever deletes a file.
  *
  * An R1Q2 installation plays with `+demomap` (its only route) and an engine-less session -
- * no channel, volume or stage args. `demomap` runs the demo's stufftext, which can set and archive any
+ * no channel, volume, HUD or stage args. `demomap` runs the demo's stufftext, which can set and archive any
  * cvar or bind, so the whole config R1Q2 writes is snapshotted before spawn and put back afterwards (story 275).
  */
 
@@ -159,6 +164,8 @@ export interface DemoPlayDeps {
   onStageSession?: (start: { geometry: string; rect: ReplaysStageRect }) => () => void
   /** The level (percent) the last demo session ended at; null until one changed it (story 237). */
   demoVolume: () => number | null
+  /** The engine player's remembered HUD options; what differs from the defaults launches as `+set` (story 310). */
+  hudOptions: () => HudOptions
 }
 
 /**
@@ -299,6 +306,13 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
     return Math.round(Math.min(1, Math.max(0, value)) * 100)
   }
 
+  /** `+set` per HUD cvar that differs from the engine defaults; an unparseable option sets nothing. */
+  function hudLaunchArgs(): string[] {
+    const settings = hudCvarSettings(hudDiffFromDefaults('engine', deps.hudOptions()))
+    if (!settings.ok) return []
+    return settings.value.flatMap(({ name, value }) => ['+set', name, value])
+  }
+
   /** Starts the launch; `copyPath` (a staged copy, or null for an in-place play) is cleaned up on every end path. */
   async function launch(
     demoId: string,
@@ -337,8 +351,12 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
       const at = args.indexOf('+demo')
       return at < 0 ? [...extra, ...args] : [...args.slice(0, at), ...extra, ...args.slice(at)]
     }
-    if (stageArgs.length > 0 && !deps.playback)
-      input = { ...launchInput, extraArgs: beforeDemo(launchInput.extraArgs ?? [], stageArgs) }
+    const hudArgs = r1q2 ? [] : hudLaunchArgs()
+    if (!deps.playback && hudArgs.length + stageArgs.length > 0)
+      input = {
+        ...launchInput,
+        extraArgs: beforeDemo(launchInput.extraArgs ?? [], [...hudArgs, ...stageArgs]),
+      }
     if (deps.playback) {
       let prepared: Awaited<ReturnType<PlaybackControl['prepare']>>
       let volumeArgs: string[]
@@ -360,12 +378,13 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
       const { argsBeforeDemo, argsAfterDemo } = r1q2
         ? { argsBeforeDemo: [], argsAfterDemo: [] }
         : prepared
-      // `+demo` must precede the channel's `+exec` polling loop.
+      // `+demo` must precede the channel's `+exec` polling loop. The engine applies `+set`s in
+      // order, so the HUD's must come after the channel's own `+set scr_chathud 1` to win.
       input = {
         ...launchInput,
         extraArgs: [
           ...argsBeforeDemo,
-          ...beforeDemo(launchInput.extraArgs ?? [], [...volumeArgs, ...stageArgs]),
+          ...beforeDemo(launchInput.extraArgs ?? [], [...volumeArgs, ...hudArgs, ...stageArgs]),
           ...argsAfterDemo,
         ],
       }
@@ -374,10 +393,7 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
     // pending for the next launcher start. Every R1Q2 play restores the whole file, since what
     // `demomap`'s stufftext archives is unknowable up front (story 275).
     const overridesRestoreCvar = (input.extraArgs ?? []).some(
-      (arg, i, all) =>
-        i > 0 &&
-        all[i - 1] === '+set' &&
-        (SESSION_RESTORE_CVARS as readonly string[]).includes(arg),
+      (arg, i, all) => i > 0 && all[i - 1] === '+set' && SESSION_RESTORE_CVARS.includes(arg),
     )
     const cvarRestore =
       (r1q2 || overridesRestoreCvar) && configPath !== null ? deps.cvarRestore : undefined

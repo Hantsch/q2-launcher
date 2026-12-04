@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { demoFormatSchema, replaysPlaybackVolumeSchema } from '../modules/replays'
 import type { Outcome } from '../types'
 import { validateConsoleLine } from './console-line'
+import { hudOptionsSchema, type HudOptions } from './hud-options-schema'
 import { playerModeSchema } from './player-mode'
 import { SPEED_STEPS, STILL_SAMPLES_FOR_PAUSE } from './timeline'
 
@@ -20,14 +21,7 @@ export const seekTargetSchema = z.discriminatedUnion('kind', [
 ])
 export type SeekTarget = z.infer<typeof seekTargetSchema>
 
-export const hudOptionsSchema = z.strictObject({
-  draw2d: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  chatHud: z.boolean(),
-  crosshair: z.boolean(),
-  demoBar: z.boolean(),
-  showPause: z.boolean(),
-})
-export type HudOptions = z.infer<typeof hudOptionsSchema>
+export { hudOptionsSchema, type HudOptions }
 
 export const povInfoSchema = z.strictObject({
   clientNum: z.number().int().min(0),

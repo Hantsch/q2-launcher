@@ -7,6 +7,7 @@ import { demoListFilterSchema, type DemoListFilter } from '../replays/list-filte
 import { DEMO_SORT_COLUMNS, type DemoListSort } from '../replays/list-sort'
 import type { BulkOutcome } from '../replays/bulk'
 import type { NameFacts } from '../replays/name-template'
+import { hudOptionsSchema, type HudOptions } from '../replays/hud-options-schema'
 import { playerModeSchema, type PlayerMode } from '../replays/player-mode'
 import {
   exportOptionsSchema,
@@ -76,6 +77,8 @@ export const REPLAYS_HANDLERS = {
   /** The persisted playback mode (engine or integrated). */
   playbackModeRead: 'playbackMode.read',
   playbackModeSet: 'playbackMode.set',
+  hudOptionsRead: 'hudOptions.read',
+  hudOptionsSet: 'hudOptions.set',
   exportOptionsRead: 'exportOptions.read',
   exportOptionsWrite: 'exportOptions.write',
   /** The missing-mod warning's persisted state. */
@@ -775,6 +778,10 @@ export interface ReplaysModWarning {
 
 export const playbackModeReadInputSchema = replaysNoInputSchema
 export const playbackModeSetInputSchema = z.object({ mode: playerModeSchema }).strict()
+export const hudOptionsReadInputSchema = replaysNoInputSchema
+export const hudOptionsSetInputSchema = z
+  .object({ mode: playerModeSchema, options: hudOptionsSchema })
+  .strict()
 export const exportOptionsReadInputSchema = replaysNoInputSchema
 export const exportOptionsWriteInputSchema = z
   .object({
@@ -822,6 +829,8 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.listSetFilter]: listSetFilterInputSchema,
   [REPLAYS_HANDLERS.playbackModeRead]: playbackModeReadInputSchema,
   [REPLAYS_HANDLERS.playbackModeSet]: playbackModeSetInputSchema,
+  [REPLAYS_HANDLERS.hudOptionsRead]: hudOptionsReadInputSchema,
+  [REPLAYS_HANDLERS.hudOptionsSet]: hudOptionsSetInputSchema,
   [REPLAYS_HANDLERS.exportOptionsRead]: exportOptionsReadInputSchema,
   [REPLAYS_HANDLERS.exportOptionsWrite]: exportOptionsWriteInputSchema,
   [REPLAYS_HANDLERS.modWarningRead]: modWarningReadInputSchema,
@@ -959,6 +968,14 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.listSetFilter]: ReplaysHandler<'listFilter.write', DemoListFilter>
     [REPLAYS_HANDLERS.playbackModeRead]: ReplaysHandler<'playbackMode.read', PlayerMode>
     [REPLAYS_HANDLERS.playbackModeSet]: ReplaysHandler<'playbackMode.set', PlayerMode>
+    [REPLAYS_HANDLERS.hudOptionsRead]: ReplaysHandler<
+      'hudOptions.read',
+      Record<PlayerMode, HudOptions>
+    >
+    [REPLAYS_HANDLERS.hudOptionsSet]: ReplaysHandler<
+      'hudOptions.set',
+      Record<PlayerMode, HudOptions>
+    >
     [REPLAYS_HANDLERS.exportOptionsRead]: ReplaysHandler<'exportOptions.read', ExportOptions>
     [REPLAYS_HANDLERS.exportOptionsWrite]: ReplaysHandler<'exportOptions.write', ExportOptions>
     [REPLAYS_HANDLERS.modWarningRead]: ReplaysHandler<'modWarning.read', ReplaysModWarning>

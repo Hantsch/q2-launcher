@@ -9,6 +9,7 @@ export type SteeringControl =
   | 'step'
   | 'volume'
   | 'console'
+  | 'hud'
   | 'comment'
   | 'cinema'
   | 'fullscreen'
@@ -39,6 +40,7 @@ const CONTROLS: readonly SteeringControl[] = [
   'step',
   'volume',
   'console',
+  'hud',
   'comment',
   'cinema',
   'fullscreen',
@@ -76,6 +78,7 @@ export function controlAvailability(
       : off('replays.player.unavailable.stepEngineMode'),
     volume: capabilities.volume ? ON : NO_REASON,
     console: capabilities.hud ? ON : NO_REASON,
+    hud: capabilities.hud ? ON : NO_REASON,
     // A comment pins the playback position and pauses to compose, so it needs seeking.
     comment: seekOk ? ON : NO_REASON,
     cinema: ON,

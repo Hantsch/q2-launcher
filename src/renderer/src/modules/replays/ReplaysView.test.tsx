@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import type {
   DemoRow as DemoRowData,
   ReplaysScanProgress,
@@ -104,6 +105,7 @@ vi.mock('./client', (importOriginal) =>
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
+    readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
     playbackDisplayRead: () => new Promise(() => {}),
     readPlaybackMode: () => new Promise(() => {}),
   }),

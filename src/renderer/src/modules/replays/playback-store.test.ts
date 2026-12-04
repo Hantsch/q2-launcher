@@ -8,6 +8,8 @@ const handlers = vi.hoisted(() => ({
   timeline: vi.fn(),
   stop: vi.fn(),
   volume: vi.fn(),
+  readHud: vi.fn(),
+  pendingReads: [] as Array<(v: unknown) => void>,
 }))
 
 /** A fake engine-mode player: records commands, emits whatever event a test pushes. */
@@ -43,6 +45,7 @@ vi.mock('./demo-player', async () => {
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
     playbackCinema: vi.fn(),
+    readHudOptions: () => handlers.readHud(),
     setWindowFullScreen: vi.fn(async () => {}),
     playbackStop: () => handlers.stop(),
     playbackVolume: (v: unknown) => handlers.volume(v),
@@ -57,6 +60,8 @@ vi.mock('./client', (importOriginal) =>
 
 import { usePlaybackStore } from './playback-store'
 import { playbackCinema, setWindowFullScreen } from './client'
+import { useHudOptionsStore } from './hud-options-store'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { expected } from './optimistic-timeline'
 
 const okResult = { ok: true, value: undefined }
@@ -73,10 +78,18 @@ beforeEach(() => {
   fake.send.mockReset()
   fake.send.mockReturnValue(okResult)
   fake.dispose.mockClear()
+  handlers.readHud.mockReset()
+  handlers.readHud.mockImplementation(() => new Promise((r) => handlers.pendingReads.push(r)))
+  useHudOptionsStore.setState({ loaded: false })
   handlers.timeline.mockReset()
   handlers.timeline.mockResolvedValue(okResult)
 })
-afterEach(() => usePlaybackStore.getState().endSession())
+afterEach(async () => {
+  usePlaybackStore.getState().endSession()
+  // A read left pending would make the store's shared load promise outlive its test.
+  for (const answer of handlers.pendingReads.splice(0)) answer({ ok: false, error: { key: 'x' } })
+  await Promise.resolve()
+})
 
 describe('playback store', () => {
   const beginIntegrated = (): void =>
@@ -159,6 +172,58 @@ describe('playback store', () => {
     expect(fake.send).not.toHaveBeenCalled()
     expect(usePlaybackStore.getState().session).toBeNull()
     expect(usePlaybackStore.getState().stageArmed).toBe(false)
+  })
+
+  it('remembered integrated HUD options are applied once the demo is loaded', () => {
+    useHudOptionsStore.setState({
+      options: {
+        ...DEFAULT_HUD_OPTIONS,
+        integrated: { ...DEFAULT_HUD_OPTIONS.integrated, draw2d: 0, crosshair: false },
+      },
+      loaded: true,
+    })
+    beginIntegrated()
+    fake.send.mockClear()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    expect(fake.send.mock.calls.filter(([c]) => c.kind === 'setHud')).toEqual([
+      [{ kind: 'setHud', options: { draw2d: 0, crosshair: false } }],
+    ])
+    useHudOptionsStore.setState({ options: DEFAULT_HUD_OPTIONS })
+  })
+
+  it('the remembered HUD is applied when its load finishes after the demo is loaded', async () => {
+    const remembered = {
+      ...DEFAULT_HUD_OPTIONS,
+      integrated: { ...DEFAULT_HUD_OPTIONS.integrated, draw2d: 0 },
+    }
+    beginIntegrated()
+    const answer = handlers.pendingReads.pop()!
+    fake.send.mockClear()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    expect(fake.send).not.toHaveBeenCalled()
+    answer({ ok: true, value: remembered })
+    await vi.waitFor(() => expect(fake.send).toHaveBeenCalledTimes(1))
+    expect(fake.send).toHaveBeenCalledWith({ kind: 'setHud', options: { draw2d: 0 } })
+    useHudOptionsStore.setState({ options: DEFAULT_HUD_OPTIONS })
+  })
+
+  it('an integrated session with default HUD options sends no setHud', () => {
+    useHudOptionsStore.setState({ loaded: true })
+    beginIntegrated()
+    fake.send.mockClear()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    expect(fake.send).not.toHaveBeenCalled()
+  })
+
+  it('an engine session does not resend the remembered HUD', () => {
+    useHudOptionsStore.setState({
+      options: { ...DEFAULT_HUD_OPTIONS, engine: { ...DEFAULT_HUD_OPTIONS.engine, draw2d: 0 } },
+    })
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    fake.send.mockClear()
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    expect(fake.send.mock.calls.filter(([c]) => c.kind === 'setHud')).toEqual([])
+    useHudOptionsStore.setState({ options: DEFAULT_HUD_OPTIONS })
   })
 
   it('an integrated session never touches the optimistic timeline', async () => {

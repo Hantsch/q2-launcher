@@ -1,7 +1,7 @@
 ---
 id: 310
 title: I choose what the HUD shows in both modes
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -12,9 +12,9 @@ As a viewer I want to turn the demo's HUD parts on and off — status bar, cross
 
 Context:
 
-- `HudOptions` in [concept §9.1](../concepts/integrated-demo-player.md), the native adapter in
-  [concept §9.4](../concepts/integrated-demo-player.md) (`setHud` → fixed console lines plus the
-  restore list), overlays off in [concept §8.3](../concepts/integrated-demo-player.md).
+- `HudOptions` in [concept §9.1](../../concepts/integrated-demo-player.md), the native adapter in
+  [concept §9.4](../../concepts/integrated-demo-player.md) (`setHud` → fixed console lines plus the
+  restore list), overlays off in [concept §8.3](../../concepts/integrated-demo-player.md).
 - Q2PRO cvars: `scr_draw2d` 0/1/2, `scr_chathud`, `crosshair`, `scr_demobar`, `scr_showpause`
   (manual and `q2pro:src/client/screen.c` `SCR_Draw2D`).
 - Engine-mode restore: `SESSION_RESTORE_CVARS` in `src/main/modules/replays/demo-play.ts`, helper
@@ -35,23 +35,23 @@ is the installation's config unchanged after the session?
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In integrated mode, choosing "2D off" in the HUD menu makes the adapter call
+- [x] **AC1** — In integrated mode, choosing "2D off" in the HUD menu makes the adapter call
       `q2l_set_cvar('scr_draw2d', '0')` (unit test), and the fake-engine flow shows the menu
       state.
-- [ ] **AC2** — In engine mode (Q2PRO), choosing "Crosshair off" makes `NativePlayer` send exactly
+- [x] **AC2** — In engine mode (Q2PRO), choosing "Crosshair off" makes `NativePlayer` send exactly
       the console line `crosshair 0` through `playbackConsoleSend` (stub-engine command log,
       `Q2L_UI_ENGINE_COMMAND_LOG`).
-- [ ] **AC3** — `scr_draw2d`, `crosshair`, `scr_demobar` and `scr_showpause` are in
+- [x] **AC3** — `scr_draw2d`, `crosshair`, `scr_demobar` and `scr_showpause` are in
       `SESSION_RESTORE_CVARS`; after an engine session that changed them, the installation's
       config holds the earlier archived values (`npx vitest run src/main/modules/replays/demo-play.test.ts`).
-- [ ] **AC4** — A `setHud` command with a cvar name outside the allowlist is refused with
+- [x] **AC4** — A `setHud` command with a cvar name outside the allowlist is refused with
       `fail('replays.player.error.hudOption')` (`npx vitest run src/shared/replays/hud-options.test.ts`).
-- [ ] **AC5** — In an R1Q2 session the HUD menu is disabled, with a visible reason text.
-- [ ] **AC6** — HUD options chosen once apply again to the next demo in the same mode
+- [x] **AC5** — In an R1Q2 session the HUD menu is disabled, with a visible reason text.
+- [x] **AC6** — HUD options chosen once apply again to the next demo in the same mode
       (persisted in the `replays` slot, forgiving parse).
-- [ ] **AC7** — `npm run ui:flow -- replays-hud-options` is green and the flow is registered in
+- [x] **AC7** — `npm run ui:flow -- replays-hud-options` is green and the flow is registered in
       `scripts/flows/areas.json`.
-- [ ] **AC8** — `docs/systems/replays-module.md` lists the new restore cvars.
+- [x] **AC8** — `docs/systems/replays-module.md` lists the new restore cvars.
 
 ## Open Questions
 
@@ -135,7 +135,7 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
 
 ## Deliverables
 
-- [ ] **D1 — One pure HUD option → cvar map with an allowlist.** Files:
+- [x] **D1 — One pure HUD option → cvar map with an allowlist.** Files:
       `src/shared/replays/hud-options.ts` (new), `src/shared/replays/hud-options.test.ts` (new),
       `src/renderer/src/modules/replays/locale/en.json`, and
       `src/renderer/src/i18n/__snapshots__/en.bundle.json` (regenerate the way the repo's i18n
@@ -151,7 +151,7 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
       bad value `{ draw2d: 3 }` and a non-object, each giving `hudOption`. - "HUD options map to their cvars in a fixed order" covers
       `{crosshair:false, draw2d:0}` → `scr_draw2d 0`, `crosshair 0`. - "only options that differ from the mode's defaults are kept" covers both modes. - Acceptance: `npx vitest run src/shared/replays/hud-options.test.ts` is green.
 
-- [ ] **D2 — Both adapters set the HUD through the one map.** Files:
+- [x] **D2 — Both adapters set the HUD through the one map.** Files:
       `src/renderer/src/modules/replays/integrated/integrated-player.ts`, its test
       `integrated-player.test.ts`, `src/renderer/src/modules/replays/native/native-player.ts`, its
       test `native-player.test.ts`, and `scripts/lib/stub-engine.cjs`. - Integrated: delete the local `HUD_CVARS` (around l.38–44). `case 'setHud'` (around
@@ -166,10 +166,10 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
       `scr_showpause` to the known `cvars` Map (around l.107–117) and to the logged list
       (around l.500, next to `s_volume`). Then `crosshair 0` is logged as `crosshair 0` and no
       longer as an unknown command. - Tests: - integrated: "turning the 2D HUD off sets scr_draw2d 0 in the engine". `setHud
-        {draw2d:0}` gives exactly one `ccall('q2l_set_cvar', …, ['scr_draw2d','0'])`. - native: "crosshair off sends exactly the console line crosshair 0". `setHud
-        {crosshair:false}` gives exactly one `consoleSend('crosshair 0')`. - native: "an R1Q2 session refuses HUD options". Keep or adapt the existing gate test. - Acceptance: both test files are green.
+{draw2d:0}` gives exactly one `ccall('q2l_set_cvar', …, ['scr_draw2d','0'])`. - native: "crosshair off sends exactly the console line crosshair 0". `setHud
+{crosshair:false}` gives exactly one `consoleSend('crosshair 0')`. - native: "an R1Q2 session refuses HUD options". Keep or adapt the existing gate test. - Acceptance: both test files are green.
 
-- [ ] **D3 — HUD options are remembered per mode.** Files:
+- [x] **D3 — HUD options are remembered per mode.** Files:
       `src/main/modules/replays/persisted.ts`, `persisted.test.ts`, the fixtures under
       `src/main/modules/__fixtures__/state/*.expected.json` that carry `"playbackMode"`,
       `src/shared/modules/replays.ts`, `src/main/modules/replays/index.ts`,
@@ -184,9 +184,9 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
       `## Handlers`. - Tests: - persisted: "HUD options parse forgivingly per mode". A broken `integrated` object
       falls back to integrated defaults, and `engine` is kept. - index: "HUD options persist across a reload" (mirror `index.test.ts:546`) and "a HUD
       options write with an unknown field is rejected" (mirror :559). - Acceptance: `npx vitest run src/main/modules/replays/persisted.test.ts
-      src/main/modules/replays/index.test.ts src/main/modules/handler-coverage.test.ts` is green.
+src/main/modules/replays/index.test.ts src/main/modules/handler-coverage.test.ts` is green.
 
-- [ ] **D4 — Engine sessions launch with the remembered HUD and restore the config.** Files:
+- [x] **D4 — Engine sessions launch with the remembered HUD and restore the config.** Files:
       `src/main/modules/replays/demo-play.ts`, `src/main/modules/replays/index.ts` (dep wiring
       only), `src/main/modules/replays/demo-play.test.ts`, and `docs/systems/replays-module.md`. - `SESSION_RESTORE_CVARS` (around l.52–57) gains `HUD_CVAR_NAMES` from
       `src/shared/replays/hud-options.ts`. Deduplicate: `scr_chathud` is already in through
@@ -207,30 +207,30 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
       already does that, assert that their archived values are back after `exited`. - "remembered HUD options launch as +set after the session's chat HUD line". With
       `{…defaults, chatHud:false, crosshair:false}`, the final args contain `+set crosshair 0`
       and `+set scr_chathud 0`, and the latter comes after `+set scr_chathud 1`. - "default HUD options add nothing to the command line". - "an R1Q2 launch carries no HUD args". - Acceptance: `npx vitest run src/main/modules/replays/demo-play.test.ts
-      src/main/modules/replays/demo-play.volume.test.ts
-      src/main/modules/replays/session-cvar-restore.test.ts` is green.
+src/main/modules/replays/demo-play.volume.test.ts
+src/main/modules/replays/session-cvar-restore.test.ts` is green.
 
-- [ ] **D5 — Kit `Menu` has checkable items.** Files:
+- [x] **D5 — Kit `Menu` has checkable items.** Files:
       `src/renderer/src/components/ui/Menu.tsx` and its test (`Menu.test.tsx` next to it; create
       it if missing, mirroring a sibling kit test). - `MenuItem` gains `checked?: boolean`. When `checked` is defined: - the row is `role="menuitemcheckbox"` with `aria-checked`; - an inline-SVG check mark sits in the icon slot (empty slot when false), using existing
       tokens, no literal colours; - `onClick` calls `onSelect` without closing the menu. - Plain items keep closing. - The keyboard walk and focus queries (l.74, l.80) must include `menuitemcheckbox`. - Disabled checkable items behave like disabled plain items, and `hint` still renders. - Tests: - "a checkable item reports its state and keeps the menu open"; - "the arrow keys walk checkable items too". - Acceptance: the test file is green, and `node scripts/design-scan.mjs
-      src/renderer/src/components/ui/Menu.tsx` shows no hits on the changed lines.
+src/renderer/src/components/ui/Menu.tsx` shows no hits on the changed lines.
 
-- [ ] **D6 — The renderer knows the remembered HUD and applies it.** Files:
+- [x] **D6 — The renderer knows the remembered HUD and applies it.** Files:
       `src/renderer/src/modules/replays/client.ts`,
       `src/renderer/src/modules/replays/hud-options-store.ts` (new; mirror `playback-mode-store.ts`),
       its test `hud-options-store.test.ts`,
       `src/renderer/src/modules/replays/playback-store.ts` and its test, and
       `src/renderer/src/modules/replays/export/useExport.ts` and its test. - Client: `readHudOptions()` and `setHudOptions(mode, options)` over
       `REPLAYS_HANDLERS.hudOptionsRead/Set`, next to l.352–358. - Store: `useHudOptionsStore` with `{options: Record<PlayerMode,HudOptions>, loaded, load(),
-      set(mode, options)}`. `load` is idempotent and `set` takes main's answer, like
+set(mode, options)}`. `load` is idempotent and `set` takes main's answer, like
       `playback-mode-store.ts`. The default comes from `DEFAULT_HUD_OPTIONS`. - `playback-store.ts`: in `case 'loaded'` (around l.372), for an integrated session only,
       compute `hudDiffFromDefaults('integrated', useHudOptionsStore.getState().options.integrated)`.
       When it is non-empty, call `player.send({ kind: 'setHud', options: diff })` once. Engine
       sessions send nothing, because main applied it at launch. - `useExport.ts`: replace the fixed `RESTORE_DRAW2D = 2` (l.55–56) with the current mode's
       remembered `draw2d` from the store. - Tests: - "remembered integrated HUD options are applied once the demo is loaded"; - "an engine session does not resend the remembered HUD"; - "an export restores the chosen 2D setting"; - a store test for `set` taking main's answer. - Acceptance: those test files are green.
 
-- [ ] **D7 — The HUD menu in the timeline bar.** Files:
+- [x] **D7 — The HUD menu in the timeline bar.** Files:
       `src/renderer/src/modules/replays/components/HudMenu.tsx` (new) with
       `HudMenu.test.tsx` (new), `src/renderer/src/modules/replays/components/DemoTimeline.tsx`,
       `src/renderer/src/modules/replays/control-availability.ts` and its test,
@@ -240,8 +240,8 @@ coverage test `src/main/modules/handler-coverage.test.ts` must stay green after 
       playback stage has no archetype of its own, see README l.395). Map each need to a
       component: - a short list of on/off choices → kit `Menu` with `checked` items from D5; - the trigger → kit `IconButton` (24 px toolbar floor, CLAUDE.md deviation row); - the unavailable reason → the existing shared R1Q2 line (`UnavailableHint` pattern). - No raw `<button>`, no own overlay, inline SVG only. - `HudMenu` props: `{ mode, player, available, describedBy }`. - Trigger label "HUD", testid `replays-hud-menu`. - Items, ids `hud-draw2d|statusBar|crosshair|chatHud|demoBar|showPause`: - "2D HUD": checked = `draw2d > 0`, toggles 0 ↔ 2; - "Status bar": checked = `draw2d === 2`, toggles 2 ↔ 1, disabled with hint "Turn on
       the 2D HUD first" while `draw2d === 0`; - "Crosshair", "Chat HUD", "Demo bar", "Pause overlay". - Selecting builds the one-field patch and calls `player.send({kind:'setHud', options:
-        patch})`. On `ok` it calls `useHudOptionsStore.getState().set(mode, {...current,
-        ...patch})`. On fail it calls `toastOutcomeError`. - While unavailable, the trigger is `aria-disabled` (stays focusable),
+patch})`. On `ok` it calls `useHudOptionsStore.getState().set(mode, {...current,
+...patch})`. On fail it calls `toastOutcomeError`. - While unavailable, the trigger is `aria-disabled` (stays focusable),
       `aria-describedby={describedBy}`, and toggle is never called (the gate pattern of
       DemoTimeline l.384–405 / `gate()` l.126). - `control-availability.ts`: add a `hud` control (`capabilities.hud`), so an R1Q2 session
       gets the shared reason. - `DemoTimeline`: render `HudMenu` before the cinema/fullscreen buttons, with
@@ -301,3 +301,25 @@ Review: → default
   licensed game data and a real GPU, which the stub and the fake engine replace.
 
 ## Done
+
+Added the HUD menu (six checkable items) to the demo timeline bar. One pure option-to-cvar map
+(`src/shared/replays/hud-options.ts`) is the allowlist for both adapters. Engine sessions launch with the
+remembered non-default options as `+set` after the session's chat HUD line and restore the config; integrated
+sessions apply them on `loaded`. Options persist per mode (`replays.hudOptions`); the kit `Menu` gained checkable items.
+
+Change type: feat
+Commit message: `310: I choose what the HUD shows in both modes`
+
+Decisions made during the build:
+
+- `hudOptionsSchema` moved to a leaf `src/shared/replays/hud-options-schema.ts` (re-exported from `player-api.ts`) to break an import cycle with `shared/modules/replays.ts`.
+- The trigger is an `IconButton size="lg"` like its transport neighbours, carrying `aria-label`/`title`, not a visible "HUD" text: the kit has no label-beside-glyph variant. Reason text for R1Q2 stays visible (shared line, now naming "HUD options").
+- A Q2PRO launch without a channel but with non-default HUD options now also snapshots and restores the config.
+- The store's `load()` shares one pending promise; the `loaded` case waits for it, so a slow read cannot skip the remembered HUD.
+- `replays-hud-options` flow setup clears a stale stub-engine `quit` file; `keys.test.ts` got a `Crosshair` duplicate-label exception (same word, different surface).
+- Fixed broken `../concepts` links in done stories 304-306, 308, 309 and this one (`check:docs` red from them).
+
+Verification (narrow gate): typecheck (run as direct `npx tsc`; `npm run typecheck` hung twice on this machine), lint, build, build:dev green; `vitest --changed HEAD` 207 files / 2087 tests, no unhandled errors; design-scan 0 hits; `ui:flow replays-hud-options` and `replays-play-r1q2` green; `ui:flows --affected=HEAD` 106/106 flows ran and passed (shard 2 exits 1 only because quarantined `replays-play-r1q2` and `replays-timeline-burst` now pass: remove them from `scripts/flows/quarantine.json` when the maintainer agrees). `check:docs` link errors fixed after the run.
+AC to test: AC1-AC8 each as in `## Acceptance Tests`, all named tests ran and passed; AC7 flow green and registered. Manual residue: real Q2PRO in both modes (status bar and crosshair visibly go, `config.cfg` unchanged after the session; needs licensed data and a GPU).
+Review: stage 1 (default) PASS with findings; fixed the unawaited-load race and the missing "unavailable never sends" test. Left as is: the `windowsLaunchArgs`/`linuxLaunchArgs` builders are faked in the ordering test (order correct today); the useExport test covers only the integrated fallback; the trigger has no visible "HUD" text.
+tiers: D 7 / hard 1 · review default · cycles 1 · agents 14

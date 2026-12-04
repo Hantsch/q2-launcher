@@ -13,9 +13,9 @@ switching to engine mode.
 
 Context:
 
-- [concept §7](../concepts/integrated-demo-player.md) (engine on the renderer main thread),
-  [concept §8.3](../concepts/integrated-demo-player.md) (canvas buffer follows CSS size × DPR),
-  [concept §9.2](../concepts/integrated-demo-player.md).
+- [concept §7](../../concepts/integrated-demo-player.md) (engine on the renderer main thread),
+  [concept §8.3](../../concepts/integrated-demo-player.md) (canvas buffer follows CSS size × DPR),
+  [concept §9.2](../../concepts/integrated-demo-player.md).
 - Today (engine mode) cinema is its own always-on-top `BrowserWindow`
   (`src/main/cinema-window.ts`, `src/main/modules/replays/cinema.ts`, `cinema-controller.ts`)
   with the overlay `src/renderer/src/modules/replays/cinema/CinemaOverlay.tsx`

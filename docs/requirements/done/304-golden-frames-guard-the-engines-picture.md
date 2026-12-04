@@ -13,7 +13,7 @@ nondeterminism unnoticed.
 
 Context:
 
-- [concept §13](../concepts/integrated-demo-player.md): the "engine" lane, golden frames through
+- [concept §13](../../concepts/integrated-demo-player.md): the "engine" lane, golden frames through
   the step mode, a two-run self-check, SwiftShader. Concept open point F10.
 - CLAUDE.md "Test lanes": this story proposes a new **engine** row (local/manual plus
   `verify:release`). The maintainer confirms it, because lane policy is theirs. Read

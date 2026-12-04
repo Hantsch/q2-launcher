@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
@@ -47,6 +48,7 @@ vi.mock('../client', (importOriginal) =>
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
+    readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
   }),
 )
 

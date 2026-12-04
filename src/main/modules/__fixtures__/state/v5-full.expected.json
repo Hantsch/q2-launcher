@@ -288,6 +288,10 @@
     "listSort": null,
     "demoVolume": null,
     "playbackMode": "engine",
+    "hudOptions": {
+      "engine": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":true,"showPause":true},
+      "integrated": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":false,"showPause":false}
+    },
     "exportOptions": {
       "resolution": "1080p",
       "fps": 30,

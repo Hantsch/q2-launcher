@@ -173,6 +173,8 @@ export const DUPLICATE_EXCEPTIONS: Record<string, string> = {
     'The same words as a dialog title and as its submit button, which are different roles.',
   'Create alias':
     'The same words as a dialog title and as its submit button, which are different roles.',
+  Crosshair:
+    'The HUD menu item of the demo timeline versus the controls settings label of the crosshair cvar.',
   Total: 'A caption of the demo stats totals versus the playtime tile status on the dashboard.',
 }
 

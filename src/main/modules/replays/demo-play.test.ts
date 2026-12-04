@@ -8,7 +8,10 @@ import { replaysDemoPlaySchema } from '@shared/modules/replays'
 import { type LaunchInput } from '@shared/types'
 import { buildLaunchArgs } from '../../services/launch-plan'
 import { StateStore } from '../../services/state'
-import { engineIoFromSession, launcherSweepDirs } from './demo-play'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { SESSION_RESTORE_CVARS, engineIoFromSession, launcherSweepDirs } from './demo-play'
+import { notifySessionArgs } from './playback-channel/protocol'
+import { createCvarRestore } from './session-cvar-restore'
 import type { PlaybackControl } from './playback-control'
 import { LAUNCHER_DIR_NAME } from './demo-staging'
 import { replaysState } from './persisted'
@@ -1005,5 +1008,134 @@ describe('demo.play stage cvar restore', () => {
     expect((await h.play('base', 'q2pro-a', { stage: STAGE })).ok).toBe(false)
     expect(cvarRestore.snapshot).toHaveBeenCalledTimes(1)
     expect(cvarRestore.restore).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('demo.play HUD options', () => {
+  const HIDDEN = { ...DEFAULT_HUD_OPTIONS.engine, chatHud: false, crosshair: false }
+  const argsOf = (h: ReturnType<typeof harness>): string[] =>
+    (h.launch.start.mock.calls[0] as unknown as [LaunchInput])[0].extraArgs ?? []
+  /** Index of `+set <name> <value>` on a command line, -1 when absent. */
+  const setAt = (args: readonly string[], name: string, value: string): number =>
+    args.findIndex((arg, i) => arg === '+set' && args[i + 1] === name && args[i + 2] === value)
+  const channel = () => {
+    const playback = fakeControl()
+    playback.prepare.mockImplementation(async () => ({
+      argsBeforeDemo: notifySessionArgs(),
+      argsAfterDemo: ['+exec', 'after.cfg'],
+    }))
+    return playback
+  }
+
+  it("remembered HUD options launch as +set after the session's chat HUD line", async () => {
+    const h = harness({
+      demos: [BASE_DEMO],
+      files: ctfFiles(),
+      playback: channel(),
+      hudOptions: HIDDEN,
+    })
+    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
+    const args = argsOf(h)
+    expect(setAt(args, 'crosshair', '0')).toBeGreaterThanOrEqual(0)
+    const sessionChat = setAt(args, 'scr_chathud', '1')
+    expect(sessionChat).toBeGreaterThanOrEqual(0)
+    // The engine applies +sets in order: the remembered value must be the later one.
+    expect(setAt(args, 'scr_chathud', '0')).toBeGreaterThan(sessionChat)
+    expect(setAt(args, 'scr_chathud', '0')).toBeLessThan(args.indexOf('+demo'))
+
+    const noChannel = harness({ demos: [BASE_DEMO], files: ctfFiles(), hudOptions: HIDDEN })
+    expect((await noChannel.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(noChannel)).toEqual([
+      '+set',
+      'scr_chathud',
+      '0',
+      '+set',
+      'crosshair',
+      '0',
+      '+demo',
+      'b.dm2',
+    ])
+  })
+
+  it('default HUD options add nothing to the command line', async () => {
+    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback: fakeControl() })
+    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(h)).toEqual([
+      '+before',
+      '+set',
+      's_volume',
+      '0.7',
+      '+demo',
+      'b.dm2',
+      '+exec',
+      'after.cfg',
+    ])
+
+    const noChannel = harness({ demos: [BASE_DEMO], files: ctfFiles() })
+    expect((await noChannel.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(noChannel)).toEqual(['+demo', 'b.dm2'])
+  })
+
+  it('an R1Q2 launch carries no HUD args', async () => {
+    for (const playback of [fakeControl(), undefined]) {
+      const h = harness({
+        demos: [BASE_DEMO],
+        files: ctfFiles(),
+        active: 'r1q2-b',
+        playback,
+        hudOptions: { ...HIDDEN, draw2d: 0, demoBar: false },
+      })
+      expect((await h.play('base', 'r1q2-b')).ok).toBe(true)
+      const args = argsOf(h)
+      expect(args[0]).toBe('+demomap')
+      expect(args).not.toContain('+set')
+    }
+  })
+
+  it("an engine session restores the HUD cvars it changed to the config's earlier values", async () => {
+    expect(SESSION_RESTORE_CVARS).toEqual(
+      expect.arrayContaining(['scr_draw2d', 'crosshair', 'scr_demobar', 'scr_showpause']),
+    )
+    expect(new Set(SESSION_RESTORE_CVARS).size).toBe(SESSION_RESTORE_CVARS.length)
+
+    const configPath = join(q2proRoot, 'baseq2', 'q2config.cfg')
+    const before = 'set name "p"\nseta crosshair "3"\nseta scr_chathud "1"\n'
+    for (const playback of [channel(), undefined]) {
+      const label = playback ? 'channel' : 'no channel'
+      await writeFile(configPath, before)
+      const real = createCvarRestore({
+        names: SESSION_RESTORE_CVARS,
+        pendingPath: join(tmp, `pending-hud-${label}.json`),
+      })
+      let restored: Promise<void> = Promise.resolve()
+      const snapshot = vi.fn(real.snapshot)
+      const cvarRestore = { snapshot, restore: () => (restored = real.restore()) }
+      const h = harness({
+        demos: [BASE_DEMO],
+        files: ctfFiles(),
+        playback,
+        cvarRestore,
+        hudOptions: {
+          draw2d: 0,
+          chatHud: false,
+          crosshair: false,
+          demoBar: false,
+          showPause: false,
+        },
+      })
+      expect((await h.play('base', 'q2pro-a')).ok, label).toBe(true)
+      expect(snapshot.mock.invocationCallOrder[0], label).toBeLessThan(
+        h.launch.start.mock.invocationCallOrder[0] ?? 0,
+      )
+      // On its way out the game archives the session's HUD values.
+      await writeFile(
+        configPath,
+        'set name "p"\nseta crosshair "0"\nseta scr_chathud "0"\nseta scr_draw2d "0"\n' +
+          'seta scr_demobar "0"\nseta scr_showpause "0"\n',
+      )
+      h.emit({ phase: 'exited', installationId: 'q2pro-a' })
+      await restored
+      expect(await readFile(configPath, 'latin1'), label).toBe(before)
+    }
   })
 })

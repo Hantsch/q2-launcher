@@ -8,7 +8,8 @@ import { ok } from '@shared/types'
 import type { EncoderProbe } from './encoder-choice'
 import type { RangeExportResult } from './export-controller'
 import { selectExportLocked, useExportStore, type ExportPhase } from './export-store'
-import { createExportActions, useExport, type ExportEnv } from './useExport'
+import { useHudOptionsStore } from '../hud-options-store'
+import { createExportActions, defaultEnv, useExport, type ExportEnv } from './useExport'
 
 vi.mock('../client', (importOriginal) =>
   mockClient<typeof import('../client')>(importOriginal, {
@@ -149,6 +150,18 @@ describe('export state', () => {
       errorKey: 'replays.export.error.diskFull',
     })
     expect(sent.at(-1)).toEqual({ kind: 'seek', target: { kind: 'absolute', ms: 4200 } })
+  })
+
+  it('an export restores the chosen 2D setting', () => {
+    const remembered = structuredClone(useHudOptionsStore.getState().options)
+    useHudOptionsStore.setState({
+      options: { ...remembered, integrated: { ...remembered.integrated, draw2d: 1 } },
+    })
+    try {
+      expect(defaultEnv.playbackDraw2d()).toBe(1)
+    } finally {
+      useHudOptionsStore.setState({ options: remembered })
+    }
   })
 
   it('an export restores the HUD and speed the playback had', async () => {

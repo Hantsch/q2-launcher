@@ -932,7 +932,9 @@
         "src/shared/replays/demo-play.ts",
         "src/shared/replays/player-mode.ts",
         "src/renderer/src/modules/replays/playback-mode-store.ts",
-        "src/renderer/src/modules/replays/components/PlaybackModeSwitch.tsx"
+        "src/renderer/src/modules/replays/components/PlaybackModeSwitch.tsx",
+        "src/renderer/src/modules/replays/components/HudMenu.tsx",
+        "src/renderer/src/modules/replays/hud-options-store.ts"
       ],
       "flows": [
         "replays-play-q2pro",
@@ -944,7 +946,8 @@
         "replays-timeline-optimistic",
         "replays-volume",
         "replays-play-r1q2",
-        "replays-playback-mode"
+        "replays-playback-mode",
+        "replays-hud-options"
       ],
       "why": "Demo playback: staging, the playback channel, console, timeline, volume and stop."
     },

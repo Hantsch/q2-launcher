@@ -420,3 +420,4 @@ second roadmap.
 - 306 — Exports have AAC sound with a fallback chain · S42 · AAC via WebCodecs, then a build-flagged built-in polyfill, else Sound is disabled with a visible reason; engine case aac-tiers and two flows pin it.
 - 308 — I choose export options · S42 · The export dialog sets HUD, sound, quality, speed and file name; choices persist, HUD/speed are restored after the export.
 - 309 — Integrated playback goes fullscreen and into cinema · S42 · Integrated cinema is a full-window layer over the same canvas, fullscreen goes through window:setFullScreen; Escape steps fullscreen, cinema, stage.
+- 310 — I choose what the HUD shows in both modes · S42 · A HUD menu in the timeline bar toggles 2D, status bar, crosshair, chat, demo bar and pause in both modes; choices persist per mode and engine sessions restore the config.

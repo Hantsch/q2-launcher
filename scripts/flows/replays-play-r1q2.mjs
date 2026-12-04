@@ -130,6 +130,15 @@ export default async function replaysPlayR1q2({ page, step, shot }) {
   }
   const reason = page.getByTestId('replays-playback-engine-reason')
   await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  step('the HUD menu is disabled and the shared reason names HUD options')
+  const hudMenu = page.getByTestId('replays-hud-menu')
+  await hudMenu.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if (!(await isDisabled(hudMenu)))
+    throw new Error(
+      'replays-play-r1q2: replays-hud-menu must be disabled in an engine-less session',
+    )
+  if (!((await reason.textContent()) ?? '').includes('HUD options'))
+    throw new Error('replays-play-r1q2: the engine reason must name "HUD options"')
   if (!((await reason.textContent()) ?? '').includes('Not available in R1Q2')) {
     throw new Error('replays-play-r1q2: the engine reason must say "Not available in R1Q2"')
   }

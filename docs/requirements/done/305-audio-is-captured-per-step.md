@@ -12,9 +12,9 @@ The sound in the video is then gapless and in sync with the picture.
 
 Context:
 
-- [concept §8.4](../concepts/integrated-demo-player.md): own driver `snddma_web`, capture
+- [concept §8.4](../../concepts/integrated-demo-player.md): own driver `snddma_web`, capture
   operation, `s_khz 48` → 48 samples per ms, `s_mixahead 0`, `cls.active`, one refresh per step.
-- [concept §10.1](../concepts/integrated-demo-player.md): audio timestamps follow engine time.
+- [concept §10.1](../../concepts/integrated-demo-player.md): audio timestamps follow engine time.
 - Spike result: `spikes/286-dma-audio-pull/RESULT.md` (driver prototype, measurements).
 - Engine code: `src/client/sound/dma.c` (`DMA_Update`, `s_drivers[]`),
   `inc/client/sound/dma.h` (`dma_t`), `src/client/sound/main.c` (`S_Update`).
@@ -161,7 +161,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
 
 - [x] **D3 — `engine:smoke --dump-wav` writes a debug WAV.** - Extract `wav(pcm)` from `spikes/286-dma-audio-pull/main.mjs:23-39` into
       `scripts/lib/wav.mjs` as `wavBytes(pcm: Int16Array, sampleRate: number, channels = 2):
-    Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
+Buffer` (44-byte RIFF/WAVE header, S16LE); 286's `main.mjs` imports it. Test
       `scripts/lib/wav.test.mjs`: "the header declares 48 kHz stereo 16-bit and the data length
       of the samples". - `spikes/284-demo-frame-in-electron/harness.mjs`: accept `--dump-wav` (only together with
       `--capture`, else `fail(...)` like the existing `--bridge` check); pass it to the page like
@@ -208,7 +208,7 @@ Order: D1 → D2 → D3 (needs the rebuilt engine) → D4 → D5. D4/D5 do not n
       require `pcm.length / 2 === audioFramesForStep(stepMs, AUDIO_SAMPLE_RATE)` (D1) or throw an
       `Error` naming step and counts (the existing failure path ends the export), and for a
       non-empty take `await track.add(new mb.AudioSample({ data: pcm, format: 's16',
-    numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
+numberOfChannels: 2, sampleRate: 48000, timestamp: cumulativeMs / 1000 }))`, where
       `cumulativeMs` is the sum of the `stepMs` of the encoded steps before this one (0 for frame
       0); then add `stepMs`. - `useExport.ts`: pass `audio: false` (until 306). - Tests in `export-controller.test.ts`, extending its existing fake capture with a
       `takeAudio` that returns `48·ms` frames per step (and a spy): "with sound, each step becomes

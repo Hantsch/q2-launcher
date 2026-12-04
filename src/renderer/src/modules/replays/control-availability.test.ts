@@ -27,6 +27,15 @@ describe('controlAvailability', () => {
     }
   })
 
+  it('an R1Q2 session disables the HUD menu with the shared reason', () => {
+    const result = controlAvailability({
+      ...base,
+      capabilities: R1Q2_CAPABILITIES,
+      controlsReason: { key: 'replays.playback.r1q2' },
+    })
+    expect(result.hud).toEqual({ enabled: false, reasonKey: 'replays.playback.r1q2' })
+  })
+
   it('engine mode disables the step with its reason', () => {
     expect(controlAvailability(base).step).toEqual({
       enabled: false,

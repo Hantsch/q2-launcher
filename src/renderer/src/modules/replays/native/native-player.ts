@@ -9,6 +9,7 @@ import {
   type PlayerEvent,
   type PlayerFeature,
 } from '@shared/replays/player-api'
+import { hudConsoleLines } from '@shared/replays/hud-options'
 import type { TimelineAction } from '@shared/replays/timeline'
 import type {
   ReplaysPlaybackDisplay,
@@ -170,7 +171,17 @@ export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
           run(() => client.playbackVolume({ percent: command.percent, muted: command.muted })),
         )
       case 'setHud':
-        return gated('hud', () => fail('replays.player.error.notImplemented'))
+        return gated('hud', () => {
+          const lines = hudConsoleLines(command.options)
+          if (!lines.ok) return lines
+          return run(async () => {
+            for (const line of lines.value) {
+              const sent = await client.consoleSend(line)
+              if (!sent.ok) return sent
+            }
+            return ok(undefined)
+          }, 'replays.console.error.noSession')
+        })
       case 'setPov':
         return fail('replays.player.error.notImplemented')
       case 'step':

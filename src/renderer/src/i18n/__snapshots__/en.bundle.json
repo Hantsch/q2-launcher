@@ -3181,17 +3181,28 @@
         "noSession": "No demo is playing, so there is nothing to control."
       },
       "unavailable": {
-        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, console commands, fullscreen and cinema need Q2PRO."
+        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, HUD options, console commands, fullscreen and cinema need Q2PRO."
       }
     },
     "player": {
       "error": {
         "busyExporting": "The player is busy exporting a video.",
+        "hudOption": "That HUD option is not available.",
         "invalidCommand": "The player cannot carry out this command.",
         "notImplemented": "This is not available in the player yet.",
         "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",
         "povNeedsMvd2": "Switching the point of view needs an MVD2 demo.",
         "stepWhilePlaying": "Pause the demo to step frame by frame."
+      },
+      "hud": {
+        "chatHud": "Chat HUD",
+        "crosshair": "Crosshair",
+        "demoBar": "Demo bar",
+        "draw2d": "2D HUD",
+        "label": "HUD",
+        "showPause": "Pause overlay",
+        "statusBar": "Status bar",
+        "statusBarNeeds2d": "Turn on the 2D HUD first"
       },
       "mode": {
         "engine": "Engine window",

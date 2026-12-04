@@ -55,7 +55,13 @@ import { createPlaybackTimeline } from './playback-timeline'
 import { createPlaybackConsole } from './playback-console'
 import { createPlaybackStop } from './playback-stop'
 import { createPlaybackSessions } from './playback-sessions'
-import { rememberDemoVolume, replaysState, setExportOptions, setPlaybackMode } from './persisted'
+import {
+  rememberDemoVolume,
+  replaysState,
+  setExportOptions,
+  setHudOptions,
+  setPlaybackMode,
+} from './persisted'
 import { createReplaysScanService, nameMatcherFor, readDemoFacts } from './scan-service'
 import { SESSION_CVARS_PENDING_FILE, createCvarRestore } from './session-cvar-restore'
 import { createSidecarStore } from './sidecar-store'
@@ -479,6 +485,7 @@ export const replaysModule: MainModule = {
       onStageSession: (start) =>
         x11Keeper ? beginKeptSession(start, stageFollow.begin) : stageFollow.begin(start),
       demoVolume: () => replaysState(app.state).get().demoVolume,
+      hudOptions: () => replaysState(app.state).get().hudOptions.engine,
     })
 
     const integratedSession = createIntegratedSession({
@@ -706,6 +713,11 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.playbackModeSet, (payload) => {
       setPlaybackMode(app.state, payload.mode)
       return ok(replaysState(app.state).get().playbackMode)
+    })
+    handle(REPLAYS_HANDLERS.hudOptionsRead, () => ok(replaysState(app.state).get().hudOptions))
+    handle(REPLAYS_HANDLERS.hudOptionsSet, (payload) => {
+      setHudOptions(app.state, payload.mode, payload.options)
+      return ok(replaysState(app.state).get().hudOptions)
     })
     handle(REPLAYS_HANDLERS.exportOptionsRead, () =>
       ok(replaysState(app.state).get().exportOptions),
