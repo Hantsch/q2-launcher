@@ -73,6 +73,8 @@ desktop — play a demo integrated, export briefly.
 
 ## Decisions (Sprint)
 
+- **(Default, user away)** F10 lane policy: the engine lane blocks releases (AC6 as written); CLAUDE.md test lanes are updated accordingly. Maintainer to confirm or revert after the sprint.
+
 ## Plan
 
 ## Deliverables

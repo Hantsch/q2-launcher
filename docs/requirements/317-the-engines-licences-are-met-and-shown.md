@@ -75,6 +75,8 @@ Expected manual residue: a visual check of the About section.
 
 ## Decisions (Sprint)
 
+- **(Default, user away)** Legal clarification L1-L8 is not obtainable in-sprint: `cleared` stays `false`; the doc lists the open questions and the legal sign-off is manual residue for the maintainer. Everything else (notices, About list, bundling of licence texts) is built.
+
 ## Plan
 
 ## Deliverables
