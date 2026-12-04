@@ -12,7 +12,8 @@ Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), conf
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
 - No core journeys named, the e2e gate protects nothing in particular — `/solution-architect` (since S39)
-- Tech debt 68/10 (61 rows in [TECH-DEBT.md](TECH-DEBT.md), 56 older than three sprints, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- 22 stories since the last solution review (306 at 2026-12-02) — `/solution-architect` (since S44)
+- Tech debt 74/10 (67 rows in [TECH-DEBT.md](TECH-DEBT.md), 56 overdue, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 
@@ -29,7 +30,7 @@ Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, chang
 | 9 — Game browser (server list, detail, watchlist, observing)      | 7/7        | done        |
 | 10 — Demo browser (library, metadata, remote-controlled playback) | 10/10      | done        |
 | 11 — Codebase health (reviews 2026-10-01 and 2026-10-27)          | 6/6        | done        |
-| 12 — Integrated demo player (WASM) and MP4 export                 | 4/7        | in progress |
+| 12 — Integrated demo player (WASM) and MP4 export                 | 6/7        | in progress |
 
 ## Current phase
 
