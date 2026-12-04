@@ -127,6 +127,11 @@ async function setup(opts: { stop?: () => Promise<void>; durationMs?: number | n
   }
 }
 
+const ROSTER = [
+  { clientNum: 0, name: 'FlowPlayer' },
+  { clientNum: 1, name: 'FlowRival' },
+]
+
 const kinds = (events: PlayerEvent[]): string[] => events.map((e) => e.kind)
 
 describe('integrated player volume', () => {
@@ -261,7 +266,8 @@ describe('integrated player load', () => {
       volume: true,
       hud: true,
       export: true,
-      formats: ['dm2'],
+      pov: true,
+      formats: ['dm2', 'mvd2'],
     }
     expect(t.player.mode).toBe('integrated')
     expect(t.player.capabilities).toEqual(expected)
@@ -464,11 +470,51 @@ describe('integrated player events', () => {
     expect(counters().bridgeCalls).toEqual([])
   })
 
-  it('setPov is refused with the mvd2 key', async () => {
+  it('setPov on a dm2 is refused', async () => {
     const t = await setup()
     await t.started()
     const out = t.player.send({ kind: 'setPov', clientNum: 1 })
     expect(out).toEqual({ ok: false, error: { key: 'replays.player.error.povNeedsMvd2' } })
+    expect(counters().bridgeCalls).toEqual([])
+  })
+
+  it('setPov reaches the bridge as a client number', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ mvd: 1, players: ROSTER })
+    expect(t.player.send({ kind: 'setPov', clientNum: 1 })).toEqual({ ok: true, value: undefined })
+    expect(counters().bridgeCalls).toEqual([['q2l_set_pov', 1]])
+    expect(t.player.send({ kind: 'setPov', clientNum: 9 })).toEqual({
+      ok: false,
+      error: { key: 'replays.playback.error.invalidCommand' },
+    })
+  })
+
+  it('choosing a player reports the new point of view', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ mvd: 1, players: ROSTER })
+    expect(t.events).toEqual([{ kind: 'players', players: ROSTER }])
+    t.events.length = 0
+    t.player.send({ kind: 'setPov', clientNum: 1 })
+    t.frameWith()
+    expect(t.events).toEqual([{ kind: 'pov', pov: { clientNum: 1, name: 'FlowRival' } }])
+  })
+
+  it.each([
+    ['an older struct', { version: 1 }],
+    ['an engine built without MVD2', { formats: 1 }],
+  ])('%s is refused at load', async (_name, patch) => {
+    const t = await setup()
+    await t.load()
+    t.runFrame()
+    Object.assign(counters().state, patch)
+    counters().state.frameSeq += 1
+    t.runFrame()
+    t.hooks[0].onPlaying()
+    expect(t.events.filter((e) => e.kind === 'error' || e.kind === 'loaded')).toEqual([
+      { kind: 'error', key: 'replays.integrated.error.engineOutdated' },
+    ])
   })
 })
 
@@ -680,7 +726,10 @@ describe('integrated player locale', () => {
     const after = t.player.send({ kind: 'play' })
     keys.push(after.ok ? null : after.error.key)
     for (const e of t.events) if (e.kind === 'error') keys.push(e.key)
-    keys.push('replays.integrated.error.engineStartFailed')
+    keys.push(
+      'replays.integrated.error.engineStartFailed',
+      'replays.integrated.error.engineOutdated',
+    )
     expect(keys.every((k) => k !== null)).toBe(true)
     for (const key of keys) expect(textAt(key as string)).toEqual(expect.any(String))
   })

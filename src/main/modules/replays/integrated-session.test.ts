@@ -224,13 +224,14 @@ describe('preparing an integrated session', () => {
     expect((await empty.prepare('d1', 'q2')).ok).toBe(true)
   })
 
-  it('an mvd2 demo or an installation that is not the active one is refused', async () => {
+  it('an MVD2 demo is served to the integrated engine', async () => {
     const { root } = await fixture()
     const mvd = { ...CTF_DEMO, format: 'mvd2' as const }
-    expect(await session({ root, demos: [mvd] }).s.prepare('d1', 'q2')).toEqual({
-      ok: false,
-      error: { key: 'replays.player.unavailable.mvd2Integrated' },
-    })
+    expect((await session({ root, demos: [mvd] }).s.prepare('d1', 'q2')).ok).toBe(true)
+  })
+
+  it('an installation that is not the active one is refused', async () => {
+    const { root } = await fixture()
     expect(await session({ root, active: 'other' }).s.prepare('d1', 'q2')).toEqual({
       ok: false,
       error: { key: 'replays.play.unavailable.unsupportedEngine' },

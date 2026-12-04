@@ -11,6 +11,7 @@ import type { DiscoveredDemo } from '../modules/replays'
 import { refuse, type DomainResult, type Refusal } from '../types/common'
 import type { Installation, ValidationCheckId } from '../types/installation'
 import { STEAM_RUNNER_CHOICE } from '../types/runner'
+import { INTEGRATED_CAPABILITIES } from './player-api'
 import type { PlayerMode } from './player-mode'
 
 export const DEMO_BASE_GAME_DIR = 'baseq2'
@@ -30,7 +31,7 @@ export type DemoPlayReasonKey =
   | 'replays.play.unavailable.gameRunning'
   | 'replays.play.unavailable.unsafeName'
   | 'replays.player.unavailable.noBasePaks'
-  | 'replays.player.unavailable.mvd2Integrated'
+  | 'replays.player.unavailable.formatIntegrated'
 
 /** `acknowledgeable` marks a warning, not a blocker: playing is allowed once the user has acknowledged it (`acknowledgeModMissing`). */
 export type DemoPlayRefusal = Refusal<DemoPlayReasonKey> & { acknowledgeable?: true }
@@ -72,6 +73,8 @@ export interface DemoPlayInput {
   gameRunning: boolean
   /** The user has seen the "mod not fully installed" warning and plays anyway. */
   acknowledgeModMissing?: boolean
+  /** Formats the integrated engine plays; defaults to what it advertises. */
+  integratedFormats?: readonly DiscoveredDemo['format'][]
 }
 
 const SAFE_FILE_NAME = /^[A-Za-z0-9_.-]+$/
@@ -177,7 +180,8 @@ function integratedEligibility(input: DemoPlayInput): DemoPlayIntegratedEligibil
     return refuse('replays.player.unavailable.noBasePaks')
   }
   if (gameRunning) return refuse('replays.play.unavailable.gameRunning')
-  if (demo.format === 'mvd2') return refuse('replays.player.unavailable.mvd2Integrated')
+  const formats = input.integratedFormats ?? INTEGRATED_CAPABILITIES.formats
+  if (!formats.includes(demo.format)) return refuse('replays.player.unavailable.formatIntegrated')
   const gameDir = demoGameDir(demo)
   const warning = modMissingWarning(active, gameDir, input)
   if (warning) return warning

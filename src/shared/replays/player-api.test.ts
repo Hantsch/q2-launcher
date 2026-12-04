@@ -80,6 +80,7 @@ const validEvents: unknown[] = [
   { kind: 'speed', value: 2 },
   { kind: 'map', map: 'q2dm2' },
   { kind: 'pov', pov: { clientNum: 3, name: 'Bob' } },
+  { kind: 'players', players: [{ clientNum: 0, name: 'Ann' }] },
   { kind: 'hud', stats: { health: 100, armor: 50, ammo: 10, frags: 2 } },
   { kind: 'volume', percent: 55, muted: false },
   { kind: 'finished' },
@@ -135,6 +136,7 @@ describe('player capabilities', () => {
       volume: true,
       hud: true,
       export: false,
+      pov: false,
       formats: ['dm2', 'mvd2'],
     })
     expect(R1Q2_CAPABILITIES).toEqual({
@@ -144,6 +146,7 @@ describe('player capabilities', () => {
       volume: false,
       hud: false,
       export: false,
+      pov: false,
       formats: ['dm2'],
     })
     expect(INTEGRATED_CAPABILITIES).toEqual({
@@ -153,7 +156,8 @@ describe('player capabilities', () => {
       volume: true,
       hud: true,
       export: true,
-      formats: ['dm2'],
+      pov: true,
+      formats: ['dm2', 'mvd2'],
     })
   })
 
@@ -264,5 +268,33 @@ describe('reducePlayerView', () => {
     view = reducePlayerView(view, pos(5))
     expect(view.paused).toBe(true)
     expect(reducePlayerView(view, pos(6)).paused).toBe(false)
+  })
+})
+
+describe('player contract: point of view', () => {
+  it('setPov takes a non-negative client number', () => {
+    expect(playerCommandSchema.safeParse({ kind: 'setPov', clientNum: 3 }).success).toBe(true)
+    expect(playerCommandSchema.safeParse({ kind: 'setPov', clientNum: -1 }).success).toBe(false)
+    expect(playerCommandSchema.safeParse({ kind: 'setPov', clientNum: 1.5 }).success).toBe(false)
+  })
+
+  it('integrated mode declares mvd2 among its formats', () => {
+    expect(INTEGRATED_CAPABILITIES.formats).toContain('mvd2')
+    expect(INTEGRATED_CAPABILITIES.pov).toBe(true)
+  })
+
+  it('engine mode cannot choose the point of view', () => {
+    const key = 'replays.player.unavailable.povEngineMode'
+    expect(unavailableReason(ENGINE_MODE_CAPABILITIES, 'pov')).toBe(key)
+    expect(unavailableReason(R1Q2_CAPABILITIES, 'pov')).toBe(key)
+    expect(unavailableReason(INTEGRATED_CAPABILITIES, 'pov')).toBeNull()
+  })
+
+  it('a players event replaces the roster in the view', () => {
+    const a = { clientNum: 0, name: 'Ann' }
+    const b = { clientNum: 1, name: 'Bob' }
+    const first = reducePlayerView(null, { kind: 'players', players: [a, b] })
+    expect(first.players).toEqual([a, b])
+    expect(reducePlayerView(first, { kind: 'players', players: [b] }).players).toEqual([b])
   })
 })

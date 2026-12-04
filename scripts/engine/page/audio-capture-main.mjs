@@ -13,7 +13,7 @@ const PAGE_DIR = dirname(fileURLToPath(import.meta.url))
 const DEMO = process.env.Q2L_AUDIO_DEMO
 const HARD_TIMEOUT_MS = 300_000
 
-if (!DEMO || !/^[\w-]+$/.test(DEMO)) {
+if (!DEMO || !/^[\w-]+(\.mvd2)?$/.test(DEMO)) {
   console.error('test:engine: start it through scripts/engine/test-engine.mjs')
   process.exit(2)
 }

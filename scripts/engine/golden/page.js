@@ -26,7 +26,7 @@ async function main() {
   const config = await (await fetch('config.json')).json()
   const { engine, gl, glRenderer, demoState, playDemo } = await bootEngine(config, {
     // Flares fade by occlusion-query results that arrive asynchronously, so they depend on timing.
-    extraArgs: ['+set', 'cl_flares', '0'],
+    extraArgs: ['+set', 'cl_flares', '0', ...config.extraArgs],
     extraExports: ['_q2l_seed'],
   })
   assertSwiftShader(glRenderer)
@@ -56,7 +56,12 @@ async function main() {
   const hashes1 = []
   const hashes2 = []
 
-  const play = async (onSample) => {
+  const play = async (onSample, replay = false) => {
+    // The MVD server outlives its demo: a second play must start from a disconnected client.
+    if (replay && config.disconnectBeforeReplay) {
+      engine.ccall('q2l_console', null, ['string'], ['disconnect\n'])
+      for (let i = 0; i < 3; i++) engine._q2l_step(17)
+    }
     // Seeding follows init (and precedes each replay) because the engine consumes the generator.
     engine._q2l_seed(config.seed)
     playDemo()
@@ -94,7 +99,7 @@ async function main() {
       }
     }
     run1.delete(frame)
-  })
+  }, true)
 
   if (config.breakFrame !== null && !breakApplied)
     throw new Error(`break frame ${config.breakFrame} was not reached`)

@@ -40,8 +40,11 @@ const RAW_DIR = join(OUT_DIR, 'raw')
 const layout = JSON.parse(readFileSync(join(REPO_ROOT, 'engine', 'q2l_state_layout.json'), 'utf8'))
 const golden = existsSync(GOLDEN_FILE) ? JSON.parse(readFileSync(GOLDEN_FILE, 'utf8')) : null
 
+// The page config; `demo` is the name the engine's `demo` command gets (an MVD2 needs its extension).
 const CONFIG = JSON.stringify({
-  demo: DEMO,
+  demo: process.env.Q2L_GOLDEN_PLAY ?? DEMO,
+  extraArgs: JSON.parse(process.env.Q2L_GOLDEN_ARGS || '[]'),
+  disconnectBeforeReplay: process.env.Q2L_GOLDEN_MVD === '1',
   demoStateOffset: layout.fields.demo_state.offset,
   canvasWidth: GOLDEN_SETUP.width,
   canvasHeight: GOLDEN_SETUP.height,

@@ -17,7 +17,7 @@ version section when a release actually ships.
 - The installer and the AppImage bring the integrated demo player's engine along.
 - Integrated playback shows the map, the watched player and their health, armor, ammo and frags.
 - Demo playback: a HUD menu turns 2D, status bar, crosshair, chat, demo bar and pause on or off.
-- Demos can play inside the launcher, with sound, seek, speed, frame steps, cinema and fullscreen (experimental), switchable in Settings.
+- Demos can play inside the launcher, with sound, seek, speed, frame steps, cinema and fullscreen (experimental), including MVD2 demos with a player picker, switchable in Settings.
 - Record a live clip of integrated playback with one click.
 - Export a demo or a part of it as MP4 video with sound, with HUD, quality, speed and file name options.
 

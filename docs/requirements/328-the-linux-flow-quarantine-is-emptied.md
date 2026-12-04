@@ -113,7 +113,7 @@ fix rounds go back to the D that owns the flow.
   (`:103-138`); `vid_fullscreen 1/0`, keys hint, locked controls, quit stay shared.
   `replays-stage-follow`: on Linux assert the launch line carries `vid_geometry` (as
   `replays-stage-x11-unreachable.mjs:67-82`) and that the engine command/window logs get no `set
-  vid_geometry`; Windows assertions unchanged. `replays-volume`: "last value wins" (`0.3`) on both;
+vid_geometry`; Windows assertions unchanged. `replays-volume`: "last value wins" (`0.3`) on both;
   the `sent < burst.length` coalescing check only on win32 (`:~120-126`). Branch inline on
   `process.platform` as `scripts/flows/replays-stop.mjs:94` does. Remove the four entries.
 - **D7 — The quarantine is empty on Linux and the docs say so.** Run

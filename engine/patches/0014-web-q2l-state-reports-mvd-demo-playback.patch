@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 14/16] web: q2l state reports MVD demo playback
+
+An MVD demo is not cls.demo: demo hands it to the local MVD server and the client watches it over loopback. While it plays, q2l_state_t takes its position, progress, pause and loading state from MVD_GetDemoStatus.
+---
+ src/unix/q2l_bridge.c | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)
+
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+index 9012510..7a2844f 100644
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -140,6 +140,30 @@ void q2l_write_state(void)
+     s->speed = timescale->value;
+     s->pov_client = pov;
+ 
++#if USE_MVD_CLIENT
++    // An MVD demo is not cls.demo: `demo` hands it to the local MVD server
++    // (mvdplay), and the client watches it as an ordinary loopback client.
++    // Playing means both halves run: the server reads the demo and the client
++    // is active on loopback. (story 319)
++    {
++        float progress;
++        bool mvd_paused;
++        int framenum;
++
++        if (!q2l_error_mark && !cls.demo.playback &&
++            MVD_GetDemoStatus(&progress, &mvd_paused, &framenum)) {
++            if (cls.state == ca_active && cls.serverAddress.type == NA_LOOPBACK)
++                s->demo_state = Q2L_DEMO_PLAYING;
++            else
++                s->demo_state = Q2L_DEMO_LOADING;
++            s->frames_read = framenum;
++            s->position_ms = framenum * 100;
++            s->file_progress = progress;
++            s->paused = mvd_paused;
++        }
++    }
++#endif
++
+     if (pov >= 0 && pov < MAX_CLIENTS)
+         Q_strlcpy(s->pov_name, cl.clientinfo[pov].name, sizeof(s->pov_name));
+     else

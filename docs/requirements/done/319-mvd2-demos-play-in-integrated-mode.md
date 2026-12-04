@@ -1,7 +1,7 @@
 ---
 id: 319
 title: MVD2 demos play in integrated mode
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -39,28 +39,28 @@ seeking.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `npm run engine:build` exits 0 with the adopted MVD patches.
-- [ ] **AC2** — An MVD2 demo played in integrated mode plays in the canvas, and
+- [x] **AC1** — `npm run engine:build` exits 0 with the adopted MVD patches.
+- [x] **AC2** — An MVD2 demo played in integrated mode plays in the canvas, and
       `capabilities.formats` contains `mvd2` (`npm run ui:flow -- replays-play-mvd2-integrated`,
       fake engine).
-- [ ] **AC3** — The earlier hint "MVD2 demos play in engine mode for now" no longer shows.
-- [ ] **AC4** — Pause, seek (±10 s, click seek) and speed act on a running MVD2 within the next
+- [x] **AC3** — The earlier hint "MVD2 demos play in engine mode for now" no longer shows.
+- [x] **AC4** — Pause, seek (±10 s, click seek) and speed act on a running MVD2 within the next
       frame.
-- [ ] **AC5** — Internally `mvdpause` / `mvdseek` run through the bridge (`q2l_set_paused` /
+- [x] **AC5** — Internally `mvdpause` / `mvdseek` run through the bridge (`q2l_set_paused` /
       `q2l_seek` recognise the format), never as a free console line from JS.
-- [ ] **AC6** — Choosing a player from the list makes the camera follow them, and the `pov`
+- [x] **AC6** — Choosing a player from the list makes the camera follow them, and the `pov`
       event reports name and `clientNum`.
-- [ ] **AC7** — `player-api.ts` has the command `{ kind: 'setPov'; clientNum: number }`
+- [x] **AC7** — `player-api.ts` has the command `{ kind: 'setPov'; clientNum: number }`
       (`npx vitest run src/shared/replays/player-api.test.ts`), and `setPov` reaches the bridge
       (`npx vitest run src/renderer/src/modules/replays/integrated/integrated-player.test.ts`).
-- [ ] **AC8** — In engine mode the POV capability is `false` and the control is visibly disabled
+- [x] **AC8** — In engine mode the POV capability is `false` and the control is visibly disabled
       with its reason.
-- [ ] **AC9** — Exporting an MVD2 meets the same golden-frame and A/V criteria as `.dm2` (engine
+- [x] **AC9** — Exporting an MVD2 meets the same golden-frame and A/V criteria as `.dm2` (engine
       lane with an MVD2 test demo on a shareware map; `npm run test:engine -- --only=mvd2`).
-- [ ] **AC10** — The web build opens no real sockets: the stub counts calls and expects 0 real
+- [x] **AC10** — The web build opens no real sockets: the stub counts calls and expects 0 real
       opens.
-- [ ] **AC11** — Engine-mode MVD2 is unchanged (`npm run ui:flow -- replays-play-mvd2` green).
-- [ ] **AC12** — The Limitations section of `docs/systems/replays-module.md` is updated.
+- [x] **AC11** — Engine-mode MVD2 is unchanged (`npm run ui:flow -- replays-play-mvd2` green).
+- [x] **AC12** — The Limitations section of `docs/systems/replays-module.md` is updated.
 
 ## Open Questions
 
@@ -344,3 +344,16 @@ Estimate: 5 points (spike 311). Order is the deliverable order; D6 can run in pa
   switching player and seeking — needs retail `q2dm1` data, which the lane may not hold (R13).
 
 ## Done
+
+MVD2 demos now play in integrated mode: engine patches 0014-0016 (MVD-aware pause/seek, `q2l_set_pov`, struct v2 with formats, roster and socket counters, no server sockets), the contract and adapter read v2 and refuse an outdated engine, eligibility checks the engine's formats, and the timeline has a player picker (disabled with a visible reason in engine mode). The engine lane has a two-player MVD2 on shareware `demo1` and an `--only mvd2` case.
+
+Change type: feat
+
+Commit message: `319: MVD2 demos play in integrated mode — patches 0014-0016, struct v2, setPov + PovMenu, mvd2 engine-lane case and golden (recorded with --update from two equal plays; the replay starts from a disconnected client)`
+
+Verification (narrow gate): build, lint, typecheck, `vitest --changed HEAD` (2018 tests), design-scan, `check:docs`, `vitest run scripts/engine` green; `npm run engine:build` green (D1); `test:engine -- --only=mvd2` green (golden 59/59, self-check 59/59, audio 300/300, stub calls 1, real opens 0, pause/seek/speed/POV checks). The `ui:flows --affected` slices exceeded the agent call limit (INCONCLUSIVE), so the named flows were run singly: `replays-play-mvd2-integrated`, `replays-play-mvd2`, `replays-play-integrated` all OK. Review: default tier, 1 cycle, findings fixed (stale comments, TD-110 closed, systems doc). Full gate pending.
+AC -> test: AC1 bridge-patch layout test + engine:build; AC2/AC3/AC4/AC6/AC8/AC11 flows + units as mapped; AC5, AC10 bridge-patch tests; AC7 player-api/integrated-player tests; AC9 golden.test + `--only=mvd2`; AC12 check:docs. Manual residue: retail `q2dm1` fixture watch (R13).
+
+Decisions: the nondeterminism source (second play inherited the MVD channel, a client stuck in the MVD waiting room) was fixed in the capture page (`disconnect` + 3 steps before the replay, `mvd_default_map demo1`) with no mask, tolerance or skipped frame; speed check runs through `_q2l_frame` (`q2l_step` ignores timescale) with +-200 ms; `pov_client` is -1 while an MVD demo follows nobody; percent seek runs `mvdseek N%` (upstream accepts it); `Menu` items gained an optional `testId`; `spikes/281-engine-build/RESULT.md` patch count updated (docs test pins it); demo fixture helper gained `format: 'dm2'`. Known: the POV reason reads "Only MVD2 demos..." for an MVD2 before its roster arrives; the picker is not shown in fullscreen.
+
+tiers: D 8 / hard 1 · review default · cycles 1 · agents 10

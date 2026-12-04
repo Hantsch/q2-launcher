@@ -3,12 +3,14 @@
 Real demos recorded with native Q2PRO on the shareware data, so engine tests play back a genuine
 recording rather than one synthesized by a writer under test.
 
-| File                   | What it is                                                    |
-| ---------------------- | ------------------------------------------------------------- |
-| `move-fire.dm2`        | The recording, as Q2PRO wrote it.                             |
-| `move-fire.dm2.gz`     | The same bytes, `gzip -9 -n`; gunzips to `move-fire.dm2`.     |
-| `record-move-fire.cfg` | The script that drove the recording.                          |
-| `test-demos.test.ts`   | Reads every demo's header and checks the length (`npm test`). |
+| File                       | What it is                                                    |
+| -------------------------- | ------------------------------------------------------------- |
+| `move-fire.dm2`            | The recording, as Q2PRO wrote it.                             |
+| `move-fire.dm2.gz`         | The same bytes, `gzip -9 -n`; gunzips to `move-fire.dm2`.     |
+| `record-move-fire.cfg`     | The script that drove the recording.                          |
+| `two-players.mvd2`         | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.    |
+| `record-two-players-*.cfg` | `server`, `mover` and `idle`: the scripts that drove it.      |
+| `test-demos.test.ts`       | Reads every demo's header and checks the length (`npm test`). |
 
 `pause-section.dm2` is not recorded yet.
 
@@ -23,6 +25,35 @@ recording rather than one synthesized by a writer under test.
   - 130–145 (after turning left)
   - 175–195 (turning right)
 - Between them the player walks (`+forward`) and turns (`+left`, `+right`); the last ~10 s are idle.
+
+## two-players.mvd2
+
+- MVD2 (Q2PRO's multi-view demo, protocol 37, version 2010), map `demo1`, game dir `baseq2`,
+  deathmatch 1. About 300 frames at 10 Hz = 30 s, 17.9 KB, stored plain (not gzipped).
+- Two players, client numbers as in the configstrings (`CS_PLAYERSKINS` + n):
+  - client 0: `RecMover` — walks, turns and fires (the same pattern as `move-fire`).
+  - client 1: `RecIdle` — stands still.
+- The server runs a dedicated MVD recorder, so there is no in-game local player; the demo's own
+  spectator slot is the MVD dummy (`clientNum -1`).
+
+### How it was recorded
+
+Same native Q2PRO, `basedir`, `libdir` and scratch `homedir` as above (one scratch home per
+process, the three `record-two-players-*.cfg` copied into each `baseq2\`). `dedicated` can only be
+set on the command line. Start the server, then RecMover about 6 s later (so it takes slot 0), then
+RecIdle 2 s after that:
+
+```sh
+COMMON='+set basedir C:/Users/<you>/AppData/Local/q2l-engine-test +set libdir C:/Games/Q2Pro +set game ""'
+q2pro.exe $COMMON +set dedicated 1 +set homedir <tmp>/home  +exec record-two-players-server.cfg
+q2pro.exe $COMMON +set homedir <tmp>/home2 +exec record-two-players-mover.cfg
+q2pro.exe $COMMON +set homedir <tmp>/home3 +exec record-two-players-idle.cfg
+```
+
+The server cfg sets `deathmatch 1`, `sv_mvd_enable 1`, loads `demo1`, waits 10 s, runs
+`mvdrecord two-players`, waits 30 s, `mvdstop` and `quit`. The two client processes never quit
+themselves; kill them once the server has exited. The demo was copied unchanged from
+`<tmp>\home\baseq2\demos\two-players.mvd2`.
 
 ## Data
 

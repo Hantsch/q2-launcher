@@ -48,6 +48,7 @@ export const playerCapabilitiesSchema = z.strictObject({
   volume: z.boolean(),
   hud: z.boolean(),
   export: z.boolean(),
+  pov: z.boolean(),
   formats: z.array(demoFormatSchema).readonly(),
 })
 export type PlayerCapabilities = z.infer<typeof playerCapabilitiesSchema>
@@ -108,6 +109,7 @@ export const playerEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('speed'), value: z.number() }),
   z.strictObject({ kind: z.literal('map'), map: z.string() }),
   z.strictObject({ kind: z.literal('pov'), pov: povInfoSchema }),
+  z.strictObject({ kind: z.literal('players'), players: z.array(povInfoSchema).max(32) }),
   z.strictObject({ kind: z.literal('hud'), stats: hudStatsSchema }),
   z.strictObject({ kind: z.literal('volume'), ...replaysPlaybackVolumeSchema.shape }),
   z.strictObject({ kind: z.literal('finished') }),
@@ -136,6 +138,7 @@ export const ENGINE_MODE_CAPABILITIES = Object.freeze({
   volume: true,
   hud: true,
   export: false,
+  pov: false,
   formats: Object.freeze(['dm2', 'mvd2'] as const),
 } as const) satisfies PlayerCapabilities
 
@@ -146,6 +149,7 @@ export const R1Q2_CAPABILITIES = Object.freeze({
   volume: false,
   hud: false,
   export: false,
+  pov: false,
   formats: Object.freeze(['dm2'] as const),
 } as const) satisfies PlayerCapabilities
 
@@ -156,10 +160,11 @@ export const INTEGRATED_CAPABILITIES = Object.freeze({
   volume: true,
   hud: true,
   export: true,
-  formats: Object.freeze(['dm2'] as const),
+  pov: true,
+  formats: Object.freeze(['dm2', 'mvd2'] as const),
 } as const) satisfies PlayerCapabilities
 
-export type PlayerFeature = 'seek' | 'speed' | 'step' | 'volume' | 'hud' | 'export'
+export type PlayerFeature = 'seek' | 'speed' | 'step' | 'volume' | 'hud' | 'export' | 'pov'
 
 export const PLAYER_FEATURES = [
   'seek',
@@ -168,6 +173,7 @@ export const PLAYER_FEATURES = [
   'volume',
   'hud',
   'export',
+  'pov',
 ] as const satisfies readonly PlayerFeature[]
 
 /** Each feature's i18n key as a visible literal; a new `PlayerFeature` without an entry fails the build. */
@@ -178,7 +184,11 @@ export const UNAVAILABLE_REASON_KEYS = {
   volume: 'replays.player.unavailable.volumeR1q2',
   hud: 'replays.player.unavailable.hudR1q2',
   export: 'replays.player.unavailable.exportEngineMode',
+  pov: 'replays.player.unavailable.povEngineMode',
 } as const satisfies Record<PlayerFeature, `replays.player.unavailable.${string}`>
+
+/** Why a loaded demo offers no player choice although the mode does. */
+export const POV_NEEDS_MVD2_KEY = 'replays.player.unavailable.povNeedsMvd2'
 
 export function unavailableReason(
   capabilities: PlayerCapabilities,
@@ -196,6 +206,7 @@ export type PlayerView = {
   speed: number
   map: string | null
   pov: PovInfo | null
+  players: PovInfo[]
   error: { key: string; params?: Record<string, string> } | null
   /** Consecutive position events that did not advance; feed the view back as `prev`. */
   stillCount: number
@@ -212,6 +223,7 @@ export const INITIAL_PLAYER_VIEW: PlayerView = Object.freeze({
   speed: 1,
   map: null,
   pov: null,
+  players: [],
   error: null,
   stillCount: 0,
   pauseReported: false,
@@ -245,6 +257,7 @@ export function reducePlayerView(prev: PlayerView | null, event: PlayerEvent): P
         map: event.map,
         durationMs: positiveOrNull(event.durationMs) ?? view.durationMs,
         pov: event.pov,
+        players: [],
         ended: false,
         error: null,
       }
@@ -252,6 +265,8 @@ export function reducePlayerView(prev: PlayerView | null, event: PlayerEvent): P
       return { ...view, map: event.map }
     case 'pov':
       return { ...view, pov: event.pov }
+    case 'players':
+      return { ...view, players: event.players }
     case 'finished':
     case 'ended':
       return { ...view, ended: true }

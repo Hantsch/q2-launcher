@@ -48,11 +48,16 @@ export interface FakeEngineState {
   map: string
   povName: string
   error: string
+  formats: number
+  mvd: number
+  netStubCalls: number
+  netRealOpens: number
+  players: { clientNum: number; name: string }[]
 }
 
 // Copy of the q2l_state_t layout, kept local so this file needs no imports.
 const STATE_PTR = 1024
-const STATE_SIZE = 404
+const STATE_SIZE = 1576
 /** The length the fake engine gives every demo; the fixture demo is at least this long for an export. */
 export const FAKE_DURATION_MS = 60000
 
@@ -126,7 +131,7 @@ const factory: EngineFactory = (args) => {
       return counters.state.positionMs
     },
     state: {
-      version: 1,
+      version: 2,
       frameSeq: 0,
       demoState: 0,
       positionMs: 0,
@@ -141,6 +146,11 @@ const factory: EngineFactory = (args) => {
       map: '',
       povName: '',
       error: '',
+      formats: 3,
+      mvd: 0,
+      netStubCalls: 0,
+      netRealOpens: 0,
+      players: [],
     },
   })
   counters.instances += 1
@@ -153,6 +163,7 @@ const factory: EngineFactory = (args) => {
 
   let game = 'baseq2'
   let demoLoaded = false
+  let pendingPov: number | null = null
   let demoEof = 0
   let capturing = false
   let captureTone = 0
@@ -195,12 +206,21 @@ const factory: EngineFactory = (args) => {
       return
     }
     clearDemo()
+    const mvdDemo = name.endsWith('.mvd2')
+    pendingPov = null
     demoLoaded = true
     Object.assign(counters.state, {
       map: 'q2ctf1',
       povClient: 0,
       povName: 'FlowPlayer',
       stats: [100, 50, 25, 3],
+      mvd: mvdDemo ? 1 : 0,
+      players: mvdDemo
+        ? [
+            { clientNum: 0, name: 'FlowPlayer' },
+            { clientNum: 1, name: 'FlowRival' },
+          ]
+        : [],
     })
     counters.state.positionMs = 0
     lastFrameMs = null
@@ -312,6 +332,15 @@ const factory: EngineFactory = (args) => {
     writeCString(52, 64, s.map)
     writeCString(116, 32, s.povName)
     writeCString(148, 256, s.error)
+    view.setUint32(at(404), s.formats, true)
+    view.setInt32(at(408), s.mvd, true)
+    view.setUint32(at(412), s.netStubCalls, true)
+    view.setUint32(at(416), s.netRealOpens, true)
+    view.setInt32(at(420), s.players.length, true)
+    s.players.forEach((p, i) => {
+      view.setInt32(at(424 + i * 36), p.clientNum, true)
+      writeCString(424 + i * 36 + 4, 32, p.name)
+    })
   }
   const bridge = (name: string, ...args: number[]): void => {
     counters.bridgeCalls.push([name, ...args])
@@ -336,6 +365,11 @@ const factory: EngineFactory = (args) => {
       if (mode === 0) s.positionMs += value
       else if (mode === 1) s.positionMs = value
       else s.positionMs = Math.round((value / 100) * FAKE_DURATION_MS)
+    },
+    // The engine follows on its next frame, as the real MVD server does.
+    _q2l_set_pov: (clientNum) => {
+      bridge('q2l_set_pov', clientNum)
+      pendingPov = clientNum
     },
     _q2l_set_speed: (scale) => {
       bridge('q2l_set_speed', scale)
@@ -452,6 +486,13 @@ const factory: EngineFactory = (args) => {
       if (demoLoaded && s.paused === 0 && lastFrameMs !== null)
         s.positionMs += Math.max(0, nowMs - lastFrameMs) * s.speed
       lastFrameMs = nowMs
+      const target =
+        pendingPov === null ? undefined : s.players.find((p) => p.clientNum === pendingPov)
+      pendingPov = null
+      if (target) {
+        s.povClient = target.clientNum
+        s.povName = target.name
+      }
       if (demoLoaded) counters.state.frameSeq += 1
       publishState()
       paint()

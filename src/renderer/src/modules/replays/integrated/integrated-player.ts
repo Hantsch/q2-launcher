@@ -12,7 +12,7 @@ import { fail, ok, type Outcome } from '@shared/types'
 import { engineLoader } from './engine-loader'
 import { createEngineCapture, type EngineCapture } from './engine-capture'
 import { runConsole, type EngineHost, type RawEngineModule } from './engine-module'
-import { readState, type EngineState } from './engine-state'
+import { FORMAT_BITS, STATE_VERSION, readState, type EngineState } from './engine-state'
 import { mapEngineError } from './errors'
 import {
   holdIntegratedAudio,
@@ -30,6 +30,7 @@ const STEP_WHILE_PLAYING = 'replays.player.error.stepWhilePlaying'
 const POV_NEEDS_MVD2 = 'replays.player.error.povNeedsMvd2'
 const BUSY_EXPORTING = 'replays.player.error.busyExporting'
 const ENGINE_START_FAILED = 'replays.integrated.error.engineStartFailed'
+const ENGINE_OUTDATED = 'replays.integrated.error.engineOutdated'
 const GPU_LOST = 'replays.integrated.error.gpuLost'
 
 const DEMO_FINISHED = 3
@@ -83,6 +84,13 @@ type Control = Exclude<PlayerCommand, { kind: 'load' | 'unload' }>
 const povOf = (s: EngineState): PovInfo | null =>
   s.povClient >= 0 ? { clientNum: s.povClient, name: s.povName } : null
 
+const samePlayers = (a: PovInfo[], b: PovInfo[]): boolean =>
+  a.length === b.length && a.every((p, i) => p.clientNum === b[i].clientNum && p.name === b[i].name)
+
+const engineSupportsPlayer = (s: EngineState): boolean =>
+  s.version === STATE_VERSION &&
+  INTEGRATED_CAPABILITIES.formats.every((format) => (s.formats & FORMAT_BITS[format]) !== 0)
+
 const sameStats = (a: EngineState['stats'], b: EngineState['stats']): boolean =>
   a.every((v, i) => v === b[i])
 
@@ -134,6 +142,7 @@ export function createIntegratedPlayer(
       const pov = povOf(s)
       if (pov) emit({ kind: 'pov', pov })
     }
+    if (!samePlayers(s.players, prev.players)) emit({ kind: 'players', players: s.players })
     if (!sameStats(s.stats, prev.stats)) {
       const [health, armor, ammo, frags] = s.stats
       emit({ kind: 'hud', stats: { health, armor, ammo, frags } })
@@ -223,6 +232,10 @@ export function createIntegratedPlayer(
       const mod = module
       if (!live(gen) || !mod) return
       const s = readState(mod.HEAPU8, mod._q2l_state())
+      if (!engineSupportsPlayer(s)) {
+        emit({ kind: 'error', key: ENGINE_OUTDATED })
+        return
+      }
       if (s.errorSeq > errorBase) {
         emit(mapEngineError(s.error, s.demoState))
         return
@@ -232,6 +245,7 @@ export function createIntegratedPlayer(
       // The loaded position counts as emitted; only a later change is a position event.
       lastPosition = { at: Number.NEGATIVE_INFINITY, positionMs: s.positionMs }
       emit({ kind: 'loaded', map: s.map, durationMs, pov: povOf(s) })
+      if (s.players.length > 0) emit({ kind: 'players', players: s.players })
       if (startAtMs !== undefined && live(gen)) mod._q2l_seek(1, startAtMs)
     },
     onRefused: ({ key, params }) => {
@@ -348,8 +362,13 @@ export function createIntegratedPlayer(
         }
         break
       }
-      case 'setPov':
-        return fail(POV_NEEDS_MVD2)
+      case 'setPov': {
+        if (!snapshot || snapshot.mvd === 0) return fail(POV_NEEDS_MVD2)
+        if (!snapshot.players.some((p) => p.clientNum === command.clientNum))
+          return fail(INVALID_COMMAND)
+        mod._q2l_set_pov(command.clientNum)
+        break
+      }
       case 'console':
         if (!checkLine(command.line).ok) return fail(INVALID_COMMAND)
         runConsole(mod, command.line)

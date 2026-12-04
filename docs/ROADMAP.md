@@ -3,7 +3,7 @@
 ## Where we stand
 
 _As of 2026-12-04._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Current: Phase 12, milestones 12.1–12.4, 12.6 and design baseline A done; 12.5 is built except story 307, which waits on an A/V test demo (TD-104).
-Last finished: [S43](sprints/done/S43/review.md) (311–315) on `dev`: broken demos and GPU resets end in a clear message, live clips, map/POV/HUD line, ffmpeg export behind a dev flag, MVD2 spike Go for 319 (determinism cause unmeasured, TD-110); 330 is blocked (MashedD master has no web target). [S42](sprints/done/S42/review.md) added AAC sound and fullscreen.
+Last finished: [S43](sprints/done/S43/review.md) (311–315) on `dev`: broken demos and GPU resets end in a clear message, live clips, map/POV/HUD line, ffmpeg export behind a dev flag, MVD2 spike Go for 319; 330 is blocked (MashedD master has no web target). [S42](sprints/done/S42/review.md) added AAC sound and fullscreen.
 Next: `/sprint S44` (12.7, 319 first); S45–S46 are design B and C. Merging `dev` is the user's.
 Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327), pushing `dev`, the manual residue in the testplans of [S43](sprints/done/S43/testplan.md), [S36](sprints/done/S36/testplan.md), [S37](sprints/done/S37/testplan.md), S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md), and the GitHub half of 234 AC3.
 

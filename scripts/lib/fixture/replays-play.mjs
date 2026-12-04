@@ -447,8 +447,11 @@ export const REPLAYS_PLAY_MVD2_GZ_DEMO = 'tourney.mvd2.gz'
 
 export const REPLAYS_PLAY_MVD2_GAME_DIR = 'opentdm'
 
-export function writeReplaysPlayMvd2Fixture(variant) {
-  const result = writeReplaysPlayFixture(variant)
+export function writeReplaysPlayMvd2Fixture(
+  variant,
+  writeBase = () => writeReplaysPlayFixture(variant),
+) {
+  const result = writeBase()
   // The PFAU recording's header names game dir `opentdm`, so the Q2PRO install must have that mod.
   mkdirSync(join(result.installRoot, REPLAYS_PLAY_MVD2_GAME_DIR), { recursive: true })
   writeFileSync(

@@ -32,7 +32,6 @@ const NOT_FOUND = 'replays.play.error.notFound'
 const FILE_MISSING = 'replays.play.error.fileMissing'
 const GAME_DIR_MISSING = 'replays.play.error.gameDirMissing'
 const UNSAFE_NAME = 'replays.play.unavailable.unsafeName'
-const MVD2 = 'replays.player.unavailable.mvd2Integrated'
 const MISSING_DATA = 'replays.integrated.error.missingData'
 const DATA_TOO_LARGE = 'replays.integrated.error.dataTooLarge'
 const GAME_DIR_OUTSIDE = 'replays.integrated.error.gameDirOutside'
@@ -312,7 +311,6 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     if (!installation || installation.id !== deps.activeInstallationId()) {
       return fail(WRONG_INSTALLATION)
     }
-    if (demo.format === 'mvd2') return fail(MVD2)
     const demoName = stagedFileName({ ...demo, archiveEntry: file.archiveEntry })
     if (!SAFE_FILE_NAME.test(demoName)) return fail(UNSAFE_NAME)
 

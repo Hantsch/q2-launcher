@@ -254,6 +254,7 @@
       "playInEngineMode": "Play in engine mode",
       "error": {
         "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
+        "engineOutdated": "The built-in engine is out of date. Rebuild or reinstall the launcher.",
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
         "loadFailed": "The demo could not be loaded into the launcher.",
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
@@ -270,6 +271,9 @@
         "map": "Map: {{map}}",
         "mapPov": "Map: {{map}} · POV: {{name}}",
         "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}"
+      },
+      "pov": {
+        "label": "Watch player"
       },
       "hud": {
         "label": "HUD",
@@ -289,7 +293,9 @@
       },
       "unavailable": {
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
-        "mvd2Integrated": "MVD2 demos play in engine mode for now",
+        "formatIntegrated": "This demo format plays in engine mode.",
+        "povEngineMode": "Choosing a player needs integrated mode.",
+        "povNeedsMvd2": "Only MVD2 demos carry other players' views.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
         "liveInfoEngineMode": "Live player info is only available in integrated mode.",
         "exportEngineMode": "Export is only available in integrated mode.",

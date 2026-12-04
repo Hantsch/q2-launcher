@@ -36,6 +36,7 @@ function CheckMark() {
 
 export interface MenuItem {
   id: string
+  testId?: string
   label: string
   icon?: ReactNode
   hint?: string
@@ -179,6 +180,7 @@ export function Menu({
                 key={item.id}
                 role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
                 aria-checked={item.checked}
+                data-testid={item.testId}
                 type="button"
                 disabled={item.disabled}
                 onClick={() => {

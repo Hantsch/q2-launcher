@@ -15,7 +15,7 @@ Release builds carry the engine, About lists its licences, integrated mode has L
 
 - [x] 316 — Release builds ship the engine
 - [x] 317 — The engine's licences are met and shown
-- [ ] 319 — MVD2 demos play in integrated mode
+- [x] 319 — MVD2 demos play in integrated mode
 - [ ] 318 — Integrated-mode parity, flows and docs
 - [ ] 328 — The Linux flow quarantine is emptied
 

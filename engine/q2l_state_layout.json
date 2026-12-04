@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "size": 404,
+  "version": 2,
+  "size": 1576,
   "fields": {
     "version": { "offset": 0, "type": "u32", "count": 1 },
     "frame_seq": { "offset": 4, "type": "u32", "count": 1 },
@@ -16,6 +16,19 @@
     "error_seq": { "offset": 48, "type": "u32", "count": 1 },
     "map": { "offset": 52, "type": "char", "count": 64 },
     "pov_name": { "offset": 116, "type": "char", "count": 32 },
-    "error": { "offset": 148, "type": "char", "count": 256 }
+    "error": { "offset": 148, "type": "char", "count": 256 },
+    "formats": { "offset": 404, "type": "u32", "count": 1 },
+    "mvd": { "offset": 408, "type": "i32", "count": 1 },
+    "net_stub_calls": { "offset": 412, "type": "u32", "count": 1 },
+    "net_real_opens": { "offset": 416, "type": "u32", "count": 1 },
+    "player_count": { "offset": 420, "type": "i32", "count": 1 },
+    "players": { "offset": 424, "type": "player", "count": 32 }
+  },
+  "player": {
+    "size": 36,
+    "fields": {
+      "client_num": { "offset": 0, "type": "i32", "count": 1 },
+      "name": { "offset": 4, "type": "char", "count": 32 }
+    }
   }
 }

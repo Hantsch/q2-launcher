@@ -14,8 +14,13 @@
 // golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
 // (story 304, story 305, story 306, story 307, story 308, story 312, story 313)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg|mvd2>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
+//
+// The mvd2 case plays tests/engine/demos/two-players.mvd2 through the same golden path as a .dm2 and then
+// runs the audio-capture and bridge-control checks on it; it stays out of the default run and runs only
+// with --only mvd2. Its golden is tests/engine/golden/two-players.swiftshader.json: no mask, no tolerance.
+// (story 319)
 //
 // --update records the golden file from a run whose two plays agree (--only export-options: the
 // HUD-off golden, tests/engine/golden/<demo>.hud-off.swiftshader.json); --break-frame inverts a block
@@ -42,6 +47,8 @@ import {
   EXPORT_OPTIONS_CASE,
   EXPORT_OPTIONS_GOLDEN,
   GOLDEN_SETUP,
+  MVD2_CASE,
+  MVD2_DEMO,
   buildGolden,
   diffRgba,
   emsdkVersion,
@@ -88,6 +95,11 @@ const AUDIO_DEMO = 'move-fire'
 const AAC_TOLERANCE_S = 1024 / 48000
 // 5 s at 60 fps, the 300 frames the aac-tiers export has always taken.
 const AAC_TIERS_EXPORT = { range: { fromMs: 1000, toMs: 6000 }, fps: 60 }
+// The MVD server shows a waiting-room map between demos; its default (q2dm1) is not in the shareware paks,
+// so the second play of the same page would fail to load it.
+const MVD2_FILE = `${MVD2_DEMO}.mvd2`
+const MVD2_CONTROL_MAIN = fileURLToPath(new URL('./page/mvd2-control-main.mjs', import.meta.url))
+const MVD2_ARGS = ['+set', 'mvd_default_map', 'demo1']
 const { width, height } = GOLDEN_SETUP
 
 let args
@@ -107,15 +119,25 @@ const available = readdirSync(DEMOS_DIR)
 if (available.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
-const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE]
+const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, MVD2_CASE]
 if (args.only !== undefined && !CASES.includes(args.only) && !available.includes(args.only))
   fail(`unknown case ${args.only} - the cases are ${[...available, ...CASES].join(', ')}`)
 const picked = args.only ?? args.demo
-const demos = picked === undefined ? available : CASES.includes(picked) ? [] : [picked]
+const demos =
+  picked === MVD2_CASE
+    ? [MVD2_DEMO]
+    : picked === undefined
+      ? available
+      : CASES.includes(picked)
+        ? []
+        : [picked]
+const demoFile = (demo) => join(DEMOS_DIR, demo === MVD2_DEMO ? `${demo}.mvd2` : `${demo}.dm2`)
 // A golden recording or a single demo leaves the sound out.
 const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args.update)
 const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
+// A golden recording leaves the controls out, like it leaves the sound out.
+const runMvd2Extras = picked === MVD2_CASE && !args.update
 const runAvSync = picked === AV_SYNC_CASE
 const runCorruptDemo = picked === CORRUPT_DEMO_CASE
 const runExportFfmpeg = picked === EXPORT_FFMPEG_CASE
@@ -219,8 +241,11 @@ for (const demo of demos) {
   const code = await runElectron({
     Q2L_SPIKE_ENGINE_DIR: engineDir,
     Q2L_SPIKE_PAKS: JSON.stringify(paks),
-    Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
+    Q2L_SPIKE_DEMO: demoFile(demo),
     Q2L_GOLDEN_DEMO: demo,
+    Q2L_GOLDEN_PLAY: demo === MVD2_DEMO ? `${demo}.mvd2` : demo,
+    Q2L_GOLDEN_ARGS: JSON.stringify(demo === MVD2_DEMO ? MVD2_ARGS : []),
+    Q2L_GOLDEN_MVD: demo === MVD2_DEMO ? '1' : '',
     Q2L_GOLDEN_FILE: goldenFile,
     Q2L_GOLDEN_UPDATE: args.update ? '1' : '',
     Q2L_GOLDEN_BREAK_FRAME: args.breakFrame === undefined ? '' : String(args.breakFrame),
@@ -249,6 +274,24 @@ for (const demo of demos) {
   await writeGoldenMismatches(demo, outDir, evaluation, golden)
   for (const line of evaluation.lines) console.error(`test:engine: ${line}`)
   results.push(evaluation)
+}
+
+// The MVD2 case's extras: the per-step sound frame count and the bridge controls. The onset-based
+// av-sync case reads protocol-34 bodies and does not apply to an MVD2.
+let mvd2Code = 0
+if (runMvd2Extras) {
+  const mvd2Env = {
+    Q2L_SPIKE_ENGINE_DIR: engineDir,
+    Q2L_SPIKE_PAKS: JSON.stringify(paks),
+    Q2L_SPIKE_DEMO: demoFile(MVD2_DEMO),
+  }
+  console.log(`test:engine: ${MVD2_CASE}: ${AUDIO_CAPTURE_CASE}`)
+  mvd2Code = await runElectron({ ...mvd2Env, Q2L_AUDIO_DEMO: MVD2_FILE }, AUDIO_MAIN)
+  console.log(`test:engine: ${MVD2_CASE}: controls`)
+  mvd2Code = Math.max(
+    mvd2Code,
+    await runElectron({ ...mvd2Env, Q2L_MVD2_DEMO: MVD2_FILE }, MVD2_CONTROL_MAIN),
+  )
 }
 
 let audioCode = 0
@@ -577,6 +620,7 @@ process.exit(
   Math.max(
     exitCode(results),
     audioCode === 0 ? 0 : 1,
+    mvd2Code === 0 ? 0 : 1,
     aacCode,
     exportOptionsCode,
     avSyncCode,

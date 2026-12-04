@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 15/16] web: no server sockets, loopback only
+
+The web engine serves nothing over the network: NET_Config(NET_SERVER) opens no server socket and counts its calls, and every real server socket open is counted, so the host can see one if any other path opens it.
+---
+ src/common/net/net.c | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/src/common/net/net.c b/src/common/net/net.c
+index 37db646..02081bd 100644
+--- a/src/common/net/net.c
++++ b/src/common/net/net.c
+@@ -1127,6 +1127,14 @@ static struct pollfd *TCP_OpenSocket(const char *iface, int port, int family, ne
+     return sock;
+ }
+ 
++#ifdef __EMSCRIPTEN__
++// Read by the q2l bridge: a server socket the web build opens on any path
++// shows up as a real open; the stubbed NET_Config(NET_SERVER) calls are
++// counted apart. (story 319)
++unsigned q2l_net_stub_calls;
++unsigned q2l_net_real_opens;
++#endif
++
+ static void NET_OpenServer(void)
+ {
+     static int saved_port;
+@@ -1135,6 +1143,9 @@ static void NET_OpenServer(void)
+     if (udp_sockets[NS_SERVER])
+         return;
+ 
++#ifdef __EMSCRIPTEN__
++    q2l_net_real_opens++;
++#endif
+     s = UDP_OpenSocket(net_ip->string, net_port->integer, AF_INET);
+     if (s) {
+         saved_port = net_port->integer;
+@@ -1165,6 +1176,9 @@ static void NET_OpenServer6(void)
+     if (udp6_sockets[NS_SERVER])
+         return;
+ 
++#ifdef __EMSCRIPTEN__
++    q2l_net_real_opens++;
++#endif
+     udp6_sockets[NS_SERVER] = UDP_OpenSocket(net_ip6->string, net_port->integer, AF_INET6);
+ }
+ 
+@@ -1250,8 +1264,16 @@ void NET_Config(netflag_t flag)
+ #endif
+ 
+     if (flag & NET_SERVER) {
++#ifdef __EMSCRIPTEN__
++        // The web engine has no network to serve: its only local server, the
++        // MVD server behind mvdplay, is reached over the in-memory loopback.
++        // The socket emulation cannot make a server socket non-blocking
++        // anyway. (story 319)
++        q2l_net_stub_calls++;
++#else
+         NET_OpenServer();
+         NET_OpenServer6();
++#endif
+     }
+ 
+     net_active |= flag;

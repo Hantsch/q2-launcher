@@ -110,7 +110,7 @@ Order: D1 → D2, D3 → D4 → D5; D6 any time after D1. Depends on 316 being b
 - **D1 — Manifest, shipping rule and build-filter test.** Files: `resources/licenses/MANIFEST.json`
   (new), `resources/licenses/mediabunny/LICENSE` (new, byte copy of `node_modules/mediabunny/LICENSE`),
   `src/shared/licences.ts` (new, pure: zod `licenceManifestSchema`, `shipsInRelease(entry) =
-  entry.cleared || !entry.gatedOnClearance`, `licenceResources(manifest)` → the
+entry.cleared || !entry.gatedOnClearance`, `licenceResources(manifest)` → the
   `{ from: 'resources/licenses/<dir>', to: 'licenses/<dir>', filter: [<file>] }` set the package must
   carry), `electron-builder.yml` (top-level `extraResources`: `resources/licenses/q2pro` →
   `licenses/q2pro` filter `COPYING`; `resources/licenses/mediabunny` → `licenses/mediabunny` filter
@@ -213,20 +213,20 @@ Review: → default
 ## Acceptance Tests
 
 - AC1 → unit `src/main/licenses-manifest.test.ts` › "the packaged licence folders are exactly what the manifest ships"
-  + unit `scripts/engine/assert-artifacts.test.mjs` › "a package without the Q2PRO licence text is refused";
-  the unpacked listing itself is exercised by release prep (`verify:release` runs `engine:build` + package, 316).
+  - unit `scripts/engine/assert-artifacts.test.mjs` › "a package without the Q2PRO licence text is refused";
+    the unpacked listing itself is exercised by release prep (`verify:release` runs `engine:build` + package, 316).
 - AC2 → unit `src/main/licenses-manifest.test.ts` › "clearing the AAC encoder requires its licence and the FFmpeg LGPL text in the package"
 - AC3 → unit `src/main/licenses-manifest.test.ts` › "the packaged licence folders are exactly what the manifest ships"
 - AC4 → unit `src/renderer/src/components/about/AboutPanel.test.tsx` › "lists every shipped component with its licence and a licence link"
-  + unit `src/main/ipc/app.test.ts` › "the component list holds only shipping components, with the release's tarball URL"
-  + unit `src/main/ipc/app.test.ts` › "a licence opens by component id"
+  - unit `src/main/ipc/app.test.ts` › "the component list holds only shipping components, with the release's tarball URL"
+  - unit `src/main/ipc/app.test.ts` › "a licence opens by component id"
 - AC5 → e2e `scripts/flows/about-third-party.mjs` › `about-third-party`
 - AC6 → unit `src/main/licenses-manifest.docs.test.ts` › "the licensing doc gives every point L1–L8 a status"
-  + › "every manifest clearance reference names a point of the doc"
+  - › "every manifest clearance reference names a point of the doc"
 - AC7 → unit `src/main/licenses-manifest.test.ts` › "a component gated on an open licence point is in no package filter"
-  + › "a component is cleared only when its point is cleared in the doc"
+  - › "a component is cleared only when its point is cleared in the doc"
 - AC8 → unit `src/renderer/src/components/about/AboutPanel.test.tsx` › "the section points to the complete source"
-  + unit `src/main/licenses-manifest.docs.test.ts` › "the README points to the engine source archive"
+  - unit `src/main/licenses-manifest.docs.test.ts` › "the README points to the engine source archive"
 - AC9 → e2e `npm run ui:verify` (screen `settings`, axe report) — no new screen.
 - Manual residue: the legal sign-off of L1–L8 (binding sprint default — needs the maintainer or an
   appointed party, no test can clear a licence point); a visual look at the About section.

@@ -621,7 +621,7 @@ export interface DemoPlayer {
 | volume           | yes                          | no                   | yes                                      |
 | hud              | yes (cvars via console line) | no                   | yes                                      |
 | export           | no                           | no                   | yes                                      |
-| formats          | dm2, mvd2 (+gz)              | dm2 (protocol 34/35) | dm2 (+gz); mvd2 after story 319          |
+| formats          | dm2, mvd2 (+gz)              | dm2 (protocol 34/35) | dm2, mvd2 (+gz)                          |
 | position         | 100 ms, pushed every 250 ms  | —                    | 1 ms, per frame (UI throttled to ~10 Hz) |
 
 Every "no" is a visibly disabled control with its reason as an i18n key, e.g.
@@ -643,6 +643,7 @@ void q2l_set_paused(int paused);
 void q2l_seek(int mode, int value);            // 0=rel ms, 1=abs ms, 2=percent
 void q2l_set_speed(float scale);               // timescale
 void q2l_set_volume(float volume);             // s_volume
+void q2l_set_pov(int client_num);              // MVD2: follow another player (story 319)
 void q2l_set_cvar(const char *name, const char *value); // HUD cvars, allowlisted in JS
 const q2l_state_t *q2l_state(void);            // pointer into the WebAssembly heap
 int  q2l_audio_take(int16_t *dst, int max_frames);
@@ -656,6 +657,7 @@ The exports arrive across several stories:
 | -------------------------------------- | ------- |
 | `q2l_init`, `q2l_frame`, `q2l_console` | 284/291 |
 | control functions and the state struct | 294     |
+| `q2l_set_pov`, state struct v2         | 319     |
 | `q2l_step` and capture                 | 300     |
 | `q2l_audio_take`                       | 286/305 |
 
@@ -676,6 +678,11 @@ typedef struct {
     char     map[64], pov_name[32], error[256];
 } q2l_state_t;
 ```
+
+Struct version 2 (story 319) appends the MVD2 data: the demo's format, an `mvd` flag, the server
+socket counters (the engine opens none, so they stay 0) and a list of the players that can be
+watched (client number and name). The roster is read live from the engine; the launcher's index
+has none for an MVD2 demo.
 
 - **Where the fields come from** [V: q2pro:client/main.c `CL_DemoPos_m`; demo.c
   `update_status`; client.h `cl.clientinfo[].name`; shared.h `STAT_*`; `cl.mapname`]. Errors are
@@ -710,8 +717,7 @@ The events `playback.position`, `playback.state` and `playback.display` map to `
   - While a demo plays the control is disabled with "Stop the demo to switch".
 - **Eligibility.** `demoPlayEligibility` takes the mode:
   - Integrated mode needs an installation with `baseq2` paks.
-  - MVD2 in integrated mode is "not available" with a one-click "Play in engine mode", until
-    story 319.
+  - MVD2 is eligible in integrated mode like a DM2 (story 319); GTV streams are not played.
 - **Interim states.** Between the first increments the UI shows "Integrated mode is not ready
   yet" (until 291) and "Controls coming soon" (until 297). The stories remove them again.
 
@@ -1085,8 +1091,8 @@ are not part of the repo's story format; they are kept here only for sizing the 
    experimental until increment 7.
 5. **Legal clarification of L1–L8 (§12).** Who clarifies, and by when? The ffmpeg tier does not
    ship before L5/L6 are clear, and the AAC polyfill not before L4.
-6. **MVD2 in integrated mode.** Needed, or engine mode for good? Spike 311 decides whether 319 is
-   built.
+6. **MVD2 in integrated mode.** Resolved: Go, built in story 319 (pause, seek, speed and a player
+   picker; no GTV streams).
 7. **Export defaults.** Resolved: 1080p30, HUD as in playback.
 8. **RAM for game data.** What is acceptable? Working assumption: a 1 GiB manifest cap.
 9. **Is the ffmpeg tier needed** if spike 282 shows WebCodecs H.264 on Windows and Linux? Working

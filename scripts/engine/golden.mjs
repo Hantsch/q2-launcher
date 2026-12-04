@@ -26,6 +26,12 @@ export const CORRUPT_DEMO_CASE = 'corrupt-demo'
 // The lane case that exports through the ffmpeg tier and reads the MP4 back. (story 313)
 export const EXPORT_FFMPEG_CASE = 'export-ffmpeg'
 
+// The lane case that plays the MVD2 like a .dm2 (same setup, hashes and golden compare), then drives
+// pause, seek, speed and POV through the bridge and checks the net stub. It runs only with
+// --only mvd2: the default run keeps to the .dm2 demos. (story 319)
+export const MVD2_CASE = 'mvd2'
+export const MVD2_DEMO = 'two-players'
+
 // The cases that draw no golden frames; --update and --break-frame make no sense for them.
 export const SOUND_CASES = [
   AUDIO_CAPTURE_CASE,

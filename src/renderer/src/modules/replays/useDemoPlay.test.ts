@@ -79,6 +79,7 @@ function demo(over: Record<string, unknown> = {}): DemoRow {
   return {
     id: '0123456789abcdef',
     fileName: 'a.dm2',
+    format: 'dm2',
     readable: true,
     gameDir: 'baseq2',
     archiveEntry: null,
@@ -270,10 +271,10 @@ describe('useDemoPlay', () => {
     expect(reasonText(demo())).toContain('direct launch')
   })
 
-  it('in integrated mode an mvd2 shows the engine-mode reason', () => {
+  it('an MVD2 demo in integrated mode shows no reason', () => {
     setStore({})
     usePlaybackModeStore.setState({ mode: 'integrated' })
-    expect(reasonText(demo({ format: 'mvd2' }))).toContain('MVD2 demos play in engine mode for now')
+    expect(hook(demo({ format: 'mvd2' })).result.current.eligibility?.ok).toBe(true)
   })
 
   it('integrated mode loads through the player and never calls the engine-mode play', async () => {

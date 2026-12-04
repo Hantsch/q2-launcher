@@ -10,6 +10,7 @@ function rawEngine(): RawEngineModule {
     _q2l_set_paused: vi.fn(),
     _q2l_seek: vi.fn(),
     _q2l_set_speed: vi.fn(),
+    _q2l_set_pov: vi.fn(),
     _q2l_set_volume: vi.fn(),
     _q2l_step: vi.fn(),
     _q2l_capture_begin: vi.fn(),

@@ -454,18 +454,22 @@ describe('integrated playback eligibility', () => {
     }
   })
 
-  it('integrated mode refuses an mvd2 and an mvd2.gz with the engine-mode reason', () => {
+  it('an MVD2 demo is eligible in integrated mode', () => {
     for (const [fileName, gzip] of [
       ['team.mvd2', false],
       ['team.mvd2.gz', true],
     ] as const) {
       const d = demo({ fileName, format: 'mvd2', gzip })
-      expect(runIntegrated({ demo: d }), fileName).toEqual({
-        ok: false,
-        reasonKey: PLAYER + 'mvd2Integrated',
-      })
-      expect(run({ demo: d }).ok, fileName).toBe(true)
+      expect(runIntegrated({ demo: d }), fileName).toMatchObject({ ok: true, mode: 'integrated' })
     }
+  })
+
+  it('a format the integrated engine lacks is refused with its reason', () => {
+    const d = demo({ fileName: 'team.mvd2', format: 'mvd2' })
+    expect(runIntegrated({ demo: d, integratedFormats: ['dm2'] })).toEqual({
+      ok: false,
+      reasonKey: PLAYER + 'formatIntegrated',
+    })
   })
 
   it('integrated mode refuses an installation whose base paks are missing', () => {
@@ -505,10 +509,11 @@ describe('integrated playback eligibility', () => {
       PLAYER + 'noBasePaks',
     )
     expect(keyOf(runIntegrated({ demo: bad, gameRunning: true }))).toBe(P + 'gameRunning')
-    expect(keyOf(runIntegrated({ demo: bad, acknowledgeModMissing: true }))).toBe(
-      PLAYER + 'mvd2Integrated',
+    const lacking = { integratedFormats: ['dm2'] } as const
+    expect(keyOf(runIntegrated({ demo: bad, acknowledgeModMissing: true, ...lacking }))).toBe(
+      PLAYER + 'formatIntegrated',
     )
-    expect(keyOf(runIntegrated({ demo: bad }))).toBe(PLAYER + 'mvd2Integrated')
+    expect(keyOf(runIntegrated({ demo: bad, ...lacking }))).toBe(PLAYER + 'formatIntegrated')
     expect(keyOf(runIntegrated({ demo: demo({ gameDir: 'zaero' }) }))).toBe(P + 'modMissing')
   })
 })

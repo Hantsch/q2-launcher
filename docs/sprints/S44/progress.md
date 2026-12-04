@@ -40,3 +40,25 @@
 - 2026-12-04 10:14:25 · 317 · review 1 · started
 - 2026-12-04 10:16:03 · 317 · review 1 · done
 - 2026-12-04 10:16:17 · 317 · story · done
+- 2026-12-04 10:16:32 · 319 · build · started
+- 2026-12-04 10:16:56 · 319 · D1 engine MVD bridge · started
+- 2026-12-04 10:23 · 319 · D1 engine MVD bridge · done
+- 2026-12-04 10:23 · 319 · D2 player contract · started
+- 2026-12-04 10:24 · 319 · D2 player contract · done
+- 2026-12-04 10:24 · 319 · D3 integrated player v2 · started
+- 2026-12-04 10:31 · 319 · D3 integrated player v2 · done
+- 2026-12-04 10:31 · 319 · D4 eligibility · started
+- 2026-12-04 10:31 · 319 · D6 two-player mvd2 demo · started
+- 2026-12-04 10:33 · 319 · D4 eligibility · done
+- 2026-12-04 10:34 · 319 · D5 PovMenu · started
+- 2026-12-04 10:36 · 319 · D5 PovMenu · done
+- 2026-12-04 10:38 · 319 · D6 two-player mvd2 demo · done
+- 2026-12-04 10:38 · 319 · D7 engine lane mvd2 case · started
+- 2026-12-04 10:38 · 319 · D8 flows and docs · started
+- 2026-12-04 10:42 · 319 · D8 flows and docs · done
+- 2026-12-04 10:44 · 319 · D7 engine lane mvd2 case · done
+- 2026-12-04 10:44 · 319 · verify · started
+- 2026-12-04 10:55 · 319 · verify · done
+- 2026-12-04 10:57 · 319 · review 1 · started
+- 2026-12-04 11:03 · 319 · review 1 · done
+- 2026-12-04 11:03 · 319 · story · done

@@ -13,6 +13,8 @@ const demoNames = readdirSync(DEMO_DIR).filter(
   (name) => name.endsWith('.dm2') || name.endsWith('.dm2.gz'),
 )
 
+const MVD2_NAME = 'two-players.mvd2'
+
 function readDemo(name: string): Buffer {
   const bytes = readFileSync(join(DEMO_DIR, name))
   return name.endsWith('.gz') ? gunzipSync(bytes) : bytes
@@ -59,5 +61,35 @@ describe('engine test demos', () => {
       [175, 195],
     ] as const)
       expect(flashes.some((e) => e.frame >= from - 2 && e.frame <= to + 2)).toBe(true)
+  })
+
+  it('two-players.mvd2 is an MVD2 recording of demo1 with both players', () => {
+    const bytes = readFileSync(join(DEMO_DIR, MVD2_NAME))
+    expect(bytes.subarray(0, 4).toString('latin1')).toBe('MVD2')
+    expect(parseDemoHeader(bytes)).toMatchObject({
+      ok: true,
+      format: 'mvd2',
+      protocol: 37,
+      map: 'demo1',
+      players: ['RecMover', 'RecIdle'],
+    })
+  })
+
+  it('two-players.mvd2 is complete: blocks run to the zero terminator, about 30 s at 10 Hz', () => {
+    const bytes = readFileSync(join(DEMO_DIR, MVD2_NAME))
+    let offset = 4
+    let blocks = 0
+    while (offset + 2 <= bytes.length) {
+      const length = bytes.readUInt16LE(offset)
+      offset += 2
+      if (length === 0) break
+      offset += length
+      blocks++
+    }
+    expect(offset).toBe(bytes.length)
+    // Block 1 is the server data; every later block is one 10 Hz frame.
+    expect(blocks - 1).toBeGreaterThanOrEqual(250)
+    expect(blocks - 1).toBeLessThanOrEqual(350)
+    expect(bytes.length).toBeLessThan(100_000)
   })
 })

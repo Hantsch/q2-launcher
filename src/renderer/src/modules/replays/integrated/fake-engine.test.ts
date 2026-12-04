@@ -140,6 +140,31 @@ describe('fake engine bridge', () => {
     })
   })
 
+  it('an MVD2 demo has a roster and follows a chosen player', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw.FS.writeFile('/q2/baseq2/demos/a.mvd2', new Uint8Array(1))
+    runConsole(raw, 'demo a.mvd2')
+    raw._q2l_frame(16)
+    const state = (): ReturnType<typeof readState> => readState(raw.HEAPU8, raw._q2l_state())
+    expect(state()).toMatchObject({
+      version: 2,
+      formats: 3,
+      mvd: 1,
+      players: [
+        { clientNum: 0, name: 'FlowPlayer' },
+        { clientNum: 1, name: 'FlowRival' },
+      ],
+    })
+    raw._q2l_set_pov(1)
+    expect(state().povName).toBe('FlowPlayer')
+    raw._q2l_frame(32)
+    expect(state()).toMatchObject({ povClient: 1, povName: 'FlowRival' })
+    expect(counters().bridgeCalls).toContainEqual(['q2l_set_pov', 1])
+  })
+
   it("the fake engine's state struct reads back through readState", async () => {
     vi.stubGlobal('requestAnimationFrame', () => 1)
     const canvas = document.createElement('canvas')
@@ -167,7 +192,7 @@ describe('fake engine bridge', () => {
     raw._q2l_frame(33)
 
     expect(readState(raw.HEAPU8, raw._q2l_state())).toEqual({
-      version: 1,
+      version: 2,
       frameSeq: 2,
       demoState: 2,
       positionMs: 60000,
@@ -182,6 +207,11 @@ describe('fake engine bridge', () => {
       map: 'q2dm1',
       povName: 'Bitterman',
       error: 'bad frame',
+      formats: 3,
+      mvd: 0,
+      netStubCalls: 0,
+      netRealOpens: 0,
+      players: [],
     })
     expect(counters().bridgeCalls).toEqual([
       ['q2l_seek', 1, 65000],

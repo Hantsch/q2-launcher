@@ -146,6 +146,7 @@ describe('native engine-mode player', () => {
       volume: true,
       hud: true,
       export: false,
+      pov: false,
       formats: ['dm2', 'mvd2'],
     }
     expect(events).toContainEqual({ kind: 'ready', mode: 'engine', capabilities: expected })

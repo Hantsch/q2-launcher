@@ -808,6 +808,7 @@
       "flows": [
         "replays-timeline",
         "replays-play-integrated",
+        "replays-play-mvd2-integrated",
         "replays-play-q2pro",
         "packaged-engine",
         "replays-stage-unavailable"
@@ -994,6 +995,7 @@
         "replays-integrated-export",
         "replays-integrated-timeline",
         "replays-play-integrated",
+        "replays-play-mvd2-integrated",
         "replays-playback-mode",
         "replays-stage"
       ],

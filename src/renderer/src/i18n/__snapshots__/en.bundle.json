@@ -3055,6 +3055,7 @@
         "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
         "demoCorrupt": "This demo file is damaged and cannot be played further.",
         "engine": "The demo stopped with an engine error: {{detail}}",
+        "engineOutdated": "The built-in engine is out of date. Rebuild or reinstall the launcher.",
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
         "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
         "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
@@ -3234,13 +3235,18 @@
         "label": "Playback",
         "lockedWhilePlaying": "Stop the demo to switch"
       },
+      "pov": {
+        "label": "Watch player"
+      },
       "unavailable": {
         "clipEngineMode": "Clip recording is only available in integrated mode.",
         "exportEngineMode": "Export is only available in integrated mode.",
+        "formatIntegrated": "This demo format plays in engine mode.",
         "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
         "liveInfoEngineMode": "Live player info is only available in integrated mode.",
-        "mvd2Integrated": "MVD2 demos play in engine mode for now",
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
+        "povEngineMode": "Choosing a player needs integrated mode.",
+        "povNeedsMvd2": "Only MVD2 demos carry other players' views.",
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
         "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",

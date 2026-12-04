@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   GOLDEN_SETUP,
+  HASH_EVERY,
+  MVD2_CASE,
+  MVD2_DEMO,
   assertSwiftShader,
   buildGolden,
   diffRgba,
@@ -38,6 +41,17 @@ describe('engine golden frames', () => {
       expect(result.failures.length).toBeGreaterThan(0)
       expect(exitCode([result])).toBe(1)
     }
+  })
+
+  it('the mvd2 case hashes with the golden setup like every demo', () => {
+    expect(parseArgs(['--only=mvd2'])).toEqual({ update: false, only: MVD2_CASE })
+    expect(parseArgs(['--only', 'mvd2', '--update']).update).toBe(true)
+    expect(parseArgs(['--only', 'mvd2', '--break-frame', String(HASH_EVERY)]).breakFrame).toBe(
+      HASH_EVERY,
+    )
+    const result = evaluate({ demo: MVD2_DEMO, golden, runs: [run, run] })
+    expect(exitCode([result])).toBe(0)
+    expect(result.demo).toBe('two-players')
   })
 
   it('equal runs report golden N/N and self-check N/N and exit 0', () => {

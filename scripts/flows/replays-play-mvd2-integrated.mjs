@@ -1,0 +1,111 @@
+// An MVD2 demo plays in the integrated mode like a DM2: no engine-mode refusal, the picture shows,
+// pause, +-10 s, a click seek and the speed act on the engine, and the player picker switches the
+// watched player. The "engine" is the renderer's fake engine (`__q2lFakeEngine`): a `.mvd2` name
+// makes it report two players, `FlowPlayer` and `FlowRival`.
+//
+// Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
+// `replays-timeline-pov-<clientNum>`, `replays-live-info`, `replays-playback-mode-integrated`.
+import {
+  REPLAYS_INTEGRATED_VARIANT,
+  REPLAYS_PLAY_MVD2_DEMO,
+  writeReplaysIntegratedFixture,
+  writeReplaysPlayMvd2Fixture,
+} from '../lib/fixture.mjs'
+import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
+import { makeFail } from '../lib/flow-common.mjs'
+import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
+
+export const variant = REPLAYS_INTEGRATED_VARIANT
+
+export async function setup() {
+  const fixture = writeReplaysPlayMvd2Fixture(
+    REPLAYS_INTEGRATED_VARIANT,
+    writeReplaysIntegratedFixture,
+  )
+  return { env: fixture.env }
+}
+
+const fail = makeFail('replays-play-mvd2-integrated')
+
+export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
+  const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
+  const canvas = page.getByTestId('replays-engine-canvas')
+  const state = page.getByTestId('replays-timeline-state')
+  const engineState = () => page.evaluate(() => ({ ...globalThis.__q2lFakeEngine.state }))
+  const positionMs = () => page.evaluate(() => globalThis.__q2lFakeEngine.positionMs)
+
+  step('an MVD2 demo plays in integrated mode with no engine-mode refusal')
+  await openDemos(page)
+  await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
+  await openFolder(page, 'baseq2')
+  await selectDemo(page, REPLAYS_PLAY_MVD2_DEMO)
+  await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
+  if ((await page.getByText('MVD2 demos play in engine mode').count()) !== 0)
+    fail('the engine-mode refusal text is still shown for an MVD2 demo')
+  await setFakeDemoLength(page, 600_000)
+  await play.click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  if ((await page.getByText('MVD2 demos play in engine mode').count()) !== 0)
+    fail('the engine-mode refusal text appeared while playing')
+  await poll('the demo clock to run', async () => (await positionMs()) > 0, 15_000)
+  await shot('mvd2-integrated-playing')
+
+  step('pause, +-10 s, a click seek and the speed act on the engine')
+  await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
+  await poll('the engine to be paused', async () => (await engineState()).paused === 1, TIMEOUT_MS)
+  await poll(
+    'the timeline to show the pause',
+    async () => !((await state.textContent()) ?? '').includes('Playing'),
+    TIMEOUT_MS,
+  )
+  const seekBar = page.getByTestId('replays-timeline-seek')
+  const durationS = Number(await seekBar.getAttribute('aria-valuemax'))
+  if (!(durationS > 30)) fail(`the seek bar has no usable duration (${durationS})`)
+  const box = await seekBar.boundingBox()
+  if (!box) fail('the seek bar has no box')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await poll(
+    'the click seek to reach the engine',
+    async () => Math.abs((await positionMs()) - (durationS * 1000) / 2) < 2_000,
+    TIMEOUT_MS,
+  )
+  const before = await positionMs()
+  await page.getByTestId('replays-timeline-forward').click({ timeout: TIMEOUT_MS })
+  await poll(
+    'forward 10 s',
+    async () => Math.abs((await positionMs()) - (before + 10_000)) < 1_000,
+    TIMEOUT_MS,
+  )
+  await page.getByTestId('replays-timeline-back').click({ timeout: TIMEOUT_MS })
+  await poll('back 10 s', async () => Math.abs((await positionMs()) - before) < 1_000, TIMEOUT_MS)
+  await page.getByTestId('replays-timeline-speed').selectOption('0.5', { timeout: TIMEOUT_MS })
+  await poll(
+    'the engine speed to be 0.5',
+    async () => (await engineState()).speed === 0.5,
+    TIMEOUT_MS,
+  )
+  await page.getByTestId('replays-timeline-speed').selectOption('1', { timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
+  await poll('the engine to resume', async () => (await engineState()).paused === 0, TIMEOUT_MS)
+
+  step('the player picker switches the watched player')
+  const liveInfo = page.getByTestId('replays-live-info')
+  await poll(
+    'the first player to be watched',
+    async () => ((await liveInfo.textContent()) ?? '').includes('FlowPlayer'),
+    TIMEOUT_MS,
+  )
+  await page.getByTestId('replays-timeline-pov').click({ timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-pov-1').click({ timeout: TIMEOUT_MS })
+  await poll(
+    'the watched player to be FlowRival',
+    async () => ((await liveInfo.textContent()) ?? '').includes('FlowRival'),
+    TIMEOUT_MS,
+  )
+  const calls = (await fakeEngineCounters(page)).bridgeCalls
+  if (!calls.some((c) => c[0] === 'q2l_set_pov' && c[1] === 1))
+    fail(`the engine never got q2l_set_pov 1: ${JSON.stringify(calls)}`)
+  await shot('mvd2-integrated-pov')
+  await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'detached', timeout: 10_000 })
+}

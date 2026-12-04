@@ -8,6 +8,8 @@ export interface RawEngineModule {
   _q2l_set_paused: (paused: number) => void
   /** mode 0 relative ms, 1 absolute ms, 2 percent. */
   _q2l_seek: (mode: number, value: number) => void
+  /** Follows an MVD2 player by client number; a no-op while no MVD demo plays. */
+  _q2l_set_pov: (clientNum: number) => void
   _q2l_set_speed: (scale: number) => void
   _q2l_set_volume: (volume: number) => void
   /** Renders one picture and advances the demo clock by `ms`; only meaningful between capture begin and end. */
