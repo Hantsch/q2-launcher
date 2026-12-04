@@ -27,6 +27,7 @@ version section when a release actually ships.
 
 ### Fixed
 
+- Server and demo lists keep names readable at every window size; the detail pane stays beside the list.
 - Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
 - Repair keeps offering an engine reinstall for a client-less installation after a restart.
 - At the smallest window size the title bar keeps Settings and the window buttons in view.

@@ -1,4 +1,5 @@
 import type { ConfigProfile } from '../shared/modules/config'
+import type { DemoRow } from '../shared/modules/replays'
 import type { Installation, Job } from '../shared/types'
 
 /**
@@ -53,6 +54,43 @@ export function makeConfigProfile(overrides: Partial<ConfigProfile> = {}): Confi
     cvars: {},
     binds: {},
     assignments: [],
+    ...overrides,
+  }
+}
+
+/** A readable, unarchived demo row with no sidecar and every effective field still unknown. */
+export function makeDemoRow(overrides: Partial<DemoRow> = {}): DemoRow {
+  const unknown = { value: null, source: null }
+  return {
+    id: '0123456789abcdef',
+    fileName: 'demo1.dm2',
+    format: 'dm2',
+    gzip: false,
+    source: { kind: 'extraFolder', path: '/demos' },
+    archiveEntry: null,
+    map: null,
+    unparsableReason: null,
+    readable: true,
+    unreadable: null,
+    gameDir: null,
+    pov: null,
+    players: [],
+    durationMs: null,
+    roster: null,
+    fileTime: { birthtimeMs: 0, mtimeMs: 0 },
+    folder: [],
+    nameFacts: null,
+    sidecar: { state: 'none', values: {} },
+    effective: {
+      name: unknown,
+      map: unknown,
+      mod: unknown,
+      gamemode: unknown,
+      sides: unknown,
+      date: unknown,
+      pov: unknown,
+      host: unknown,
+    },
     ...overrides,
   }
 }

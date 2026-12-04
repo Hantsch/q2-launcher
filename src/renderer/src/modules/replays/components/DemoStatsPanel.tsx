@@ -57,7 +57,12 @@ export function DemoStatsPanel({ stats }: DemoStatsPanelProps) {
         <Crosshair className="size-3.5" aria-hidden="true" />
         {t('replays.detail.stats.title', { name: stats.player })}
       </h3>
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={t('replays.detail.stats.title', { name: stats.player })}
+        className="overflow-x-auto"
+      >
         <table className="table w-full border-collapse text-left text-xs text-ink-dim">
           <thead>
             <tr className="border-b border-line/60">

@@ -93,22 +93,12 @@ import {
 import { deriveReplaysListState } from './list-state'
 import { sidesText } from './row-format'
 import { ReplaysListStatus } from './ReplaysListStatus'
+import { BROWSER_DETAIL_PANE } from '../../lib/browser-layout'
 
-/** The list-beside-detail grid, mirroring `ServersView.tsx`'s own `detailSplit`/`DETAIL_PANE`
- * (read there first before changing this) - the list with a fixed 32rem detail pane beside
- * it (or, below the `@4xl` container width, under it), present whether or not a demo is selected.
- * On the stage the list is hidden and the grid holds the detail pane alone, docked right of the
- * stage. */
-function detailSplit(stageMode: boolean): string {
-  return cn(
-    'grid h-full',
-    !stageMode
-      ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,1fr)_32rem] @4xl:grid-rows-1'
-      : 'grid-rows-1',
-  )
-}
-
-const DETAIL_PANE = 'min-h-0 overflow-y-auto border-line bg-panel/40'
+/** On the stage the list is hidden and the detail pane alone fills the 32rem dock right of the
+ * stage; while browsing it sits beside the list on `BROWSER_DETAIL_PANE` instead, whether or not a
+ * demo is selected (story 332). */
+const STAGE_DETAIL_PANE = 'min-h-0 overflow-y-auto border-l border-line bg-panel/40'
 
 /** How long a filter change waits, un-typed, before it is persisted (story 153) - mirrors the
  * "debounce writes, flush on unmount" shape without pulling in a new dependency. */
@@ -864,9 +854,12 @@ export function ReplaysView() {
           )}
           data-testid="replays-list-detail"
         >
-          <div className={detailSplit(stageMode)}>
+          <div className={stageMode ? 'grid h-full grid-rows-1' : 'flex h-full min-h-0'}>
             <div
-              className={cn('flex min-h-0 flex-col p-5', stageMode && 'hidden')}
+              className={cn(
+                'flex min-h-0 flex-col p-5',
+                stageMode ? 'hidden' : '@container/list min-w-0 flex-1',
+              )}
               data-testid="replays-list-pane"
             >
               {demos !== null && filterLoaded && rowCount > 0 && noMatch && (
@@ -949,10 +942,8 @@ export function ReplaysView() {
             </div>
 
             <div
-              className={cn(
-                DETAIL_PANE,
-                stageMode ? 'border-l' : 'border-t @4xl:border-t-0 @4xl:border-l',
-              )}
+              tabIndex={stageMode ? undefined : 0}
+              className={stageMode ? STAGE_DETAIL_PANE : BROWSER_DETAIL_PANE}
               data-testid="replays-detail-pane"
             >
               {multiSelected ? (

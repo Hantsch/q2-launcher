@@ -53,7 +53,7 @@ This document describes the module as built. `servers` is a registered module; i
 - `ServerDetailView.tsx` and its `ServerDetailSection.tsx`, `ServerPlayersPanel.tsx`,
   `ServerRulesPanel.tsx` sections.
   The list tab's detail pane is always present (empty state until a server is chosen); a click
-  selects, never deselects. Double-clicking a row joins it (`ServersView` passes `ServerRow` an
+  selects, never deselects. The detail pane sits beside the list at `w-80`, and columns hide by list width via `list-grid.ts`. Double-clicking a row joins it (`ServersView` passes `ServerRow` an
   `onActivate` through the same guard as the action bar's Join: valid address, active installation),
   while the persisted scan setting `doubleClickJoins` is on (default; Settings > Servers); with it
   off, a double-click is two selecting clicks.

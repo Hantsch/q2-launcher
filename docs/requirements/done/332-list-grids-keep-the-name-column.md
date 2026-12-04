@@ -1,7 +1,7 @@
 ---
 id: 332
 title: Server and demo lists keep their name column
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,11 +14,11 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — At 1280x800 and 940x620 every Servers row shows its name and address; the name column shrinks last.
-- [ ] **AC2** — Secondary columns (location, ping, record) hide below `lg` instead of squeezing the name.
-- [ ] **AC3** — The copy button and the "Waiting for an opponent" badge do not overlap.
-- [ ] **AC4** — Demo rows show their name and are no taller than a Servers row at 1280x800.
-- [ ] **AC5** — At 940 the detail pane keeps its `w-80` width and its empty state is fully visible.
+- [x] **AC1** — At 1280x800 and 940x620 every Servers row shows its name and address; the name column shrinks last.
+- [x] **AC2** — Secondary columns (location, ping, record) hide below `lg` instead of squeezing the name.
+- [x] **AC3** — The copy button and the "Waiting for an opponent" badge do not overlap.
+- [x] **AC4** — Demo rows show their name and are no taller than a Servers row at 1280x800.
+- [x] **AC5** — At 940 the detail pane keeps its `w-80` width and its empty state is fully visible.
 
 ## Open Questions
 
@@ -194,3 +194,21 @@ Order: D1 → D2 (uses D1's `lib/browser-layout.ts`) → D3.
 Coverage: AC1 D1 · AC2 D1+D2 · AC3 D1 · AC4 D1 (Servers 56 px) + D2 · AC5 D1+D2. Docs: D3.
 
 ## Done
+
+Change type: fix
+
+Server and demo lists keep an 8rem name column at every width: columns hide by the list's own width (`@container/list`, literal tiers in each `list-grid.ts`), the detail pane is `w-80` beside the list (`lib/browser-layout.ts`), rows are 56 px, the copy button sits in its own clipped-name column. Docs, DS-A2 and the `browser` reference updated.
+
+Commit message: 332: server/demo lists keep name column (container-query tiers, w-80 detail pane)
+
+Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD` 73 files green (both "the header and a row hide the same columns at every list width" tests ran); `ui:flows --affected` (shards 1/2, 2/2) ran servers-row-markers and replays-detail-always-shown green, 21 other flows red only for a missing `build:dev` and green on re-run; `ui:verify` green after `build:dev`; stage flows green. design-scan: only the pre-existing DS-C1 raw sort button (re-indented by the wrapper div).
+AC → test: AC1/AC3 servers-row-markers "every row keeps its name, address and copy button clear at 1280x800 and 940x620"; AC2 same step + replays-detail-always-shown "demo rows keep their name and the pane keeps w-80 …" + the two unit tests; AC4 both flows; AC5 both flows. All passed. No manual residue.
+
+Decisions:
+- Demos breakpoints 38.25rem / 50.25rem (date column 9.25rem; "Sep 28, 2026, 5:18 PM" measures ~145 px), per the plan's breakpoint rule; badge line `whitespace-nowrap` so a badge cannot wrap in a row.
+- Axe `scrollable-region-focusable` at the narrower detail pane: `tabIndex={0}` on the browse-mode Replays detail pane and on the stats table wrapper (`role="region"`, existing `replays.detail.stats.title` label) in `DemoStatsPanel.tsx`.
+- `replays-detail-always-shown.mjs` left the legacy sleep allowlist (`repo-hygiene.test.mjs`); `makeDemoRow` added to `test-support/fixtures.ts`.
+- Header sort buttons of hidden columns are wrapped in a div carrying the visibility classes (a `block` class on the flex button would break its layout).
+Unfixed findings: on a favourited + rated demo row the quick cell (~130 px) overflows its 5rem column and overlaps the date at 1280 (the old layout had the same width; not an AC); mid tiers (29-40rem Servers, 38-50rem Demos) have no flow, only the 1280/940 widths; unit tests compare class tokens only; favourite/rating controls are not keyboard-reachable while their column is hidden (accepted decision); geometry helpers duplicated in the two flows; the AC3 copy/waiting check is guarded by `r.copy && r.waiting`.
+
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 9

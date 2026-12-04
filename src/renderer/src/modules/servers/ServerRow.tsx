@@ -8,7 +8,7 @@ import { invoke } from '../../lib/bridge'
 import { useLauncher } from '../../store/useLauncher'
 import { Badge } from '../../components/ui/primitives'
 import { IconButton } from '../../components/ui/Button'
-import { SERVER_LIST_GRID } from './list-grid'
+import { SERVER_COLUMN_VISIBILITY, SERVER_LIST_GRID } from './list-grid'
 import { fullLocation, shortLocation } from './location-label'
 import { displayName, formatOccupancy, formatPing, orDash } from './server-format'
 
@@ -114,7 +114,7 @@ export function ServerRow({
       onDoubleClick={() => onActivate?.(row.address)}
       className={cn(
         SERVER_LIST_GRID,
-        'min-h-12 w-full cursor-default border-b border-b-line/60 text-xs text-ink-dim transition-colors duration-[--dur-fast]',
+        'min-h-14 w-full cursor-default border-b border-b-line/60 text-xs text-ink-dim transition-colors duration-[--dur-fast]',
         selected
           ? 'border-l-flame-500 bg-flame-900/20'
           : cn(
@@ -131,9 +131,9 @@ export function ServerRow({
         aria-pressed={selected}
         data-testid={`servers-row-${row.address}`}
         data-selected={selected}
-        className="col-span-full row-start-1 grid min-h-12 scroll-mt-9 grid-cols-subgrid items-center py-1.5 text-left"
+        className="col-span-full row-start-1 grid min-h-14 scroll-mt-9 grid-cols-subgrid items-center py-1.5 text-left"
       >
-        <div className="min-w-0">
+        <div className="min-w-0 overflow-hidden">
           <p className="flex min-w-0 items-center gap-1.5 text-sm text-ink">
             {row.favourite && (
               <Star
@@ -186,25 +186,34 @@ export function ServerRow({
         {/* The copy-address column's slot - the button itself is the outer div's child below. */}
         <span aria-hidden="true" />
         <span
-          className="truncate"
+          className={cn('truncate', SERVER_COLUMN_VISIBILITY.location)}
           title={fullLocation(row.location, t, i18n.language)}
           data-testid="servers-row-location"
         >
           {shortLocation(row.location, t, i18n.language)}
         </span>
-        <span className="truncate text-right">{orDash(row.mod)}</span>
+        <span className={cn('truncate text-right', SERVER_COLUMN_VISIBILITY.mod)}>
+          {orDash(row.mod)}
+        </span>
         <span className="flex flex-col items-end gap-1">
           <span className="numeric text-ink">{formatOccupancy(row)}</span>
           <OccupancyPips row={row} />
         </span>
-        <span className="numeric truncate text-right text-2xs">{orDash(row.map)}</span>
-        <span className="numeric truncate text-right">{formatPing(row)}</span>
+        <span className={cn('numeric truncate text-right text-2xs', SERVER_COLUMN_VISIBILITY.map)}>
+          {orDash(row.map)}
+        </span>
+        <span
+          className={cn('numeric truncate text-right', SERVER_COLUMN_VISIBILITY.ping)}
+          data-testid="servers-row-ping"
+        >
+          {formatPing(row)}
+        </span>
       </div>
 
       <IconButton
         label={t('servers.row.copyIp')}
         variant="neutral"
-        size="md"
+        size="sm"
         onClick={handleCopyAddress}
         onDoubleClick={(event) => event.stopPropagation()}
         data-testid={`servers-row-copy-${row.address}`}

@@ -1,2 +1,15 @@
 - 2026-12-04 17:26:12 · 332 333 334 337 343 · refine · started
 - 2026-12-04 17:36:04 · 332 · build · started
+- 2026-12-04 17:36:24 · 332 · D1 Servers list name column · started
+- 2026-12-04 17:39:00 · 332 · D1 Servers list name column · done
+- 2026-12-04 17:39:06 · 332 · D2 Demos list name column · started
+- 2026-12-04 17:48:16 · 332 · D2 Demos list name column · done
+- 2026-12-04 17:48:16 · 332 · D3 Docs · started
+- 2026-12-04 17:49:29 · 332 · D3 Docs · done
+- 2026-12-04 17:49:29 · 332 · verify · started
+- 2026-12-04 18:25:01 · 332 · verify · blocked: 21 flows red after missing build:dev, re-running
+- 2026-12-04 18:42:07 · 332 · verify · done
+- 2026-12-04 18:42:07 · 332 · review 1 · started
+- 2026-12-04 18:43:37 · 332 · review 1 · done
+- 2026-12-04 18:43:37 · 332 · story · done
+- 2026-12-04 18:43:52 · 333 · build · started

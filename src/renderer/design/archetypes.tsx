@@ -203,11 +203,15 @@ export function BrowserScreen() {
               label={t('common.label.favourite')}
             />
           </aside>
-          <div className="min-w-0 flex-1 overflow-y-auto">
-            <div className="sticky top-0 z-10 grid grid-cols-[1fr_5rem_5rem_4rem] gap-3 border-b border-line bg-base px-4 py-2">
+          <div className="@container/list min-w-0 flex-1 overflow-y-auto">
+            <div className="sticky top-0 z-10 grid grid-cols-[minmax(8rem,1fr)_4rem] gap-3 @min-[29rem]/list:grid-cols-[minmax(8rem,1fr)_5rem_5rem_4rem] border-b border-line bg-base px-4 py-2">
               <span className="stencil">{t('common.label.name')}</span>
-              <span className="stencil">{t('common.label.map')}</span>
-              <span className="stencil">{t('common.label.mod')}</span>
+              <span className="stencil hidden @min-[29rem]/list:block">
+                {t('common.label.map')}
+              </span>
+              <span className="stencil hidden @min-[29rem]/list:block">
+                {t('common.label.mod')}
+              </span>
               <span className="stencil text-right">{t('common.label.players')}</span>
             </div>
             <div className="divide-y divide-line">
@@ -216,11 +220,13 @@ export function BrowserScreen() {
                   key={s.id}
                   selected={s.id === selected}
                   onSelect={() => setSelected(s.id)}
-                  className="grid grid-cols-[1fr_5rem_5rem_4rem] gap-3"
+                  className="grid grid-cols-[minmax(8rem,1fr)_4rem] gap-3 @min-[29rem]/list:grid-cols-[minmax(8rem,1fr)_5rem_5rem_4rem]"
                 >
                   <span className="truncate text-ink">{s.name}</span>
-                  <span className="numeric truncate text-xs">{s.map}</span>
-                  <span className="truncate text-xs">{s.mod}</span>
+                  <span className="numeric hidden truncate text-xs @min-[29rem]/list:block">
+                    {s.map}
+                  </span>
+                  <span className="hidden truncate text-xs @min-[29rem]/list:block">{s.mod}</span>
                   <span className="numeric text-right text-xs">{s.players}</span>
                 </SelectableRow>
               ))}

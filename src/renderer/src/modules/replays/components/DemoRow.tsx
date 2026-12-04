@@ -16,7 +16,7 @@ import { formatDemoDuration } from '@shared/demos/duration-format'
 import { cn } from '../../../lib/cn'
 import { Badge } from '../../../components/ui/primitives'
 import { IconButton } from '../../../components/ui/Button'
-import { DEMO_LIST_GRID } from '../list-grid'
+import { DEMO_COLUMN_VISIBILITY, DEMO_LIST_GRID } from '../list-grid'
 import { formatDemoDate, formatLabel, sidesText } from '../row-format'
 import { useDemoEditorStore, type RowPatcher } from '../demo-editor-store'
 import type { DemoDragData } from './DemoDragZone'
@@ -152,6 +152,8 @@ export function DemoRow({
       else onSelect(row.id)
     } else if (event.key === 'ArrowRight') {
       event.preventDefault()
+      // On a narrow list the quick controls are display:none, so focus() does nothing and focus
+      // stays on the row (story 332).
       favouriteRef.current?.focus()
     }
   }
@@ -204,11 +206,10 @@ export function DemoRow({
       {...(row.archiveEntry !== null ? { 'data-archive-entry': 'true' } : {})}
       className={cn(
         DEMO_LIST_GRID,
-        'w-full cursor-default border-b border-b-line/60 py-1.5 text-xs text-ink-dim transition-colors duration-[--dur-fast]',
+        'min-h-14 w-full cursor-default border-b border-b-line/60 py-1.5 text-xs text-ink-dim transition-colors duration-[--dur-fast]',
         isDragging && 'opacity-50',
         selected ? 'border-l-flame-500 bg-flame-900/20' : 'border-l-transparent hover:bg-hover',
       )}
-      style={{ minHeight: 56 }}
     >
       <div
         ref={selectableRowRef}
@@ -222,13 +223,13 @@ export function DemoRow({
         {/* The checkbox itself is the outer div's sibling below (a control cannot sit inside the
           row's role="button"); this placeholder keeps the subgrid's columns lined up. */}
         <span aria-hidden="true" />
-        <div className="min-w-0">
+        <div className="min-w-0 overflow-hidden">
           <p className="flex min-w-0 items-center gap-1.5 text-sm text-ink">
             <span className="min-w-0 flex-1 truncate" data-testid="replays-demo-name">
               {name !== null ? name : <UnknownValue />}
             </span>
           </p>
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="mt-0.5 flex min-w-0 flex-nowrap items-center overflow-hidden whitespace-nowrap gap-x-2 gap-y-1">
             <span className="truncate text-2xs text-ink-muted" data-testid="replays-demo-gamemode">
               {gamemodeDescription.labelKey !== undefined
                 ? t(gamemodeDescription.labelKey)
@@ -275,24 +276,39 @@ export function DemoRow({
           </div>
         </div>
 
-        <span className="numeric truncate text-right text-2xs" data-testid="replays-demo-map">
+        <span
+          className={cn('numeric truncate text-right text-2xs', DEMO_COLUMN_VISIBILITY.map)}
+          data-testid="replays-demo-map"
+        >
           {row.effective.map.value !== null ? row.effective.map.value : <UnknownValue />}
         </span>
-        <span className="truncate text-right" data-testid="replays-demo-mod">
+        <span
+          className={cn('truncate text-right', DEMO_COLUMN_VISIBILITY.mod)}
+          data-testid="replays-demo-mod"
+        >
           {row.effective.mod.value !== null ? row.effective.mod.value : <UnknownValue />}
         </span>
-        <span className="truncate text-right" data-testid="replays-demo-sides">
+        <span
+          className={cn('truncate text-right', DEMO_COLUMN_VISIBILITY.sides)}
+          data-testid="replays-demo-sides"
+        >
           {sides !== '' ? sides : <UnknownValue />}
         </span>
-        <span className="numeric truncate text-right text-2xs" data-testid="replays-demo-date">
+        <span
+          className={cn('numeric truncate text-right text-2xs', DEMO_COLUMN_VISIBILITY.date)}
+          data-testid="replays-demo-date"
+        >
           {date !== null ? date : <UnknownValue />}
         </span>
-        <span className="numeric truncate text-right text-2xs" data-testid="replays-demo-duration">
+        <span
+          className={cn('numeric truncate text-right text-2xs', DEMO_COLUMN_VISIBILITY.duration)}
+          data-testid="replays-demo-duration"
+        >
           {duration.kind === 'known' ? duration.text : <UnknownValue />}
         </span>
         {/* This column's real content (badges + quick controls) is the outer div's sibling below -
           this placeholder just keeps the subgrid's column count lined up with the header. */}
-        <span aria-hidden="true" />
+        <span aria-hidden="true" className={DEMO_COLUMN_VISIBILITY.quick} />
       </div>
 
       <label className="col-start-1 row-start-1 flex size-6 cursor-pointer items-center justify-center">
@@ -308,7 +324,13 @@ export function DemoRow({
         />
       </label>
 
-      <span className="col-start-8 row-start-1 flex items-center justify-end gap-1.5">
+      {/* End-relative placement: hidden columns shift every index, the last column stays last. */}
+      <span
+        className={cn(
+          'col-[-2/-1] row-start-1 items-center justify-end gap-1.5',
+          DEMO_COLUMN_VISIBILITY.quick,
+        )}
+      >
         {favourite && (
           <span
             data-testid="replays-demo-favourite"

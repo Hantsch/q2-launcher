@@ -429,3 +429,4 @@ second roadmap.
 - 317 — The engine's licences are met and shown · S44 · Licence manifest drives package filters, About third-party section and licensing doc (L1–L8 open); Q2PRO COPYING delivered through the engine build
 - 319 — MVD2 demos play in integrated mode · S44 · MVD2 plays integrated with pause, seek, speed and a player picker; engine lane covers it.
 - 318 — Integrated mode is at parity on Linux, covered by flows and documented · S44 · Linux export hints say why, encoder tiers and flow areas pinned, docs updated, Linux flows green
+- 332 — Server and demo lists keep their name column · S45 · name column floors at 8rem, columns hide by list width, detail pane stays w-80 beside the list
