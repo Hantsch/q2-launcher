@@ -1,7 +1,7 @@
 ---
 sprint: S43
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress
+branch: dev
 milestone: 12.6 — Fallbacks, robustness, MVD2 spike
 ---
 
