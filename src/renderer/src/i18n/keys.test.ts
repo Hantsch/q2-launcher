@@ -135,6 +135,8 @@ export const DUPLICATE_EXCEPTIONS: Record<string, string> = {
   Scan: 'A section heading in the servers settings versus the button that starts a cleanup scan.',
   'Server list':
     'A section heading in the servers settings versus the servers view tab that shows the list.',
+  'Check again':
+    'Three unrelated actions: re-validating an installation, applying a fix, re-checking the mods list.',
   Reset: 'A column header in the controls grid versus a name-template action button.',
   'Import from files':
     'A source choice in the config profile dialog versus the import dialog title.',

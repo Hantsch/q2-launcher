@@ -144,3 +144,22 @@ describe('ModDetailPanel update', () => {
     )
   })
 })
+
+describe('ModDetailPanel version picker', () => {
+  it('the version to install is a labelled select, and the chosen version is what Install starts', () => {
+    const onInstall = vi.fn()
+    const notInstalled: ModTileModel = {
+      gameDir: 'action',
+      name: 'Action Quake 2',
+      description: 'd',
+      local: null,
+      catalog,
+    }
+    render(createElement(ModDetailPanel, { ...props, mod: notInstalled, onInstall }))
+    const select = screen.getByLabelText('Version to install')
+    expect(select.tagName).toBe('SELECT')
+    fireEvent.change(select, { target: { value: 'v1' } })
+    fireEvent.click(screen.getByTestId('mods-detail-install-action'))
+    expect(onInstall).toHaveBeenCalledWith('action', 'v1')
+  })
+})

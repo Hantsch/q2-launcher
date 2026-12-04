@@ -64,9 +64,7 @@ export function ModTile({
       className={cn(
         'panel group flex h-full min-w-0 flex-col overflow-hidden rounded-md',
         'transition-[border-color,box-shadow] duration-[--dur-base] ease-[--ease-out-quart]',
-        selected
-          ? 'edge-flame border-flame-500 shadow-[var(--shadow-flame)]'
-          : 'hover:border-line-strong',
+        selected ? 'edge-flame border-flame-500 shadow-flame' : 'hover:border-line-strong',
       )}
       data-selected={selected || undefined}
     >

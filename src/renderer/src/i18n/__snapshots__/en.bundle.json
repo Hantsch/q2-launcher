@@ -2399,6 +2399,7 @@
       "source": "Source"
     },
     "empty": {
+      "action": "Check again",
       "body": "This installation has no game directories besides baseq2.",
       "title": "No mods in this installation"
     },
@@ -2419,6 +2420,7 @@
       "update": "Updating {{name}} to {{version}}",
       "waitingForDecision": "Waiting for your answer about the existing folder {{folder}}"
     },
+    "loading": "Loading mods…",
     "noInstallation": {
       "body": "Select an installation to see its mods."
     },

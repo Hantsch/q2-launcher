@@ -43,7 +43,7 @@ This document describes the module as built. `mods` is a registered module; its 
 
 **Renderer** (`src/renderer/src/modules/mods/`)
 
-- `ModsView.tsx` (header: the kit `PageHeader`, the installation is its status line), `client.ts`, `useModUpdate.tsx`, `merge-mod-tiles.ts`, `engine-name.ts`,
+- `ModsView.tsx` (collection column `max-w-5xl`; header: the kit `PageHeader`, the installation is its status line; a tile-grid skeleton while loading, an empty state with "Check again" when nothing is listed), `client.ts`, `useModUpdate.tsx`, `merge-mod-tiles.ts`, `engine-name.ts`,
   `locale/en.json`.
 - `components/` — `ModTile.tsx`, `ModDetailPanel.tsx`, `ModInstallState.tsx`,
   `InstallDecisionDialog.tsx`, `UpdateModDialog.tsx`, `RemoveModDialog.tsx`.

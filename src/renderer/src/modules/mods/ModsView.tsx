@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Boxes } from 'lucide-react'
+import { Boxes, RefreshCw } from 'lucide-react'
 import type { ModActiveInstall, ModCatalogState, ModGameDir } from '@shared/modules/mods'
 import { isJobActive, type LocalizedMessage, type Outcome } from '@shared/types'
 import { useModuleQuery } from '../../lib/useModuleQuery'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { EmptyState } from '../../components/ui/primitives'
+import { Button } from '../../components/ui/Button'
+import { EmptyState, Panel, Skeleton } from '../../components/ui/primitives'
 import { useActiveInstallation, useLauncher } from '../../store/useLauncher'
 import { ModDetailPanel } from './components/ModDetailPanel'
 import { ModTile } from './components/ModTile'
@@ -16,6 +17,8 @@ import {
 import { getCatalog, installMod, listMods, onInstallDecision } from './client'
 import { mergeModTiles } from './merge-mod-tiles'
 import { useModUpdate } from './useModUpdate'
+
+const TILE_GRID = 'grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4'
 
 type ModList = { gameDirs: ModGameDir[]; activeInstalls: ModActiveInstall[] }
 
@@ -196,23 +199,38 @@ export function ModsView() {
     )
   const closePanel = useCallback(() => setSelectedRaw(null), [])
 
+  const loading = !ready || (tiles.length === 0 && catalog === null)
+  const notices = (
+    <>
+      {catalog?.status === 'unavailable' && (
+        <p className="text-sm text-ink-dim" data-testid="mods-catalog-unavailable">
+          {t('mods.catalog.unavailable')}
+        </p>
+      )}
+      {asOf && (
+        <p className="text-sm text-ink-dim" data-testid="mods-catalog-as-of">
+          {t('mods.catalog.asOf', { date: asOf })}
+        </p>
+      )}
+    </>
+  )
+
   return (
-    <div className="flex h-full flex-col">
-      <PageHeader
-        strip
-        title={t('module.mods.title')}
-        subtitle={
-          installation && (
-            <>
-              <span>{t('mods.view.selectedInstallation')}</span>
-              <span aria-hidden="true">·</span>
-              <span data-testid="mods-installation-name">{installation.name}</span>
-            </>
-          )
-        }
-      />
-      <div className="flex min-h-0 flex-1">
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-5">
+    <div className="flex h-full">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-gutter-stable">
+        <div className="mx-auto max-w-5xl space-y-4 p-6">
+          <PageHeader
+            title={t('module.mods.title')}
+            subtitle={
+              installation && (
+                <>
+                  <span>{t('mods.view.selectedInstallation')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span data-testid="mods-installation-name">{installation.name}</span>
+                </>
+              )
+            }
+          />
           {!installation ? (
             <div data-testid="mods-no-installation">
               <EmptyState
@@ -225,28 +243,47 @@ export function ModsView() {
             <p role="alert" className="text-sm text-danger" data-testid="mods-error">
               {t(failed.key, failed.params)}
             </p>
-          ) : ready ? (
-            <div className="space-y-3">
-              {catalog?.status === 'unavailable' && (
-                <p className="text-sm text-ink-dim" data-testid="mods-catalog-unavailable">
-                  {t('mods.catalog.unavailable')}
-                </p>
-              )}
-              {asOf && (
-                <p className="text-sm text-ink-dim" data-testid="mods-catalog-as-of">
-                  {t('mods.catalog.asOf', { date: asOf })}
-                </p>
-              )}
+          ) : loading ? (
+            <div data-testid="mods-loading" role="status" aria-label={t('mods.loading')}>
+              <div className={TILE_GRID}>
+                {[0, 1, 2].map((i) => (
+                  <Panel key={i} className="overflow-hidden">
+                    <Skeleton className="h-20 w-full" />
+                    <div className="space-y-2 p-5">
+                      <Skeleton className="h-5 w-2/3" />
+                      <Skeleton className="h-3 w-1/3" />
+                      <Skeleton className="h-3 w-full" />
+                    </div>
+                  </Panel>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {notices}
               {tiles.length === 0 ? (
                 <div data-testid="mods-empty">
                   <EmptyState
                     icon={<Boxes className="size-6" />}
                     title={t('mods.empty.title')}
                     body={t('mods.empty.body')}
+                    actions={
+                      <Button
+                        variant="primary"
+                        icon={<RefreshCw className="size-3.5" />}
+                        data-testid="mods-empty-check-again"
+                        onClick={() => {
+                          reload()
+                          catalogQuery.reload()
+                        }}
+                      >
+                        {t('mods.empty.action')}
+                      </Button>
+                    }
                   />
                 </div>
               ) : (
-                <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+                <div className={TILE_GRID}>
                   {tiles.map((mod) => (
                     <ModTile
                       key={mod.gameDir}
@@ -262,25 +299,25 @@ export function ModsView() {
                   ))}
                 </div>
               )}
-            </div>
-          ) : null}
+            </>
+          )}
         </div>
-        {installation && selectedMod && (
-          <ModDetailPanel
-            installationId={installation.id}
-            mod={selectedMod}
-            onClose={closePanel}
-            job={selectedMod.catalog ? jobFor(selectedMod.catalog.id) : null}
-            failure={selectedMod.catalog ? (failures[selectedMod.catalog.id] ?? null) : null}
-            onInstall={(catalogId, version) => void install(catalogId, version)}
-            removeJob={removeJobFor(selectedMod.local?.catalogId)}
-            onRemoveStarted={(jobId) => setRemoveStarted((prev) => [...prev, jobId])}
-            busy={busy}
-            onUpdateStarted={onUpdateStarted}
-            onUpdateFailed={onUpdateFailed}
-          />
-        )}
       </div>
+      {installation && selectedMod && (
+        <ModDetailPanel
+          installationId={installation.id}
+          mod={selectedMod}
+          onClose={closePanel}
+          job={selectedMod.catalog ? jobFor(selectedMod.catalog.id) : null}
+          failure={selectedMod.catalog ? (failures[selectedMod.catalog.id] ?? null) : null}
+          onInstall={(catalogId, version) => void install(catalogId, version)}
+          removeJob={removeJobFor(selectedMod.local?.catalogId)}
+          onRemoveStarted={(jobId) => setRemoveStarted((prev) => [...prev, jobId])}
+          busy={busy}
+          onUpdateStarted={onUpdateStarted}
+          onUpdateFailed={onUpdateFailed}
+        />
+      )}
       {updateDialog}
       {decision && (
         <InstallDecisionDialog

@@ -27,3 +27,14 @@
 - 2026-12-04 19:15:01 · 333 · review 1 · done
 - 2026-12-04 19:15:07 · 333 · story · done
 - 2026-12-04 19:15:16 · 334 · build · started
+- 2026-12-04 19:15 · 334 · D1 ModsView states and frame · started
+- 2026-12-04 19:15 · 334 · D2 tile glow token and detail select · started
+- 2026-12-04 19:17 · 334 · D2 tile glow token and detail select · done
+- 2026-12-04 19:18 · 334 · D1 ModsView states and frame · done
+- 2026-12-04 19:19 · 334 · verify · started
+- 2026-12-04 19:27 · 334 · verify · running e2e slices
+- 2026-12-04 19:48 · 334 · verify · done
+- 2026-12-04 19:48 · 334 · review 1 · started
+- 2026-12-04 19:53 · 334 · review 1 · done
+- 2026-12-04 19:53 · 334 · story · done
+- 2026-12-04 19:53:32 · 337 · build · started

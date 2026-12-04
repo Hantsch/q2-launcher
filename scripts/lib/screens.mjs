@@ -189,6 +189,8 @@ const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
  * `scripts/flows/servers-scoped-refresh.mjs`'s own `SCAN_SETTLE_TIMEOUT_MS`. Used only by the
  * `servers-list-*` screens (story 121 D2). */
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
+// The mods catalog fetch may run into its 10 s timeout before the pane settles.
+const MODS_SETTLE_TIMEOUT_MS = 15_000
 
 /** Waits for `servers-scan-status`'s `data-running` attribute to read `"false"` - every
  * `servers-list-*` screen (story 121 D2) waits on this right after opening the Servers view, so the
@@ -847,6 +849,10 @@ export const SCREENS = [
     viewports: BOTH_VIEWPORTS,
     navigate: async (page) => {
       await click(page, 'nav-mods')
+      await page
+        .locator('[data-testid="mods-empty"], [data-testid^="mods-tile-"]')
+        .first()
+        .waitFor({ state: 'visible', timeout: MODS_SETTLE_TIMEOUT_MS })
     },
   },
   {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ExternalLink, FolderOpen, Trash2, X } from 'lucide-react'
 import { isJobActive, type Job, type LocalizedMessage } from '@shared/types'
 import { Button, IconButton } from '../../../components/ui/Button'
+import { Field, Select } from '../../../components/ui/controls'
 import { Badge } from '../../../components/ui/primitives'
 import { invoke } from '../../../lib/bridge'
 import { revealMod } from '../client'
@@ -152,21 +153,17 @@ export function ModDetailPanel({
                 </p>
               )}
               {catalog.versions.length > 1 && !local && (
-                <label className="flex items-center gap-2 text-sm text-ink-dim">
-                  {t('mods.detail.installVersion')}
-                  <select
+                <Field label={t('mods.detail.installVersion')}>
+                  <Select
                     value={chosenVersion ?? catalog.pinned}
                     onChange={(event) => setVersion(event.target.value)}
                     data-testid="mods-detail-version-select"
-                    className="h-7 rounded-sm border border-line-strong bg-raised px-2 text-sm text-ink focus-visible:ring-2 focus-visible:ring-flame-500 focus-visible:outline-none"
-                  >
-                    {catalog.versions.map((entry) => (
-                      <option key={entry.version} value={entry.version}>
-                        {entry.version}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={catalog.versions.map((entry) => ({
+                      value: entry.version,
+                      label: entry.version,
+                    }))}
+                  />
+                </Field>
               )}
             </div>
             <div className="space-y-1">

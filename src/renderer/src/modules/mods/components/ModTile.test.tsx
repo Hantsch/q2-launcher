@@ -165,3 +165,15 @@ describe('ModTile update', () => {
     expect(screen.queryByText('Update available')).toBeNull()
   })
 })
+
+describe('ModTile selection', () => {
+  it('every tile is rounded-md and only the selected tile carries the flame glow', () => {
+    for (const selected of [true, false]) {
+      const { container } = render(createElement(ModTile, { mod: tile(null), selected }))
+      const article = container.querySelector('article')!
+      expect(article.className).toContain('rounded-md')
+      expect(/(^|\s)shadow-flame(\s|$)/.test(article.className)).toBe(selected)
+      cleanup()
+    }
+  })
+})

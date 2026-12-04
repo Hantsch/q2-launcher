@@ -1,7 +1,7 @@
 ---
 id: 334
 title: Mods shows loading, empty and filled states
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,11 +14,11 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — While the mod list loads, the pane shows a skeleton in the shape of the tile grid.
-- [ ] **AC2** — When there are no mods, the pane shows an `EmptyState` with its one action.
-- [ ] **AC3** — With mods, tiles use `rounded-md` and the flame glow marks only the active item.
-- [ ] **AC4** — The installation is one status line under the page header, not a boxed card.
-- [ ] **AC5** — The detail panel's native select is the kit `Select` in a `Field`.
+- [x] **AC1** — While the mod list loads, the pane shows a skeleton in the shape of the tile grid.
+- [x] **AC2** — When there are no mods, the pane shows an `EmptyState` with its one action.
+- [x] **AC3** — With mods, tiles use `rounded-md` and the flame glow marks only the active item.
+- [x] **AC4** — The installation is one status line under the page header, not a boxed card.
+- [x] **AC5** — The detail panel's native select is the kit `Select` in a `Field`.
 
 ## Open Questions
 
@@ -91,3 +91,16 @@ Review: → default
 - AC5 → unit `src/renderer/src/modules/mods/components/ModDetailPanel.test.tsx` › "the version to install is a labelled select, and the chosen version is what Install starts" (D2).
 
 ## Done
+
+Mods now sits in the collection column; it shows a tile-grid skeleton while loading, an empty state with one "Check again" action once list and catalog have settled, `shadow-flame` on the selected tile only, and the kit `Select` in a `Field` for the version.
+
+Change type: feat
+Commit message: 334: Mods loading skeleton, empty state with Check again, flame token on selected tile, kit Select
+
+Verification (narrow gate): typecheck, lint, `npx vitest run src/renderer/src/modules/mods src/renderer/src/i18n` green (26 mods tests); `build:dev` then `ui:verify` 62/62 screens, 0 errors, 0 axe violations; `ui:flows --affected` both shards: mods-view, page-header-geometry, mods-detail, jobs-installation-busy and the rest green, except mods-install-content-only and mod-update which failed once under parallel load and passed on their own re-run. Design scan: DS-C2 14 in 12 files, no DS-T7 hit, ModsView clean.
+AC map (all passed): AC1 ModsView.test "while the mod list loads…" + ui:verify mods; AC2 flow mods-view + ModsView.test "with no mods…"; AC3 ModTile.test "every tile is rounded-md…"; AC4 flow page-header-geometry; AC5 ModDetailPanel.test "the version to install is a labelled select…". No manual residue.
+Review: 1 cycle, default tier; findings fixed: prettier on design README, ModTile test pinned to the exact token class. Left: the ModDetailPanel test cannot tell Select-in-Field from label-wrapped select (the behaviour half is proven).
+
+Decisions: added 'Check again' to keys.test.ts DUPLICATE_EXCEPTIONS (same wording as two shell keys). `ui:flow -- mods-view` reuses a fixture whose catalog cache may hold production data, so the empty state never shows; the story's flow passes via `ui:flows` (reseeded), the gate form. Verification ran in the orchestrator rather than a verify agent. check:docs reports broken relative links for stories moved to done/ (pre-existing pattern, 332/333 too).
+
+tiers: D 2 / hard 0 · review default · cycles 1 · agents 3
