@@ -67,6 +67,8 @@ export async function bootEngine(config, { extraArgs = [], extraExports = [] } =
     ...['+set', 'basedir', '/q2', '+set', 'homedir', '/q2home', '+set', 's_enable', '0'],
     ...['+set', 'cl_autopause', '0', '+set', 'scr_showpause', '0', '+set', 'cl_demowait', '1'],
     ...['+set', 'con_notifylines', '0', '+set', 'scr_demobar', '0'],
+    // The default is fullscreen: a granted request stretches the canvas to the display.
+    ...['+set', 'vid_fullscreen', '0'],
     ...['+set', 'cl_async', '1', '+set', 'r_maxfps', '0'],
     ...extraArgs,
   ])
