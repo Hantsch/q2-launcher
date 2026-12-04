@@ -34,6 +34,7 @@ import { RunnerSection } from '../components/installations/RunnerSection'
 import { InstallationTile } from '../components/installations/InstallationTile'
 import { useAddInstallationEntries } from '../components/installations/useAddInstallationEntries'
 import { Menu } from '../components/ui/Menu'
+import { CollectionPage } from '../components/ui/CollectionPage'
 import { PageHeader } from '../components/ui/PageHeader'
 
 /**
@@ -53,106 +54,100 @@ export function LibraryView() {
   const [checking, setChecking] = useState(false)
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-gutter-stable">
-      <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <PageHeader
-          title={t('common.label.library')}
-          subtitle={t('library.subtitle', { count: installations.length })}
-          actions={
-            <>
-              <Menu items={addEntries} side="below" label={t('rail.add')}>
-                {({ open, toggle }) => (
-                  <Button
-                    variant="neutral"
-                    size="sm"
-                    icon={<Plus className="size-3.5" />}
-                    data-testid="library-add"
-                    aria-expanded={open}
-                    aria-haspopup="menu"
-                    onClick={toggle}
-                  >
-                    {t('rail.add')}
-                  </Button>
-                )}
-              </Menu>
-              {installations.length > 0 && (
+    <CollectionPage>
+      <PageHeader
+        title={t('common.label.library')}
+        subtitle={t('library.subtitle', { count: installations.length })}
+        actions={
+          <>
+            <Menu items={addEntries} side="below" label={t('rail.add')}>
+              {({ open, toggle }) => (
                 <Button
-                  variant="ghost"
+                  variant="neutral"
                   size="sm"
-                  icon={<RefreshCw className={cn('size-3.5', checking && 'animate-spin')} />}
-                  disabled={checking}
-                  onClick={async () => {
-                    setChecking(true)
-                    await validateAll()
-                    setChecking(false)
-                  }}
+                  icon={<Plus className="size-3.5" />}
+                  data-testid="library-add"
+                  aria-expanded={open}
+                  aria-haspopup="menu"
+                  onClick={toggle}
                 >
-                  {t('library.revalidateAll')}
+                  {t('rail.add')}
                 </Button>
               )}
-            </>
-          }
-        />
+            </Menu>
+            {installations.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<RefreshCw className={cn('size-3.5', checking && 'animate-spin')} />}
+                disabled={checking}
+                onClick={async () => {
+                  setChecking(true)
+                  await validateAll()
+                  setChecking(false)
+                }}
+              >
+                {t('library.revalidateAll')}
+              </Button>
+            )}
+          </>
+        }
+      />
 
-        {stats && installations.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile label={t('common.label.installations')} value={String(stats.total)} />
-            <StatTile
-              label={t('common.label.ready')}
-              value={String(stats.ok)}
-              tone="text-success"
-            />
-            <StatTile
-              label={t('library.stats.needsAttention')}
-              value={String(stats.needsAttention)}
-              tone={stats.needsAttention > 0 ? 'text-warning' : undefined}
-            />
-            <StatTile
-              label={t('common.label.missing')}
-              value={String(stats.missing)}
-              tone={stats.missing > 0 ? 'text-danger' : undefined}
-            />
-            <StatTile
-              label={t('library.stats.playtime')}
-              value={formatDuration(stats.totalPlaytimeSeconds)}
-            />
-          </div>
-        )}
+      {stats && installations.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <StatTile label={t('common.label.installations')} value={String(stats.total)} />
+          <StatTile label={t('common.label.ready')} value={String(stats.ok)} tone="text-success" />
+          <StatTile
+            label={t('library.stats.needsAttention')}
+            value={String(stats.needsAttention)}
+            tone={stats.needsAttention > 0 ? 'text-warning' : undefined}
+          />
+          <StatTile
+            label={t('common.label.missing')}
+            value={String(stats.missing)}
+            tone={stats.missing > 0 ? 'text-danger' : undefined}
+          />
+          <StatTile
+            label={t('library.stats.playtime')}
+            value={formatDuration(stats.totalPlaytimeSeconds)}
+          />
+        </div>
+      )}
 
-        {installations.length === 0 ? (
-          <Panel className="mt-6">
-            <EmptyState
-              icon={<HardDriveDownload className="size-6" />}
-              title={t('empty.title')}
-              body={t('empty.body')}
-              hint={t('empty.hint')}
-              actions={
-                <>
-                  {addEntries.map((entry) => (
-                    <Button
-                      key={entry.id}
-                      variant={entry.id === 'new' ? 'primary' : 'neutral'}
-                      icon={entry.icon}
-                      onClick={entry.onSelect}
-                    >
-                      {entry.label}
-                    </Button>
-                  ))}
-                </>
-              }
-            />
-          </Panel>
-        ) : (
-          <ul className="space-y-2.5">
-            {installations.map((installation) => (
-              <li key={installation.id}>
-                <InstallationRow installation={installation} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+      {installations.length === 0 ? (
+        <Panel className="mt-6">
+          <EmptyState
+            icon={<HardDriveDownload className="size-6" />}
+            title={t('empty.title')}
+            body={t('empty.body')}
+            hint={t('empty.hint')}
+            actions={
+              <>
+                {addEntries.map((entry) => (
+                  <Button
+                    key={entry.id}
+                    variant={entry.id === 'new' ? 'primary' : 'neutral'}
+                    icon={entry.icon}
+                    onClick={entry.onSelect}
+                  >
+                    {entry.label}
+                  </Button>
+                ))}
+              </>
+            }
+          />
+        </Panel>
+      ) : (
+        <ul className="space-y-2.5">
+          {installations.map((installation) => (
+            <li key={installation.id}>
+              <InstallationRow installation={installation} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </CollectionPage>
   )
 }
 

@@ -1,7 +1,7 @@
 ---
 id: 343
 title: Downloads and Assets use the collection width
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -10,13 +10,13 @@ created: 2026-12-02
 
 Downloads and Assets use `max-w-3xl`, so their left edge does not line up with Library. Assets also replaces `EmptyState` with a hand-built notice, and Downloads shows a bare dash for an empty cache.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-A1, DS-C9, DS-S1, DS-T2 in the [design system](../design/README.md). Screens: Downloads, Assets.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-A1, DS-C9, DS-S1, DS-T2 in the [design system](../../design/README.md). Screens: Downloads, Assets.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Downloads and Assets use `max-w-5xl`, or the design document records `max-w-3xl` as a reading-column exception for them.
-- [ ] **AC2** — The Assets "coming in a later release" notice is an `EmptyState`; the highlights sit in a `Panel` with a section header on 14 px body text.
-- [ ] **AC3** — An empty download cache shows "0 B · 0 items" or a skeleton while loading, never a bare dash.
+- [x] **AC1** — Downloads and Assets use `max-w-5xl`, or the design document records `max-w-3xl` as a reading-column exception for them.
+- [x] **AC2** — The Assets "coming in a later release" notice is an `EmptyState`; the highlights sit in a `Panel` with a section header on 14 px body text.
+- [x] **AC3** — An empty download cache shows "0 B · 0 items" or a skeleton while loading, never a bare dash.
 
 ## Open Questions
 
@@ -68,3 +68,24 @@ Review: → default
 - AC3 → unit `src/renderer/src/modules/downloads/DownloadsView.test.tsx` › "an empty cache reads 0 B · 0 archives" and "the cache size shows a skeleton while it loads, never a dash" (D3)
 
 ## Done
+
+Downloads and Assets now sit on the new kit frame `CollectionPage` (`max-w-5xl`, Library's column), which Library and the Config list use too. The Assets notice is an `EmptyState` in a `Panel` and the highlights sit in a `Panel` under a `SectionHeader` in 14 px body text. The Downloads cache line shows a skeleton while loading, "size · N archives" otherwise and "Could not be read" on failure.
+
+Change type: feat
+
+Commit message: `343: Downloads/Assets on kit CollectionPage (max-w-5xl), Assets EmptyState + highlights panel, cache line never a dash`
+
+Verification (narrow gate): build, lint, typecheck green; `vitest run --changed HEAD` 177 files green; flows `page-header-geometry`, `collection-frame`, `config-header-geometry` green; `ui:verify` 0 axe violations; `check:docs` green. Review (default tier, 1 cycle): PASS.
+
+- AC1 -> flow `page-header-geometry` step "the collection pages share Library's column" passed.
+- AC2 -> `PlannedModuleView.test.tsx` both tests passed. AC3 -> `DownloadsView.test.tsx` both tests passed.
+
+Decisions:
+
+- D2 was a no-op: 337 had already moved `SectionHeader` into the kit (`primitives.tsx`).
+- `CollectionPage` carries `tabIndex={0}` on its scroll pane: ui:verify flagged Assets (nothing focusable inside) with axe scrollable-region-focusable; global focus-visible ring applies.
+- Review notes left unfixed: the Assets test does not assert the Panel wrapper, the skeleton query is unscoped (one Skeleton in the view), no tests for the error state and the singular key; ModsView and archetype/kit-screen references still carry hand-copied frames (out of scope).
+- design-scan lists `max-w-[92rem]` in ConfigView (re-indented, documented exception).
+- Step 6b and the full gate not run (narrow gate only); full regression gate pending.
+
+tiers: D 4 / hard 0 · review default · cycles 1 · agents 6

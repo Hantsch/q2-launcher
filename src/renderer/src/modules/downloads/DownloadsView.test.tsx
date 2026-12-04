@@ -220,6 +220,25 @@ describe('DownloadsView', () => {
     )
   })
 
+  it('an empty cache reads 0 B · 0 archives', async () => {
+    getArchiveCacheStatus.mockResolvedValueOnce({
+      ok: true as const,
+      value: { totalBytes: 0, itemCount: 0 },
+    })
+    render(createElement(DownloadsView))
+
+    expect(await screen.findByText('0 B · 0 archives')).toBeTruthy()
+    expect(screen.queryByText((_, el) => el?.textContent?.trim() === '-')).toBeNull()
+  })
+
+  it('the cache size shows a skeleton while it loads, never a dash', () => {
+    getArchiveCacheStatus.mockImplementationOnce(() => new Promise(() => {}))
+    const { container } = render(createElement(DownloadsView))
+
+    expect(container.querySelector('.animate-pulse')).toBeTruthy()
+    expect(screen.queryByText((_, el) => el?.textContent?.trim() === '-')).toBeNull()
+  })
+
   it('zero jobs renders EmptyState', async () => {
     useLauncher.setState({ jobs: [] })
 

@@ -9,7 +9,10 @@
       "cancel": "Cancel this download"
     },
     "cache": {
-      "title": "Archive cache"
+      "title": "Archive cache",
+      "value_one": "{{size}} · {{count}} archive",
+      "value_other": "{{size}} · {{count}} archives",
+      "unreadable": "Could not be read"
     },
     "jobs": {
       "title": "Active downloads",

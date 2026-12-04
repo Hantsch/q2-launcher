@@ -2003,7 +2003,10 @@
   },
   "downloads": {
     "cache": {
-      "title": "Archive cache"
+      "title": "Archive cache",
+      "unreadable": "Could not be read",
+      "value_one": "{{size}} · {{count}} archive",
+      "value_other": "{{size}} · {{count}} archives"
     },
     "error": {
       "allMirrorsFailed": "Every download source failed. Check your connection and try again.",

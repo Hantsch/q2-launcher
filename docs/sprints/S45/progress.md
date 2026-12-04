@@ -50,3 +50,16 @@
 - 2026-12-04 20:22 · 337 · review 1 · done
 - 2026-12-04 20:22:24 · 337 · story · done
 - 2026-12-04 20:22:36 · 343 · build · started
+- 2026-12-04 20:24:20 · 343 · D1 CollectionPage kit frame · started
+- 2026-12-04 20:24:21 · 343 · D2 SectionHeader already in kit (337) · done
+- 2026-12-04 20:25:48 · 343 · D1 CollectionPage kit frame · done
+- 2026-12-04 20:25:54 · 343 · D3 Downloads collection width and cache line · started
+- 2026-12-04 20:27:05 · 343 · D3 Downloads collection width and cache line · done
+- 2026-12-04 20:27:05 · 343 · D4 Assets frame, EmptyState, highlights · started
+- 2026-12-04 20:28:37 · 343 · D4 Assets frame, EmptyState, highlights · done
+- 2026-12-04 20:28:40 · 343 · verify · started
+- 2026-12-04 20:38:52 · 343 · verify · fix axe scroll region, rerun
+- 2026-12-04 20:42:39 · 343 · verify · done
+- 2026-12-04 20:42:39 · 343 · review 1 · started
+- 2026-12-04 20:44:34 · 343 · review 1 · done
+- 2026-12-04 20:44:44 · 343 · story · done

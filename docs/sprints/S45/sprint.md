@@ -17,7 +17,7 @@ From the 2026-12-02 design review baseline: list grids keep the name column, the
 - [x] 333 — Home dashboard fits the first view
 - [x] 334 — Mods shows loading, empty and filled states
 - [x] 337 — Config list uses the collection frame
-- [ ] 343 — Downloads and assets use the collection width
+- [x] 343 — Downloads and assets use the collection width
 
 ## Notes
 

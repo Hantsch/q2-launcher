@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Circle } from 'lucide-react'
 import type { ModuleManifest } from '@shared/types'
 import { PageHeader } from '../components/ui/PageHeader'
-import { Badge, Panel, SectionLabel } from '../components/ui/primitives'
+import { CollectionPage } from '../components/ui/CollectionPage'
+import { moduleIcon } from '../components/shell/moduleIcons'
+import { Badge, EmptyState, Panel, SectionHeader } from '../components/ui/primitives'
 
 /**
  * Shown for any module the shell knows about but has no renderer half for yet.
@@ -15,51 +16,52 @@ import { Badge, Panel, SectionLabel } from '../components/ui/primitives'
 export function PlannedModuleView({ module }: { module: ModuleManifest }) {
   const { t } = useTranslation()
 
+  const Icon = moduleIcon(module.icon)
+
   return (
-    <div className="h-full overflow-y-auto p-4 scrollbar-gutter-stable">
-      <div className="mx-auto max-w-2xl space-y-4 py-8">
-        <PageHeader
-          title={t(module.titleKey)}
-          subtitle={
-            <>
-              <Badge tone="neutral">{t('module.planned.badge')}</Badge>
-              <span>{t(module.descriptionKey)}</span>
-            </>
-          }
+    <CollectionPage>
+      <PageHeader
+        title={t(module.titleKey)}
+        subtitle={
+          <>
+            <Badge tone="neutral">{t('module.planned.badge')}</Badge>
+            <span>{t(module.descriptionKey)}</span>
+          </>
+        }
+      />
+
+      <Panel>
+        <EmptyState
+          icon={<Icon className="size-6" />}
+          title={t('module.planned.title', { module: t(module.titleKey) })}
+          body={t('module.planned.body')}
         />
+      </Panel>
 
-        <Panel className="stripes-hazard space-y-2 p-4">
-          <h2 className="font-display text-sm tracking-label text-flame-300 uppercase">
-            {t('module.planned.title', { module: t(module.titleKey) })}
-          </h2>
-          <p className="text-xs leading-relaxed text-ink-dim">{t('module.planned.body')}</p>
+      {(module.plannedIntroKey || module.plannedHighlightKeys?.length) && (
+        <Panel className="space-y-3 p-5">
+          <SectionHeader
+            title={t('module.planned.outlook')}
+            description={module.plannedIntroKey ? t(module.plannedIntroKey) : undefined}
+          />
+          {module.plannedHighlightKeys && module.plannedHighlightKeys.length > 0 && (
+            <ul className="space-y-2">
+              {module.plannedHighlightKeys.map((highlightKey) => (
+                <li key={highlightKey} className="flex items-start gap-2.5">
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-ink-faint" />
+                  <span className="text-sm leading-relaxed text-ink-dim">{t(highlightKey)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
+      )}
 
-        {(module.plannedIntroKey || module.plannedHighlightKeys?.length) && (
-          <Panel className="space-y-3 p-4">
-            <SectionLabel>{t('module.planned.outlook')}</SectionLabel>
-            {module.plannedIntroKey && (
-              <p className="text-xs leading-relaxed text-ink-dim">{t(module.plannedIntroKey)}</p>
-            )}
-            {module.plannedHighlightKeys && module.plannedHighlightKeys.length > 0 && (
-              <ul className="space-y-2">
-                {module.plannedHighlightKeys.map((highlightKey) => (
-                  <li key={highlightKey} className="flex items-start gap-2.5">
-                    <Circle className="mt-1 size-2 shrink-0 text-flame-700" fill="currentColor" />
-                    <span className="text-xs leading-relaxed text-ink-dim">{t(highlightKey)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        )}
-
-        {import.meta.env.DEV && (
-          <div className="numeric px-1 text-2xs text-ink-muted">
-            id: {module.id} &middot; route: {module.route} &middot; ipc: {module.ipcNamespace}
-          </div>
-        )}
-      </div>
-    </div>
+      {import.meta.env.DEV && (
+        <div className="numeric px-1 text-2xs text-ink-muted">
+          id: {module.id} &middot; route: {module.route} &middot; ipc: {module.ipcNamespace}
+        </div>
+      )}
+    </CollectionPage>
   )
 }

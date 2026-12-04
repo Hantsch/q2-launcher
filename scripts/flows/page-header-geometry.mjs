@@ -2,7 +2,7 @@
 // `[data-testid="page-header"]`, and on the collection pages the same title / status line /
 // actions geometry. Measured from the real layout (rects and computed styles), not from classes.
 //
-// To cover another screen, add a row to PAGES (`collection: true` for a header with a status line).
+// To cover another screen, add a row to PAGES (`collection: true` for a header with a status line, `frame: true` for Library's column).
 
 // Mods shows its installation as the status line, so the fixture needs one.
 export const variant = 'populated'
@@ -11,14 +11,14 @@ const TIMEOUT_MS = 8_000
 const TOLERANCE_PX = 1
 
 const PAGES = [
-  { name: 'library', nav: 'nav-library', collection: true, actions: true },
-  { name: 'config-list', nav: 'nav-config', collection: true, actions: true },
-  { name: 'downloads', nav: 'nav-downloads', collection: true, actions: false },
+  { name: 'library', frame: true, nav: 'nav-library', collection: true, actions: true },
+  { name: 'config-list', frame: true, nav: 'nav-config', collection: true, actions: true },
+  { name: 'downloads', frame: true, nav: 'nav-downloads', collection: true, actions: false },
   { name: 'settings', nav: 'nav-settings', collection: false },
   { name: 'mods', nav: 'nav-mods', collection: true, actions: false, installation: true },
   { name: 'demos', nav: 'nav-replays', collection: true, actions: true },
   { name: 'servers', nav: 'nav-servers', collection: true, actions: true },
-  { name: 'assets', nav: 'nav-assets', collection: true, actions: false },
+  { name: 'assets', frame: true, nav: 'nav-assets', collection: true, actions: false },
 ]
 
 /** One round trip: the header, its h1, status line and actions, all in viewport coordinates. */
@@ -96,6 +96,14 @@ export default async function pageHeaderGeometry({ page, shot, step }) {
         spec.name,
       )
     }
+  }
+
+  step("the collection pages share Library's column")
+  const libraryHeader = measured.library.header
+  for (const spec of PAGES.filter((row) => row.frame)) {
+    const { header } = measured[spec.name]
+    near(header.left, libraryHeader.left, 'page header left vs library', spec.name)
+    near(header.right, libraryHeader.right, 'page header right vs library', spec.name)
   }
 
   step('compare the collection pages')
