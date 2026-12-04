@@ -21,7 +21,13 @@ import {
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
-import { launchGeometry, openDemos, openFolder, windowLines } from '../lib/replays-copy-in.mjs'
+import {
+  commands,
+  launchGeometry,
+  openDemos,
+  openFolder,
+  windowLines,
+} from '../lib/replays-copy-in.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
@@ -133,6 +139,19 @@ export default async function replaysStageFollow({ page, app, step, shot }) {
       `an unmoved launcher must not re-place the game: ${JSON.stringify(windowLines(files.windowLog))}`,
     )
   await shot('stage-follow-playing')
+
+  if (process.platform !== 'win32') {
+    // The X11 stage places the game once at launch (the launch line's vid_geometry); nothing is
+    // sent to the running engine, which has no window-follow channel there.
+    const sent = [...commands(files.commandLog), ...windowLines(files.windowLog)].filter((l) =>
+      l.includes('set vid_geometry'),
+    )
+    if (sent.length > 0) fail(`no set vid_geometry may reach the engine: ${JSON.stringify(sent)}`)
+    step('the game exits and the stage is gone')
+    writeFileSync(files.quitFile, '')
+    await picture.waitFor({ state: 'hidden', timeout: 15_000 })
+    return
+  }
 
   // Where the launcher parks: the virtual desktop's right edge in physical px + 64, same size and Y.
   const { edge, scale } = await app.evaluate(({ BrowserWindow, screen }) => {

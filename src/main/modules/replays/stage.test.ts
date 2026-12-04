@@ -12,7 +12,9 @@ import {
   stageGeometry,
   stageLaunchArgs,
   stageWindowKeeper,
+  x11ConnectEnv,
 } from './stage'
+import { connectX11 } from './x11/connection'
 
 const WAYLAND = { available: false, reason: { key: 'replays.stage.unavailable.wayland' } }
 
@@ -204,5 +206,24 @@ describe('stageWindowKeeper', () => {
     for (const env of [{}, { XDG_SESSION_TYPE: 'x11' }, { WAYLAND_DISPLAY: 'w' }]) {
       expect(stageWindowKeeper('win32', env)).toBe('none')
     }
+  })
+})
+
+describe('x11ConnectEnv', () => {
+  it('a harness display override with no display reports x11.noDisplay', async () => {
+    const env = x11ConnectEnv({ DISPLAY: ':0' }, '')
+    expect(env.DISPLAY).toBeUndefined()
+    const result = await connectX11({
+      env,
+      readFile: () => Promise.reject(new Error('ENOENT')),
+      hostname: 'box',
+    })
+    expect(result).toEqual({ ok: false, error: { key: 'x11.noDisplay' } })
+  })
+
+  it('without the override the environment is untouched', () => {
+    const env = { DISPLAY: ':0' }
+    expect(x11ConnectEnv(env, undefined)).toBe(env)
+    expect(x11ConnectEnv(env, ':7').DISPLAY).toBe(':7')
   })
 })

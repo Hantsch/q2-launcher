@@ -122,3 +122,17 @@ export function stageLaunchArgs(geometry: string): string[] {
 export function normalWindowArgs(): string[] {
   return ['+set', 'vid_fullscreen', '0']
 }
+
+/**
+ * The environment the stage keeper connects to X with. `harnessDisplay` is `UiHarness.read` of
+ * `Q2L_UI_X11_DISPLAY` (undefined outside the harness): when set it replaces `DISPLAY`, and an
+ * empty string removes it, so the unreachable-server notice is reachable on a host that has a display.
+ */
+export function x11ConnectEnv(
+  env: NodeJS.ProcessEnv,
+  harnessDisplay: string | undefined,
+): NodeJS.ProcessEnv {
+  if (harnessDisplay === undefined) return env
+  const { DISPLAY: _display, ...rest } = env
+  return harnessDisplay === '' ? rest : { ...rest, DISPLAY: harnessDisplay }
+}

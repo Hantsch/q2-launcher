@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installTempDir } from '../../../../test-support/temp-dir'
+import { stubPlatform } from '../../../../test-support/platform'
 import { BASE_GAME_DIR } from '@shared/constants'
 import type { Installation, Job } from '@shared/types'
 import type { InstallationsService } from '../../../services/installations'
@@ -47,6 +48,15 @@ const UNRELATED_FILES: Record<string, string> = {
 }
 
 const tempDir = installTempDir('q2-launcher-engine-rollback-')
+let restorePlatform: () => void
+
+beforeEach(() => {
+  // The fixtures are the Windows layout and the engine layout follows the host.
+  restorePlatform = stubPlatform('win32')
+})
+
+afterEach(() => restorePlatform())
+
 let dir: string
 let installRoot: string
 

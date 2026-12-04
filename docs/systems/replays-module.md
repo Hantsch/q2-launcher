@@ -24,6 +24,7 @@ The scan is global; the list is scoped in the view. `scopeDemoRows` (`src/shared
 - `sidecar-store.ts` / `sidecar-read.ts` — the demo's JSON sidecar, atomic writes.
 - `name-templates.ts` / `demo-rename.ts` / `file-actions.ts` — rename templates, rename, reveal and copy path; `demo-play.ts` / `demo-staging.ts` — eligibility, launch, temp copy in `<gamedir>/demos/_launcher/`.
 - `playback-sessions.ts` / `playback-control.ts` / `playback-timeline.ts` / `playback-console.ts` / `playback-stop.ts` / `session-cvar-restore.ts` (puts back the archived lines of the session-restore cvars `vid_fullscreen`, `vid_geometry`, `con_notifylines`, `scr_chathud`, `in_grab`, `s_volume`, `scr_draw2d`, `crosshair`, `scr_demobar`, `scr_showpause`) — the live session; `playback-channel/` — link to the engine, its `plan.ts` decides per platform.
+- Harness only: `Q2L_UI_X11_DISPLAY` (read through `UiHarness.read`, applied by `x11ConnectEnv` in `stage.ts`) replaces `DISPLAY` for the stage keeper's X connection, and an empty value removes it so the `x11.noDisplay` notice shows on a host with a display.
 - `stage.ts` / `stage-follow.ts` / `stage-follow-session.ts` / `geometry.ts` / `x11/stage-window.ts` — placing the game window over the stage; `cinema.ts` / `cinema-controller.ts` — cinema mode; `persisted.ts` — the forgiving state parse.
 
 **Shared** (`src/shared/`, pure)

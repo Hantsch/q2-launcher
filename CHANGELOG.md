@@ -28,6 +28,7 @@ version section when a release actually ships.
 ### Fixed
 
 - Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
+- Repair keeps offering an engine reinstall for a client-less installation after a restart.
 - At the smallest window size the title bar keeps Settings and the window buttons in view.
 - A watchlist re-check started while browsing LAN no longer stays pending.
 - Unsaved config edits no longer reach disk from an address-book add or switch bind; alias flags survive restarts.

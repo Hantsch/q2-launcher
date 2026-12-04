@@ -63,6 +63,9 @@ const installationSchema = z.object({
   name: z.string().min(1).catch('Quake II'),
   writeDirPath: z.string().optional(),
   engineKind: engineKindSchema.catch('unknown'),
+  // The one-way engine memory `repair/plan.ts` gates `reinstall-engine` on; without a key here the
+  // load strips it and the offer disappears after a restart. A mangled value reads as "unrecorded".
+  recordedEngineKind: engineKindSchema.optional().catch(undefined),
   executablePath: z.string().optional(),
   // Additive and optional, same convention as `executablePath` right above and as
   // `icon`/`lastFailure` below - a record predating this field (or written on Windows, where the

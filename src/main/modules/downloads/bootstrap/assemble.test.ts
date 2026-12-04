@@ -1,10 +1,12 @@
 import { rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import { ENGINE_DEFINITIONS } from '@shared/types'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { stubPlatform } from '../../../../test-support/platform'
 import { makeTempDir, makeTempDirSync, removeTempDir } from '../../../../test-support/temp-dir'
+import { isWindows } from '../../../lib/platform'
 import {
   assembleInstallation,
   buildAssemblePlan,
@@ -54,15 +56,23 @@ const canSymlink = (() => {
 // the bootstrap's output name must not follow it.
 const Q2PRO_ENGINE_TARGET = 'q2pro.exe'
 
+// Read before any stub: only the real host can show whether a copy kept its execute bit.
+const hostIsWindows = isWindows()
+
 let sourceRoot: string
 let targetRoot: string
+let restorePlatform: () => void
 
 beforeEach(async () => {
+  // The fixtures here are the Windows packages' layouts, and the engine block follows the host
+  // unless `windowsLayout` says otherwise - so the suite pins Windows to pass on any host.
+  restorePlatform = stubPlatform('win32')
   sourceRoot = await makeTempDir('q2-launcher-assemble-src-')
   targetRoot = await makeTempDir('q2-launcher-assemble-dst-')
 })
 
 afterEach(async () => {
+  restorePlatform()
   await removeTempDir(sourceRoot)
   await removeTempDir(targetRoot)
 })
@@ -172,6 +182,85 @@ describe('buildAssemblePlan (pure)', () => {
     expect(byTo.get(Q2PRO_ENGINE_TARGET)).toMatchObject({ role: 'engine', required: true })
     expect(byTo.get('baseq2/gamex86_64.dll')).toMatchObject({ role: 'engine', required: true })
     expect(byTo.get('baseq2/q2pro.menu')).toMatchObject({ role: 'engine', required: false })
+  })
+})
+
+describe('the Q2PRO engine layout follows the platform', () => {
+  async function seedLinuxEngine(): Promise<void> {
+    await writeFixtureFile('q2pro')
+    await writeFixtureFile(join('baseq2', 'gamex86_64.so'))
+  }
+
+  it('a Linux Q2PRO package installs q2pro and its .so as an executable engine', async () => {
+    // The Windows binaries sit in the same tree: none of them may leak into a Linux install.
+    await seedExtractionTree()
+    await seedLinuxEngine()
+
+    const result = await assembleInstallation({
+      sources: allRoleSources(sourceRoot),
+      targetRoot,
+      engine: 'q2pro',
+      scope: 'core',
+      windowsLayout: false,
+    })
+
+    expect(result.missingRequired).toEqual([])
+    expect(await namesUnder(targetRoot)).toEqual(['baseq2', 'q2pro'])
+    expect(await namesUnder(join(targetRoot, 'baseq2'))).toEqual(
+      ['gamex86_64.so', 'pak0.pak', 'pak1.pak', 'pak2.pak', 'q2pro.menu'].sort(),
+    )
+    // Windows has no execute bit for `stat` to report; elsewhere it is what makes `q2pro` launchable.
+    if (!hostIsWindows) {
+      expect((await stat(join(targetRoot, 'q2pro'))).mode & 0o111).not.toBe(0)
+    }
+  })
+
+  it('a Linux Q2PRO package without its .so game module is not installable', async () => {
+    await seedExtractionTree()
+    await writeFixtureFile('q2pro')
+
+    const result = await assembleInstallation({
+      sources: allRoleSources(sourceRoot),
+      targetRoot,
+      engine: 'q2pro',
+      scope: 'core',
+      windowsLayout: false,
+    })
+
+    expect(result.missingRequired).toEqual([{ role: 'engine', from: ['baseq2/gamex86_64.so'] }])
+  })
+
+  it('the Windows Q2PRO layout is unchanged', async () => {
+    const plan = buildAssemblePlan({ engine: 'q2pro', scope: 'core', windowsLayout: true })
+    expect(plan.filter((entry) => entry.role === 'engine')).toStrictEqual([
+      {
+        from: ['q2pro.exe', 'q2pro64.exe'],
+        to: Q2PRO_ENGINE_TARGET,
+        role: 'engine',
+        required: true,
+      },
+      {
+        from: ['baseq2/gamex86_64.dll'],
+        to: 'baseq2/gamex86_64.dll',
+        role: 'engine',
+        required: true,
+      },
+      { from: ['baseq2/q2pro.menu'], to: 'baseq2/q2pro.menu', role: 'engine', required: false },
+    ])
+
+    await seedExtractionTree()
+    await seedLinuxEngine()
+    const result = await assembleInstallation({
+      sources: allRoleSources(sourceRoot),
+      targetRoot,
+      engine: 'q2pro',
+      scope: 'core',
+      windowsLayout: true,
+    })
+
+    expect(result.missingRequired).toEqual([])
+    expect(await namesUnder(targetRoot)).toEqual(['baseq2', Q2PRO_ENGINE_TARGET].sort())
+    expect(await namesUnder(join(targetRoot, 'baseq2'))).not.toContain('gamex86_64.so')
   })
 })
 

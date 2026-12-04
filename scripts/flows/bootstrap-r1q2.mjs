@@ -124,6 +124,19 @@ export default async function bootstrapR1q2({ page, shot, step }) {
   await openLibraryAddEntry(page, 'New installation…')
 
   // --- AC1/AC8: R1Q2 is offered as a real, selectable option alongside Q2PRO ----------------------
+  if (process.platform !== 'win32') {
+    // R1Q2 is Windows-only by design: the platform gate never offers it here, with no notice.
+    step('assert only Q2PRO is offered off Windows and R1Q2 is not')
+    await page
+      .getByTestId('bootstrap-engine-q2pro')
+      .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    const offered = await page.locator('[data-testid^="bootstrap-engine-"]').count()
+    if (offered !== 1 || (await page.getByTestId('bootstrap-engine-r1q2').count()) !== 0) {
+      throw new Error(`expected only the Q2PRO engine option off Windows, found ${offered}`)
+    }
+    return
+  }
+
   step('assert at least two engine options are offered and R1Q2 names the fixture version (AC1)')
   const r1q2Option = page.getByTestId('bootstrap-engine-r1q2')
   await r1q2Option.waitFor({ state: 'visible', timeout: TIMEOUT_MS })

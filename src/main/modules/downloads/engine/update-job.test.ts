@@ -3,6 +3,8 @@ import { chmod, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/pr
 import { dirname, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installTempDir } from '../../../../test-support/temp-dir'
+import { isWindows } from '../../../lib/platform'
+import { stubPlatform } from '../../../../test-support/platform'
 import { BASE_GAME_DIR } from '@shared/constants'
 import type { EngineBackupInfo, ManifestPackage } from '@shared/modules/downloads'
 import type { Installation, Job } from '@shared/types'
@@ -112,6 +114,17 @@ const PINNED_PACKAGE: ManifestPackage = {
 }
 
 const tempDir = installTempDir('q2-launcher-engine-update-')
+// Read before any test stubs the platform.
+const hostIsWindows = isWindows()
+let restorePlatform: () => void
+
+beforeEach(() => {
+  // The fixtures are the Windows layout and the engine layout follows the host.
+  restorePlatform = stubPlatform('win32')
+})
+
+afterEach(() => restorePlatform())
+
 let dir: string
 let installRoot: string
 let userDataPath: string
@@ -393,6 +406,28 @@ describe('the engine update job', () => {
 
     expect(await contentsOf(installRoot, 'q2pro64.exe')).toBe(NEW_FILES['q2pro.exe'])
     expect(existsSync(join(installRoot, 'q2pro.exe'))).toBe(false)
+  })
+
+  it('an engine update marks the Linux engine binary executable', async () => {
+    const test = await harness({
+      staged: { q2pro: 'linux engine', [`${BASE_GAME_DIR}/gamex86_64.so`]: 'linux game module' },
+    })
+    // The installation is detected under the Windows layout; only the update runs as Linux.
+    const restoreLinux = stubPlatform('linux')
+    try {
+      const started = await startEngineUpdate(test.deps, { installationId: test.installation.id })
+      expect(started.ok).toBe(true)
+      if (!started.ok) return
+      await started.value.settled
+
+      expect(await contentsOf(installRoot, 'q2pro')).toBe('linux engine')
+      // Windows has no execute bit for `stat` to report; elsewhere it is what makes `q2pro` launchable.
+      if (!hostIsWindows) {
+        expect((await stat(join(installRoot, 'q2pro'))).mode & 0o111).not.toBe(0)
+      }
+    } finally {
+      restoreLinux()
+    }
   })
 
   it('the recorded engine version afterwards is the one written to disk', async () => {

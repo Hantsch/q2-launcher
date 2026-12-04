@@ -34,6 +34,7 @@ export async function setup() {
       Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog,
       Q2L_UI_ENGINE_QUIT_FILE: files.quitFile,
       Q2L_UI_SESSION_TYPE: 'x11',
+      Q2L_UI_X11_DISPLAY: '',
     },
   }
 }

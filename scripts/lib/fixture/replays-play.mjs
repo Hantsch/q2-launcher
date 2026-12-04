@@ -570,6 +570,22 @@ export function writeReplaysCopyInFixture(variant, mode = 'plain') {
       'a plain file where the directory should be\n',
       'utf8',
     )
+    if (process.platform !== 'win32') {
+      // Linux stages into Q2PRO's write dir when the game dir refuses; block that one too.
+      const q2proDemos = join(
+        variantUserDataDir(variant),
+        'harness-home',
+        '.q2pro',
+        'baseq2',
+        'demos',
+      )
+      mkdirSync(q2proDemos, { recursive: true })
+      writeFileSync(
+        join(q2proDemos, '_launcher'),
+        'a plain file where the directory should be\n',
+        'utf8',
+      )
+    }
   }
   return { ...result, extraFolder: folder }
 }

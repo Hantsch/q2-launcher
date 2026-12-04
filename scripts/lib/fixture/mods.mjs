@@ -12,6 +12,7 @@ import {
   writeSizedFile,
 } from './bootstrap.mjs'
 import { writePopulatedFixture } from './populated.mjs'
+import { writeEngineMarker } from './engine-marker.mjs'
 import {
   FIXED_TIMESTAMP,
   STATE_FILE,
@@ -125,7 +126,7 @@ export function writeModsInstallFixture({ variant = 'populated', stateOverrides 
     const root = join(gameRoot(), id)
     rmDirBestEffort(root)
     mkdirSync(join(root, 'baseq2'), { recursive: true })
-    writeFileSync(join(root, exe), '')
+    writeEngineMarker(join(root, exe))
     for (const pak of ['pak0.pak', 'pak1.pak', 'pak2.pak']) {
       writeSizedFile(join(root, 'baseq2', pak), RETAIL_PAK_SIZES[pak])
     }

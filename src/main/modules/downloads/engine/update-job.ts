@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises'
+import { chmod, cp, mkdir, rm, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type {
   DownloadsErrorKey,
@@ -239,6 +239,8 @@ interface PlannedSwap {
   relative: string
   /** Absolute path in the staging tree the new bytes come from. */
   from: string
+  /** The allowlist entry is an engine binary that needs its exec bit after the copy. */
+  executable: boolean
   /** Absolute path in the installation the new bytes go to - the *existing* file's own spelling
    * where there is one, so a `BASEQ2` installation is not given a second, lowercase `baseq2`. */
   dest: string
@@ -487,7 +489,7 @@ async function runUpdate(
 
     // 4. Completeness. Every *required* engine entry has to be in the staging tree; an optional one
     // that is absent is simply not part of this swap (see the module comment's second refinement).
-    const staged: { relative: string; from: string }[] = []
+    const staged: { relative: string; from: string; executable: boolean }[] = []
     for (const entry of allowlist) {
       const from = await findStaged(stagingRoot, entry.from)
       if (from === null) {
@@ -500,7 +502,7 @@ async function runUpdate(
         }
         continue
       }
-      staged.push({ relative: entry.to, from })
+      staged.push({ relative: entry.to, from, executable: entry.executable === true })
     }
     if (staged.length === 0) {
       return ctx.fail(
@@ -607,6 +609,7 @@ async function runUpdate(
         const planned: PlannedSwap = {
           relative: entry.relative,
           from: entry.from,
+          executable: entry.executable,
           dest: current ?? (await plannedDestination(root, entry.relative)),
           backupPath: join(backupDir, entry.relative),
           backedUp: false,
@@ -632,6 +635,7 @@ async function runUpdate(
         try {
           await mkdir(dirname(planned.dest), { recursive: true })
           await cp(planned.from, planned.dest, { dereference: true })
+          if (planned.executable) await chmod(planned.dest, 0o755)
           planned.copied = true
         } catch (error) {
           await restore()

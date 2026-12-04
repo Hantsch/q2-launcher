@@ -1,5 +1,5 @@
 import { populatedDownloadFailures } from '../download-failures.mjs'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { variantUserDataDir } from '../harness.mjs'
 import {
@@ -44,6 +44,7 @@ import {
   FIXTURE_RESTORE_CONFIG_CFG,
   populatedConfigProfiles,
 } from './controls.mjs'
+import { ENGINE_FILES, writeEngineMarker } from './engine-marker.mjs'
 import { DOWNLOADS_SETTINGS_SEED, writeDownloadsCacheArchives } from './downloads.mjs'
 import { NEWS_FIXTURE_SLIDES, writeNewsFeedCache } from './news.mjs'
 import { writeReplaysDemosFixture, writeReplaysExtraFolderFixture } from './replays.mjs'
@@ -191,7 +192,7 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
     mkdirSync(demoBaseq2, { recursive: true })
     // An empty file is enough: `classifyEngine`/`rankExecutables` (src/main/services/inspector.ts)
     // only look at the file name, never its contents.
-    writeFileSync(join(demoRoot, 'r1q2.exe'), '')
+    writeEngineMarker(join(demoRoot, 'r1q2.exe'))
     writeSizedFile(join(demoBaseq2, 'pak0.pak'), UNVERIFIED_PAK0_BYTES)
     writeFileSync(
       join(demoBaseq2, RETAIL_UPGRADE_MARKER_FILE),
@@ -224,6 +225,11 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
         fileName,
         filler(sizeBytes, ENGINE_UPDATE_OLD_FILL_BYTE),
       )
+      // Off Windows the launcher only treats a client with the exec bit as playable, and the
+      // Update action is gated on that.
+      if (process.platform !== 'win32' && archiveRelative === ENGINE_FILES.linux.executable) {
+        chmodSync(join(engineRoot, ...segments, fileName), 0o755)
+      }
     }
     writeSizedFile(join(engineBaseq2, 'pak0.pak'), RETAIL_PAK_SIZES['pak0.pak'])
     writeSizedFile(join(engineBaseq2, 'pak1.pak'), RETAIL_PAK_SIZES['pak1.pak'])
@@ -243,7 +249,8 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
     const root = join(gameRoot(), INSTALL_REPAIR_ENGINE_ID)
     rmDirBestEffort(root)
     mkdirSync(join(root, 'baseq2'), { recursive: true })
-    writeFileSync(join(root, 'r1q2ded.exe'), '')
+    // Off Windows the installation is a client-less Q2PRO (see `populatedInstallations`): no file.
+    if (process.platform === 'win32') writeEngineMarker(join(root, 'r1q2ded.exe'))
   }
   {
     // AC2: a real executable (no engine finding), retail-sized pak0/pak1, no pak2.pak at all ->
@@ -252,7 +259,7 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
     const baseq2 = join(root, 'baseq2')
     rmDirBestEffort(root)
     mkdirSync(baseq2, { recursive: true })
-    writeFileSync(join(root, 'r1q2.exe'), '')
+    writeEngineMarker(join(root, 'r1q2.exe'))
     writeSizedFile(join(baseq2, 'pak0.pak'), RETAIL_PAK_SIZES['pak0.pak'])
     writeSizedFile(join(baseq2, 'pak1.pak'), RETAIL_PAK_SIZES['pak1.pak'])
   }
@@ -262,7 +269,7 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
     const root = join(gameRoot(), INSTALL_REPAIR_RETAIL_ID)
     rmDirBestEffort(root)
     mkdirSync(join(root, 'baseq2'), { recursive: true })
-    writeFileSync(join(root, 'r1q2.exe'), '')
+    writeEngineMarker(join(root, 'r1q2.exe'))
   }
   {
     // AC5: same shape as the retail-pak-less installation above (so the action bar reaches it too),
@@ -270,7 +277,7 @@ export function writePopulatedFixture({ variant = 'populated', stateOverrides = 
     const root = join(gameRoot(), INSTALL_REPAIR_WRITEDIR_ID)
     rmDirBestEffort(root)
     mkdirSync(join(root, 'baseq2'), { recursive: true })
-    writeFileSync(join(root, 'r1q2.exe'), '')
+    writeEngineMarker(join(root, 'r1q2.exe'))
   }
   {
     // AC6: no executable anywhere, but a fully valid, fully retail `baseq2` - the only finding is

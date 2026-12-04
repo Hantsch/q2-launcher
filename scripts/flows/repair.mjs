@@ -88,6 +88,7 @@ import { dirname } from 'node:path'
 import { libraryCard, simulateLaunch } from '../lib/flow-common.mjs'
 import {
   BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT,
+  ENGINE_INSTALLED_RELATIVE,
   INSTALL_DEMO_UPGRADE_NAME,
   INSTALL_REPAIR_ENGINE_ID,
   INSTALL_REPAIR_ENGINE_NAME,
@@ -236,7 +237,11 @@ export default async function repair({ page, shot, step }) {
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 
   step('AC1: on disk, exactly the engine files appeared - pak0.pak is still absent')
-  for (const relative of BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT) {
+  const reinstalled =
+    process.platform === 'win32'
+      ? BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT
+      : Object.values(ENGINE_INSTALLED_RELATIVE)
+  for (const relative of reinstalled) {
     const path = installationRootFilePath(INSTALL_REPAIR_ENGINE_ID, relative)
     if (!existsSync(path) || statSync(path).size === 0) {
       throw new Error(`expected the reinstalled engine file ${relative} on disk (AC1), found none`)

@@ -1638,7 +1638,7 @@ only. `ui-flows.yml` triggers on pull requests into `main` and on
 `workflow_dispatch` only; a
 push or schedule run would re-verify a tree that only changes through PRs.
 `npm run verify:linux` runs the Linux leg locally with `act` (six shards, one at a
-time, ~24 min) as part of its advisory Linux check; 20 flows are quarantined for
+time, ~24 min) as part of its advisory Linux check; no flow is quarantined for
 Linux. `npm run rehearse -- --linux` includes it.
 
 ## Known blind spots

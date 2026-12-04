@@ -1,7 +1,7 @@
 ---
 id: 328
 title: The Linux flow quarantine is emptied
-status: ready
+status: done
 created: 2026-10-30
 ---
 
@@ -15,10 +15,10 @@ flow either passing on Linux or asserting the platform difference explicitly.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The Linux fixture offers an engine package the Linux wizard accepts, and the twelve
+- [x] **AC1** — The Linux fixture offers an engine package the Linux wizard accepts, and the twelve
       wizard/bootstrap flows quarantined for that reason pass on Linux.
-- [ ] **AC2** — The remaining eight quarantined flows pass on Linux or assert the Linux behaviour.
-- [ ] **AC3** — `scripts/flows/quarantine.json` has no entry with `platform: linux`.
+- [x] **AC2** — The remaining eight quarantined flows pass on Linux or assert the Linux behaviour.
+- [x] **AC3** — `scripts/flows/quarantine.json` has no entry with `platform: linux`.
 
 ## Open Questions
 
@@ -157,3 +157,13 @@ Review: → default
 Coverage: AC1 ← D1, D2, D3, D4 (engine-update, repair), D7 · AC2 ← D4, D5, D6, D7 · AC3 ← D3–D7.
 
 ## Done
+
+Linux Q2PRO package support in the bootstrap assembler (exec bit, `windowsLayout` param) and the engine update, a Linux fixture package and exec-stub engine markers (`scripts/lib/fixture/engine-marker.mjs`), platform-aware wizard/bootstrap/engine/repair/job/replay flows, the `Q2L_UI_X11_DISPLAY` harness override; `quarantine.json` is `[]`.
+Also fixed on the way: `installationSchema` dropped `recordedEngineKind` on load (the repair reinstall offer vanished after a restart, found by the repair flow on Linux); `update-job.ts` now chmods executable entries; the job test suites pin `win32`.
+Change type: fix
+Commit: 328: Linux flow quarantine emptied - Linux Q2PRO layout in assembler/update, Linux fixture package, platform-aware flows, X11 harness override, recordedEngineKind persisted
+Decisions: the exec-bit chmod in `update-job.ts` and the `recordedEngineKind` schema key are product changes beyond D1-D7 (both were Linux parity gaps the flows exposed); one CHANGELOG Fixed line for the latter. `bootstrap-r1q2` on Linux asserts the R1Q2 option is absent (no "Not available" text exists in the wizard for it). `replays-fullscreen` uses `seek +5` off Windows (the 41 s stub demo ends on `+60`). `bootstrap-wizard` skips the Program Files block off Windows (the warning is Windows-only) and asserts its absence.
+Verification (narrow gate): typecheck, lint, `vitest --changed HEAD` green (one poll-budget flake in replays/index.test.ts passed alone); Windows `ui:flows` of the 20 flows + mods-install + replays-archive-readonly on a `build:dev` build 22/22. Linux (act, `linux.yml` flows, four runs: full, shards 1/3/5, 5, 5): all 20 story flows passed in at least one run (shards 2/4/6 and bootstrap-wizard/replays-* in the first two runs; jobs-installation-busy, replays-fullscreen, bootstrap-wizard from round 2; repair green in the last shard-5 run on the final tree). Shards 1/3/6 were not re-run after the later fixture/schema edits. AC walk: AC1/AC2 flows and unit tests passed; the exec-bit assertions in the new unit tests skip on a Windows host and only run on Linux hosts (unverified there, the act flows exercise the same bit).
+Open: three non-story flows are red on Linux in act and are not caused by this diff by analysis (unproven against a HEAD Linux run): `footer-map` (AC6 no new "launching" line), `replays-stage` (stub game not gone with its launcher), `replays-integrated-canvas` (engine not told about resize). Not quarantined (AC3), follow-up needed. Note for build runs: flows need `npm run build:dev`; the profile's plain `npm run build` leaves dev modules out and turns ~18 flows red.
+Review: stage 1 (sonnet) UNCLEAR on e2e only (no finding fixed: exec-bit skip on Windows hosts is inherent; platform-stub beforeEach pairs in five suites left as is).
+tiers: D 7 / hard 1 · review default · cycles 1 · agents 17

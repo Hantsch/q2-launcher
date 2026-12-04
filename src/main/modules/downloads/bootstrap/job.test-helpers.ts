@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { installTempDir } from '../../../../test-support/temp-dir'
+import { stubPlatform } from '../../../../test-support/platform'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import {
   type DetectedRetailSource,
@@ -160,6 +161,12 @@ export let targetPath: string
 /** Registers the per-test temp directory hooks; call once at the top of each suite file. */
 export function installBootstrapTempDirs(): void {
   const tempDir = installTempDir('q2-launcher-bootstrap-')
+  let restorePlatform: () => void
+  // The fixtures are the Windows packages' layouts and the engine layout follows the host.
+  beforeEach(() => {
+    restorePlatform = stubPlatform('win32')
+  })
+  afterEach(() => restorePlatform())
   beforeEach(async () => {
     dir = await realpath(tempDir())
     userDataPath = join(dir, 'userData')

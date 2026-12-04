@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installTempDir } from '../../../../test-support/temp-dir'
+import { stubPlatform } from '../../../../test-support/platform'
 import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
 import type { ManifestPackage, RepairOfferKind } from '@shared/modules/downloads'
 import type { EngineKind, Installation, Job } from '@shared/types'
@@ -93,6 +94,15 @@ const ARCHIVE_LAYOUTS: Record<string, string[]> = {
 }
 
 const tempDir = installTempDir('q2-launcher-repair-')
+let restorePlatform: () => void
+
+beforeEach(() => {
+  // The fixtures are the Windows layout and the engine layout follows the host.
+  restorePlatform = stubPlatform('win32')
+})
+
+afterEach(() => restorePlatform())
+
 let dir: string
 let installRoot: string
 let userDataPath: string

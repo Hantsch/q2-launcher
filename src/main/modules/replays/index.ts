@@ -46,7 +46,13 @@ import { REPLAYS_INDEX_CACHE_FILE, ReplaysIndexCache } from './index-cache'
 import { createCinemaController } from './cinema-controller'
 import { cinemaAvailability, displayGeometry, resolveOnPrimary } from './cinema'
 import { createPlaybackControl, DEFAULT_VOLUME_PERCENT } from './playback-control'
-import { stageAvailability, stageGeometry, stageWindowKeeper, type StageRect } from './stage'
+import {
+  stageAvailability,
+  stageGeometry,
+  stageWindowKeeper,
+  x11ConnectEnv,
+  type StageRect,
+} from './stage'
 import { connectX11 } from './x11/connection'
 import { createX11StageWindow } from './x11/stage-window'
 import {
@@ -358,7 +364,7 @@ export const replaysModule: MainModule = {
       const keeper = createX11StageWindow({
         connect: () =>
           connectX11({
-            env: app.env,
+            env: x11ConnectEnv(app.env, app.harness.read('Q2L_UI_X11_DISPLAY')),
             readFile: (path) => readFile(path),
             hostname: hostname(),
             onStrayError: (e) =>

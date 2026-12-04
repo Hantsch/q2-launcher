@@ -222,3 +222,35 @@ describe('installationSchema - activeMap', () => {
     expect(parseInstallation({ ...row, activeMap: 'q2dm1' })?.activeMap).toBe('q2dm1')
   })
 })
+
+describe('installationSchema - recordedEngineKind', () => {
+  const row = {
+    id: 'install-1',
+    rootPath: '/games/q2',
+    name: 'Quake II',
+    engineKind: 'unknown',
+    launchArgs: [],
+    activeGameDir: '',
+    source: 'manual',
+    status: 'invalid',
+    checks: [],
+    gameDirs: [],
+    favorite: false,
+    sortOrder: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    totalPlaytimeSeconds: 0,
+  }
+
+  it('survives a reload, so the reinstall-engine offer outlives a restart', () => {
+    expect(parseInstallation({ ...row, recordedEngineKind: 'q2pro' })?.recordedEngineKind).toBe(
+      'q2pro',
+    )
+  })
+
+  it('a mangled value reads as unrecorded instead of dropping the row', () => {
+    const parsed = parseInstallation({ ...row, recordedEngineKind: 'nonsense' })
+    expect(parsed).not.toBeNull()
+    expect(parsed?.recordedEngineKind).toBeUndefined()
+  })
+})

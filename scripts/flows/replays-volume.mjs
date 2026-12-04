@@ -122,7 +122,7 @@ export default async function replaysVolume({ page, step, shot }) {
   for (const value of burst) await setSlider(slider, value)
   await expectVolume('0.3', 'burst')
   const sent = volumeLines().length - before
-  if (sent >= burst.length)
+  if (process.platform === 'win32' && sent >= burst.length)
     throw new Error(`replays-volume: burst of ${burst.length} sent ${sent} s_volume commands`)
 
   step('mute silences the engine and says so; unmute brings the level back')

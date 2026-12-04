@@ -176,15 +176,22 @@ function assertEngineFilesFilled(fillByteFor, label) {
     const { sizeBytes } = ENGINE_FIXTURE_FILES[archiveRelative]
     const fillByte = fillByteFor(archiveRelative)
     const bytes = readFileSync(path)
-    const expected = Buffer.alloc(sizeBytes, fillByte)
+    const expected = expectedEngineBytes(archiveRelative, fillByte)
     if (!bytes.equals(expected)) {
       throw new Error(
         `expected ${ENGINE_INSTALLED_RELATIVE[archiveRelative]} to be ${sizeBytes} bytes of ` +
-          `0x${fillByte.toString(16)} ${label}, got ${bytes.byteLength} bytes starting ` +
+          `${fillByte === undefined ? 'the fixture stub' : `0x${fillByte.toString(16)}`} ${label}, got ${bytes.byteLength} bytes starting ` +
           `0x${bytes.subarray(0, 1).toString('hex')}`,
       )
     }
   }
+}
+
+/** The bytes `fillByte` stands for: a filled block, or - off Windows, where the package ships
+ * stubs and `fillByte` is undefined - the archive file's own content. */
+function expectedEngineBytes(archiveRelative, fillByte) {
+  const { sizeBytes, content } = ENGINE_FIXTURE_FILES[archiveRelative]
+  return fillByte === undefined ? content : Buffer.alloc(sizeBytes, fillByte)
 }
 
 /** `fillByteFor` for "every file still holds the fixture's old, pre-update bytes". */
@@ -291,9 +298,8 @@ export default async function engineUpdate({ page, shot, step }) {
     'AC2: on disk, the engine files are now the new fixture bytes, and the old ones are backed up',
   )
   for (const { archiveRelative } of engineFilePaths()) {
-    const { sizeBytes } = ENGINE_FIXTURE_FILES[archiveRelative]
     const backupBytes = readFileSync(backupPathFor(archiveRelative))
-    const expectedOld = Buffer.alloc(sizeBytes, ENGINE_UPDATE_OLD_FILL_BYTE)
+    const expectedOld = expectedEngineBytes(archiveRelative, ENGINE_UPDATE_OLD_FILL_BYTE)
     if (!backupBytes.equals(expectedOld)) {
       throw new Error(
         `expected the backed-up ${ENGINE_INSTALLED_RELATIVE[archiveRelative]} to hold the old bytes (AC2)`,
