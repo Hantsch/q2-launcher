@@ -2,10 +2,10 @@
 
 ## Where we stand
 
-_As of 2026-12-04._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Current: Phase 12, milestones 12.1–12.4, 12.6 and design baseline A done; 12.5 is built except story 307, which waits on an A/V test demo (TD-104).
-Last finished: [S43](sprints/done/S43/review.md) (311–315) on `dev`: broken demos and GPU resets end in a clear message, live clips, map/POV/HUD line, ffmpeg export behind a dev flag, MVD2 spike Go for 319; 330 is blocked (MashedD master has no web target). [S42](sprints/done/S42/review.md) added AAC sound and fullscreen.
-Next: `/sprint S44` (12.7, 319 first); S45–S46 are design B and C. Merging `dev` is the user's.
-Waiting on the user: pushing the edited OpenTDM manifest to `Hantsch/q2_community_content` (story 327), pushing `dev`, the manual residue in the testplans of [S43](sprints/done/S43/testplan.md), [S36](sprints/done/S36/testplan.md), [S37](sprints/done/S37/testplan.md), S28–S30, [S32](sprints/done/S32/testplan.md), [S33](sprints/done/S33/testplan.md) and [S34](sprints/done/S34/testplan.md), and the GitHub half of 234 AC3.
+_As of 2026-12-04._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baseline A done; 12.5 is built except story 307 (TD-104).
+Last finished: [S44](sprints/done/S44/review.md) (316–319, 328) on `dev`: packages ship the engine, About lists licences, MVD2 plays integrated, Linux flow quarantine empty; the Linux lane is yellow (TD-111, TD-112).
+Next: S45 and S46 are design B and C. Merging `dev` is the user's.
+Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), confirming the F10 lane policy (engine lane blocks releases, 316), pushing the OpenTDM manifest (327), and the manual residue in the testplans of [S44](sprints/done/S44/testplan.md), [S43](sprints/done/S43/testplan.md), S28–S30 and S32–S37, and the GitHub half of 234 AC3.
 
 ## Stage
 
@@ -44,7 +44,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | DA   | Design baseline A: chrome, headers, type, kit sizes (331, 335, 336, 341, 344) | done 2026-12-03 | [S41](sprints/done/S41/review.md) | Title bar, page header, token cleanup; B and C follow in S45, S46 |
 | 12.5 | Sound export, A/V sync, options (304–310)                                     | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                      |
 | 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                   | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target     |
-| 12.7 | Packaging, licences, parity (316–319)                                         | planned         | [S44](sprints/S44/sprint.md)      | Plus 328 (Linux flow quarantine)                                  |
+| 12.7 | Packaging, licences, parity (316–319)                                         | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                          |
 
 ## Open / unprioritised
 

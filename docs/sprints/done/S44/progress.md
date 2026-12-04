@@ -118,3 +118,7 @@
 - 2026-12-04 14:58 · 328 · verify · windows e2e clean single run (20 flows + 2) started (earlier two runs overlapped)
 - 2026-12-04 15:06 · 328 · verify · windows 22/22 green on build:dev; final typecheck/lint/unit running
 - 2026-12-04 15:09 · 328 · story · done
+- 2026-12-04 15:11:16 · gate · short suites · started
+- 2026-12-04 15:18:53 · gate · e2e-all · started
+- 2026-12-04 15:49:02 · gate · verify-linux · started
+- 2026-12-04 16:45:09 · gate · verify-linux · done: YELLOW
