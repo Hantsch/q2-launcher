@@ -37,6 +37,7 @@ import { useHudOptionsStore } from '../hud-options-store'
 import { controlAvailability, type SteeringControl } from '../control-availability'
 import type { RowPatcher } from '../demo-editor-store'
 import { UnavailableHint } from './UnavailableHint'
+import { LivePlayerInfo } from './LivePlayerInfo'
 import { HudMenu } from './HudMenu'
 import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
@@ -637,6 +638,12 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           testId="replays-timeline-step-reason"
         />
       )}
+      <LivePlayerInfo
+        integrated={session.kind === 'integrated'}
+        map={pv?.map ?? null}
+        pov={pv?.pov ?? null}
+        hud={session.liveHud}
+      />
       {!locked && cinemaReason !== null && !fullscreen && !inCinema && (
         <UnavailableHint
           id={cinemaReasonId}

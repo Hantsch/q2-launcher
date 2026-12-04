@@ -5,7 +5,7 @@
 // assertion depends on elapsed time. Engine mode runs in the fixture's stub engine.
 //
 // Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,comment-mark}`,
-// `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
+// `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
@@ -111,6 +111,25 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   if (shown !== engine) fail(`the strip shows ${shown} ms, the engine is at ${engine} ms`)
   await shot('timeline-seek-half')
 
+  step('the timeline names the map, the watched player and the HUD values')
+  const liveInfo = page.getByTestId('replays-live-info')
+  const liveHud = page.getByTestId('replays-live-hud')
+  await poll(
+    'the live info to name the map and the player',
+    async () =>
+      (await liveInfo.isVisible()) &&
+      ((await liveInfo.textContent()) ?? '').trim() === 'Map: q2ctf1 · POV: FlowPlayer',
+    TIMEOUT_MS,
+  )
+  await poll(
+    'the live HUD values',
+    async () =>
+      (await liveHud.isVisible()) &&
+      ((await liveHud.textContent()) ?? '').trim() === 'Health 100 · Armor 50 · Ammo 25 · Frags 3',
+    TIMEOUT_MS,
+  )
+  await shot('timeline-live-info')
+
   step('a paused step moves the position by one frame')
   let at = shown
   await stepForward.click({ timeout: TIMEOUT_MS })
@@ -150,6 +169,11 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   if (text !== 'Frame steps are only available in integrated mode.')
     fail(`the step reason reads ${JSON.stringify(text)}`)
   await shot('timeline-engine-step-disabled')
+  const liveReason = page.getByTestId('replays-live-info-reason')
+  await liveReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const liveText = ((await liveReason.textContent()) ?? '').trim()
+  if (liveText !== 'Live player info is only available in integrated mode.')
+    fail(`the live info reason reads ${JSON.stringify(liveText)}`)
 
   step('in engine mode Export video is disabled with its reason')
   const exportButton = page.getByTestId('replays-timeline-export')

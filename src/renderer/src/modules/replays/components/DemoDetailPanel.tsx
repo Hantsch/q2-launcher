@@ -17,6 +17,7 @@ import { describeGamemode } from '@shared/demos/gamemode'
 import { IconButton } from '../../../components/ui/Button'
 import { cn } from '../../../lib/cn'
 import { sidecarRead } from '../client'
+import { usePlaybackStore } from '../playback-store'
 import { formatDemoDate } from '../row-format'
 import { DemoCommentsList } from './DemoCommentsList'
 import { DemoFileActions } from './DemoFileActions'
@@ -132,6 +133,11 @@ export function DemoDetailPanel({
   )
   const archived = row.archiveEntry !== null
   const detail = buildDemoDetail(row, row.sidecar.values)
+  const session = usePlaybackStore((state) => state.session)
+  const livePovName =
+    session?.kind === 'integrated' && session.demoId === row.id
+      ? (session.playerView?.pov?.name ?? null)
+      : null
   const title = row.effective.name.value ?? row.fileName
   const values = row.sidecar.values
   const tags = values.tags ?? []
@@ -283,6 +289,7 @@ export function DemoDetailPanel({
                 detail={detail}
                 readOnly={archived}
                 onRowPatched={onRowPatched}
+                livePovName={livePovName}
               />
             </div>
           )}

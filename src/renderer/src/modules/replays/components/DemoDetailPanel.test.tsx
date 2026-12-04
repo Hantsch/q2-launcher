@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
 import type { DemoRow } from '@shared/modules/replays'
 import type { Outcome } from '@shared/types'
+import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
 import { initI18n } from '../../../i18n'
 
 /**
@@ -39,11 +40,13 @@ vi.mock('../client', (importOriginal) =>
 
 let DemoDetailPanel: typeof import('./DemoDetailPanel').DemoDetailPanel
 let useDemoEditorStore: typeof import('../demo-editor-store').useDemoEditorStore
+let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
 
 beforeAll(async () => {
   await initI18n('en')
   ;({ DemoDetailPanel } = await import('./DemoDetailPanel'))
   ;({ useDemoEditorStore } = await import('../demo-editor-store'))
+  ;({ usePlaybackStore } = await import('../playback-store'))
 })
 
 afterEach(() => {
@@ -467,5 +470,44 @@ describe('DemoDetailPanel', () => {
     expect(reason.textContent).toContain('read-only')
     expect(toggle.getAttribute('aria-describedby')).toBe(reason.id)
     expect(screen.getAllByTestId('replays-archive-readonly-edit')).toHaveLength(1)
+  })
+
+  describe('live watching marker', () => {
+    const watching = (name: string, kind: 'integrated' | 'engine', demoId: string | null) => {
+      sidecarRead.mockResolvedValue({ ok: true, value: { state: { state: 'ok' }, values: {} } })
+      // Seeded directly: beginSession would boot a player and the HUD reads this panel never needs.
+      usePlaybackStore.setState({
+        session: {
+          demoId: demoId ?? 'other',
+          kind,
+          playerView: { ...INITIAL_PLAYER_VIEW, pov: { clientNum: 1, name } },
+        } as unknown as ReturnType<typeof usePlaybackStore.getState>['session'],
+      })
+    }
+    afterEach(() => usePlaybackStore.setState({ session: null }))
+
+    it('marks the listed player the integrated session of this demo is watching', () => {
+      watching('Alice', 'integrated', BASE_ROW.id)
+      renderPanel()
+      expect(screen.getAllByTestId('replays-detail-player-watching')).toHaveLength(1)
+    })
+
+    it('marks nobody for an engine-mode session', () => {
+      watching('Alice', 'engine', BASE_ROW.id)
+      renderPanel()
+      expect(screen.queryByTestId('replays-detail-player-watching')).toBeNull()
+    })
+
+    it('marks nobody for a session of another demo', () => {
+      watching('Alice', 'integrated', 'ffffffffffffffff')
+      renderPanel()
+      expect(screen.queryByTestId('replays-detail-player-watching')).toBeNull()
+    })
+
+    it('marks nobody when the watched name is not a listed player', () => {
+      watching('Nobody', 'integrated', BASE_ROW.id)
+      renderPanel()
+      expect(screen.queryByTestId('replays-detail-player-watching')).toBeNull()
+    })
   })
 })

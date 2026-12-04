@@ -18,8 +18,8 @@ afterEach(() => {
 
 type Groups = DemoDetail['playerGroups']
 
-function renderPanel(groups: Groups) {
-  render(createElement(DemoPlayersPanel, { groups }))
+function renderPanel(groups: Groups, livePovName?: string | null) {
+  render(createElement(DemoPlayersPanel, { groups, livePovName }))
 }
 
 const TWO_TEAMS: Groups = {
@@ -137,5 +137,25 @@ describe('DemoPlayersPanel', () => {
     expect(details.open).toBe(false)
     expect(details.querySelector('summary')?.textContent).toBe('Spectators (1)')
     expect(details.textContent).toContain('HIMMO')
+  })
+
+  it('the player the demo is watching is marked as watched', () => {
+    renderPanel(TWO_TEAMS, 'maq')
+
+    const rows = screen.getAllByTestId('replays-detail-player-row')
+    expect(rows[0].getAttribute('aria-current')).toBe('true')
+    expect(rows[0].className).toContain('bg-hover')
+    expect(within(rows[0]).getByTestId('replays-detail-player-watching').textContent).toBe(
+      'Watching',
+    )
+    expect(rows[1].getAttribute('aria-current')).toBeNull()
+    expect(within(rows[1]).queryByTestId('replays-detail-player-watching')).toBeNull()
+  })
+
+  it('a POV name that is not listed marks no one', () => {
+    renderPanel(TWO_TEAMS, 'nobody')
+
+    expect(screen.queryByTestId('replays-detail-player-watching')).toBeNull()
+    expect(document.querySelector('[aria-current]')).toBeNull()
   })
 })

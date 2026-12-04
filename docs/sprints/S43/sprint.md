@@ -17,7 +17,7 @@ Engine and export failures (broken demos, missing paks, context loss, full disk)
 - [x] 312 — Engine and export failures end in a clear message
 - [x] 313 — Exports fall back to ffmpeg
 - [x] 314 — I record a live clip
-- [ ] 315 — I see map, POV and HUD values
+- [x] 315 — I see map, POV and HUD values
 - [ ] 330 — Generic engine patches go back to MashedD  (blocked: MashedD master has no web target; see story)
 
 ## Notes

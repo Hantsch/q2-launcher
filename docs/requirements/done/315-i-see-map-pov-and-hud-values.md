@@ -1,7 +1,7 @@
 ---
 id: 315
 title: I see the map, the POV player and HUD values while a demo plays
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -28,18 +28,18 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In integrated mode, when the adapter reports `map` and `pov`, the timeline bar
+- [x] **AC1** — In integrated mode, when the adapter reports `map` and `pov`, the timeline bar
       shows "Map: <map> · POV: <name>".
-- [ ] **AC2** — On `hud` events a compact line shows health, armor, ammo and frags.
-- [ ] **AC3** — That line updates at most 4 times per second (unit test with an injected clock).
-- [ ] **AC4** — In engine mode, the same place shows the visible text "Live player info is only
+- [x] **AC2** — On `hud` events a compact line shows health, armor, ammo and frags.
+- [x] **AC3** — That line updates at most 4 times per second (unit test with an injected clock).
+- [x] **AC4** — In engine mode, the same place shows the visible text "Live player info is only
       available in integrated mode." (an i18n key) instead of being silently empty.
-- [ ] **AC5** — When the POV changes (chase demo), the player panel highlights the matching
+- [x] **AC5** — When the POV changes (chase demo), the player panel highlights the matching
       entry if the name is listed there.
-- [ ] **AC6** — `npx vitest run src/renderer/src/modules/replays/components/LivePlayerInfo.test.tsx`
+- [x] **AC6** — `npx vitest run src/renderer/src/modules/replays/components/LivePlayerInfo.test.tsx`
       covers AC1, AC2 and AC5; `npm run ui:flow -- replays-integrated-timeline`, extended, covers
       AC1 and AC4.
-- [ ] **AC7** — `npm run ui:verify` reports no new axe violations.
+- [x] **AC7** — `npm run ui:verify` reports no new axe violations.
 
 ## Open Questions
 
@@ -103,7 +103,7 @@ Four Ds, all in the renderer's replays module (R = `src/renderer/src/modules/rep
 
 ## Deliverables
 
-- [ ] **D1 — HUD values reach the session at most 4 times a second.** Files:
+- [x] **D1 — HUD values reach the session at most 4 times a second.** Files:
       `src/renderer/src/modules/replays/live-hud-throttle.ts` (new), `live-hud-throttle.test.ts`
       (new), `src/renderer/src/modules/replays/playback-store.ts`, `playback-store.test.ts`.
   - `createHudThrottle({ intervalMs = 250, now, setTimer, clearTimer, onEmit })` returns
@@ -124,7 +124,7 @@ Four Ds, all in the renderer's replays module (R = `src/renderer/src/modules/rep
       fake player's `emit` in `playback-store.test.ts`.
   - Acceptance: both test files are green.
 
-- [ ] **D2 — The timeline bar shows map, POV and HUD values, or says why not.** Files:
+- [x] **D2 — The timeline bar shows map, POV and HUD values, or says why not.** Files:
       `src/renderer/src/modules/replays/components/LivePlayerInfo.tsx` (new),
       `LivePlayerInfo.test.tsx` (new), `components/DemoTimeline.tsx`,
       `src/renderer/src/modules/replays/locale/en.json`,
@@ -141,7 +141,7 @@ Four Ds, all in the renderer's replays module (R = `src/renderer/src/modules/rep
     ("Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}").
     Both use `text-xs text-ink-muted`. Use no `aria-live` and no hex values or raw palette classes.
   - Engine mode: render `<UnavailableHint id="replays-live-info-reason"
-    reasonKey="replays.player.unavailable.liveInfoEngineMode" testId="replays-live-info-reason">`.
+reasonKey="replays.player.unavailable.liveInfoEngineMode" testId="replays-live-info-reason">`.
     Add that key under `replays.player.unavailable` in `en.json`: "Live player info is only
     available in integrated mode."
   - CHANGELOG `## Unreleased` → `### Added`: "Integrated playback shows the map, the watched
@@ -153,7 +153,7 @@ Four Ds, all in the renderer's replays module (R = `src/renderer/src/modules/rep
   - Acceptance: `npx vitest run src/renderer/src/modules/replays/components/LivePlayerInfo.test.tsx`
     is green, and the i18n bundle/keys tests are green.
 
-- [ ] **D3 — The players panel marks whom the playing demo is watching.** Files:
+- [x] **D3 — The players panel marks whom the playing demo is watching.** Files:
       `src/renderer/src/modules/replays/components/DemoPlayersPanel.tsx`,
       `DemoPlayersPanel.test.tsx`, `components/SidesField.tsx`, `components/DemoDetailPanel.tsx`,
       `locale/en.json`, and the bundle snapshot.
@@ -171,7 +171,7 @@ Four Ds, all in the renderer's replays module (R = `src/renderer/src/modules/rep
     - "a POV name that is not listed marks no one"
   - Acceptance: `DemoPlayersPanel.test.tsx` and `DemoDetailPanel.test.tsx` are green.
 
-- [ ] **D4 — The flow sees the live info in both modes.** Files:
+- [x] **D4 — The flow sees the live info in both modes.** Files:
       `src/renderer/src/modules/replays/integrated/fake-engine.ts`, `fake-engine.test.ts`,
       `scripts/flows/replays-integrated-timeline.mjs`, `docs/systems/replays-module.md`.
   - Fake engine: once a demo is loaded, the state carries `map = 'q2ctf1'`,
@@ -214,3 +214,17 @@ Review: → default. No plausible wrong implementation would pass both the tests
 - AC7 → e2e `npm run ui:verify` (axe report, no new violations)
 
 ## Done
+
+Integrated playback now shows `Map: <map> · POV: <name>` and a throttled (250 ms, leading + trailing) HUD line in the timeline bar. Engine mode shows the visible "only available in integrated mode" hint. The players panel marks the watched player ("Watching", `aria-current`, `bg-hover`). Renderer-only; the fake engine and the `replays-integrated-timeline` flow cover both modes.
+
+Change type: feat
+
+Commit message: `315: live map, POV and HUD line in the timeline, POV highlight in the players panel (throttled liveHud, LivePlayerInfo, fake-engine state, flow step)`
+
+Verification (narrow gate): build, typecheck, lint green; `npx vitest run --changed HEAD` 176 files / 1726 tests green; `ui:flows -- --affected ... --shard=1/2,2/2` and `ui:flow -- replays-integrated-timeline` green; `ui:verify` green on re-run (120/120 shots, 0 critical/serious, 1 moderate in config-conflict-dialog, not replays). A first ui:verify run showed 4 unreachable mods/assets shots; at HEAD and again with the change after `build:dev` there are none, so it was a stale-build/timeout flake. Design-scan: one DS-C7 hit on an untouched line (`DemoPlayersPanel.tsx` table, exists at HEAD), not blocking. Review 1 (default): PASS; fixed the missing `DemoDetailPanel` gate tests, a store end-of-session test and `cn()` for the row class. Unfixed by choice: `liveHud` is not cleared on map change within one session (the next hud event replaces it; spec does not require it); the trailing timer after `endSession` is covered by the dispose logic and not by a fake-timer store test.
+AC -> test: AC1 LivePlayerInfo.test.tsx "the timeline names the map and the watched player" + flow; AC2 "the HUD line shows health, armor, ammo and frags" + flow; AC3 live-hud-throttle.test.ts "ten HUD updates ..."; AC4 "engine mode says live player info needs integrated mode" + flow; AC5 DemoPlayersPanel.test.tsx "the player the demo is watching is marked as watched" (+ DemoDetailPanel gate tests); AC6 as listed; AC7 ui:verify. All passed. No manual residue.
+
+Decisions: the detail has no `id`, so the highlight gate compares `session.demoId` with the row's id; the fake engine test is a separate test because an extra frame shifted the existing struct test's expectations; ui:verify flake re-run once after rebuilding.
+
+tiers: D 4 / hard 0 · review default · cycles 1 · agents 8
+Narrow gate only; the full regression gate has not run.

@@ -266,6 +266,11 @@
       }
     },
     "player": {
+      "live": {
+        "map": "Map: {{map}}",
+        "mapPov": "Map: {{map}} · POV: {{name}}",
+        "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}"
+      },
       "hud": {
         "label": "HUD",
         "draw2d": "2D HUD",
@@ -286,6 +291,7 @@
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
         "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "liveInfoEngineMode": "Live player info is only available in integrated mode.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "clipEngineMode": "Clip recording is only available in integrated mode.",
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
@@ -670,6 +676,7 @@
       "players": {
         "side": "Side {{n}}",
         "pov": "POV",
+        "watching": "Watching",
         "spectators": "Spectators ({{count}})"
       },
       "stats": {

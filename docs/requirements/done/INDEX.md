@@ -424,3 +424,4 @@ second roadmap.
 - 311 — Spike: MVD2 demos in the WebAssembly build · S43 · Go for 319 (5 SP): picture, seek both ways, pause and POV switch work in the spike build; MVD2 step() is not pixel-deterministic
 - 312 — Engine and export failures end in a clear message · S43 · mapper, pak0 refusal, gpuLost + Retry, export gpuLost, flows and engine case
 - 314 — I record a live clip of the playback · S43 · Clip button records canvas + sound to MP4/WebM and saves through the export sink.
+- 315 — I see the map, the POV player and HUD values while a demo plays · S43 · Integrated playback shows map, POV and throttled HUD values; engine mode says why not; players panel marks the watched player

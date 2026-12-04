@@ -8,6 +8,7 @@ import { fail, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import {
   type DemoPlayer,
+  type HudStats,
   type PlayerCapabilities,
   type PlayerCommand,
   type PlayerEvent,
@@ -29,6 +30,7 @@ import {
 import { hudDiffFromDefaults } from '@shared/replays/hud-options'
 import { useHudOptionsStore } from './hud-options-store'
 import { createDemoPlayer } from './demo-player'
+import { createHudThrottle, type HudThrottle } from './live-hud-throttle'
 import {
   applyReadback,
   confirmSpeed,
@@ -78,6 +80,8 @@ export interface PlaybackSession {
   view: PlaybackView | null
   /** The player's folded events; set for integrated sessions only, which never use `optimistic`. */
   playerView: PlayerView | null
+  /** Latest HUD values of an integrated session, at most four updates a second. */
+  liveHud: HudStats | null
   /** Last speed the user set; 1x at session start. Local only - the engine has no read-back. */
   speed: number
   /** Game volume as main holds it; the level survives muting so unmute can restore it. (story 237) */
@@ -180,12 +184,15 @@ let unsubscribers: Array<() => void> = []
 let player: DemoPlayer | null = null
 /** The engine's last reported pause state this session; null until it reported one. */
 let enginePaused: boolean | null = null
+let hudThrottle: HudThrottle | null = null
 let timers = new Set<ReturnType<typeof setTimeout>>()
 
 function disposePlayer(): void {
   const p = player
   player = null
   enginePaused = null
+  hudThrottle?.dispose()
+  hudThrottle = null
   if (p) void p.dispose()
 }
 
@@ -352,6 +359,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         playerView: null,
         speed: 1,
         volume: { percent: 100, muted: false },
+        liveHud: null,
         fullscreen: false,
         kind: demo?.kind ?? 'engine',
         mode: 'preview',
@@ -364,6 +372,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       },
     })
     player = next
+    hudThrottle = createHudThrottle({
+      now: () => performance.now(),
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      onEmit: (liveHud) =>
+        set((s) => (s.session === null ? s : { session: { ...s.session, liveHud } })),
+    })
     let loaded = false
     const fold = (event: PlayerEvent): void =>
       set((s) => {
@@ -421,6 +436,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
           get().endSession()
           return
         case 'hud':
+          hudThrottle?.push(event.stats)
           return
         case 'volume': {
           const volume = { percent: event.percent, muted: event.muted }

@@ -123,6 +123,23 @@ describe('fake engine', () => {
 })
 
 describe('fake engine bridge', () => {
+  it('a loaded demo publishes the map, the watched player and the HUD values', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const raw = await factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+    raw.FS.writeFile('/q2/baseq2/demos/a.dm2', new Uint8Array(1))
+    runConsole(raw, 'demo a.dm2')
+    raw._q2l_frame(16)
+
+    expect(readState(raw.HEAPU8, raw._q2l_state())).toMatchObject({
+      map: 'q2ctf1',
+      povClient: 0,
+      povName: 'FlowPlayer',
+      stats: [100, 50, 25, 3],
+    })
+  })
+
   it("the fake engine's state struct reads back through readState", async () => {
     vi.stubGlobal('requestAnimationFrame', () => 1)
     const canvas = document.createElement('canvas')

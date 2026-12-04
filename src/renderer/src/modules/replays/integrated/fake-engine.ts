@@ -196,6 +196,12 @@ const factory: EngineFactory = (args) => {
     }
     clearDemo()
     demoLoaded = true
+    Object.assign(counters.state, {
+      map: 'q2ctf1',
+      povClient: 0,
+      povName: 'FlowPlayer',
+      stats: [100, 50, 25, 3],
+    })
     counters.state.positionMs = 0
     lastFrameMs = null
     if (counters.failOn === 'frame') {

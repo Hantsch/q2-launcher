@@ -160,6 +160,30 @@ describe('playback store', () => {
     expect(usePlaybackStore.getState().session?.volume).toEqual({ percent: 55, muted: false })
   })
 
+  it('a HUD event from the integrated player lands in the session', () => {
+    beginIntegrated()
+    expect(usePlaybackStore.getState().session?.liveHud).toBeNull()
+    emit({ kind: 'hud', stats: { health: 80, armor: 10, ammo: 25, frags: 3 } })
+    expect(usePlaybackStore.getState().session?.liveHud).toEqual({
+      health: 80,
+      armor: 10,
+      ammo: 25,
+      frags: 3,
+    })
+  })
+
+  it('ending the session after a HUD leaves liveHud null and a later session still gets its HUD', () => {
+    beginIntegrated()
+    emit({ kind: 'hud', stats: { health: 80, armor: 10, ammo: 25, frags: 3 } })
+    emit({ kind: 'hud', stats: { health: 70, armor: 10, ammo: 25, frags: 3 } })
+    usePlaybackStore.getState().endSession()
+    expect(usePlaybackStore.getState().session).toBeNull()
+    beginIntegrated()
+    expect(usePlaybackStore.getState().session?.liveHud).toBeNull()
+    emit({ kind: 'hud', stats: { health: 50, armor: 0, ammo: 5, frags: 1 } })
+    expect(usePlaybackStore.getState().session?.liveHud?.health).toBe(50)
+  })
+
   it('stopping an integrated session disposes the player and the ended event ends the session', async () => {
     handlers.stop.mockClear()
     usePlaybackStore.getState().armStage()

@@ -2794,7 +2794,8 @@
       "players": {
         "pov": "POV",
         "side": "Side {{n}}",
-        "spectators": "Spectators ({{count}})"
+        "spectators": "Spectators ({{count}})",
+        "watching": "Watching"
       },
       "rating": {
         "label": "Rating",
@@ -3219,6 +3220,11 @@
         "statusBar": "Status bar",
         "statusBarNeeds2d": "Turn on the 2D HUD first"
       },
+      "live": {
+        "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}",
+        "map": "Map: {{map}}",
+        "mapPov": "Map: {{map}} · POV: {{name}}"
+      },
       "mode": {
         "engine": "Engine window",
         "integrated": "Integrated (experimental)",
@@ -3229,6 +3235,7 @@
         "clipEngineMode": "Clip recording is only available in integrated mode.",
         "exportEngineMode": "Export is only available in integrated mode.",
         "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
+        "liveInfoEngineMode": "Live player info is only available in integrated mode.",
         "mvd2Integrated": "MVD2 demos play in engine mode for now",
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
         "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
