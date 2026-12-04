@@ -63,3 +63,6 @@
 - 2026-12-04 20:42:39 · 343 · review 1 · started
 - 2026-12-04 20:44:34 · 343 · review 1 · done
 - 2026-12-04 20:44:44 · 343 · story · done
+- 2026-12-04 20:44:58 · gate · short-suites · started
+- 2026-12-04 20:45:01 · gate · e2e-all · started
+- 2026-12-04 21:24:16 · gate · verify-linux · started
