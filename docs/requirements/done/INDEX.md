@@ -426,3 +426,4 @@ second roadmap.
 - 314 — I record a live clip of the playback · S43 · Clip button records canvas + sound to MP4/WebM and saves through the export sink.
 - 315 — I see the map, the POV player and HUD values while a demo plays · S43 · Integrated playback shows map, POV and throttled HUD values; engine mode says why not; players panel marks the watched player
 - 316 — Release builds ship the engine · S44 · SOURCE.txt provenance, assert-artifacts pre-check, reproducible source tarball, blocking build-engine job, verify:release builds the engine first
+- 317 — The engine's licences are met and shown · S44 · Licence manifest drives package filters, About third-party section and licensing doc (L1–L8 open); Q2PRO COPYING delivered through the engine build

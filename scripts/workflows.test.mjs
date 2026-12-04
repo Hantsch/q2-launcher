@@ -351,6 +351,7 @@ describe('release workflow', () => {
     'resources/engine/q2pro.js',
     'resources/engine/q2pro.wasm',
     'resources/engine/SOURCE.txt',
+    'resources/licenses/q2pro/COPYING',
     'release/${{ needs.plan.outputs.version }}/q2pro-engine-source-${{ needs.plan.outputs.version }}.tar.gz',
   ]
   const runOf = (step) => String(step.run ?? '')
@@ -368,7 +369,7 @@ describe('release workflow', () => {
     return new Function(`return (${js})`)()
   }
 
-  test('build-engine builds the engine once and uploads the artefacts and the source tarball', () => {
+  test('build-engine builds the engine once and uploads the artefacts, the Q2PRO licence and the source tarball', () => {
     const { jobs } = release()
     const def = jobs['build-engine']
     expect(def['runs-on']).toBe('ubuntu-latest')

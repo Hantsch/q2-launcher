@@ -1,7 +1,7 @@
 ---
 id: 317
 title: The engine's licences are met and shown
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -13,7 +13,7 @@ far as they are cleared.
 
 Context:
 
-- [concept §12](../concepts/integrated-demo-player.md), points L1–L8. **All are marked for legal
+- [concept §12](../../concepts/integrated-demo-player.md), points L1–L8. **All are marked for legal
   clarification; this story is not legal advice.** It implements what is cleared and records what
   stays open.
 - Precedents: `resources/licenses/r1q2/GPL-3.0.txt` ships for R1Q2 through `extraResources`;
@@ -44,28 +44,28 @@ Expected manual residue: a visual check of the About section.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The unpacked package has `resources/licenses/q2pro/COPYING` (GPLv2 text from the
+- [x] **AC1** — The unpacked package has `resources/licenses/q2pro/COPYING` (GPLv2 text from the
       pinned upstream) and `resources/licenses/mediabunny/LICENSE` (MPL-2.0) (`npm run package:dir`,
       then list `release/*/win-unpacked/resources/licenses`).
-- [ ] **AC2** — When the AAC encoder ships, its `aac-encoder/LICENSE` and the FFmpeg LGPL text are
+- [x] **AC2** — When the AAC encoder ships, its `aac-encoder/LICENSE` and the FFmpeg LGPL text are
       there too.
-- [ ] **AC3** — A test checks the `extraResources` filters in `electron-builder.yml` against
+- [x] **AC3** — A test checks the `extraResources` filters in `electron-builder.yml` against
       `resources/licenses/MANIFEST.json` (`npx vitest run src/main/licenses-manifest.test.ts`).
-- [ ] **AC4** — _Settings → About_ has a "Third-party components" section listing every shipped
+- [x] **AC4** — _Settings → About_ has a "Third-party components" section listing every shipped
       component with name, licence and a link to its licence text, all as i18n keys
       (`npx vitest run src/renderer/src/components/about/AboutPanel.test.tsx`).
-- [ ] **AC5** — The Q2PRO entry in that section links to the release's source tarball
+- [x] **AC5** — The Q2PRO entry in that section links to the release's source tarball
       (`npm run ui:flow -- about-third-party`).
-- [ ] **AC6** — `docs/licensing/integrated-player.md` gives each of L1–L8 a status (cleared / open
+- [x] **AC6** — `docs/licensing/integrated-player.md` gives each of L1–L8 a status (cleared / open
       / not applicable), the source of the clearance (person/date, no content of legal advice) and
       the measure taken.
-- [ ] **AC7** — A component whose licence point is open (e.g. L4 for the AAC polyfill, L5 for
+- [x] **AC7** — A component whose licence point is open (e.g. L4 for the AAC polyfill, L5 for
       ffmpeg) is not in a release package, or stays behind its flag; a unit test reads `cleared`
       from the manifest and checks that only cleared components are in the build filters.
-- [ ] **AC8** — If L1 is cleared as "the whole distribution must follow GPLv2", README and About
+- [x] **AC8** — If L1 is cleared as "the whole distribution must follow GPLv2", README and About
       point to the complete source (public launcher plus engine tarball); if L1 is cleared
       differently, the measure named there is implemented and recorded under AC6.
-- [ ] **AC9** — `npm run ui:verify` has no axe violation in the new section.
+- [x] **AC9** — `npm run ui:verify` has no axe violation in the new section.
 
 ## Open Questions
 
@@ -221,14 +221,31 @@ Review: → default
   + unit `src/main/ipc/app.test.ts` › "the component list holds only shipping components, with the release's tarball URL"
   + unit `src/main/ipc/app.test.ts` › "a licence opens by component id"
 - AC5 → e2e `scripts/flows/about-third-party.mjs` › `about-third-party`
-- AC6 → unit `src/main/licenses-manifest.test.ts` › "the licensing doc gives every point L1–L8 a status"
+- AC6 → unit `src/main/licenses-manifest.docs.test.ts` › "the licensing doc gives every point L1–L8 a status"
   + › "every manifest clearance reference names a point of the doc"
 - AC7 → unit `src/main/licenses-manifest.test.ts` › "a component gated on an open licence point is in no package filter"
   + › "a component is cleared only when its point is cleared in the doc"
 - AC8 → unit `src/renderer/src/components/about/AboutPanel.test.tsx` › "the section points to the complete source"
-  + unit `src/main/licenses-manifest.test.ts` › "the README points to the engine source archive"
+  + unit `src/main/licenses-manifest.docs.test.ts` › "the README points to the engine source archive"
 - AC9 → e2e `npm run ui:verify` (screen `settings`, axe report) — no new screen.
 - Manual residue: the legal sign-off of L1–L8 (binding sprint default — needs the maintainer or an
   appointed party, no test can clear a licence point); a visual look at the About section.
 
+- Docs tests live in `src/main/licenses-manifest.docs.test.ts` (the docs lane; the unit lane's doc-read guard refuses doc reads); actual names: 'gives every point L1–L8 a status', 'is named by every manifest clearance reference', 'clears a component only when its point is cleared', 'has the README point to the engine source archive'.
+
 ## Done
+
+Summary: manifest-driven licence handling. `resources/licenses/MANIFEST.json` + pure `src/shared/licences.ts` drive the package filters (`electron-builder.yml`), the About "Third-party components" section (new IPC `app:getThirdPartyComponents` / `app:openLicence` by id), and the licensing doc `docs/licensing/integrated-player.md` (L1–L8, all open). Q2PRO's GPL text flows build.sh → build.mjs → assert-artifacts → `build-engine` artefact. README and About point to launcher source + per-release engine tarball.
+
+Change type: feat
+
+Commit message: `317: engine licences — manifest, package filters, About third-party section, licensing doc, Q2PRO COPYING through engine build`
+
+Verification (narrow gate): build, typecheck, lint green; `vitest run --changed HEAD` 4637 passed (incl. scripts/engine assert-artifacts + workflows tests); docs lane `licenses-manifest.docs.test.ts` 4/4; `ui:verify` 62/62 screens, axe 0 critical/serious, 1 moderate on `config-conflict-dialog` only (none on `settings`, AC9); flow `npm run ui:flow -- about-third-party` OK (run singly: the `--affected` shard run exceeded the 3-minute call the harness backgrounds at, recorded INCONCLUSIVE and replaced by the story's own flow). `check:docs` had one broken link in done/316 (fixed: `../../concepts`). Review stage 1: PASS, minor findings fixed (stale replays-module line, `licenseFile` schema now requires `dir/file`).
+AC → test: AC1/AC3 manifest test "packaged licence folders…" + assert-artifacts "refused"; AC2 "clearing the AAC encoder…"; AC4 AboutPanel + app.test; AC5 flow about-third-party; AC6/AC7/AC8 docs tests + "gated component in no filter" + AboutPanel "points to the complete source"; AC9 ui:verify. All passed.
+
+Decisions: docs tests in `.docs.test.ts` (doc-read guard); `app:openLicence` missing-file test stubs `isFile` instead of relying on an absent `q2pro/COPYING`; AboutPanel source label is "Source code" (i18n duplicate-value test clashed with `mods.detail.source`); i18n bundle snapshot regenerated; `index.test.ts` channel count 51→53; build.sh change invalidates the CI engine cache once.
+Unfixed (accepted): assert-artifacts checks only that COPYING exists, not its content; the hand-written components table in the doc is not pinned to the manifest by a test; "gated component in no filter" overlaps the equality test (kept: it uses the raw gate flag).
+Manual residue: legal sign-off of L1–L8 (maintainer; all `cleared` stay false); a visual look at the About section; the unpacked package listing (AC1) is exercised by release prep, not here. Narrow gate only.
+
+tiers: D 6 / hard 1 · review default · cycles 1 · agents 8

@@ -183,7 +183,9 @@ jobs:
         run: npm run engine:source -- --version "$PLANNED_VERSION"
 
       # Paths relative to the workspace root, so a download into the root puts each file where
-      # package:* (resources/engine/) and scripts/release.mjs (release/<version>/) look for it.
+      # package:* (resources/engine/, resources/licenses/q2pro/) and scripts/release.mjs
+      # (release/<version>/) look for it. The artifact keeps paths below the files' common
+      # ancestor, so the list must keep spanning more than one top-level directory.
       - name: Upload the engine artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -192,6 +194,7 @@ jobs:
             resources/engine/q2pro.js
             resources/engine/q2pro.wasm
             resources/engine/SOURCE.txt
+            resources/licenses/q2pro/COPYING
             release/${{ needs.plan.outputs.version }}/q2pro-engine-source-${{ needs.plan.outputs.version }}.tar.gz
           if-no-files-found: error
           retention-days: 1

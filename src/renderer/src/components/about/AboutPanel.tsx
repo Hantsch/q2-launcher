@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, FolderOpen } from 'lucide-react'
+import { ExternalLink, FileText, FolderOpen } from 'lucide-react'
 import {
   APP_CHANGELOG_URL,
   APP_REPO_URL,
@@ -8,6 +8,7 @@ import {
 } from '@shared/constants'
 import { ok } from '@shared/types'
 import { invoke } from '../../lib/bridge'
+import { toastOutcomeError } from '../../lib/toast'
 import { useModuleQuery } from '../../lib/useModuleQuery'
 import { useLauncher } from '../../store/useLauncher'
 import { Button } from '../ui/Button'
@@ -31,8 +32,11 @@ import { ReleaseNotes } from './ReleaseNotes'
 export function AboutPanel() {
   const { t } = useTranslation()
   const appInfo = useLauncher((state) => state.appInfo)
+  const pushToast = useLauncher((state) => state.pushToast)
   const releaseNotes =
     useModuleQuery(async () => ok(await invoke('app:getReleaseNotes'))).data ?? null
+  const components =
+    useModuleQuery(async () => ok(await invoke('app:getThirdPartyComponents'))).data ?? []
 
   return (
     <>
@@ -94,6 +98,47 @@ export function AboutPanel() {
             {t('settings.about.geoipLicence')}
           </Button>
         </div>
+      </div>
+
+      <Divider className="my-1" />
+
+      <div className="space-y-1.5" data-testid="about-third-party">
+        <SectionLabel>{t('settings.about.thirdParty.title')}</SectionLabel>
+        {components.map((component) => (
+          <div key={component.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-xs text-ink-muted">
+              {t('settings.about.thirdParty.entry', {
+                name: component.name,
+                license: component.license,
+              })}
+            </span>
+            <Button
+              variant="link"
+              size="sm"
+              icon={<FileText className="size-3.5" />}
+              data-testid={`about-licence-${component.id}`}
+              onClick={() =>
+                void invoke('app:openLicence', component.id).then((outcome) => {
+                  if (!outcome.ok) toastOutcomeError(pushToast, outcome)
+                })
+              }
+            >
+              {t('settings.about.thirdParty.licenceText')}
+            </Button>
+            {component.sourceUrl && (
+              <Button
+                variant="link"
+                size="sm"
+                icon={<ExternalLink className="size-3.5" />}
+                data-testid={`about-source-${component.id}`}
+                onClick={() => void invoke('app:openExternal', component.sourceUrl as string)}
+              >
+                {t('settings.about.thirdParty.source')}
+              </Button>
+            )}
+          </div>
+        ))}
+        <p className="text-xs text-ink-muted">{t('settings.about.thirdParty.sourceNote')}</p>
       </div>
 
       <Divider className="my-1" />

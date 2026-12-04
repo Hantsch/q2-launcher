@@ -124,7 +124,7 @@ describe('registerAllIpc', () => {
       expect(registered.has(channel)).toBe(true)
     }
     // Update together with every added or removed invoke channel.
-    expect(registered.size).toBe(51)
+    expect(registered.size).toBe(53)
   })
 
   // Story 101 F3: the UI-verification harness's CI job drives a real packaged AppImage, where

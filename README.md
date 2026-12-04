@@ -191,3 +191,11 @@ Prefer to build it yourself? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT — see [LICENSE](LICENSE). Quake II is a trademark of id Software; this
 project ships no game content.
+
+Third-party components keep their own licences. Their texts live in
+`resources/licenses` and are listed in Settings > About. The embedded Q2PRO
+engine is GPLv2 or later: each release publishes its source archive
+(`q2pro-engine-source-<version>.tar.gz`) on the releases page, and the launcher
+source is public in this repository. See
+[docs/licensing/integrated-player.md](docs/licensing/integrated-player.md); it is
+not legal advice.

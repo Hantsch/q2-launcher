@@ -14,7 +14,9 @@ fi
 OPT="${1:?usage: build.sh O0|O1|O2 [--check-config|-] [--debug]}"
 CHECK="${2:-}"
 DEBUG_ARGS=()
+DEBUG=
 if [ "${3:-}" = "--debug" ]; then
+  DEBUG=1
   OUT=/engine-build/out-debug
   DEBUG_ARGS=(-Dc_args=-g "-Dc_link_args=-g -sASSERTIONS=2")
 fi
@@ -78,6 +80,17 @@ for f in q2pro.js q2pro.wasm; do
   [ -n "$found" ] || { echo "missing build output: $f" >&2; exit 1; }
   cp "$found" "$OUT/$f"
 done
+
+# The GPL text ships next to every release package; the host copies $OUT/COPYING into
+# resources/licenses/q2pro and packaging refuses to run without it. (story 317)
+if [ -z "$DEBUG" ]; then
+  licence=
+  for f in COPYING LICENSE; do
+    if [ -f "$SRC/$f" ]; then licence="$SRC/$f"; break; fi
+  done
+  [ -n "$licence" ] || { echo "pinned upstream has neither COPYING nor LICENSE at its root" >&2; exit 1; }
+  cp "$licence" "$OUT/COPYING"
+fi
 
 # The flags the artefact was really built with: unique compile flags and the final link command.
 echo "@@FLAGS@@"

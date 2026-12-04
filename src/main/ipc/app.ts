@@ -1,15 +1,19 @@
 import { app as electronApp } from 'electron'
 import { release } from 'node:os'
 import { fail, ok, type AppInfo, type Platform, type ReleaseNotes } from '@shared/types'
-import { isDirectory, isInside } from '../lib/fs-utils'
+import { isDirectory, isFile, isInside } from '../lib/fs-utils'
 import { logFilePath } from '../lib/logger'
+import { shippedLicenceFile, shippedComponents } from '../lib/licences-manifest'
 import { userDataDir } from '../lib/paths'
+import { resolveResourcePath } from '../lib/resource-path'
 import { installedReleaseNotes } from '../lib/release-notes'
 import {
   appCopyTextSchema,
   appGetInfoSchema,
   appGetReleaseNotesSchema,
+  appGetThirdPartyComponentsSchema,
   appRevealPathSchema,
+  licenceComponentIdSchema,
   urlSchema,
 } from '@shared/ipc-schemas'
 import type { AppContext } from '../context'
@@ -56,6 +60,28 @@ export function registerAppIpc(app: AppContext): void {
       return ok(null)
     },
     'app.error.invalidUrl',
+  )
+
+  handle('app:getThirdPartyComponents', appGetThirdPartyComponentsSchema, () =>
+    shippedComponents(electronApp.getVersion()),
+  )
+
+  handleOutcome(
+    'app:openLicence',
+    licenceComponentIdSchema,
+    async (id) => {
+      const licenseFile = shippedLicenceFile(id)
+      if (!licenseFile) return fail('app.error.licenceUnknown')
+      const path = resolveResourcePath(
+        { isPackaged: electronApp.isPackaged, resourcesPath: process.resourcesPath },
+        'licenses',
+        ...licenseFile.split('/'),
+      )
+      if (!(await isFile(path))) return fail('app.error.licenceMissing')
+      const error = await app.os.openPath(path)
+      return error ? fail('app.error.licenceOpenFailed', { message: error }) : ok(null)
+    },
+    'app.error.licenceUnknown',
   )
 
   handleOutcome(

@@ -36,6 +36,15 @@ export const urlSchema: z.ZodType<IpcInvokeMap['app:openExternal']['req']> = z
   .url()
   .refine((value) => /^https?:\/\//i.test(value), 'only http(s) URLs may be opened')
 
+export const appGetThirdPartyComponentsSchema: z.ZodType<
+  IpcInvokeMap['app:getThirdPartyComponents']['req']
+> = z.void()
+
+/** A component id is looked up in the shipped manifest, never used as a path. */
+export const licenceComponentIdSchema: z.ZodType<IpcInvokeMap['app:openLicence']['req']> = z
+  .string()
+  .regex(/^[a-z0-9-]{1,40}$/)
+
 export const appRevealPathSchema: z.ZodType<IpcInvokeMap['app:revealPath']['req']> =
   absolutePathSchema
 

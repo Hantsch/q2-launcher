@@ -28,6 +28,9 @@
     "error": {
       "invalidPath": "That path is not valid.",
       "invalidUrl": "That link could not be opened.",
+      "licenceMissing": "The licence text is missing from this installation.",
+      "licenceOpenFailed": "The licence text could not be opened: {{message}}",
+      "licenceUnknown": "That component is not part of this build.",
       "pathNotAllowed": "Only folders belonging to a registered installation can be opened.",
       "revealFailed": "Windows could not open that folder: {{message}}"
     },
@@ -3777,6 +3780,13 @@
       "notInstalled": "Not yet installed",
       "notesEmpty": "This version has no release notes.",
       "technical": "Technical details",
+      "thirdParty": {
+        "entry": "{{name}} — {{license}}",
+        "licenceText": "Licence text",
+        "source": "Source code",
+        "sourceNote": "The launcher and its engine are open source: the project page and each release's engine source archive hold the complete source.",
+        "title": "Third-party components"
+      },
       "thirdPartyData": "Third-party data",
       "whatsNew": "What's new in this version"
     },

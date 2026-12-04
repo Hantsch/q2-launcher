@@ -18,6 +18,7 @@ const registered = vi.hoisted(
 
 const clipboardWriteText = vi.hoisted(() => vi.fn())
 const shellOpenExternal = vi.hoisted(() => vi.fn())
+const osOpenPath = vi.hoisted(() => vi.fn(async (_path: string) => ''))
 
 vi.mock('electron', () => ({
   ipcMain: {
@@ -32,6 +33,17 @@ vi.mock('electron', () => ({
   clipboard: { writeText: clipboardWriteText },
 }))
 
+const isFileOverride = vi.hoisted(() => ({ value: null as boolean | null }))
+
+vi.mock('../lib/fs-utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/fs-utils')>()
+  return {
+    ...actual,
+    isFile: (path: string) =>
+      isFileOverride.value === null ? actual.isFile(path) : Promise.resolve(isFileOverride.value),
+  }
+})
+
 vi.mock('node:os', () => ({
   release: () => '10.0.26200',
 }))
@@ -45,6 +57,8 @@ async function setup(
   copyText: (event: unknown, payload: unknown) => unknown
   revealPath: (event: unknown, payload: unknown) => unknown
   openExternal: (event: unknown, payload: unknown) => unknown
+  components: (event: unknown, payload: unknown) => unknown
+  openLicence: (event: unknown, payload: unknown) => unknown
 }> {
   const { registerAppIpc } = await import('./app')
   const app = fakeAppContext({
@@ -53,7 +67,7 @@ async function setup(
       list: () => options.installations ?? [],
     } as unknown as AppContext['installations'],
     os: {
-      openPath: vi.fn(async () => ''),
+      openPath: osOpenPath,
       showItemInFolder: vi.fn(),
       openExternal: shellOpenExternal,
       copyText: clipboardWriteText,
@@ -67,14 +81,18 @@ async function setup(
     copyText: registered.get('app:copyText')!,
     revealPath: registered.get('app:revealPath')!,
     openExternal: registered.get('app:openExternal')!,
+    components: registered.get('app:getThirdPartyComponents')!,
+    openLicence: registered.get('app:openLicence')!,
   }
 }
 
 beforeEach(() => {
   registered.clear()
+  isFileOverride.value = null
   vi.resetModules()
   clipboardWriteText.mockClear()
   shellOpenExternal.mockClear()
+  osOpenPath.mockClear()
 })
 
 describe('app:getInfo', () => {
@@ -195,5 +213,49 @@ describe('app:openExternal', () => {
 
     expect(shellOpenExternal).not.toHaveBeenCalled()
     expect(result).toEqual({ ok: false, error: { key: 'app.error.invalidUrl' } })
+  })
+})
+
+describe('third-party licences', () => {
+  it("the component list holds only shipping components, with the release's tarball URL", async () => {
+    const { components } = await setup()
+    const list = (await components(fakeEvent, undefined)) as {
+      id: string
+      sourceUrl: string | null
+    }[]
+
+    expect(list.map((c) => c.id)).toEqual(['q2pro', 'mediabunny'])
+    expect(list[0]!.sourceUrl).toBe(
+      'https://github.com/Hantsch/q2-launcher/releases/download/v0.0.0/q2pro-engine-source-0.0.0.tar.gz',
+    )
+  })
+
+  it('a licence opens by component id', async () => {
+    const { openLicence } = await setup()
+
+    expect(await openLicence(fakeEvent, 'mediabunny')).toEqual({ ok: true, value: null })
+    expect(osOpenPath).toHaveBeenCalledOnce()
+    expect(osOpenPath.mock.calls[0]![0]).toMatch(/licenses[\\/]mediabunny[\\/]LICENSE$/)
+  })
+
+  it('an id that does not ship opens nothing', async () => {
+    const { openLicence } = await setup()
+
+    expect(await openLicence(fakeEvent, 'ffmpeg')).toEqual({
+      ok: false,
+      error: { key: 'app.error.licenceUnknown' },
+    })
+    expect(osOpenPath).not.toHaveBeenCalled()
+  })
+
+  it('a missing licence text fails with its key', async () => {
+    isFileOverride.value = false
+    const { openLicence } = await setup()
+
+    expect(await openLicence(fakeEvent, 'q2pro')).toEqual({
+      ok: false,
+      error: { key: 'app.error.licenceMissing' },
+    })
+    expect(osOpenPath).not.toHaveBeenCalled()
   })
 })

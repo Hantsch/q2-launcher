@@ -105,8 +105,8 @@ called. `takeAudio()` returns the stereo frames painted since the last take, dra
 - Files: demo files (optionally gz) in installation game dirs, the Linux Q2PRO write dir and extra folders, at any depth below each `demos` folder; zip archives via a bounded reader, never recursed; sidecars; replays-index.json; state.json. Folder walk: an already visited real path is never entered; the `_launcher` staging folder is skipped.
 - Engine: Q2PRO started with `+demo`. Windows: commands via `q2l_ctl.cfg` in the game dir, answers tailed from a dedicated logfile; Linux: console over stdin/stdout.
 - Window system: placement on Windows; X11 (X-Resource PID) on Linux: stray errors logged, unsupported auth family refused, parks reported, overlay re-raised. Network: none.
-- Engine build: `npm run engine:build` → `resources/engine/{q2pro.js,q2pro.wasm,SOURCE.txt}`, packaged via `extraResources`, release job `build-engine`, source tarball per release.
-- Third-party: `mediabunny` 1.65.0 (MPL-2.0, https://github.com/Vanilagy/mediabunny) — for the third-party list (story 317)
+- Engine build: `npm run engine:build` → `resources/engine/{q2pro.js,q2pro.wasm,SOURCE.txt}`, packaged via `extraResources`, release job `build-engine`, source tarball per release. The build also delivers `resources/licenses/q2pro/COPYING`.
+- Third-party: `mediabunny` 1.65.0 (MPL-2.0, https://github.com/Vanilagy/mediabunny) — listed in Settings > About via its licence manifest
 
 ### ffmpeg export tier
 

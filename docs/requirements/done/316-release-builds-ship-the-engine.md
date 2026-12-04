@@ -12,8 +12,8 @@ integrated player with it, so that it works without a developer setup.
 
 Context:
 
-- Source layout and build in [concept §8.1](../concepts/integrated-demo-player.md), delivery in
-  [concept §8.6](../concepts/integrated-demo-player.md), open question F3 (artefacts are not
+- Source layout and build in [concept §8.1](../../concepts/integrated-demo-player.md), delivery in
+  [concept §8.6](../../concepts/integrated-demo-player.md), open question F3 (artefacts are not
   checked in; the release job builds them).
 - `electron-builder.yml`: `extraResources` (e.g. `resources/geoip` → `geoip`) and the per-platform
   `resources/bin` filters; `electron-builder.smoke.yml` is the smoke variant.

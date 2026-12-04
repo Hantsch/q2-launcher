@@ -3,6 +3,14 @@ import type { ReleaseNoteSection } from '../release-notes'
 /** Platforms the launcher can run on. Avoids depending on Node's `NodeJS.Platform`. */
 export type Platform = 'win32' | 'darwin' | 'linux'
 
+/** A third-party component the build ships; `sourceUrl` is null when the licence needs none. */
+export interface ThirdPartyComponent {
+  id: string
+  name: string
+  license: string
+  sourceUrl: string | null
+}
+
 /** Version and path information about the running launcher, for the About/Settings UI. */
 export interface AppInfo {
   appVersion: string

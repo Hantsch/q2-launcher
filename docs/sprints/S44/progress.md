@@ -22,3 +22,21 @@
 - 2026-12-04 09:52 · 316 · review 1 fixes · started
 - 2026-12-04 09:53 · 316 · review 1 fixes · done
 - 2026-12-04 09:53 · 316 · story · done
+- 2026-12-04 09:54:05 · 317 · build · started
+- 2026-12-04 09:54:25 · 317 · D1 manifest and filter test · started
+- 2026-12-04 09:55:48 · 317 · D1 manifest and filter test · done
+- 2026-12-04 09:55:48 · 317 · D2 engine licence text · started
+- 2026-12-04 09:58:30 · 317 · D2 engine licence text · done
+- 2026-12-04 09:58:30 · 317 · D3 IPC licences · started
+- 2026-12-04 10:00:07 · 317 · D3 IPC licences · done
+- 2026-12-04 10:00:07 · 317 · D4 About third-party section · started
+- 2026-12-04 10:02:33 · 317 · D4 About third-party section · done
+- 2026-12-04 10:02:33 · 317 · D5 flow about-third-party · started
+- 2026-12-04 10:02:33 · 317 · D6 licensing doc · started
+- 2026-12-04 10:03:55 · 317 · D6 licensing doc · done
+- 2026-12-04 10:04:01 · 317 · D5 flow about-third-party · done
+- 2026-12-04 10:04:12 · 317 · verify · started
+- 2026-12-04 10:14:25 · 317 · verify · done
+- 2026-12-04 10:14:25 · 317 · review 1 · started
+- 2026-12-04 10:16:03 · 317 · review 1 · done
+- 2026-12-04 10:16:17 · 317 · story · done

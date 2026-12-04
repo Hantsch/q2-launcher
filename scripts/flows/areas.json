@@ -239,9 +239,10 @@
         "src/main/services/update/**",
         "src/main/lib/release-notes.ts",
         "src/shared/release-notes.ts",
-        "src/renderer/src/components/about/**"
+        "src/renderer/src/components/about/**",
+        "resources/licenses/**"
       ],
-      "flows": ["app-update", "about-release-notes"],
+      "flows": ["app-update", "about-release-notes", "about-third-party"],
       "why": "App update checks and the release notes shown under Settings > About."
     },
     {

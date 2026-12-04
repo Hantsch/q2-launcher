@@ -1,6 +1,7 @@
 // `npm run engine:build [-- --opt=O0|O1|O2 --debug --check-config --patches-dir=<dir>]`: builds the pinned
 // Q2PRO upstream (engine/UPSTREAM + engine/patches) as WebAssembly inside a pinned Docker image
-// and copies q2pro.js / q2pro.wasm to resources/engine/ (resources/engine/debug/ with --debug). (story 281)
+// and copies q2pro.js / q2pro.wasm to resources/engine/ (resources/engine/debug/ with --debug) and,
+// for a release build, Q2PRO's licence text to resources/licenses/q2pro/COPYING. (story 281)
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -120,6 +121,9 @@ export function runEngineBuild(argv) {
   mkdirSync(dest, { recursive: true })
   for (const f of ARTEFACTS) copyFileSync(join(work, outName, f), join(dest, f))
   if (!args.debug) {
+    const licenceDir = join(ROOT, 'resources/licenses/q2pro')
+    mkdirSync(licenceDir, { recursive: true })
+    copyFileSync(join(work, outName, 'COPYING'), join(licenceDir, 'COPYING'))
     const hashOf = (path) => sha256(readFileSync(path))
     writeFileSync(
       join(dest, 'SOURCE.txt'),

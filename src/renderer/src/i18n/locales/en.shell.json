@@ -10,7 +10,10 @@
       "invalidUrl": "That link could not be opened.",
       "invalidPath": "That path is not valid.",
       "pathNotAllowed": "Only folders belonging to a registered installation can be opened.",
-      "revealFailed": "Windows could not open that folder: {{message}}"
+      "revealFailed": "Windows could not open that folder: {{message}}",
+      "licenceUnknown": "That component is not part of this build.",
+      "licenceMissing": "The licence text is missing from this installation.",
+      "licenceOpenFailed": "The licence text could not be opened: {{message}}"
     },
     "toast": {
       "stateRecoveredFromBackup": "Your settings file was damaged and has been restored from the backup.",
@@ -621,6 +624,13 @@
       "thirdPartyData": "Third-party data",
       "geoipProvider": "IP geolocation by DB-IP",
       "geoipLicence": "CC BY 4.0",
+      "thirdParty": {
+        "title": "Third-party components",
+        "entry": "{{name}} — {{license}}",
+        "licenceText": "Licence text",
+        "source": "Source code",
+        "sourceNote": "The launcher and its engine are open source: the project page and each release's engine source archive hold the complete source."
+      },
       "checkUpToDate": "You're up to date.",
       "checkAvailable": "Version {{version}} found."
     },

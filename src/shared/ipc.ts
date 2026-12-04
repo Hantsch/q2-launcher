@@ -2,6 +2,7 @@ import type { FeatureName } from './features'
 import type {
   AddExistingInstallationInput,
   AppInfo,
+  ThirdPartyComponent,
   DetectionProgress,
   DetectionResult,
   Installation,
@@ -90,6 +91,10 @@ export interface IpcInvokeMap {
   'app:getInfo': { req: void; res: AppInfo }
   'features:getUnlocked': { req: void; res: FeatureName[] }
   'app:openExternal': { req: string; res: Outcome<null> }
+  /** The third-party components this build ships, for the licence list. Story 317. */
+  'app:getThirdPartyComponents': { req: void; res: ThirdPartyComponent[] }
+  /** Opens a shipped component's licence text by component id. Story 317. */
+  'app:openLicence': { req: string; res: Outcome<null> }
   'app:revealPath': { req: string; res: Outcome<null> }
   /** Writes text to the OS clipboard. Story 075: the diagnostics report's copy action. */
   'app:copyText': { req: string; res: Outcome<null> }
@@ -278,6 +283,8 @@ export const INVOKE_CHANNELS = [
   'app:getInfo',
   'features:getUnlocked',
   'app:openExternal',
+  'app:getThirdPartyComponents',
+  'app:openLicence',
   'app:revealPath',
   'app:copyText',
   'app:getReleaseNotes',
