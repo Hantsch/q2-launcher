@@ -5,7 +5,7 @@ import type { Installation } from '@shared/types/installation'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EngineBadge } from '../../components/ui/EngineBadge'
-import { Badge, SectionLabel } from '../../components/ui/primitives'
+import { Badge } from '../../components/ui/primitives'
 import { useSubmitting } from '../../components/ui/useSubmitting'
 import { useModuleQuery } from '../../lib/useModuleQuery'
 import { useLauncher } from '../../store/useLauncher'
@@ -81,8 +81,6 @@ export function InstallationProfilesPanel({ profiles }: { profiles: ConfigProfil
 
   return (
     <div className="space-y-2">
-      <SectionLabel>{t('config.assignment.byInstallation')}</SectionLabel>
-
       {installations.length === 0 ? (
         <p className="text-xs text-ink-muted">{t('config.assignment.noInstallations')}</p>
       ) : (

@@ -432,3 +432,4 @@ second roadmap.
 - 332 — Server and demo lists keep their name column · S45 · name column floors at 8rem, columns hide by list width, detail pane stays w-80 beside the list
 - 333 — The home dashboard fits the first view · S45 · hero capped at 40 % of the pane, kit carousel controls, both default tiles fit at 1280x800
 - 334 — Mods shows loading, empty and filled states · S45 · skeleton while loading, empty state with Check again, flame token on the selected tile, kit Select in the detail panel
+- 337 — The config list uses the collection page frame · S45 · config list takes Library's frame, profiles are SelectableRows with an Active marker, SectionHeader/SelectableRow joined the kit

@@ -31,7 +31,9 @@ import {
   EmptyState,
   KeyValue,
   Panel,
+  SectionHeader,
   SectionLabel,
+  SelectableRow,
   Skeleton,
   Spinner,
   StatusDot,
@@ -43,16 +45,7 @@ import { SegmentedControl } from '@renderer/components/ui/SegmentedControl'
 import { TabPanel, Tabs } from '@renderer/components/ui/Tabs'
 import { Toasts } from '@renderer/components/ui/Toasts'
 import { useLauncher } from '@renderer/store/useLauncher'
-import {
-  Chip,
-  ChoiceCard,
-  DataTable,
-  InputSm,
-  SectionHeader,
-  SelectableRow,
-  SelectSm,
-  StatTile,
-} from './planned'
+import { Chip, ChoiceCard, DataTable, InputSm, SelectSm, StatTile } from './planned'
 import { COLOUR_GROUPS, LAYERS, RADII, SPACING, TYPE_STEPS } from './tokens'
 
 function Sheet({ title, children }: { title: string; children: ReactNode }) {
@@ -410,24 +403,24 @@ export function KitScreen() {
           subtitle={t('library.subtitle', { count: 13 })}
           actions={<Button size="sm">{t('rail.add')}</Button>}
         />
-      </Block>
-
-      <Block id="Planned" title="Parts the kit is missing" planned>
         <SectionHeader
           title={t('settings.section.appearance')}
           description={t('settings.sectionHint.appearance')}
         />
-        <div className="grid grid-cols-3 gap-2">
-          <StatTile label={t('common.label.installations')} value="13" />
-          <StatTile label={t('common.label.ready')} value="2" tone="success" />
-          <StatTile label={t('library.stats.needsAttention')} value="11" tone="warning" />
-        </div>
         <div className="divide-y divide-line rounded-sm border border-line">
           {['a', 'b', 'c'].map((id) => (
             <SelectableRow key={id} selected={row === id} onSelect={() => setRow(id)}>
               Selectable row {id.toUpperCase()}
             </SelectableRow>
           ))}
+        </div>
+      </Block>
+
+      <Block id="Planned" title="Parts the kit is missing" planned>
+        <div className="grid grid-cols-3 gap-2">
+          <StatTile label={t('common.label.installations')} value="13" />
+          <StatTile label={t('common.label.ready')} value="2" tone="success" />
+          <StatTile label={t('library.stats.needsAttention')} value="11" tone="warning" />
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <ChoiceCard

@@ -213,13 +213,15 @@ export function ConfigView() {
     >
       <div
         className={cn(
-          'mx-auto max-w-[92rem] px-8',
-          // `pt-2` and the detail wrapper's `space-y-1` are budgeted against the 30-visible-editor-
-          // line floor (`scripts/flows/config-header-geometry.mjs`); the list screen has no header
-          // or strip to be consistent with and keeps its own rhythm.
+          // The list is a collection page and shares Library's frame; only the editor is wide.
+          // The detail screen's `pt-2` and `space-y-1` are budgeted against the 30-visible-editor-
+          // line floor (`scripts/flows/config-header-geometry.mjs`).
           screen === 'detail'
-            ? cn('pt-2', isRawFill ? 'flex flex-1 min-h-0 flex-col pb-0' : 'pb-8')
-            : 'space-y-6 py-8',
+            ? cn(
+                'mx-auto max-w-[92rem] px-8 pt-2',
+                isRawFill ? 'flex flex-1 min-h-0 flex-col pb-0' : 'pb-8',
+              )
+            : 'mx-auto max-w-5xl space-y-4 p-6',
         )}
       >
         {screen === 'list' && (

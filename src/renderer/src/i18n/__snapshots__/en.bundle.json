@@ -1605,6 +1605,7 @@
       "trigger": "Trigger: {{key}}"
     },
     "list": {
+      "activeMarker": "Active",
       "label": "Profiles",
       "notAssigned": "Not assigned"
     },

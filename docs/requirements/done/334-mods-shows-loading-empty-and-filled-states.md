@@ -10,7 +10,7 @@ created: 2026-12-02
 
 The Mods pane under the header is blank while loading and in the fixture: no skeleton, no empty state. The header and radii also depart from the collection archetype.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-S1, DS-S2, DS-A1, DS-T6, DS-T7, DS-C2 in the [design system](../design/README.md). Screens: Mods.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-S1, DS-S2, DS-A1, DS-T6, DS-T7, DS-C2 in the [design system](../../design/README.md). Screens: Mods.
 
 ## Acceptance Criteria
 

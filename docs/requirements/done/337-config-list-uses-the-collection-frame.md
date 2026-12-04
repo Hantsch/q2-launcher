@@ -1,7 +1,7 @@
 ---
 id: 337
 title: The config list uses the collection page frame
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -10,13 +10,13 @@ created: 2026-12-02
 
 The config list shares the editor's wide `max-w-[92rem]` frame, so its title sits elsewhere than on Library and Downloads, and its profiles are rows in one panel instead of items.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-A1, DS-N3, DS-T5 in the [design system](../design/README.md). Screens: Config list.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-A1, DS-N3, DS-T5 in the [design system](../../design/README.md). Screens: Config list.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The config list sits in an `mx-auto max-w-5xl p-6 space-y-4` frame; the profile editor keeps the wide frame.
-- [ ] **AC2** — Profiles are `SelectableRow`s or item panels with the active one marked per DS-A1.
-- [ ] **AC3** — Both panels on the screen use `Panel p-5` with a section header.
+- [x] **AC1** — The config list sits in an `mx-auto max-w-5xl p-6 space-y-4` frame; the profile editor keeps the wide frame.
+- [x] **AC2** — Profiles are `SelectableRow`s or item panels with the active one marked per DS-A1.
+- [x] **AC3** — Both panels on the screen use `Panel p-5` with a section header.
 
 ## Open Questions
 
@@ -57,6 +57,7 @@ Order D1 → D2 → D3: D3 uses D1's kit parts and adds steps to D2's flow.
 Files: `src/renderer/src/components/ui/primitives.tsx`, `src/renderer/design/planned.tsx`,
 `src/renderer/design/archetypes.tsx`, `src/renderer/design/kit-screens.tsx`,
 `src/renderer/design/DesignReference.tsx`, `docs/design/README.md`.
+
 - Move both functions from `planned.tsx` into `primitives.tsx` without changing their look. Drop
   their `data-planned` attributes. `SelectableRow` takes `...rest: ButtonHTMLAttributes<HTMLButtonElement>`
   (minus `onClick`/`children`) and spreads it on the `<button>` so a caller can set `data-testid`.
@@ -75,6 +76,7 @@ Files: `src/renderer/src/components/ui/primitives.tsx`, `src/renderer/design/pla
 
 **D2 — the config list takes the collection frame; the editor keeps the wide one.**
 Files: `src/renderer/src/modules/config/ConfigView.tsx`, new `scripts/flows/collection-frame.mjs`.
+
 - `ConfigView.tsx` (~line 211): the inner frame becomes per screen. `screen === 'list'` →
   `mx-auto max-w-5xl space-y-4 p-6`, exactly `src/renderer/src/views/LibraryView.tsx:57`'s frame.
   `screen === 'detail'` → unchanged `mx-auto max-w-[92rem] px-8` + `pt-2` + the raw-fill/`pb-8`
@@ -91,7 +93,7 @@ Files: `src/renderer/src/modules/config/ConfigView.tsx`, new `scripts/flows/coll
   2. `"the profile editor keeps the wide frame"`: click the row with text `Plain Profile`, wait for
      `config-profile-header`. Its `boundingBox().width` must be greater than the list's
      `page-header` width plus 64 px (at 1280 the list column is 976 px and the editor ≈1130 px).
-  `shot()` once per step.
+     `shot()` once per step.
 - Acceptance: `npm run ui:flow -- collection-frame` passes. Before the change, step 1 fails on `x`/`width`.
 
 **D3 — profiles are `SelectableRow`s with the active one marked; both panels are `Panel p-5` + `SectionHeader`.**
@@ -100,6 +102,7 @@ Files: `src/renderer/src/modules/config/components/ConfigListScreen.tsx`,
 `src/renderer/src/modules/config/locale/en.json`, `src/renderer/src/i18n/__snapshots__/en.bundle.json`,
 `src/renderer/src/modules/config/components/ConfigListScreen.test.tsx`, `scripts/flows/collection-frame.mjs`,
 `docs/systems/config-module.md`, `CHANGELOG.md`.
+
 - Archetype DS-A1 (reference `#collection`, `src/renderer/design/archetypes.tsx`). For panel +
   header spacing, mirror the reference's settings block (`<Panel className="space-y-4 p-5"><SectionHeader …/>`,
   `archetypes.tsx` ~line 388). Need → component: panel title → `SectionHeader`, from
@@ -158,3 +161,15 @@ Review: → default
 Coverage: AC1 → D2 · AC2 → D1 + D3 · AC3 → D1 + D3. Every criterion has a deliverable and a named test.
 
 ## Done
+
+Summary: `SectionHeader` and `SelectableRow` moved into the kit (`primitives.tsx`); the config list now sits in Library's `max-w-5xl` frame while the editor keeps the wide one; profiles are `SelectableRow`s with the active installation's default profile badged "Active"; both panels are `Panel p-5` with a `SectionHeader`. New flow `collection-frame`.
+
+Change type: feat
+
+Commit message: `337: config list uses the collection frame, SelectableRow profiles with Active marker, SectionHeader/SelectableRow in kit`
+
+Verification (narrow gate): build, lint, typecheck green; `npx vitest run --changed HEAD` 1745 tests green; design-reference + architecture tests green; `ui:flows --affected scripts/flows/collection-frame.mjs --shard=1/2,2/2` 22/22 each green; `ui:verify` green (0 axe violations). Review stage 1 (sonnet): PASS; one finding (story prefix in flow header comment) fixed. AC1 → flow steps "header sits where Library's does" + "editor keeps the wide frame" passed; AC2 → two unit tests + flow step "default profile is marked" + design-reference test passed; AC3 → unit "both list panels open with a section heading" + flow "both panels pad at the panel step" passed. No manual residue.
+
+Decisions: design-scan DS-T5 on `max-w-[92rem]` (ConfigView.tsx) is the unchanged wide editor frame the story mandates, reported not blocking. DS-T8 hit in primitives.tsx:91 is untouched code. `SectionHeader`/`SelectableRow` are drawn in the kit's `PageHeader`/`EmptyState` block of the reference, not the tokens block. `config-original-configs-restore` flaked once in D3 but passed in the gate. Also fixed prettier and relative links in done/332-334.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 6

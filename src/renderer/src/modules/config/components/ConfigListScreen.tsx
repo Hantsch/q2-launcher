@@ -3,7 +3,14 @@ import { ChevronRight, FilePlus2, SlidersHorizontal } from 'lucide-react'
 import { formatRelativeTime } from '../../../lib/format'
 import { Button } from '../../../components/ui/Button'
 import { PageHeader } from '../../../components/ui/PageHeader'
-import { Badge, EmptyState, Panel, SectionLabel } from '../../../components/ui/primitives'
+import {
+  Badge,
+  EmptyState,
+  Panel,
+  SectionHeader,
+  SelectableRow,
+} from '../../../components/ui/primitives'
+import { useLauncher } from '../../../store/useLauncher'
 import { useConfigProfiles } from '../config-profiles-store'
 import { InstallationProfilesPanel } from '../InstallationProfilesPanel'
 
@@ -17,6 +24,7 @@ export function ConfigListScreen({
 }) {
   const { t } = useTranslation()
   const profiles = useConfigProfiles((s) => s.profiles)
+  const activeInstallationId = useLauncher((s) => s.settings.activeInstallationId)
 
   return (
     <>
@@ -37,7 +45,7 @@ export function ConfigListScreen({
       />
 
       {profiles.length === 0 ? (
-        <Panel className="mt-6">
+        <Panel>
           <EmptyState
             icon={<SlidersHorizontal className="size-6" />}
             title={t('common.label.noConfigProfiles')}
@@ -47,36 +55,53 @@ export function ConfigListScreen({
         </Panel>
       ) : (
         <>
-          <Panel className="p-3">
-            <SectionLabel className="px-2 pt-1 pb-2">{t('config.list.label')}</SectionLabel>
+          <Panel data-testid="config-profiles-panel" className="space-y-4 p-5">
+            <SectionHeader title={t('config.list.label')} />
             <ul className="divide-y divide-line">
-              {profiles.map((profile) => (
-                <li key={profile.id}>
-                  <button
-                    type="button"
-                    data-testid="config-profile-row"
-                    onClick={() => onOpen(profile.id)}
-                    className="flex w-full items-center justify-between gap-3 rounded-sm px-3 py-3.5 text-left transition-colors duration-[--dur-fast] hover:bg-hover"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-ink">{profile.name}</span>
-                      <span className="block text-xs text-ink-muted">
-                        {t('config.detail.updated')}: {formatRelativeTime(profile.updatedAt) ?? '-'}
+              {profiles.map((profile) => {
+                const isActive =
+                  activeInstallationId !== null &&
+                  profile.assignments.some(
+                    (entry) => entry.installationId === activeInstallationId && entry.isDefault,
+                  )
+                return (
+                  <li key={profile.id}>
+                    <SelectableRow
+                      data-testid="config-profile-row"
+                      selected={isActive}
+                      onSelect={() => onOpen(profile.id)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-ink">{profile.name}</span>
+                        <span className="block text-xs text-ink-muted">
+                          {t('config.detail.updated')}:{' '}
+                          {formatRelativeTime(profile.updatedAt) ?? '-'}
+                        </span>
                       </span>
-                    </span>
-                    {profile.assignments.length === 0 && (
-                      <Badge tone="warning" testId="config-profile-unassigned" className="shrink-0">
-                        {t('config.list.notAssigned')}
-                      </Badge>
-                    )}
-                    <ChevronRight className="size-4 shrink-0 text-ink-muted" />
-                  </button>
-                </li>
-              ))}
+                      {profile.assignments.length === 0 && (
+                        <Badge
+                          tone="warning"
+                          testId="config-profile-unassigned"
+                          className="shrink-0"
+                        >
+                          {t('config.list.notAssigned')}
+                        </Badge>
+                      )}
+                      {isActive && (
+                        <Badge tone="flame" testId="config-profile-active" className="shrink-0">
+                          {t('config.list.activeMarker')}
+                        </Badge>
+                      )}
+                      <ChevronRight className="size-4 shrink-0 text-ink-muted" />
+                    </SelectableRow>
+                  </li>
+                )
+              })}
             </ul>
           </Panel>
 
-          <Panel className="space-y-3 p-6">
+          <Panel data-testid="config-installations-panel" className="space-y-4 p-5">
+            <SectionHeader title={t('config.assignment.byInstallation')} />
             <InstallationProfilesPanel profiles={profiles} />
           </Panel>
         </>

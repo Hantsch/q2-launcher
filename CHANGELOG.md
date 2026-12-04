@@ -20,6 +20,7 @@ version section when a release actually ships.
 
 ### Changed
 
+- The config list lines up with Library and marks the active installation's profile.
 - Home: a shorter news band, so both dashboard tiles fit the first view.
 - Every screen has the same page header; Mods shows its installation as one line, a loading skeleton and an empty state.
 - Dialog and settings section titles use the standard title size.

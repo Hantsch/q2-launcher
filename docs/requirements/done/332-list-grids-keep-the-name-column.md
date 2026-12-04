@@ -10,7 +10,7 @@ created: 2026-12-02
 
 In Servers and Demos the name column collapses to zero width because the fixed-width column templates are wider than the list pane. Names are unreadable, a badge overlaps the copy button, and at 940 the list is cut off.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-A2 in the [design system](../design/README.md). Screens: Servers, Demos.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-A2 in the [design system](../../design/README.md). Screens: Servers, Demos.
 
 ## Acceptance Criteria
 
@@ -49,7 +49,7 @@ Width budget (window − rail 76 − filter column 225 − detail `w-80` 320): l
    copy `sm`, name cell clips, `min-h-14`, ping cell gets a test id. `ServerListHeader` hides the
    same columns. `ServersView`: list column becomes `@container/list`, list + `w-80` detail side
    by side (list tab and watchlist), via new `lib/browser-layout.ts`. Proof: unit alignment test
-   + a geometry step in `servers-row-markers.mjs` at 1280 and 940.
+   - a geometry step in `servers-row-markers.mjs` at 1280 and 940.
 2. **Demos (D2).** Same shape for `DEMO_LIST_GRID`/`DemoRow`/`DemoListHeader`; the quick-controls
    cell is placed from the grid's end (column indexes shift when columns hide). `ReplaysView`
    drops the stacked `@4xl` split for list + `w-80` detail; stage mode untouched. Proof: unit
@@ -69,11 +69,11 @@ Order: D1 → D2 (uses D1's `lib/browser-layout.ts`) → D3.
   `ServersView.tsx`, `ServerRow.test.tsx` (all under `src/renderer/src/modules/servers/`), new
   `src/renderer/src/lib/browser-layout.ts`, `scripts/flows/servers-row-markers.mjs`.
   - New `lib/browser-layout.ts`: `export const BROWSER_DETAIL_PANE = 'w-80 shrink-0 min-h-0
-    overflow-y-auto border-l border-line bg-panel/40'` (doc comment: DS-A2, the one detail-pane
+overflow-y-auto border-l border-line bg-panel/40'` (doc comment: DS-A2, the one detail-pane
     width of every browser list; story 332). D2 reuses it — do not write the classes inline.
   - `ServersView.tsx`: delete `detailSplit`; the list tab's body becomes `flex h-full min-h-0`
     with the list column (`servers-list-column`) `@container/list flex min-h-0 min-w-0 flex-1
-    flex-col` and the local `DetailPane` (keep its `tabIndex={0}`) on `BROWSER_DETAIL_PANE`. The
+flex-col` and the local `DetailPane` (keep its `tabIndex={0}`) on `BROWSER_DETAIL_PANE`. The
     watchlist tab gets the same: list `min-w-0 flex-1`, `DetailPane` only while
     `watchlistDetailAddress !== null`. No `@4xl` class remains in the file.
   - `list-grid.ts`: base `grid items-center gap-x-2 border-l-2 pr-4 pl-3` plus three **literal**
@@ -82,8 +82,7 @@ Order: D1 → D2 (uses D1's `lib/browser-layout.ts`) → D3.
     (`minmax(8rem,1fr)_1.75rem_5rem_4rem_5.5rem`); tier 2 at `@min-[40rem]/list:` adds location,
     ping (`minmax(8rem,1fr)_1.75rem_6.5rem_5rem_4rem_5.5rem_3.5rem`, DOM order name, copy, location,
     mod, players, map, ping). Rule for any width change: a tier's breakpoint ≥ its fixed columns +
-    gaps + 40 px (gutter and row padding) + 8rem; tier 2 must stay ≤ 40rem so all columns show at
-    1280. Export `SERVER_COLUMN_VISIBILITY: Record<'location'|'mod'|'map'|'ping', string>` (e.g.
+    gaps + 40 px (gutter and row padding) + 8rem; tier 2 must stay ≤ 40rem so all columns show at 1280. Export `SERVER_COLUMN_VISIBILITY: Record<'location'|'mod'|'map'|'ping', string>` (e.g.
     `'hidden @min-[40rem]/list:block'`); update the file's doc comment.
   - `ServerRow.tsx`: each secondary cell takes its class from `SERVER_COLUMN_VISIBILITY`; ping cell
     gets `data-testid="servers-row-ping"`; name cell `min-w-0 overflow-hidden`; row and inner
@@ -122,14 +121,14 @@ Order: D1 → D2 (uses D1's `lib/browser-layout.ts`) → D3.
     name, map, mod, sides, date, duration, quick controls. Tier 0 `grid-cols-[1.5rem_minmax(8rem,1fr)]`;
     tier 1 at `@min-[36rem]/list:` adds map, mod, date, quick controls
     (`1.5rem_minmax(8rem,1fr)_5rem_4.5rem_7rem_5rem`, measure the `dateStyle: medium, timeStyle:
-    short` date and widen if it truncates); tier 2 at `@min-[48rem]/list:` adds sides and duration.
+short` date and widen if it truncates); tier 2 at `@min-[48rem]/list:` adds sides and duration.
     Same breakpoint rule as D1 (container = the pane's content box, so `p-5` is already excluded);
     tier 1 must be active at 1280. Export `DEMO_COLUMN_VISIBILITY` for map, mod, sides, date,
     duration, quick; keep `DEMO_ROW_HEIGHT = 56`.
   - `DemoRow.tsx`: cells take `DEMO_COLUMN_VISIBILITY`; the quick-controls cell and its subgrid
     placeholder hide with tier 0 and the outer cell moves from `col-start-8` to an end-relative
     placement (`col-[-2/-1] row-start-1`) because hidden columns shift indexes; `style={{
-    minHeight: 56 }}` → `min-h-14`; the badge line `flex-wrap` → `flex-nowrap overflow-hidden` and
+minHeight: 56 }}` → `min-h-14`; the badge line `flex-wrap` → `flex-nowrap overflow-hidden` and
     the name cell `min-w-0 overflow-hidden`, so a row never grows past 56 px. ArrowRight into a
     hidden quick control is a no-op. `DemoListHeader.tsx`: the same visibility per sort button.
   - Test in `DemoListHeader.test.tsx`: › "the header and a row hide the same columns at every list
@@ -205,10 +204,11 @@ Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD
 AC → test: AC1/AC3 servers-row-markers "every row keeps its name, address and copy button clear at 1280x800 and 940x620"; AC2 same step + replays-detail-always-shown "demo rows keep their name and the pane keeps w-80 …" + the two unit tests; AC4 both flows; AC5 both flows. All passed. No manual residue.
 
 Decisions:
+
 - Demos breakpoints 38.25rem / 50.25rem (date column 9.25rem; "Sep 28, 2026, 5:18 PM" measures ~145 px), per the plan's breakpoint rule; badge line `whitespace-nowrap` so a badge cannot wrap in a row.
 - Axe `scrollable-region-focusable` at the narrower detail pane: `tabIndex={0}` on the browse-mode Replays detail pane and on the stats table wrapper (`role="region"`, existing `replays.detail.stats.title` label) in `DemoStatsPanel.tsx`.
 - `replays-detail-always-shown.mjs` left the legacy sleep allowlist (`repo-hygiene.test.mjs`); `makeDemoRow` added to `test-support/fixtures.ts`.
 - Header sort buttons of hidden columns are wrapped in a div carrying the visibility classes (a `block` class on the flex button would break its layout).
-Unfixed findings: on a favourited + rated demo row the quick cell (~130 px) overflows its 5rem column and overlaps the date at 1280 (the old layout had the same width; not an AC); mid tiers (29-40rem Servers, 38-50rem Demos) have no flow, only the 1280/940 widths; unit tests compare class tokens only; favourite/rating controls are not keyboard-reachable while their column is hidden (accepted decision); geometry helpers duplicated in the two flows; the AC3 copy/waiting check is guarded by `r.copy && r.waiting`.
+  Unfixed findings: on a favourited + rated demo row the quick cell (~130 px) overflows its 5rem column and overlaps the date at 1280 (the old layout had the same width; not an AC); mid tiers (29-40rem Servers, 38-50rem Demos) have no flow, only the 1280/940 widths; unit tests compare class tokens only; favourite/rating controls are not keyboard-reachable while their column is hidden (accepted decision); geometry helpers duplicated in the two flows; the AC3 copy/waiting check is guarded by `r.copy && r.waiting`.
 
 tiers: D 3 / hard 1 · review default · cycles 1 · agents 9

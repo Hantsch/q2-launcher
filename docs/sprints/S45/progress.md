@@ -38,3 +38,15 @@
 - 2026-12-04 19:53 · 334 · review 1 · done
 - 2026-12-04 19:53 · 334 · story · done
 - 2026-12-04 19:53:32 · 337 · build · started
+- 2026-12-04 19:54 · 337 · D1 SectionHeader and SelectableRow join the kit · started
+- 2026-12-04 19:55 · 337 · D1 SectionHeader and SelectableRow join the kit · done
+- 2026-12-04 19:55 · 337 · D2 collection frame and flow · started
+- 2026-12-04 19:57 · 337 · D2 collection frame and flow · done
+- 2026-12-04 19:57 · 337 · D3 profile rows and panels · started
+- 2026-12-04 20:02 · 337 · D3 profile rows and panels · done
+- 2026-12-04 20:02 · 337 · verify · started
+- 2026-12-04 20:20 · 337 · verify · done
+- 2026-12-04 20:20 · 337 · review 1 · started
+- 2026-12-04 20:22 · 337 · review 1 · done
+- 2026-12-04 20:22:24 · 337 · story · done
+- 2026-12-04 20:22:36 · 343 · build · started

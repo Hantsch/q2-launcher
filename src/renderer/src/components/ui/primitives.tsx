@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
@@ -21,6 +21,59 @@ export function SectionLabel({ children, className, ...rest }: HTMLAttributes<HT
     <div className={cn('stencil', className)} {...rest}>
       {children}
     </div>
+  )
+}
+
+/** The title of a panel, a settings section or a dialog: h2 on the title step. */
+export function SectionHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string
+  description?: string
+  actions?: ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0 space-y-1">
+        <h2 className="font-display text-lg tracking-title text-ink uppercase">{title}</h2>
+        {description && <p className="text-xs leading-relaxed text-ink-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+/** A list row the user picks: the chosen one wears the flame bar and tint, never colour alone. */
+export function SelectableRow({
+  selected,
+  onSelect,
+  children,
+  className,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'children'> & {
+  selected: boolean
+  onSelect: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      aria-current={selected ? 'true' : undefined}
+      onClick={onSelect}
+      className={cn(
+        'flex w-full items-center gap-3 border-l-2 px-4 py-2.5 text-left text-sm',
+        'transition-colors duration-[--dur-fast]',
+        selected
+          ? 'border-l-flame-500 bg-flame-900/20 text-ink'
+          : 'border-l-transparent text-ink-dim hover:bg-hover hover:text-ink',
+        className,
+      )}
+    >
+      {children}
+    </button>
   )
 }
 

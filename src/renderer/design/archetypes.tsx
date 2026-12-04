@@ -24,17 +24,10 @@ import { SegmentedControl } from '@renderer/components/ui/SegmentedControl'
 import { TabPanel, Tabs } from '@renderer/components/ui/Tabs'
 import { SettingsNav } from '@renderer/components/settings/SettingsNav'
 import { PageHeader } from '@renderer/components/ui/PageHeader'
+import { SectionHeader, SelectableRow } from '../src/components/ui/primitives'
 import { cn } from '@renderer/lib/cn'
 import { ChromeFrame } from './ChromeFrame'
-import {
-  ChoiceCard,
-  DataTable,
-  SearchField,
-  SectionHeader,
-  SelectableRow,
-  SelectSm,
-  StatTile,
-} from './planned'
+import { ChoiceCard, DataTable, SearchField, SelectSm, StatTile } from './planned'
 
 /** Sample data: names of things a user would have, never UI text. */
 const INSTALLATIONS = [

@@ -10,7 +10,7 @@ created: 2026-12-02
 
 The hero takes about 320 px, so the Config profiles tile runs under the action bar and at 940 only the top of one tile shows. The tiles are not aligned to the column and scroll inside themselves.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-A5, DS-C1 in the [design system](../design/README.md). Screens: Home.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-A5, DS-C1 in the [design system](../../design/README.md). Screens: Home.
 
 ## Acceptance Criteria
 
@@ -67,7 +67,7 @@ Budget at 1280x800: pane 636 px = hero 254 + 16 + arrange slot 56 + tile 248 (5 
     `label` = the existing `home.hero.*` keys, so the flow's role/name locators keep working; dots
     pass `aria-current`, pause passes `aria-pressed`); the dot's child stays
     `<span className="home-hero-dot-mark" />`. Counter: `<p className="home-hero-counter numeric
-    px-1.5 text-xs text-ink-dim">` — keep the class, the flow reads it. Stale refresh →
+px-1.5 text-xs text-ink-dim">` — keep the class, the flow reads it. Stale refresh →
     `Button variant="neutral" size="sm" icon={<RefreshCw className="size-3.5" />}`.
   - CSS: delete `.home-hero-ctl`, `.home-hero-ctl:hover`, `.home-hero-counter`,
     `.home-hero-stale-refresh(:hover)`; `--home-hero-controls-h: 36px`; dot rules become
@@ -111,8 +111,8 @@ Budget at 1280x800: pane 636 px = hero 254 + 16 + arrange slot 56 + tile 248 (5 
        (±1); equal tops and heights.
     3. "no tile content overflows its box": inside both tiles, every element whose computed
        `overflow-y` is not `visible` has `scrollHeight <= clientHeight + 1`.
-    The flow leaves the layout reset; say in its header to `npm run ui:seed` before
-    `ui:flow home-dashboard-arrange`, as `home-dashboard-keyboard.mjs` does.
+       The flow leaves the layout reset; say in its header to `npm run ui:seed` before
+       `ui:flow home-dashboard-arrange`, as `home-dashboard-keyboard.mjs` does.
 
 - **D3 — Docs and changelog.** Files: `docs/systems/home-screen.md` (§7 "Height": 40 % of the pane,
   floor 240 px, story 333; note the 320 px variant-A decision it replaces),
@@ -151,9 +151,10 @@ Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD
 AC -> test: AC1/AC3/AC4 home-first-view steps; AC2 home-hero-carousel capped step (1280x800; the 940x620 assertion is the next step of the same flow run); AC4 unit "a list longer than four profiles shows four rows and a link to the rest"; AC5 unit "every carousel control is a labelled icon button and the counter is text" + keyboard-focus step. All passed. No manual residue.
 
 Decisions:
+
 - Profiles tile fit: gap-1, row py-1, badges `flex-nowrap` so 4 rows + link fit the 6x5 tile; the cap stays 4.
 - Shorter hero broke `news-cover-template` (crossover no longer inside tested widths): the fixture's cover probe image is 2560x512 instead of 2560x640 (`scripts/lib/fixture/news.mjs`); the flow's checks are unchanged.
 - `scripts/flows/areas.json`: added the missing `browser-layout.ts` row (story 332 left `flow-select` red) and registered `home-first-view`.
-Unfixed findings: `generate-news-images.mjs` / `news-fixture-contract.test.ts` still describe the recommended cover as 2560x640 (probe is deliberately 5:1); step labels "(AC1)"/"(AC3)" in home-hero-carousel are story 083's ids; layout constant mirrored from home-dashboard-keyboard in the new flow (.mjs cannot import TS).
+  Unfixed findings: `generate-news-images.mjs` / `news-fixture-contract.test.ts` still describe the recommended cover as 2560x640 (probe is deliberately 5:1); step labels "(AC1)"/"(AC3)" in home-hero-carousel are story 083's ids; layout constant mirrored from home-dashboard-keyboard in the new flow (.mjs cannot import TS).
 
 tiers: D 3 / hard 0 · review default · cycles 1 · agents 6
