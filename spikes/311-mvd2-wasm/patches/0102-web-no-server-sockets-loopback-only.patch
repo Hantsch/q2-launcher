@@ -1,0 +1,28 @@
+diff --git a/src/common/net/net.c b/src/common/net/net.c
+--- a/src/common/net/net.c
++++ b/src/common/net/net.c
+@@ -1250,8 +1250,24 @@
+ #endif
+ 
+     if (flag & NET_SERVER) {
++#ifdef __EMSCRIPTEN__
++        // The web engine has no network to serve: a local server (an MVD demo
++        // played through mvdplay) is reached over the in-memory loopback only,
++        // so no server socket is opened. q2l_net_server 1 opens them anyway to
++        // observe what the socket emulation does. (story 311)
++        if (Cvar_VariableInteger("q2l_net_server")) {
++            NET_OpenServer();
++            NET_OpenServer6();
++            Com_Printf("q2l: NET_Config(NET_SERVER) opened: udp=%s udp6=%s\n",
++                       udp_sockets[NS_SERVER] ? "yes" : "no",
++                       udp6_sockets[NS_SERVER] ? "yes" : "no");
++        } else {
++            Com_Printf("q2l: NET_Config(NET_SERVER) stubbed, loopback only\n");
++        }
++#else
+         NET_OpenServer();
+         NET_OpenServer6();
++#endif
+     }
+ 
+     net_active |= flag;

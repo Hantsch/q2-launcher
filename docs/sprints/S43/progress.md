@@ -1,2 +1,13 @@
 - 2026-12-04 04:31:42 · refine · 311 312 313 314 315 330 · started
 - 2026-12-04 04:39:35 · refine · done
+- 2026-12-04 04:39:39 · 311 · build · started
+- 2026-12-04 04:40:10 · 311 · D1 spike build + demo harness · started
+- 2026-12-04 04:46:05 · 311 · D1 spike build + demo harness · done
+- 2026-12-04 04:46:05 · 311 · D2 probe + determinism · started
+- 2026-12-04 04:49:12 · 311 · D2 probe + determinism · done
+- 2026-12-04 04:49:12 · 311 · D3 result + docs test · started
+- 2026-12-04 04:51:07 · 311 · D3 result + docs test · done
+- 2026-12-04 04:51:07 · 311 · verify · started
+- 2026-12-04 04:51:07 · 311 · review 1 · started
+- 2026-12-04 04:52:38 · 311 · review 1 · done
+- 2026-12-04 04:53:49 · 311 · story · done

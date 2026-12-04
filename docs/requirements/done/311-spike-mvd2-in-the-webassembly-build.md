@@ -1,7 +1,7 @@
 ---
 id: 311
 title: 'Spike: MVD2 demos in the WebAssembly build'
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 created: 2026-10-30
 ---
 
@@ -43,25 +43,25 @@ confirmed in the sprint review.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — A spike build with `mvd-client=true` and stubbed socket calls (`os_*`, or
+- [x] **AC1** — A spike build with `mvd-client=true` and stubbed socket calls (`os_*`, or
       `NET_Config` in the web branch without real sockets) shows a picture of an MVD2 demo loaded
       with `demo`; the screenshot is `spikes/311-mvd2-wasm/results/frame.png`
       (`node spikes/311-mvd2-wasm/harness.mjs --demo <path.mvd2>` exits 0).
-- [ ] **AC2** — `RESULT.md` answers, with a measurement or log as proof, whether `mvdseek` works
+- [x] **AC2** — `RESULT.md` answers, with a measurement or log as proof, whether `mvdseek` works
       forwards and backwards.
-- [ ] **AC3** — `RESULT.md` answers, with proof, whether `mvdpause` works.
-- [ ] **AC4** — `RESULT.md` answers, with proof, whether the POV can be switched (`follow` /
+- [x] **AC3** — `RESULT.md` answers, with proof, whether `mvdpause` works.
+- [x] **AC4** — `RESULT.md` answers, with proof, whether the POV can be switched (`follow` /
       `chase` through `CL_ForwardToServer`).
-- [ ] **AC5** — `node spikes/311-mvd2-wasm/harness.mjs --determinism` writes `report.json` with two
+- [x] **AC5** — `node spikes/311-mvd2-wasm/harness.mjs --determinism` writes `report.json` with two
       hash lists and `equal: true|false`, and `RESULT.md` states whether `step()` is
       deterministic for MVD2.
-- [ ] **AC6** — `RESULT.md` lists the engine patches needed (files, approximate lines), the
+- [x] **AC6** — `RESULT.md` lists the engine patches needed (files, approximate lines), the
       changes to `q2l_state_t` (position from `MVD_GetDemoStatus`, pause from `mvdpause`) and an
       estimate for [[319]] in story points.
-- [ ] **AC7** — `RESULT.md` has a line starting with `Go` or `No-Go` for [[319]], with the reason
+- [x] **AC7** — `RESULT.md` has a line starting with `Go` or `No-Go` for [[319]], with the reason
       (`grep -E "^(Go|No-Go)" spikes/311-mvd2-wasm/RESULT.md` matches). On no-go the reason goes
       into the concept's open point F6 and MVD2 stays in engine mode.
-- [ ] **AC8** — `git status --short engine/` shows no change.
+- [x] **AC8** — `git status --short engine/` shows no change.
 
 ## Open Questions
 
@@ -126,7 +126,7 @@ confirmed in the sprint review.
   `spikes/311-mvd2-wasm/harness.mjs`, `app/boot.js`, `README.md`.
   - `--probe` (with `--demo`): through `q2l_console` and `q2l_state` (offsets per
     `engine/q2l_state_layout.json`), record `position_ms` before/after `mvdseek +30` and `mvdseek
-    -20`; `position_ms` over 30 steps while `mvdpause` is on and after it is off; `pov_client` /
+-20`; `position_ms` over 30 steps while `mvdpause` is on and after it is off; `pov_client` /
     `pov_name` before/after `follow <other>` and `chase`. Writes `results/probe.json` (raw values +
     console lines) and never fails on a negative answer — it records it.
   - `--determinism`: the spike-285 method (one instance, two `q2l_capture_begin` runs, same seed,
@@ -171,3 +171,11 @@ Spike: the engine runs are local (Docker + game data, the `engine` lane); the do
   verdict is the maintainer's, confirmed in the sprint review.
 
 ## Done
+
+Spike result: Go for 319, estimate 5 story points. The spike build (`-Dmvd-client=true`, patches 0101 state + 0102 no-server-socket stub, web branch only) plays the q2dm1 MVD2 with a picture; `mvdseek` works both ways, `mvdpause` works, `follow 2` switches the POV (`chase` lands on an observer, `pov_name` stays stale: unverified), `step()` is NOT pixel-deterministic for MVD2 (`equal: false`; frame 0 differs in 202 of 45000 px, `position_ms` equal; cause unmeasured). Details and proof: `spikes/311-mvd2-wasm/RESULT.md`.
+
+Change type: docs
+Commit message: `311: spike MVD2 in the WebAssembly build - Go for 319 (seek, pause, POV work; determinism open)`
+Decisions: retail data from `C:/Games/Q2Pro-full` (`Q2L_SPIKE_Q2DIR`); concept section 17 point 6 left untouched on Go (story edits it only on No-Go; maintainer confirms the verdict in the sprint review); determinism written up as measured, cause as hypothesis.
+Verification (narrow gate: `test-story` = no test selected, docs lane run explicitly): prettier, `npm run lint`, `npm run typecheck` green; `vitest --config vitest.docs.config.ts scripts/engine/spike-result.docs.test.mjs` 8/8 green (AC2-AC7 tests named in Acceptance Tests); AC1-AC5 via engine runs (`harness.mjs --demo`, `--probe`, `--determinism`, all exit 0, results in `results/`); AC8 `git status --short engine/` empty. `npm run check:docs` red on a link in `docs/sprints/done/S42/sprint.md` (`../../concepts/integrated-demo-player.md`), outside this story's diff, so pre-existing. Review: default stage, 1 cycle, all findings fixed. Manual residue: watching the fixture MVD2 integrated and confirming Go - sprint review.
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 6

@@ -1,0 +1,34 @@
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -140,6 +140,30 @@
+     s->speed = timescale->value;
+     s->pov_client = pov;
+ 
++#if USE_MVD_CLIENT
++    // An MVD demo is not cls.demo: `demo` hands it to the local MVD server
++    // (mvdplay), and the client watches it as an ordinary loopback client.
++    // Playing means both halves run: the server reads the demo and the client
++    // is active on loopback. (story 311)
++    {
++        float progress;
++        bool mvd_paused;
++        int framenum;
++
++        if (!q2l_error_mark && !cls.demo.playback &&
++            MVD_GetDemoStatus(&progress, &mvd_paused, &framenum)) {
++            if (cls.state == ca_active && cls.serverAddress.type == NA_LOOPBACK)
++                s->demo_state = Q2L_DEMO_PLAYING;
++            else
++                s->demo_state = Q2L_DEMO_LOADING;
++            s->frames_read = framenum;
++            s->position_ms = framenum * 100;
++            s->file_progress = progress;
++            s->paused = mvd_paused;
++        }
++    }
++#endif
++
+     if (pov >= 0 && pov < MAX_CLIENTS)
+         Q_strlcpy(s->pov_name, cl.clientinfo[pov].name, sizeof(s->pov_name));
+     else

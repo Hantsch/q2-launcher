@@ -49,3 +49,6 @@ resources/engine/debug/
 # Engine budget measurements (scripts/engine/budget.mjs, story 298)
 .engine-test/
 /.test-margin/
+
+# Spike 311 engine build output and staged patches (spikes/311-mvd2-wasm/build.mjs)
+spikes/311-mvd2-wasm/build/
