@@ -12,7 +12,7 @@ a spontaneous moment without going through the export dialog.
 
 Context:
 
-- [concept §10.4](../concepts/integrated-demo-player.md), the row "live clip (MediaRecorder)":
+- [concept §10.4](../../concepts/integrated-demo-player.md), the row "live clip (MediaRecorder)":
   optional and independent of the deterministic export.
 - Live sound runs through an AudioWorklet ([[293]]); a `MediaStreamAudioDestinationNode` gives
   the audio track. The picture is `canvas.captureStream(fps)` of the engine canvas ([[290]]).

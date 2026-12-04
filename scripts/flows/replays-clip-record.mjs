@@ -60,7 +60,12 @@ export default async function replaysClipRecord({ page, step }) {
   const label = ((await clip.textContent()) ?? '').trim()
   if (!/^Recording \d+:\d{2}$/.test(label)) fail(`the clip button reads ${JSON.stringify(label)}`)
 
-  await page.waitForTimeout(CLIP_S * 1000)
+  const recordingSince = Date.now()
+  await poll(
+    `the clip to record ${CLIP_S} s`,
+    async () => Date.now() - recordingSince >= CLIP_S * 1000,
+    TIMEOUT_MS,
+  )
 
   step('second press answers the save dialog')
   if ((await clip.getAttribute('aria-pressed')) !== 'true')

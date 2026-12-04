@@ -12,9 +12,9 @@ health, armor, ammo and frags, so that I can follow a demo even with the engine'
 
 Context:
 
-- The events `map`, `pov`, `hud` in [concept §9.1](../concepts/integrated-demo-player.md); the
+- The events `map`, `pov`, `hud` in [concept §9.1](../../concepts/integrated-demo-player.md); the
   `q2l_state_t` fields `map`, `pov_client`, `pov_name`, `stats[4]` in
-  [concept §9.3](../concepts/integrated-demo-player.md).
+  [concept §9.3](../../concepts/integrated-demo-player.md).
 - `IntegratedPlayer` ([[296]]) emits these events. Engine mode does not have them: the
   `$cl_demopos` poll only gives the position (`POLL_LINE` in
   `src/main/modules/replays/playback-channel/protocol.ts`).

@@ -15,8 +15,8 @@ recommendation, no production code.
 
 Context:
 
-- [concept §6](../concepts/integrated-demo-player.md) (checking the decisions against the code),
-  risk R7 in [concept §11](../concepts/integrated-demo-player.md), open question F6.
+- [concept §6](../../concepts/integrated-demo-player.md) (checking the decisions against the code),
+  risk R7 in [concept §11](../../concepts/integrated-demo-player.md), open question F6.
 - Q2PRO does not play MVD2 in the client:
   - `read_first_message` detects `MVD_MAGIC` and issues `mvdplay --replace @@ "/name"`.
   - That starts a local MVD server (`sv_running == ss_broadcast`, built-in `mvd_ge`) and the

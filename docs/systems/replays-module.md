@@ -111,7 +111,7 @@ called. `takeAudio()` returns the stereo frames painted since the last take, dra
 
 - Dev builds only: `Q2L_EXPORT_FFMPEG=1` enables the tier and `Q2L_EXPORT_FORCE_TIER=ffmpeg` forces it; both are honoured only when `DEV_MODULES`, never in a release build.
 - `npm run fetch:ffmpeg` downloads the pinned GPL BtbN build (n8.1.4) into `resources/bin`, SHA-256 checked; the binary is gitignored.
-- Open questions L5 (licence) and L6 (patents) mean ffmpeg is never bundled: `src/main/release-guard-ffmpeg.test.ts` fails when any `electron-builder*.yml` `extraResources` entry names ffmpeg, unless `resources/licenses/MANIFEST.json` lists `ffmpeg` with `cleared: true`.
+- Open questions L5 (licence) and L6 (patents) mean ffmpeg is never bundled: `src/main/release-guard-ffmpeg.test.ts` fails when any `electron-builder*.yml` `extraResources` entry names ffmpeg, unless a licence manifest under resources/licenses lists `ffmpeg` with `cleared: true`.
 - The engine lane case `export-ffmpeg` (`npm run test:engine -- --only export-ffmpeg`) exports through the tier.
 
 ## Limitations

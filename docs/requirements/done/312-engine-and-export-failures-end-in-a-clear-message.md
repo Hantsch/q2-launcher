@@ -14,10 +14,10 @@ leaves partial files behind.
 Context:
 
 - `PlayerEvent` `error` (an i18n key, never prose) in
-  [concept §9.1](../concepts/integrated-demo-player.md), the state struct's `error_seq` / `error`
-  in [concept §9.3](../concepts/integrated-demo-player.md), cancel reasons in
-  [concept §10.6](../concepts/integrated-demo-player.md), the manifest size cap in
-  [concept §8.5](../concepts/integrated-demo-player.md).
+  [concept §9.1](../../concepts/integrated-demo-player.md), the state struct's `error_seq` / `error`
+  in [concept §9.3](../../concepts/integrated-demo-player.md), cancel reasons in
+  [concept §10.6](../../concepts/integrated-demo-player.md), the manifest size cap in
+  [concept §8.5](../../concepts/integrated-demo-player.md).
 - Engine errors go through `Com_Error` → `longjmp` (concept §8.2); the hook in `Com_Error` /
   `CL_Disconnect` comes from [[294]].
 - The launcher's shutdown path: `src/main/shutdown.ts` (`before-quit`).
@@ -276,6 +276,7 @@ Verification (narrow gate): build, typecheck, lint, design-scan green; `npx vite
 Manual residue: real GPU driver reset or sleep/resume during playback recovers through Retry (needs real hardware).
 
 Decisions (build):
+
 - The fake engine `recordError` now writes the state struct (`publishState`); it had only updated the counters, so `onPlaying` could not see the load error.
 - The engine case is run as `npm run test:engine -- --only corrupt-demo` (space form, the script's existing convention); `--only=corrupt-demo` is not parsed by `parseArgs`.
 - `index.test.ts` fixture gained `baseq2/pak0.pak` because of the new pak0 refusal.

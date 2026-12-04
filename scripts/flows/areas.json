@@ -979,6 +979,7 @@
       "area": "replays-integrated",
       "paths": [
         "src/renderer/src/modules/replays/integrated/**",
+        "src/renderer/src/modules/replays/live-hud-throttle.ts",
         "src/main/modules/replays/integrated-session.ts",
         "src/main/services/engine-data-port.ts"
       ],
