@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "flow": "news-feed",
+    "reason": "second instance's background manifest fetches land in the flow's request window under gate load; green in isolation",
+    "story": "S45 gate (not attributed to a story)",
+    "since": "S45"
+  },
+  {
+    "flow": "replays-demo-file-actions",
+    "reason": "pack.zip reveal assertion failed once in the gate, green on confirmation run",
+    "story": "S45 gate (not attributed to a story)",
+    "since": "S45"
+  }
+]

@@ -66,3 +66,4 @@
 - 2026-12-04 20:44:58 · gate · short-suites · started
 - 2026-12-04 20:45:01 · gate · e2e-all · started
 - 2026-12-04 21:24:16 · gate · verify-linux · started
+- 2026-12-05 06:17:28 · gate · attribution news-feed, downloads-tab fix check · started
