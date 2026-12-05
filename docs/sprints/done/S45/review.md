@@ -4,13 +4,13 @@ Goal: list grids keep the name column, Home fits the first view, Mods shows load
 
 ## Overview
 
-| Story | Status | Commit     | What                                                               |
-| ----- | ------ | ---------- | ------------------------------------------------------------------ |
-| 332   | done   | `b8ef07b1` | Server/demo lists keep the name column (container-query tiers)     |
-| 333   | done   | `fabaa047` | Home hero capped at 40 % of the pane, kit carousel controls        |
-| 334   | done   | `ecf6c350` | Mods loading skeleton, empty state, kit Select                     |
-| 337   | done   | `0cc455f0` | Config list on the collection frame, SelectableRow, SectionHeader  |
-| 343   | done   | `6c62e393` | Downloads/Assets on kit CollectionPage, cache line never a dash    |
+| Story | Status | Commit     | What                                                              |
+| ----- | ------ | ---------- | ----------------------------------------------------------------- |
+| 332   | done   | `b8ef07b1` | Server/demo lists keep the name column (container-query tiers)    |
+| 333   | done   | `fabaa047` | Home hero capped at 40 % of the pane, kit carousel controls       |
+| 334   | done   | `ecf6c350` | Mods loading skeleton, empty state, kit Select                    |
+| 337   | done   | `0cc455f0` | Config list on the collection frame, SelectableRow, SectionHeader |
+| 343   | done   | `6c62e393` | Downloads/Assets on kit CollectionPage, cache line never a dash   |
 
 ## Findings & decisions
 
@@ -33,13 +33,13 @@ Every criterion is proven by a named test in its story's `## Done` (flows `serve
 
 ## Tier record
 
-| Story | Ds | Hard | Review | Cycles | Agents |
-| ----- | -- | ---- | ------ | ------ | ------ |
-| 332   | 3  | 1    | default | 1     | 9      |
-| 333   | 3  | 0    | default | 1     | 6      |
-| 334   | 2  | 0    | default | 1     | 3      |
-| 337   | 3  | 0    | default | 1     | 6      |
-| 343   | 4  | 0    | default | 1     | 6      |
-| Total | 15 | 1    | 0 hard reviews | 5 | 30   |
+| Story | Ds  | Hard | Review         | Cycles | Agents |
+| ----- | --- | ---- | -------------- | ------ | ------ |
+| 332   | 3   | 1    | default        | 1      | 9      |
+| 333   | 3   | 0    | default        | 1      | 6      |
+| 334   | 2   | 0    | default        | 1      | 3      |
+| 337   | 3   | 0    | default        | 1      | 6      |
+| 343   | 4   | 0    | default        | 1      | 6      |
+| Total | 15  | 1    | 0 hard reviews | 5      | 30     |
 
 No second-stage review ran, so there is nothing the hard review found or missed.
