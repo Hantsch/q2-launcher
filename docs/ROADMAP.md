@@ -12,8 +12,8 @@ Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), conf
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
 - No core journeys named, the e2e gate protects nothing in particular — `/solution-architect` (since S39)
-- 22 stories since the last solution review (306 at 2026-12-02) — `/solution-architect` (since S44)
-- Tech debt 74/10 (67 rows in [TECH-DEBT.md](TECH-DEBT.md), 56 overdue, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- 27 stories since the last solution review (306 at 2026-12-02) — `/solution-architect` (since S44)
+- Tech debt 75/10 (68 rows in [TECH-DEBT.md](TECH-DEBT.md), 56 overdue, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 
