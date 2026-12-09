@@ -80,3 +80,10 @@
 - 2026-12-09 11:51 · 340 · review 1 · started
 - 2026-12-09 11:55 · 340 · review 1 · done
 - 2026-12-09 11:55 · 340 · story · done
+- 2026-12-09 11:56 · gate · check:runner · started
+- 2026-12-09 11:59 · gate · check:runner · done
+- 2026-12-09 11:59 · gate · e2e-all · started
+- 2026-12-09 11:59 · gate · e2e-all · started
+- 2026-12-09 12:26 · gate · e2e-all · done · 203/206, custom-action-row red
+- 2026-12-09 12:26 · 340 · gate fix · started
+- 2026-12-09 12:28 · 340 · gate fix · done
