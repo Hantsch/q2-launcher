@@ -51,7 +51,7 @@ const stampedCommands = () =>
   })
 
 /** Polls `done()` until it holds, failing with `describe()` once FLOW_WAIT_BUDGET_MS is spent. */
-async function waitUntil(done, describe) {
+async function waitForSeqs(done, describe) {
   const deadline = Date.now() + TIMEOUT_MS
   while (!(await done())) {
     if (Date.now() >= deadline) throw new Error(`replays-timeline-burst: ${await describe()}`)
@@ -87,7 +87,7 @@ export default async function replaysTimelineBurst({ page, step, shot }) {
     stampedCommands()
       .slice(before)
       .filter((c) => c.text === 'seek +10')
-  await waitUntil(
+  await waitForSeqs(
     () => seeks().length >= 3,
     () => `engine ran ${JSON.stringify(stampedCommands().slice(before))}, expected 3 seek commands`,
   )
@@ -101,7 +101,7 @@ export default async function replaysTimelineBurst({ page, step, shot }) {
 
   step('the position readback shows the jump once the logfile flushes')
   rmSync(holdFile, { force: true })
-  await waitUntil(
+  await waitForSeqs(
     async () => (await positionS()) >= startS + 25,
     async () => `position stuck at ${await positionS()} s after 3 jumps from ${startS} s`,
   )
