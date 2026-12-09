@@ -9,7 +9,7 @@ milestone: design baseline C — flow lane (348, 349)
 
 ## Goal
 
-From the [solution review 2026-12-05](../architecture/2026-12-05-solution-review.md): the flow lane gets one wait budget with a guard that keeps flow-local waits out, and the quarantined and flaky flows are fixed at their cause, so a red gate means a defect.
+From the [solution review 2026-12-05](../../../architecture/2026-12-05-solution-review.md): the flow lane gets one wait budget with a guard that keeps flow-local waits out, and the quarantined and flaky flows are fixed at their cause, so a red gate means a defect.
 
 ## Stories (in build order)
 

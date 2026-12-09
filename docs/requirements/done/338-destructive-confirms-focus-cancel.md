@@ -10,7 +10,7 @@ created: 2026-12-02
 
 A destructive confirm opens with focus on the dialog body, so a reflexive Enter is one step from confirming. Cancel should hold focus.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-C3 in the [design system](../design/README.md). Screens: Dialogs (every destructive confirm).
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-C3 in the [design system](../../design/README.md). Screens: Dialogs (every destructive confirm).
 
 ## Acceptance Criteria
 

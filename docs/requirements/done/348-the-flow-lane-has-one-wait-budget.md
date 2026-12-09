@@ -10,7 +10,7 @@ created: 2026-12-05
 
 As the maintainer I need the e2e flows to wait on one central, generous budget, so a flow run under four parallel Electron instances fails only for a defect (class: load).
 
-Today ([solution review 2026-12-05](../architecture/2026-12-05-solution-review.md)): 162 of 204 flows set their own wait under 10 s (146 declare `const TIMEOUT_MS = 8_000`); `grep setDefaultTimeout scripts src` finds nothing, so explicit timeouts win everywhere. 55 flows hand-roll `Date.now()+literal` polls and 81 use `sleep(` or `waitForTimeout`; the sleep ratchet matches only `waitForTimeout` (`repo-hygiene.test.mjs:270`). The unit lane got its budget in story 347 (`src/test-support/wait-budget.ts:9`); the flow lane did not. Five flows went flaky across S40–S45.
+Today ([solution review 2026-12-05](../../architecture/2026-12-05-solution-review.md)): 162 of 204 flows set their own wait under 10 s (146 declare `const TIMEOUT_MS = 8_000`); `grep setDefaultTimeout scripts src` finds nothing, so explicit timeouts win everywhere. 55 flows hand-roll `Date.now()+literal` polls and 81 use `sleep(` or `waitForTimeout`; the sleep ratchet matches only `waitForTimeout` (`repo-hygiene.test.mjs:270`). The unit lane got its budget in story 347 (`src/test-support/wait-budget.ts:9`); the flow lane did not. Five flows went flaky across S40–S45.
 
 ## Acceptance Criteria
 

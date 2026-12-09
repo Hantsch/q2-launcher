@@ -10,7 +10,7 @@ created: 2026-12-02
 
 In the config profile, cvar rows overlap (slider, value input, number), controls rows show up to four icon buttons with an always-visible red delete, and bound keys are solid flame blocks.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-T9, DS-C1, DS-C4, DS-N3, DS-A3 in the [design system](../design/README.md). Screens: Config profile.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-T9, DS-C1, DS-C4, DS-N3, DS-A3 in the [design system](../../design/README.md). Screens: Config profile.
 
 ## Acceptance Criteria
 

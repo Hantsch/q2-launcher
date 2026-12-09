@@ -10,7 +10,7 @@ created: 2026-12-05
 
 As the maintainer I need the flows in the quarantine fixed rather than re-run until green, so a red gate means a defect. Builds on story 348's budget.
 
-Today ([solution review 2026-12-05](../architecture/2026-12-05-solution-review.md)): `quarantine.json` holds `news-feed` (exact request-set window, `news-feed.mjs:281,290,364`) and `replays-demo-file-actions` (`waitForTimeout(200)` then assert, `:76,:118`); `replays-timeline-burst` asserts wall-clock time (`:78`, `clicksTook > 300`). The in-runner confirmation pass (`scripts/lib/flow-gate.mjs:245`) turned five flaky reds into exit 0 (TD-097, 098, 113, 118).
+Today ([solution review 2026-12-05](../../architecture/2026-12-05-solution-review.md)): `quarantine.json` holds `news-feed` (exact request-set window, `news-feed.mjs:281,290,364`) and `replays-demo-file-actions` (`waitForTimeout(200)` then assert, `:76,:118`); `replays-timeline-burst` asserts wall-clock time (`:78`, `clicksTook > 300`). The in-runner confirmation pass (`scripts/lib/flow-gate.mjs:245`) turned five flaky reds into exit 0 (TD-097, 098, 113, 118).
 
 ## Acceptance Criteria
 

@@ -10,7 +10,7 @@ created: 2026-12-02
 
 Remove installation, the bootstrap steps, the retail upgrade and the icon picker hand-build their choice cards from raw buttons; the description sits outside the card.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-C1 in the [design system](../design/README.md). Screens: Dialogs.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-C1 in the [design system](../../design/README.md). Screens: Dialogs.
 
 ## Acceptance Criteria
 

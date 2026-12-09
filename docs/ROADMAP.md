@@ -12,7 +12,7 @@ Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), conf
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
 - No core journeys named, the e2e gate protects nothing in particular — `/solution-architect` (since S39)
-- Tech debt 76/10 (68 rows in [TECH-DEBT.md](TECH-DEBT.md), 56 overdue, plus 8 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- Tech debt 74/10 (67 rows in [TECH-DEBT.md](TECH-DEBT.md), 59 overdue, plus 7 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 
@@ -60,7 +60,6 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 
 ## Tech debt
 
-- Broken links in `docs/requirements/done/{338,339,342,350}` (`npm run check:docs`). [S46 review](sprints/done/S46/review.md)
 - Fix the ten S37 review findings (TD-060 to TD-069); the module-failure contract of story 322 has no module doc (TD-063). [S37 review](sprints/done/S37/review.md)
 - Split the longest flow shard: the S36 gate's was 18.8 min, over the 15-min mark. [S36 review](sprints/done/S36/review.md)
 - R1Q2 demo pause/speed via a control channel (r1q2 has `pause`/`timescale`). [S36 review](sprints/done/S36/review.md)

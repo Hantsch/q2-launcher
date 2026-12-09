@@ -10,7 +10,7 @@ created: 2026-12-05
 
 As the maintainer I need a second heavy run to wait for the first, so an overlapping run cannot turn a green gate red.
 
-Today ([solution review 2026-12-05](../architecture/2026-12-05-solution-review.md)): `scripts/flows-all.mjs` has no lock (no `lock` hit). Gate durations were 28, 22, 30 and 29 min in S41, S42, S44, S45 but 82 min in S43; S45's review records `verify:linux` started during the gate. `test-gates` (Load) requires one full run per machine with a lock that frees itself.
+Today ([solution review 2026-12-05](../../architecture/2026-12-05-solution-review.md)): `scripts/flows-all.mjs` has no lock (no `lock` hit). Gate durations were 28, 22, 30 and 29 min in S41, S42, S44, S45 but 82 min in S43; S45's review records `verify:linux` started during the gate. `test-gates` (Load) requires one full run per machine with a lock that frees itself.
 
 ## Acceptance Criteria
 

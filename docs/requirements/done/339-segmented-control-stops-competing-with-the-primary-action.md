@@ -10,7 +10,7 @@ created: 2026-12-02
 
 `SegmentedControl` draws its selected option with the flame fill, so "Online" in Servers and "Engine window" in Demos read as second primary actions.
 
-Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baseline.md). Rules: DS-T1, open question 2 in the [design system](../design/README.md). Screens: Servers, Demos.
+Source: design review [2026-12-02 baseline](../../design/reviews/2026-12-02-baseline.md). Rules: DS-T1, open question 2 in the [design system](../../design/README.md). Screens: Servers, Demos.
 
 ## Acceptance Criteria
 
