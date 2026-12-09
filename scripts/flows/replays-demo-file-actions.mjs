@@ -27,8 +27,9 @@ import {
 } from '../lib/fixture.mjs'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { openAllDemos, openFolder, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const VANISH_SOURCE = installationConfigFilePath(INSTALL_ONE_ID, 'demos/FINAL.DM2')
 const VANISH_DEST = installationConfigFilePath(INSTALL_ONE_ID, 'demos/vanish-156.dm2')

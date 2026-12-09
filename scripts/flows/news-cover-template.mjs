@@ -32,11 +32,12 @@ import {
   NEWS_COVER_SLIDE_TITLE,
 } from '../lib/fixture.mjs'
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 /** The only fixture variant this flow can say anything about - see the header. */
 export const variant = 'news-cover'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** `WINDOW_MIN_WIDTH` (940, `src/shared/constants.ts`) is AC2's floor; 1280 is the app's default
  * width; 1920 is a normal wide desktop. Heights mirror `scripts/lib/screens.mjs`'s own pairs - the

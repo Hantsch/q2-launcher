@@ -31,8 +31,9 @@ import {
   DOWNLOADS_CACHE_TOTAL_BYTES,
   DOWNLOADS_SETTINGS_SEED,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors `src/renderer/src/lib/format.ts`'s `formatBytes` for the fixture's exact seeded total
  * (4 MB, chosen so the assertion never depends on rounding behaviour). */

@@ -1,7 +1,8 @@
 // Kit controls render at their size step: the Settings filter and a cvar value control at `sm`
 // (28px), the Raw file tab's section select at `xs` (24px). Measured on the real running app.
 // Needs a clean fixture like config-header-geometry.mjs - run `npm run ui:seed` first.
-const TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
 const TOLERANCE_PX = 0.5
 

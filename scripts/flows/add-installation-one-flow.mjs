@@ -11,8 +11,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { libraryCard } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const JOB_TIMEOUT_MS = 90_000
 const EXPECTED_LABELS = ['Add existing installation…', 'Search this PC…', 'New installation…']
 const NAME = 'One Flow Quake'

@@ -61,8 +61,9 @@ import {
   writeBootstrapStoreSources,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Mirrors `retail-upgrade.mjs`'s own budget for the same real copy+promote job. */
 const JOB_TIMEOUT_MS = 60_000
 

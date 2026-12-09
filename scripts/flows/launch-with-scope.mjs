@@ -2,10 +2,11 @@
 // or Demos. Fixture: the footer-map install (r1q2, game dirs baseq2 + ctf, spawnable stand-in client).
 import { writePlayWithFixture } from '../lib/fixture.mjs'
 import { invoke, launchLines, nextLaunchLine } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'launch-with-scope'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 let spawnable = true
 

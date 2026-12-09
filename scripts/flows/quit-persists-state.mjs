@@ -5,11 +5,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { readStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 // The flow quits the app itself; the harness must not treat that as the app dying.
 export const expectExit = true
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const EXIT_TIMEOUT_MS = 15_000
 
 export default async function quitPersistsState({ page, app, step }) {

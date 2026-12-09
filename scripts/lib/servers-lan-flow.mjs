@@ -3,8 +3,9 @@
 // `servers-scan-status` (`data-running`/`data-finished-at`), `servers-row-<address>`.
 // Loopback only (GB-A5): every LAN target is a literal 127.0.0.1:<port>.
 import { SERVERS_STUB_RESPONDERS } from './servers-stub.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
-export const TIMEOUT_MS = 8_000
+export const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 export const SCAN_SETTLE_TIMEOUT_MS = 15_000
 
 /** `Q2L_UI_LAN_TARGETS` value for a list of ports (or the literal `none`). */

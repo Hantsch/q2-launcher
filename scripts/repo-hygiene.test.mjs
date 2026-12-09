@@ -257,6 +257,9 @@ describe('flows wait on conditions', () => {
     'scripts/lib/servers-lan-flow.mjs',
   ])
 
+  // The scan module names the API it detects; it never calls it.
+  const WAIT_SCAN_MODULE = 'scripts/lib/flow-wait-scan.mjs'
+
   const filesWithFixedSleeps = (root) => {
     const found = []
     const walk = (relDir) => {
@@ -267,6 +270,7 @@ describe('flows wait on conditions', () => {
         if (entry.isDirectory()) walk(rel)
         else if (
           entry.name.endsWith('.mjs') &&
+          rel !== WAIT_SCAN_MODULE &&
           readFileSync(join(root, rel), 'utf8').includes('waitForTimeout')
         ) {
           found.push(rel)

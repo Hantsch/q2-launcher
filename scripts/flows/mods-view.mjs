@@ -6,6 +6,7 @@
 //   nav-mods, mods-empty, mods-empty-check-again, mods-installation-name, mods-tile-<dir>, mods-tile-origin-manual
 
 import { startModsCatalogFixtureServer } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'populated'
 
@@ -22,7 +23,7 @@ export async function teardown() {
   await server?.close()
 }
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const WRITEDIR_NAME = 'Fixture WriteDir Install'
 
 export default async function modsView({ page, shot, step }) {

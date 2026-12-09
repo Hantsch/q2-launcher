@@ -104,8 +104,9 @@ import {
   vendoredExtractorExists,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** One throttled download + one 7za spawn + one narrow assemble copy - mirrors `engine-update.mjs`'s
  * own single-package budget. */
 const JOB_TIMEOUT_MS = 60_000

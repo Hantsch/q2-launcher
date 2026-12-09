@@ -10,8 +10,9 @@ import {
 import { assertNoAxeViolations } from '../lib/flow-axe.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { openDemosRoot, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const COLUMNS = ['Item', 'Acc.', 'Kills', 'Deaths', 'Dealt', 'Recvd', 'Pick', 'Miss']
 
 export const variant = REPLAYS_TEAMS_VARIANT

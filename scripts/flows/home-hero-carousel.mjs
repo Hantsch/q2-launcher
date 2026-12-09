@@ -23,8 +23,9 @@
 // The installation rail (`src/renderer/src/components/shell/InstallationRail.tsx`) has no testid
 // either - it is the app's only `<aside>`, so `page.locator('aside').first()` is unambiguous.
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors `NewsHero.tsx`'s `SLIDE_INTERVAL_MS` (story 083, Decisions: 8 seconds). A real wait, not
  * a fake timer - this flow drives the actual built app, which owns a real `setInterval`. */

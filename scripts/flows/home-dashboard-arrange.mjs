@@ -19,8 +19,9 @@
 //   dashboard-tile-<moduleId>   DashboardTile.tsx - one per placed tile, keyed by its moduleId
 import { resize, variantUserDataDir } from '../lib/harness.mjs'
 import { STATE_WRITE_GRACE_MS, readStateJson, waitForStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors src/shared/modules/home.ts's `GRID_COLUMNS`/`NARROW_THRESHOLD_PX` - duplicated as a
  * literal rather than imported, the same reason every other `.mjs` script in this repo duplicates a

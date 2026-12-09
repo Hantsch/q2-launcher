@@ -17,8 +17,9 @@
 //
 // Story [[142]] will later replace the planned-module placeholder view with a real route - when
 // it does, this flow's assertions above must be updated to match.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function replaysModuleShell({ page, shot, step }) {
   step('clicking the Demos nav entry renders its route')

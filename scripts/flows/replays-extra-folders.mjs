@@ -28,8 +28,9 @@ import { variantUserDataDir, withApp } from '../lib/harness.mjs'
 import { replaysExtraFolderFixturePath } from '../lib/fixture.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
 import { openFolder, waitForDemosScanToFinish } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export async function setup() {
   return {

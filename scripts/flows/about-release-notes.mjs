@@ -56,8 +56,9 @@ import { join } from 'node:path'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { REPO_ROOT } from '../lib/paths.mjs'
 import { invoke } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /**
  * A *real* update check - the packaged branch of pass 2 below - is bounded by
  * `UPDATE_CHECK_TIMEOUT_MS` (20s, `src/main/services/update/service.ts`), not by how fast the UI

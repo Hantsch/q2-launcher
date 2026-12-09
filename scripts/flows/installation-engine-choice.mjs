@@ -9,10 +9,11 @@
 // `installation-engine-option-<kind>-<basename>` (engines with several builds), `installation-runner-preview`, `engine-badge`,
 // `installation-remove-<id>` (row scope), `installation-checks`.
 import { writeEngineChoiceFixture } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'engine-choice'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const TWO_ID = 'fixture-engine-choice-two'
 const MISSING_ID = 'fixture-engine-choice-missing'
 const Q2PRO64_ID = 'fixture-engine-choice-q2pro64'

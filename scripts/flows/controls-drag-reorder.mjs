@@ -42,8 +42,9 @@
 // update (and, for a category move, the profile persist it triggers) lands after `mouseup`, so the
 // order read straight after release can still be the pre-drop one, and the preview going away
 // alone says nothing about whether the drop resolved.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const ROW_SELECTOR = '[role="rowgroup"][data-row-id]'
 

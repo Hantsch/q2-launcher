@@ -82,8 +82,9 @@ import {
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
 import { INSTALLED_ENGINE_FILE } from '../lib/fixture/engine-marker.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const IS_WINDOWS = process.platform === 'win32'
 /** The whole job: three throttled downloads, three 7za spawns, assemble, two revalidations. */
 const JOB_TIMEOUT_MS = 90_000

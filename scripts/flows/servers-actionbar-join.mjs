@@ -7,10 +7,11 @@ import { SERVERS_DISABLED_SOURCES, writeJoinFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
 import { invoke, readLog } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-actionbar-join'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 const LOG_POLL_TIMEOUT_MS = 10_000
 const CONNECT_CFG_NAME = 'q2launcher-connect.cfg'

@@ -25,8 +25,9 @@ import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { libraryCard } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const ASSETS_DIR = join(
   dirname(fileURLToPath(import.meta.url)),

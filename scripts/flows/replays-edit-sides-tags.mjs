@@ -21,8 +21,9 @@ import { makeFail } from '../lib/flow-common.mjs'
 import { REPO_ROOT } from '../lib/paths.mjs'
 import { REPLAYS_ROWS_MVD_DEMO, replaysRowsSidecarPath } from '../lib/fixture.mjs'
 import { rowFor, openDemosRoot, makeSidecarWaiter } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export const variant = 'replays-rows'
 

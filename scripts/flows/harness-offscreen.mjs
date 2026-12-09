@@ -2,8 +2,9 @@
 // and still painting — a stalled offscreen renderer would make every screenshot blank or hang.
 // Run it and watch the desktop: nothing should appear. `Q2L_UI_VISIBLE=1` shows the window again
 // (and makes the offscreen assertion fail, on purpose).
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function harnessOffscreen({ app, page, shot, step }) {
   step('window is offscreen and unfocused')

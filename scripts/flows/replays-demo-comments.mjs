@@ -25,10 +25,11 @@ import {
   rowFor,
   waitForScan,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Control cfg poll + ACK + logfile tail + position push, with headroom. */
 const ENGINE_TIMEOUT_MS = 5_000
 // The row shows the sidecar's name, not the file name.

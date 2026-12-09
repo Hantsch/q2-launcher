@@ -44,8 +44,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The first run's failure is near-instant - one 404'd primary and one 404'd mirror, no retry
  * (`isRetryableStatus` in `fetcher.ts` never retries a 404) - so this budget is generous margin. */
 const FAIL_TIMEOUT_MS = 30_000

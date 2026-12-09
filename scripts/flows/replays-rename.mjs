@@ -27,8 +27,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname } from 'node:path'
 import { INSTALL_ONE_ID, installationConfigFilePath } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 // Deliberately unparsable - the same placeholder bytes the shared demo fixture uses, so this
 // file's map stays unknown/null before and after the rename (D4's step 4 relies on that).

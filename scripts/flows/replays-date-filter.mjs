@@ -32,8 +32,9 @@ import {
   writeReplaysDateFilterFixture,
 } from '../lib/fixture.mjs'
 import { openDemosRoot } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const POLL_INTERVAL_MS = 100
 
 export const variant = REPLAYS_DATE_FILTER_VARIANT

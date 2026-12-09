@@ -57,8 +57,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The whole job: two engine-package attempts (primary 404, mirror success) plus demo/point-release
  * downloads, three 7za spawns, assemble, two revalidations - same budget `bootstrap-wizard.mjs` gives
  * its own single, unconditionally-succeeding run. */

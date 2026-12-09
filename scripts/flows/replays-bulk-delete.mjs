@@ -23,8 +23,9 @@ import {
 } from '../lib/fixture.mjs'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { openAllDemos, openFolder, poll } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const PLACEHOLDER_DEMO_BYTES = 'q2l-fixture-demo-placeholder\n'
 const LOOSE = ['a', 'b', 'c'].map((letter) => `test-q2lbd-${letter}.dm2`)
 const ZIP_ENTRY = 'test.dm2'

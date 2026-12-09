@@ -68,8 +68,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The whole job: one throttled engine download, one 7za spawn, the assemble, the folder copy and
  * two revalidations - the same budget `bootstrap-retail-import.mjs` gives its own copy run. */
 const JOB_TIMEOUT_MS = 90_000

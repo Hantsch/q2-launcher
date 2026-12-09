@@ -23,10 +23,11 @@ import {
   openFolder,
   positionS,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Control cfg poll (~5 frames) + ACK + logfile tail (50 ms) + position push (250 ms), with headroom. */
 const ENGINE_TIMEOUT_MS = 5_000
 

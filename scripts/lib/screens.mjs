@@ -147,6 +147,7 @@ import {
   startListServer,
   startServerResponders,
 } from './servers-stub.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
 /** Demo rows exist only inside a folder: after the scan settles, opens the first root folder
  * (the first whose label contains `rootText`, when given). */
@@ -173,7 +174,7 @@ const BOTH_VIEWPORTS = [VIEWPORT_DEFAULT, VIEWPORT_MIN]
 
 /** Long enough for a fresh profile switch/re-render, short enough that a
  * genuinely missing testid fails the screen instead of the whole run. */
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /**
  * The Raw file tab's own `getRawFiles` fetch (real IPC, reads the profile's canonical file plus

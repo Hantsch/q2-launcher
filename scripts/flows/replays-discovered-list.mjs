@@ -19,8 +19,9 @@
 
 import { REPLAYS_FIXTURE_DEMOS } from '../lib/fixture.mjs'
 import { openDemos, openFolder, showAllInstallations } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function replaysDiscoveredList({ page, shot, step }) {
   step('navigating to the Demos view renders the discovered list')

@@ -6,8 +6,9 @@ import {
   INSTALL_REMOVE_DISK_NAME,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const RAW_TAB_LOAD_TIMEOUT_MS = 15_000
 
 export async function setup() {

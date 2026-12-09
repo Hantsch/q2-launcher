@@ -18,8 +18,9 @@
 //                                     aria-live region (AC9: one element, two roles)
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { STATE_WRITE_GRACE_MS, readStateJson, waitForStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors src/shared/modules/home.ts's `GRID_COLUMNS`, and `GRID_ROW_HEIGHT + GRID_GAP_PX` -
  * duplicated as literals rather than imported for the same reason every other `.mjs` script in this

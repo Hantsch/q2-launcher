@@ -18,8 +18,9 @@ import {
   showAllInstallations,
   waitForDemosScanToFinish,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** However many rows the virtualised list may ever mount at once - well above the actual window
  * (viewport height / row height + 2*overscan), generously below the 3 000 seeded files, so this
  * assertion proves virtualisation without being tied to the exact overscan math. */

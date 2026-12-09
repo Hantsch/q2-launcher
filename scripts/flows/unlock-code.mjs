@@ -44,8 +44,9 @@ import { waitForStateJson } from '../lib/state-json.mjs'
 import { join } from 'node:path'
 import { REPO_ROOT } from '../lib/paths.mjs'
 import { variantUserDataDir, withApp } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** `UI_HARNESS_UNLOCK_PUBLIC_KEY_ENV` (`src/main/services/unlock/public-key.ts`). */
 const PUBLIC_KEY_ENV_VAR = 'Q2L_UI_UNLOCK_PUBLIC_KEY'

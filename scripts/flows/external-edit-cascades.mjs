@@ -44,8 +44,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { INSTALL_ONE_ID, INSTALL_TWO_ID, installationConfigFilePath } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors `scripts/lib/screens.mjs`'s `PLAIN_PROFILE_FILE_NAME`. */
 const PLAIN_PROFILE_FILE_NAME = 'Plain-Profile.cfg'

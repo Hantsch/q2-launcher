@@ -6,8 +6,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeFail, sleep } from './flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
-export const TIMEOUT_MS = 8_000
+export const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export async function poll(what, fn, timeoutMs = 15_000) {
   const deadline = Date.now() + timeoutMs

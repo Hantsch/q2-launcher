@@ -6,8 +6,9 @@
 // reset layout in place: `npm run ui:seed` before `ui:flow home-dashboard-arrange` (which asserts
 // the seeded layout byte for byte), same as `home-dashboard-keyboard.mjs`.
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const EPSILON_PX = 1
 
 /** Mirrors src/shared/modules/home.ts's `DEFAULT_HOME_LAYOUT` (`.mjs` flows cannot import TS). */

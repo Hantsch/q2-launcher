@@ -19,8 +19,9 @@
 
 import { REPLAYS_ROWS_DUEL_DEMO, REPLAYS_ROWS_MVD_DEMO } from '../lib/fixture.mjs'
 import { openDemosRoot, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Runs against the `replays-rows` fixture variant - mirrors `replays-demo-rows.mjs`'s own
  * `export const variant` convention. */

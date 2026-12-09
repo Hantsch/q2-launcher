@@ -48,8 +48,9 @@ import {
   FIXTURE_HOME_DIR,
   FIXTURE_RAW_TARGET_PATH,
 } from '../lib/download-failures.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Long enough for `dev:simulateJob`'s round trip plus the store's `jobs:changed` re-render. */
 const JOB_TIMEOUT_MS = 15_000
 

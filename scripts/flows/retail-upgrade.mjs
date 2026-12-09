@@ -98,8 +98,9 @@ import {
   writeBootstrapStoreSources,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The real ~197 MB (but sparse/truncated, never real bytes) copy into a staging directory plus two
  * `rename`s and two `inspectInstallation()` revalidations - `bootstrap-retail-import.mjs` budgets
  * 90s for the same-sized copy alongside a real engine download/extraction; this job has neither of

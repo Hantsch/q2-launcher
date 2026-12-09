@@ -16,10 +16,11 @@ import {
 } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder } from '../lib/replays-copy-in.mjs'
 import { readLog } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_MOD_INSTALL_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const LAUNCH_TIMEOUT_MS = 15_000
 const JOB_TIMEOUT_MS = 60_000
 

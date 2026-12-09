@@ -10,3 +10,15 @@
 - 2026-12-09 10:10 · 338 · review 1 · started
 - 2026-12-09 10:12 · 338 · review 1 · done
 - 2026-12-09 10:12 · 338 · story · done
+- 2026-12-09 10:12 · 348 · build · started
+- 2026-12-09 10:12 · 348 · D1 flow wait budget · started
+- 2026-12-09 10:13 · 348 · D1 flow wait budget · done
+- 2026-12-09 10:13 · 348 · D2 migrate 8s waits · started
+- 2026-12-09 10:15 · 348 · D2 migrate 8s waits · done
+- 2026-12-09 10:15 · 348 · D3 flow wait scan · started
+- 2026-12-09 10:19 · 348 · D3 flow wait scan · done
+- 2026-12-09 10:19 · 348 · verify · started
+- 2026-12-09 10:24 · 348 · verify · blocked: repo-hygiene fixed-sleep scan flags flow-wait-scan.mjs, format:check red; fixing
+- 2026-12-09 10:26 · 348 · verify · started (re-run: hygiene fix, 8 flow slices)
+- 2026-12-09 10:34 · 348 · verify · blocked: AC4 flow lane unobservable (180s call cap), see story
+- 2026-12-09 10:34 · 348 · story · blocked: AC4 flow lane unobserved

@@ -19,8 +19,9 @@
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import { REPLAYS_FIXTURE_DEMOS, installationRootFilePath } from '../lib/fixture.mjs'
 import { openFolder, showAllInstallations } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const RUN_SUFFIX = Date.now().toString(36)
 

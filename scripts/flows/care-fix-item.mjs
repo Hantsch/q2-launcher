@@ -46,8 +46,9 @@
 // `withApp()` opens `.ui-verify/fixture/populated/userdata` as-is), so a re-run against a fixture
 // this flow (or a prior run of it) already left dirty needs a fresh `npm run ui:seed` first - the
 // same caveat `raw-inline-edit.mjs` documents for its own precondition.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const REPLACEMENT_COMMAND = 'weapnext'
 
 export default async function careFixItem({ page, shot, step }) {

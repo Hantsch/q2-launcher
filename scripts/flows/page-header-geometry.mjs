@@ -3,11 +3,12 @@
 // actions geometry. Measured from the real layout (rects and computed styles), not from classes.
 //
 // To cover another screen, add a row to PAGES (`collection: true` for a header with a status line, `frame: true` for Library's column).
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 // Mods shows its installation as the status line, so the fixture needs one.
 export const variant = 'populated'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const TOLERANCE_PX = 1
 
 const PAGES = [

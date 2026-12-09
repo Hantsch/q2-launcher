@@ -15,8 +15,9 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { INSTALL_ONE_ID, installationConfigFilePath } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder, poll } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const PLACEHOLDER_DEMO_BYTES = 'q2l-fixture-demo-placeholder\n'
 const PREFIX = 'q2lms-'
 const NAMES = ['a', 'b', 'c', 'd', 'e'].map((letter) => `${PREFIX}${letter}.dm2`)

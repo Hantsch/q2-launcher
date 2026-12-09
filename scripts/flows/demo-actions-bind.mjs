@@ -15,8 +15,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { variantUserDataDir } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const KEY = 'y'
 const JUMP_STEP_S = 10
 const Q2PRO_FILE = 'Q2PRO-Profile.cfg'

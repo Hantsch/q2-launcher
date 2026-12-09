@@ -48,10 +48,11 @@ import {
 } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-address-book'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
 const EDITED_SENSITIVITY = '7.25'

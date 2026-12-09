@@ -71,8 +71,9 @@
 // here only as AC1's DOM-order reference point.
 import { INSTALL_ONE_ID } from '../lib/fixture.mjs'
 import { invoke } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const VERSION = '9.9.9-e2e'
 const NOTES = 'Offline UI-verification fixture release notes.'

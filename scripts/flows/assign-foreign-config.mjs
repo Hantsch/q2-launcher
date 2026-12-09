@@ -20,8 +20,9 @@ import {
   installationConfigFilePath,
   installationRootPath,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const PROFILE_NAME = 'Imported Profile'
 /** Mirrors `sanitizeProfileFileBase` (src/shared/config/profile/profile-files.ts). */
 const PROFILE_FILE_NAME = 'Imported-Profile.cfg'

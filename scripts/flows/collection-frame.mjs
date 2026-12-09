@@ -3,7 +3,8 @@
 //
 // Selectors: nav-library, nav-config, page-header (PageHeader.tsx), config-profile-row (ConfigView
 // list), config-profile-header (the editor's header).
-const TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const TOLERANCE_PX = 1
 const WIDE_MARGIN_PX = 64
 

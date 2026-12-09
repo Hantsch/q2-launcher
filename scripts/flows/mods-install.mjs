@@ -19,10 +19,11 @@ import {
   vendoredExtractorExists,
   writeModsInstallFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'populated'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const JOB_TIMEOUT_MS = 60_000
 const LIBRARY_FILE = 'fixturemod-win32-x86.zip'
 /** `<platform>-<arch>` of the library variant the fixture offers this host. */

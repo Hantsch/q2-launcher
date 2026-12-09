@@ -1,7 +1,8 @@
 // A new alias is filed under the profile's first category, so it is visible in the Controls rail
 // right after creation. Seeds a custom first category through the real config IPC, creates an alias
 // in the Aliases tab and looks for its row in Controls under that category.
-const CLICK_TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const CATEGORY = { id: 'flow-first-cat', name: 'Flow First' }
 
 export default async function aliasNewLandsInFirstCategory({ page, shot, step }) {

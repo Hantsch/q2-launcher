@@ -19,8 +19,9 @@
 // Selector confirmed by reading `BindSlot.tsx` directly (`BindSlotPlaceholder`) rather than
 // assumed from the story text: `.ctrl-slot.is-inert` is real, matches the placeholder's own
 // `className`.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const ROWS = [
   { id: 'fixture-action-inert-grenades', key: 'n', label: 'grenades' },

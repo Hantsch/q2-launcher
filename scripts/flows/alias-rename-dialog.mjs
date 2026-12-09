@@ -6,7 +6,8 @@
 // too-long name) and the field's live validation/submit-disable/persist path
 // in general. A static screenshot cannot tell any of this apart from a dead
 // input - this flow types into the real field and reads the real DOM state.
-const CLICK_TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function aliasRenameDialog({ page, shot, step }) {
   step('open Config > Plain Profile > Controls')

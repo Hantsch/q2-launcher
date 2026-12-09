@@ -13,10 +13,11 @@ import {
 } from '../lib/fixture.mjs'
 import { sleep } from '../lib/flow-common.mjs'
 import { commands, openDemos, openFolder } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Main's terminate-after-quit timeout is 5 s. */
 const TERMINATE_TIMEOUT_MS = 5_000
 const MARGIN_MS = 6_000

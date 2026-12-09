@@ -55,8 +55,9 @@
 //   - The Raw tab's "Section header style" select, set to `brackets` (the fixture never sets
 //     `sectionHeaderStyle`, so it defaults to `dashes` - `profile-diff.ts`'s own doc comment),
 //     mirrors `screens.mjs`'s `config-save-expanded` setup exactly.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
 
 const RUN_SUFFIX = Date.now().toString(36)

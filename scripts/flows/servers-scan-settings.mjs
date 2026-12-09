@@ -30,6 +30,7 @@
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
 import { SERVERS_SCAN_SETTINGS_SEED } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 /** This flow's own dedicated fixture variant (review fix: it used to run against the shared
  * `populated` variant, which put a disabled-sources `servers` key on a fixture story 111's own
@@ -38,7 +39,7 @@ import { SERVERS_SCAN_SETTINGS_SEED } from '../lib/fixture.mjs'
  * Honoured by `scripts/flow.mjs` the same way `news-cover-template.mjs` names `'news-cover'`. */
 export const variant = 'servers-scan'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 // The fixture's one manual server is a dead loopback port with `timeoutMs: 500`/`retries: 0`
 // (`SERVERS_SCAN_SETTINGS_SEED`) - the scan itself settles in well under a second, but this flow's
 // own settle-wait gets real headroom rather than racing it.

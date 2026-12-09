@@ -8,10 +8,11 @@ import { variantUserDataDir } from '../lib/harness.mjs'
 import { closeResponder, makeResponderBinder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'footer-map'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 const FIXED_ADDED_AT = '2026-01-01T00:00:00.000Z'
 

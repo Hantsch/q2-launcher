@@ -629,6 +629,13 @@ only shrinks, and a legacy flow that is touched is fixed and leaves it. All fixt
 one deterministic builder `scripts/lib/fixture/populated.mjs`, seeded by
 `scripts/seed.mjs`; a flow does not invent its own data on disk.
 
+Flows wait on `FLOW_WAIT_BUDGET_MS` (`scripts/lib/flow-wait-budget.mjs`), which `withApp` sets as
+the default timeout of the page and its context, so a wait needs no `timeout` of its own.
+`scripts/flow-wait-scan.test.mjs` rejects local waits below the budget (a `timeout:` option, a
+`*TIMEOUT*` constant, a `timeout`/`timeoutMs` default, a `Date.now() + n` deadline), sleeps before
+an assertion (a sleep that paces a poll loop is fine) and elapsed-time assertions; its allowlist
+`scripts/flow-wait-allowlist.json` counts the legacy ones per file and kind and only shrinks.
+
 A flow that asserts another story's incidental detail is fixed in the flow,
 not in the product.
 

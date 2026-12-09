@@ -26,6 +26,7 @@ import { delimiter, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright'
 import { sleep } from './flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { importFilesFixturePaths, writeImportFilesFixture } from './fixture.mjs'
 import { assertInside, HarnessError, REPO_ROOT, UI_VERIFY_ROOT } from './paths.mjs'
 
@@ -585,6 +586,10 @@ export async function withApp(
     extraArgs,
     deps,
   })
+
+  // The context default covers windows opened later (`waitForWindow`).
+  app.context().setDefaultTimeout(FLOW_WAIT_BUDGET_MS)
+  page.setDefaultTimeout(FLOW_WAIT_BUDGET_MS)
 
   // `expectExit`: the flow quits the app itself (the real Close path) and asserts on what the
   // exit left behind, so a clean exit is the expected end state instead of a "stopped" failure.

@@ -14,8 +14,9 @@
 //                        Story 017 retired the edit-mode toggle: outside test
 //                        mode, clicking a keycap opens KeyBindDialog directly.
 //   role=dialog          src/renderer/src/components/ui/Modal.tsx:101
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function openKeycapDialog({ page, shot, step }) {
   step('open config module')

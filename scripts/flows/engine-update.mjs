@@ -83,8 +83,9 @@ import {
   vendoredExtractorExists,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The whole job: one throttled download, one 7za spawn, the allowlist swap, one revalidation -
  * mirrors `bootstrap-wizard.mjs`'s own single-package budget, not its three-package one. */
 const JOB_TIMEOUT_MS = 60_000

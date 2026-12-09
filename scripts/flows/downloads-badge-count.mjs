@@ -19,8 +19,9 @@
 // Selectors — read TitleBar.tsx/NavJobBadge.tsx before changing these:
 //   nav-downloads-badge   TitleBar.tsx, the Downloads UtilityButton's badge (NavJobBadge.tsx),
 //                          only rendered while `useActiveJobCount('downloads')` is > 0
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Seeds one `moduleId: 'downloads'` job via the dev-only `dev:simulateJob` channel, held at
  * ~40% forever (never finishes on its own) until cancelled. */

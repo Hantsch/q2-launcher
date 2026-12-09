@@ -17,10 +17,11 @@ import {
   writeReplaysPlayFixture,
 } from '../lib/fixture.mjs'
 import { openDemos, openFolder, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-play-r1q2'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const LAUNCH_TIMEOUT_MS = 15_000
 
 let fixture = null

@@ -27,8 +27,9 @@
 // real label would be impossible to write honestly.
 import { resize } from '../lib/harness.mjs'
 import { INSTALL_UNKNOWN_ENGINE_NAME, populatedInstallationCount } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors src/shared/constants.ts (`WINDOW_MIN_WIDTH/HEIGHT`) and `screens.mjs`'s VIEWPORT_MIN. */
 const NARROW_VIEWPORT = { width: 940, height: 620 }

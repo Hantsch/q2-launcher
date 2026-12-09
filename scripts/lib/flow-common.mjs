@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
 // Primitives every flow script needs; flow-specific helpers live next to the flows that share them.
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -42,7 +43,7 @@ export async function simulateLaunch(page, installationId, phase) {
 
 /** Library -> "Add an installation" menu -> the entry whose label starts with `label` (the item's
  * accessible name carries its hint after the label, so the match is by prefix). */
-export async function openLibraryAddEntry(page, label, timeout = 8_000) {
+export async function openLibraryAddEntry(page, label, timeout = FLOW_WAIT_BUDGET_MS) {
   await page.getByTestId('nav-library').click({ timeout })
   await page.getByTestId('library-add').click({ timeout })
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

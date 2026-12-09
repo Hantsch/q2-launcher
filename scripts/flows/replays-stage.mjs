@@ -29,12 +29,13 @@ import {
   openFolder,
   poll,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 // The last step quits the app itself and starts it again.
 export const expectExit = true
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SETTLE_MS = 700
 
 const EXIT_TIMEOUT_MS = 15_000

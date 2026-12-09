@@ -16,8 +16,9 @@
 //   servers-sources-list       ServersSettingsSection.tsx - story 111 D4's real master-source
 //                              list, which replaced story 106 D3's placeholder this flow used to
 //                              assert on (`servers-settings-placeholder`, removed in story 111)
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function serversModuleShell({ page, shot, step }) {
   step('clicking the Servers nav entry renders its route')

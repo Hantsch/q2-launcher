@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { _electron } from 'playwright'
 import { afterAll, describe, expect, test, vi } from 'vitest'
 import { closeAppOrKill, HarnessError, variantUserDataDir, withApp } from './harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { REPO_ROOT } from './paths.mjs'
 
 /**
@@ -30,7 +31,10 @@ afterAll(() => {
  * `assertInside(UI_VERIFY_ROOT, reportedUserDataDir, ...)`.
  */
 function makeFakeApp({ reportedUserDataDir }) {
+  const pageTimeout = vi.fn()
+  const contextTimeout = vi.fn()
   const page = {
+    setDefaultTimeout: pageTimeout,
     on: () => {},
     // `installCspViolationListener` refers to `window`/`document`, which do not exist in this Node
     // stub — but `launchApp()`'s own call site already tolerates a failure here
@@ -40,6 +44,10 @@ function makeFakeApp({ reportedUserDataDir }) {
     waitForLoadState: async () => undefined,
   }
   return {
+    page,
+    pageTimeout,
+    contextTimeout,
+    context: () => ({ setDefaultTimeout: contextTimeout }),
     process: () => ({
       on: () => {},
       stderr: { on: () => {} },
@@ -307,5 +315,28 @@ describe('a dev-build launch (no executablePath) still requires the build to exi
     const userDataArg = options.args.find((arg) => arg.startsWith('--user-data-dir='))
     expect(userDataArg).toBeDefined()
     expect(userDataArg.slice('--user-data-dir='.length)).toBe(variantUserDataDir(TEST_VARIANT))
+  })
+})
+
+describe('the flow wait budget', () => {
+  test('withApp gives the page and its context the flow wait budget as default timeout', async () => {
+    const fake = makeFakeApp({ reportedUserDataDir: variantUserDataDir('wait-budget') })
+    // evaluate calls in launch order: CSP listener, renderer check, CSP drain.
+    fake.page.evaluate = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({
+        origin: 'q2launcher://app',
+        csp: "script-src 'self'; style-src 'self';",
+      })
+      .mockResolvedValue([])
+    const launch = vi.fn(async () => fake)
+    await withApp(
+      { variant: 'wait-budget', deps: { launch, ensureBuild: vi.fn() } },
+      async () => undefined,
+    )
+    expect(fake.pageTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
+    expect(fake.contextTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
+    expect(FLOW_WAIT_BUDGET_MS).toBeGreaterThanOrEqual(10_000)
   })
 })
