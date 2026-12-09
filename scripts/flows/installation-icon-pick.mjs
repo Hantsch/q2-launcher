@@ -78,7 +78,7 @@ export default async function installationIconPick({ page, shot, step }) {
     )
   }
   for (const id of shippedIds) {
-    const option = dialog.getByRole('button', { name: `“${id}” icon` })
+    const option = dialog.getByRole('radio', { name: `“${id}” icon` })
     await option.waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
   }
   if (!shippedIds.includes(SHIPPED_ICON_ID)) {
@@ -100,11 +100,13 @@ export default async function installationIconPick({ page, shot, step }) {
   // instead of emitting a file whose name carries the id, so the id is not reliably present in
   // either form's src. Comparing the two srcs for equality is the one check that holds regardless
   // of which shape the build happened to choose for this icon.
-  const swatchSrc = await dialog
-    .getByRole('button', { name: `“${SHIPPED_ICON_ID}” icon` })
-    .locator('img')
-    .getAttribute('src')
-  await dialog.getByRole('button', { name: `“${SHIPPED_ICON_ID}” icon` }).click({
+  const pickedRadio = dialog.getByRole('radio', { name: `“${SHIPPED_ICON_ID}” icon` })
+  const pickedTile = pickedRadio.locator('xpath=..')
+  const swatchSrc = await pickedTile.locator('img').getAttribute('src')
+  // The radio is sr-only; the card label around it is the click target.
+  await pickedTile.click({ timeout: CLICK_TIMEOUT_MS })
+  await pickedRadio.waitFor({ state: 'attached', timeout: CLICK_TIMEOUT_MS })
+  await page.waitForFunction((el) => el.checked, await pickedRadio.elementHandle(), {
     timeout: CLICK_TIMEOUT_MS,
   })
   await page.waitForFunction(

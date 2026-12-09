@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button, IconButton } from '@renderer/components/ui/Button'
+import { ChoiceCard, ChoiceCardGroup } from '@renderer/components/ui/ChoiceCard'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
 import { Checkbox, Field, Input, Select, Switch } from '@renderer/components/ui/controls'
 import { EngineBadge } from '@renderer/components/ui/EngineBadge'
@@ -27,7 +28,7 @@ import { PageHeader } from '@renderer/components/ui/PageHeader'
 import { SectionHeader, SelectableRow } from '../src/components/ui/primitives'
 import { cn } from '@renderer/lib/cn'
 import { ChromeFrame } from './ChromeFrame'
-import { ChoiceCard, DataTable, SearchField, SelectSm, StatTile } from './planned'
+import { DataTable, SearchField, SelectSm, StatTile } from './planned'
 
 /** Sample data: names of things a user would have, never UI text. */
 const INSTALLATIONS = [
@@ -559,23 +560,19 @@ export function ChoiceDialogScreen() {
           </>
         }
       >
-        <div className="space-y-2" role="radiogroup" aria-label={t('common.action.remove')}>
+        <ChoiceCardGroup
+          name="ref-remove"
+          value={choice}
+          onChange={setChoice}
+          label={t('common.action.remove')}
+        >
           <ChoiceCard
-            name="ref-remove"
             value="entry"
-            checked={choice === 'entry'}
-            onChange={setChoice}
             title={t('dialog.remove.optionEntryOnly')}
             description={t('dialog.remove.pathNote', { path: 'C:\\Games\\Quake II' })}
           />
-          <ChoiceCard
-            name="ref-remove"
-            value="disk"
-            checked={choice === 'disk'}
-            onChange={setChoice}
-            title={t('dialog.remove.optionDeleteFromDisk')}
-          />
-        </div>
+          <ChoiceCard value="disk" title={t('dialog.remove.optionDeleteFromDisk')} />
+        </ChoiceCardGroup>
       </Modal>
     </DialogBackdrop>
   )

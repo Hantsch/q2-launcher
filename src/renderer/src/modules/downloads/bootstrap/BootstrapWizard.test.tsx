@@ -127,6 +127,11 @@ const installHereProposal = async (input: {
 })
 const proposeBootstrapTarget = vi.fn(installHereProposal)
 
+/** The radio inside a `ChoiceCard` carries its checked/disabled state; the card itself is a label. */
+function radioIn(testId: string): HTMLInputElement {
+  return screen.getByTestId(testId).querySelector('input[type="radio"]') as HTMLInputElement
+}
+
 /** Models a non-empty parent: the install goes into `parent\<folderName>`. */
 function proposeSubfolder(): void {
   proposeBootstrapTarget.mockImplementation(async (input) => ({
@@ -385,8 +390,8 @@ describe('BootstrapWizard engine selection', () => {
     )
 
     fireEvent.click(screen.getByTestId('bootstrap-engine-r1q2'))
-    expect(screen.getByTestId('bootstrap-engine-r1q2').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('bootstrap-engine-q2pro').getAttribute('aria-pressed')).toBe('false')
+    expect(radioIn('bootstrap-engine-r1q2').checked).toBe(true)
+    expect(radioIn('bootstrap-engine-q2pro').checked).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByTestId('bootstrap-gamedata-choice-free-download')
@@ -788,26 +793,24 @@ describe('BootstrapWizard game-data step', () => {
     const verifiedRow = await screen.findByTestId('bootstrap-gamedata-source-0')
     expect(verifiedRow.textContent).toContain('Steam')
     expect(verifiedRow.textContent).toContain('C:\\Steam\\Quake II')
-    expect((verifiedRow as HTMLButtonElement).disabled).toBe(false)
+    expect(radioIn('bootstrap-gamedata-source-0').disabled).toBe(false)
     // Defaults to the first verified source - Next is already enabled with zero extra clicks.
-    expect(verifiedRow.getAttribute('aria-pressed')).toBe('true')
+    expect(radioIn('bootstrap-gamedata-source-0').checked).toBe(true)
 
     const unverifiedRow = screen.getByTestId('bootstrap-gamedata-source-1')
     expect(unverifiedRow.textContent).toContain('GOG')
     expect(unverifiedRow.textContent).toContain('D:\\GOG\\Quake II')
-    expect((unverifiedRow as HTMLButtonElement).disabled).toBe(true)
+    expect(radioIn('bootstrap-gamedata-source-1').disabled).toBe(true)
 
     // Story 088 fix cycle (review F3): the actual mismatched size is interpolated in, so the first
     // affected user report already carries the number a later story needs.
-    expect(screen.getByTestId('bootstrap-gamedata-source-1-unverified').textContent).toBe(
+    expect(screen.getByTestId('bootstrap-gamedata-source-1-reason').textContent).toBe(
       'pak0.pak in this installation does not match the known retail size (found 999 B), so it could not be verified as retail.',
     )
 
     // Clicking the disabled row must not change the selection.
     fireEvent.click(unverifiedRow)
-    expect(screen.getByTestId('bootstrap-gamedata-source-0').getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(radioIn('bootstrap-gamedata-source-0').checked).toBe(true)
 
     await waitFor(() =>
       expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(

@@ -37,3 +37,19 @@
 - 2026-12-09 10:49 · 350 · review 1 · started
 - 2026-12-09 10:51 · 350 · review 1 · done
 - 2026-12-09 10:51 · 350 · story · done
+- 2026-12-09 10:51 · 342 · build · started
+- 2026-12-09 10:51 · 342 · D1 ChoiceCard kit part · started
+- 2026-12-09 10:53 · 342 · D1 ChoiceCard kit part · done
+- 2026-12-09 10:53 · 342 · D2 remove + icon picker · started
+- 2026-12-09 10:55 · 342 · D2 remove + icon picker · done
+- 2026-12-09 10:55 · 342 · D3 bootstrap + retail upgrade · started
+- 2026-12-09 10:58 · 342 · D3 bootstrap + retail upgrade · done
+- 2026-12-09 10:58 · 342 · verify · started
+- 2026-12-09 11:05 · 342 · verify · done
+- 2026-12-09 11:05 · 342 · review 1 · started
+- 2026-12-09 11:06 · 342 · review 1 · done
+- 2026-12-09 11:06 · 342 · review 1 fixes · started
+- 2026-12-09 11:09 · 342 · review 1 fixes · done
+- 2026-12-09 11:09 · 342 · verify 2 · started
+- 2026-12-09 11:13 · 342 · verify 2 · done
+- 2026-12-09 11:13 · 342 · story · done

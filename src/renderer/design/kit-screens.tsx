@@ -40,12 +40,13 @@ import {
   type BadgeTone,
 } from '@renderer/components/ui/primitives'
 import { ProgressBar } from '@renderer/components/ui/ProgressBar'
+import { ChoiceCard, ChoiceCardGroup } from '@renderer/components/ui/ChoiceCard'
 import { Radio, RadioGroup } from '@renderer/components/ui/RadioGroup'
 import { SegmentedControl } from '@renderer/components/ui/SegmentedControl'
 import { TabPanel, Tabs } from '@renderer/components/ui/Tabs'
 import { Toasts } from '@renderer/components/ui/Toasts'
 import { useLauncher } from '@renderer/store/useLauncher'
-import { Chip, ChoiceCard, DataTable, InputSm, SelectSm, StatTile } from './planned'
+import { Chip, DataTable, InputSm, SelectSm, StatTile } from './planned'
 import { COLOUR_GROUPS, LAYERS, RADII, SPACING, TYPE_STEPS } from './tokens'
 
 function Sheet({ title, children }: { title: string; children: ReactNode }) {
@@ -416,27 +417,34 @@ export function KitScreen() {
         </div>
       </Block>
 
+      <Block id="ChoiceCard" title="A choice of one, as cards">
+        <ChoiceCardGroup
+          name="kit-choice"
+          value={choice}
+          onChange={setChoice}
+          label={t('common.action.remove')}
+          className="grid gap-2 sm:grid-cols-2"
+        >
+          <ChoiceCard
+            value="entry"
+            title={t('dialog.remove.optionEntryOnly')}
+            description={t('dialog.remove.pathNote', { path: 'C:\\Games\\Quake II' })}
+          />
+          <ChoiceCard value="disk" title={t('dialog.remove.optionDeleteFromDisk')} />
+          <ChoiceCard
+            value="locked"
+            title={t('dialog.remove.optionDeleteFromDisk')}
+            disabled
+            disabledReason="Not available on Linux: the folder is read-only"
+          />
+        </ChoiceCardGroup>
+      </Block>
+
       <Block id="Planned" title="Parts the kit is missing" planned>
         <div className="grid grid-cols-3 gap-2">
           <StatTile label={t('common.label.installations')} value="13" />
           <StatTile label={t('common.label.ready')} value="2" tone="success" />
           <StatTile label={t('library.stats.needsAttention')} value="11" tone="warning" />
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <ChoiceCard
-            name="kit-choice"
-            value="entry"
-            checked={choice === 'entry'}
-            onChange={setChoice}
-            title={t('dialog.remove.optionEntryOnly')}
-          />
-          <ChoiceCard
-            name="kit-choice"
-            value="disk"
-            checked={choice === 'disk'}
-            onChange={setChoice}
-            title={t('dialog.remove.optionDeleteFromDisk')}
-          />
         </div>
         <DataTable
           caption={t('common.label.players')}

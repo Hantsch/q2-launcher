@@ -161,6 +161,23 @@ describe('design-scan', () => {
     expect(hits).toEqual([])
   })
 
+  test('the choice dialogs carry no raw button', () => {
+    const files = [
+      'src/renderer/src/components/installations/RemoveInstallationDialog.tsx',
+      'src/renderer/src/components/installations/SetInstallationIconDialog.tsx',
+      'src/renderer/src/modules/downloads/bootstrap/EngineStep.tsx',
+      'src/renderer/src/modules/downloads/bootstrap/GameDataStep.tsx',
+      'src/renderer/src/modules/downloads/bootstrap/TargetStep.tsx',
+      'src/renderer/src/modules/downloads/retail/RetailUpgradeDialog.tsx',
+    ]
+    const hits = files.flatMap((f) =>
+      scanText(f, readFileSync(f, 'utf8'))
+        .hits.filter((h) => h.rule === 'DS-C1')
+        .map((h) => `${f}:${h.line} ${h.message}`),
+    )
+    expect(hits).toEqual([])
+  })
+
   test('no kit control in the renderer overrides its height', () => {
     const hits = surfaceFiles().flatMap((f) =>
       scanText(f, readFileSync(f, 'utf8'))

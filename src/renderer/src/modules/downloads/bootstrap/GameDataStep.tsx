@@ -6,6 +6,7 @@ import type {
   GameDataSourceVerdict,
 } from '@shared/modules/downloads'
 import { formatBytes } from '../../../lib/format'
+import { ChoiceCard, ChoiceCardGroup } from '../../../components/ui/ChoiceCard'
 import { PathPicker } from '../../../components/ui/controls'
 
 /**
@@ -45,7 +46,7 @@ const SIZE_MISMATCH_REASON_TO_PAK = {
  * `data-testid`s (the e2e flow depends on these): `bootstrap-gamedata-choice-free-download`,
  * `bootstrap-gamedata-choice-store-copy` (present only when `sources.length > 0`),
  * `bootstrap-gamedata-choice-existing-folder`, `bootstrap-gamedata-source-<index>` (one row per
- * detected entry, store + path in its text content), `bootstrap-gamedata-source-<index>-unverified`
+ * detected entry, store + path in its text content), `bootstrap-gamedata-source-<index>-reason`
  * (the reason line, present only for an unverified entry), `bootstrap-gamedata-folder-browse`,
  * `bootstrap-gamedata-folder-path`, `bootstrap-gamedata-folder-checking`,
  * `bootstrap-gamedata-folder-verdict-retail`/`-demo`/`-unusable` (exactly one, once a verdict has
@@ -87,85 +88,62 @@ export function GameDataStep({
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-ink-muted">{t('bootstrapWizard.gameData.body')}</p>
 
-      <div className="space-y-2">
-        <ChoiceRow
+      <ChoiceCardGroup
+        name="bootstrap-gamedata-choice"
+        value={dataSource}
+        onChange={(next) => onDataSourceChange(next as BootstrapDataSource)}
+        label={t('bootstrapWizard.gameData.body')}
+      >
+        <ChoiceCard
+          value="free-download"
           testId="bootstrap-gamedata-choice-free-download"
-          selected={dataSource === 'free-download'}
           title={t('bootstrapWizard.gameData.freeDownload.title')}
-          body={t('bootstrapWizard.gameData.freeDownload.body')}
-          onClick={() => onDataSourceChange('free-download')}
+          description={t('bootstrapWizard.gameData.freeDownload.body')}
         />
         {hasDetected && (
-          <ChoiceRow
+          <ChoiceCard
+            value="store-copy"
             testId="bootstrap-gamedata-choice-store-copy"
-            selected={dataSource === 'store-copy'}
             title={t('bootstrapWizard.gameData.storeCopy.title')}
-            body={t('bootstrapWizard.gameData.storeCopy.body')}
-            onClick={() => onDataSourceChange('store-copy')}
+            description={t('bootstrapWizard.gameData.storeCopy.body')}
           />
         )}
-        {/* Story 089: always offered, unlike `store-copy` above - it never depends on
-            whether anything was detected. */}
-        <ChoiceRow
+        {/* Always offered, unlike `store-copy`: it never depends on what was detected. (story 089) */}
+        <ChoiceCard
+          value="existing-folder"
           testId="bootstrap-gamedata-choice-existing-folder"
-          selected={dataSource === 'existing-folder'}
           title={t('bootstrapWizard.gameData.existingFolder.title')}
-          body={t('bootstrapWizard.gameData.existingFolder.body')}
-          onClick={() => onDataSourceChange('existing-folder')}
+          description={t('bootstrapWizard.gameData.existingFolder.body')}
         />
-      </div>
+      </ChoiceCardGroup>
 
       {dataSource === 'store-copy' && hasDetected && (
-        <div className="space-y-2" data-testid="bootstrap-gamedata-source-list">
-          {sources.map((source, index) => {
-            const verified = source.inspection.verified
-            const isSelected = copySourcePath === source.rootPath
-            return (
-              <div key={source.rootPath} className="space-y-1">
-                <button
-                  type="button"
+        <div data-testid="bootstrap-gamedata-source-list">
+          <ChoiceCardGroup
+            name="bootstrap-gamedata-source"
+            value={copySourcePath ?? ''}
+            onChange={onCopySourcePathChange}
+            label={t('bootstrapWizard.gameData.storeCopy.title')}
+          >
+            {sources.map((source, index) => {
+              const { verified, unverifiedReason } = source.inspection
+              return (
+                <ChoiceCard
+                  key={source.rootPath}
+                  value={source.rootPath}
+                  testId={`bootstrap-gamedata-source-${index}`}
+                  title={t(`bootstrapWizard.gameData.store.${source.source}`)}
+                  description={source.rootPath}
                   disabled={!verified}
-                  aria-pressed={isSelected}
-                  onClick={() => onCopySourcePathChange(source.rootPath)}
-                  data-testid={`bootstrap-gamedata-source-${index}`}
-                  className={`flex w-full items-center gap-3 rounded-sm border p-3 text-left transition-colors ${
-                    !verified
-                      ? 'cursor-not-allowed border-line-strong bg-void/10 opacity-60'
-                      : isSelected
-                        ? 'border-flame-600 bg-void/40'
-                        : 'border-line-strong bg-void/10 hover:bg-void/25'
-                  }`}
-                >
-                  <span
-                    className={`grid size-6 shrink-0 place-items-center rounded-full ${
-                      isSelected ? 'bg-flame-500 text-flame-ink' : 'bg-transparent'
-                    }`}
-                  >
-                    {isSelected && <Check className="size-3.5" strokeWidth={3} />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-sm tracking-label text-ink uppercase">
-                      {t(`bootstrapWizard.gameData.store.${source.source}`)}
-                    </p>
-                    <p className="truncate text-xs text-ink-muted" title={source.rootPath}>
-                      {source.rootPath}
-                    </p>
-                  </div>
-                </button>
-                {!verified && source.inspection.unverifiedReason && (
-                  <p
-                    className="pl-3 text-xs text-danger"
-                    data-testid={`bootstrap-gamedata-source-${index}-unverified`}
-                  >
-                    {t(
-                      source.inspection.unverifiedReason,
-                      sizeMismatchParams(source.inspection, source.inspection.unverifiedReason),
-                    )}
-                  </p>
-                )}
-              </div>
-            )
-          })}
+                  disabledReason={
+                    unverifiedReason
+                      ? t(unverifiedReason, sizeMismatchParams(source.inspection, unverifiedReason))
+                      : undefined
+                  }
+                />
+              )
+            })}
+          </ChoiceCardGroup>
         </div>
       )}
 
@@ -255,42 +233,4 @@ function sizeMismatchParams(
   ]
   if (!pak) return {}
   return { actualSize: formatBytes(inspection[pak].sizeBytes ?? undefined) }
-}
-
-function ChoiceRow({
-  testId,
-  selected,
-  title,
-  body,
-  onClick,
-}: {
-  testId: string
-  selected: boolean
-  title: string
-  body: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      data-testid={testId}
-      className={`flex w-full items-center gap-3 rounded-sm border p-3 text-left transition-colors ${
-        selected ? 'border-flame-600 bg-void/40' : 'border-line-strong bg-void/10 hover:bg-void/25'
-      }`}
-    >
-      <span
-        className={`grid size-6 shrink-0 place-items-center rounded-full ${
-          selected ? 'bg-flame-500 text-flame-ink' : 'bg-transparent'
-        }`}
-      >
-        {selected && <Check className="size-3.5" strokeWidth={3} />}
-      </span>
-      <div className="min-w-0">
-        <p className="font-display text-sm tracking-label text-ink uppercase">{title}</p>
-        <p className="text-xs text-ink-muted">{body}</p>
-      </div>
-    </button>
-  )
 }

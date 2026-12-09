@@ -17,7 +17,7 @@ From the 2026-12-02 design review baseline: destructive confirms focus Cancel, c
 - [ ] 348 — The flow lane has one wait budget and a guard that keeps local ones out (blocked: AC4 narrow flow gate not observable — flow calls auto-backgrounded at 180 s)
 - [ ] 349 — The quarantined and recently flaky flows are fixed at their cause (skipped: depends on blocked 348)
 - [x] 350 — One full flow run per machine at a time
-- [ ] 342 — Choice dialogs use the choice card
+- [x] 342 — Choice dialogs use the choice card
 - [ ] 339 — The segmented control stops competing with the primary action
 - [ ] 340 — Cvar and bind rows are calm
 

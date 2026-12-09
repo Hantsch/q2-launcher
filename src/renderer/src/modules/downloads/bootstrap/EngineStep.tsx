@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Check, ExternalLink, FolderOpen } from 'lucide-react'
+import { ExternalLink, FolderOpen } from 'lucide-react'
 import { engineLabel } from '@shared/types/engine'
 import type { EngineKind } from '@shared/types'
 import type {
@@ -8,6 +8,7 @@ import type {
 } from '@shared/modules/downloads'
 import { invoke } from '../../../lib/bridge'
 import { Button } from '../../../components/ui/Button'
+import { ChoiceCard, ChoiceCardGroup } from '../../../components/ui/ChoiceCard'
 import { EmptyState, Panel } from '../../../components/ui/primitives'
 
 /** Story 080: the exact upstream source this launcher's R1Q2 build is pinned to. */
@@ -90,41 +91,22 @@ export function EngineStep({
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-ink-muted">{t('bootstrapWizard.engine.body')}</p>
-      <div className="space-y-2">
-        {options.map((option) => {
-          const isSelected = option.engine === selected
-          return (
-            <button
-              key={option.engine}
-              type="button"
-              onClick={() => onSelect(option.engine)}
-              aria-pressed={isSelected}
-              data-testid={`bootstrap-engine-${option.engine}`}
-              className={`flex w-full items-center gap-3 rounded-sm border p-3 text-left transition-colors ${
-                isSelected
-                  ? 'border-flame-600 bg-void/40'
-                  : 'border-line-strong bg-void/10 hover:bg-void/25'
-              }`}
-            >
-              <span
-                className={`grid size-6 shrink-0 place-items-center rounded-full ${
-                  isSelected ? 'bg-flame-500 text-flame-ink' : 'bg-transparent'
-                }`}
-              >
-                {isSelected && <Check className="size-3.5" strokeWidth={3} />}
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-sm tracking-label text-ink uppercase">
-                  {engineLabel(option.engine)}
-                </p>
-                <p className="text-xs text-ink-muted">
-                  {t('common.label.version', { version: option.version })}
-                </p>
-              </div>
-            </button>
-          )
-        })}
-      </div>
+      <ChoiceCardGroup
+        name="bootstrap-engine"
+        value={selected ?? ''}
+        onChange={(engine) => onSelect(engine as EngineKind)}
+        label={t('bootstrapWizard.engine.body')}
+      >
+        {options.map((option) => (
+          <ChoiceCard
+            key={option.engine}
+            value={option.engine}
+            testId={`bootstrap-engine-${option.engine}`}
+            title={engineLabel(option.engine)}
+            description={t('common.label.version', { version: option.version })}
+          />
+        ))}
+      </ChoiceCardGroup>
       {selected === 'r1q2' && <R1q2Notice />}
     </div>
   )
@@ -144,28 +126,28 @@ function R1q2Notice() {
     <Panel className="space-y-2 p-3" data-testid="bootstrap-engine-r1q2-notice">
       <p className="text-xs leading-relaxed text-ink-muted">
         {t('bootstrapWizard.engine.r1q2Notice.source')}{' '}
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-flame-400 underline underline-offset-2 hover:text-flame-300"
+        <Button
+          variant="link"
+          size="sm"
+          trailingIcon={<ExternalLink className="size-3" />}
           onClick={() => void invoke('app:openExternal', R1Q2_SOURCE_TREE_URL)}
         >
           {R1Q2_SOURCE_TREE_URL}
-          <ExternalLink className="size-3" />
-        </button>
+        </Button>
       </p>
       <p className="text-xs leading-relaxed text-ink-muted">
         {t('bootstrapWizard.engine.r1q2Notice.license')}
       </p>
       <p className="text-xs leading-relaxed text-ink-muted">
         {t('bootstrapWizard.engine.r1q2Notice.runtime')}{' '}
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-flame-400 underline underline-offset-2 hover:text-flame-300"
+        <Button
+          variant="link"
+          size="sm"
+          trailingIcon={<ExternalLink className="size-3" />}
           onClick={() => void invoke('app:openExternal', VC_REDIST_X86_URL)}
         >
           {VC_REDIST_X86_URL}
-          <ExternalLink className="size-3" />
-        </button>
+        </Button>
       </p>
     </Panel>
   )

@@ -1,7 +1,7 @@
 ---
 id: 342
 title: Choice dialogs use ChoiceCard
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,9 +14,9 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The kit exports `ChoiceCard` (radio semantics, description inside the card); the reference shows it.
-- [ ] **AC2** — Remove installation, the three bootstrap steps, the retail upgrade dialog and the icon picker use it where a choice is made.
-- [ ] **AC3** — The design scan reports no raw choice-card button in those files.
+- [x] **AC1** — The kit exports `ChoiceCard` (radio semantics, description inside the card); the reference shows it.
+- [x] **AC2** — Remove installation, the three bootstrap steps, the retail upgrade dialog and the icon picker use it where a choice is made.
+- [x] **AC3** — The design scan reports no raw choice-card button in those files.
 
 ## Open Questions
 
@@ -45,7 +45,7 @@ Order D1 → D2 → D3 (D2/D3 need the kit part; D3 carries the AC3 test because
 
 ## Deliverables
 
-- [ ] **D1 — `ChoiceCard` in the kit, the reference shows the kit's.**
+- [x] **D1 — `ChoiceCard` in the kit, the reference shows the kit's.**
       New `src/renderer/src/components/ui/ChoiceCard.tsx`, mirroring `src/renderer/src/components/ui/RadioGroup.tsx`'s context shape:
       `ChoiceCardGroup({ name, value, onChange, label, className?, children })` renders `<div role="radiogroup" aria-label={label} className={cn('space-y-2', className)}>` and provides context (`className` is layout only, e.g. `grid grid-cols-6 gap-2`).
       `ChoiceCard({ value, title, description?, disabled?, disabledReason?, testId?, tile?, media?, ...data-* })` throws outside a group (like `Radio`); renders a `<label data-testid={testId}>` (other `data-*` props pass through to it) holding an `sr-only` `<input type="radio" name value checked onChange disabled>` — the radio's accessible name is `title`. Look: copy the planned `ChoiceCard`'s classes from `src/renderer/design/planned.tsx:49-94` (card border/tint, focus ring via `has-[:focus-visible]`, round marker with `Check`); disabled = `opacity-45 cursor-not-allowed`, no hover. `description` renders inside the card under the title (`text-xs text-ink-muted`); `disabledReason` (only when `disabled`) renders inside the card as `text-xs text-danger` with `data-testid={`${testId}-reason`}`. `tile`: a square `size-11` card with `rounded-md`, no marker, only `media` visible, `title` as `sr-only` text; selected = `border-flame-400`.
@@ -53,13 +53,13 @@ Order D1 → D2 → D3 (D2/D3 need the kit part; D3 carries the AC3 test because
       `docs/design/README.md`: remove the `ChoiceCard` row from "Planned parts", add `ChoiceCard`, `ChoiceCardGroup` to the kit table ("a choice of one with explanations, as cards; `tile` for a picture choice"), drop "(planned)" in the need map, and update the Dialogs inventory gap.
       Tests: new `src/renderer/src/components/ui/ChoiceCard.test.tsx` › "a choice card is a radio named by its title, with its description inside the card" (clicking the card checks its radio and calls `onChange` with its value; the description text is inside the `<label>`), › "a disabled card shows its reason inside the card and cannot be chosen". Existing `scripts/design-reference.test.mjs` › "no part the kit exports is still listed or drawn as planned" must stay green.
 
-- [ ] **D2 — Remove installation and the icon picker use `ChoiceCard`.**
+- [x] **D2 — Remove installation and the icon picker use `ChoiceCard`.**
       Kit: `ChoiceCardGroup`/`ChoiceCard` from `src/renderer/src/components/ui/ChoiceCard.tsx` (API: group `name/value/onChange/label`; card `value/title/description?/disabled?/disabledReason?/testId?/tile?/media?`; the test id sits on the card `<label>`, the reason on `<testId>-reason`; state lives on the `role="radio"` inside the card). Never style the card from the caller — `className` on the group is layout only.
       `src/renderer/src/components/installations/RemoveInstallationDialog.tsx`: delete the local `ChoiceOption`; a group (`label` = `t('common.action.remove')`) with two cards — entry-only (`testId="remove-dialog-entry-only-option"`, `description` = `t('dialog.remove.pathNote', { path: installation.rootPath })`, shown always) and delete-from-disk (`testId="remove-dialog-disk-option"`, `disabled={runningHere}`, `disabledReason={t('dialog.remove.diskDisabledWhileRunning')}`). The separate green path-note box goes; the disk-confirm step and the store-managed note stay as they are.
       `src/renderer/src/components/installations/SetInstallationIconDialog.tsx`: the shipped grid becomes a group (`label` = `t('dialog.installationIcon.shippedLabel')`, `className="grid grid-cols-6 gap-2"`, `value` = the current shipped id or `''`, `onChange={(id) => void pickShipped(id)}`) of `tile` cards (`title` = `t('dialog.installationIcon.shippedIconLabel', { id })`, `media` = the existing `<img>`); the tiles are NOT disabled while `pending`, so focus survives arrow keys. The bitmap exception in CLAUDE.md already covers this file.
       Tests follow the new semantics: `RemoveInstallationDialog.test.tsx` (click the card; assert the radio inside), `SetInstallationIconDialog.test.tsx` (`getByRole('radio', { name })` instead of `button`), `scripts/flows/installation-icon-pick.mjs` (radio role; the picked tile's radio is checked after the pick), `scripts/flows/installation-remove-from-disk.mjs` (AC5: the disk card's radio is disabled and `remove-dialog-disk-option-reason` has non-empty text, instead of the `title` attribute).
 
-- [ ] **D3 — The bootstrap steps and the retail upgrade use `ChoiceCard`; the six files are scan-clean.**
+- [x] **D3 — The bootstrap steps and the retail upgrade use `ChoiceCard`; the six files are scan-clean.**
       Kit: as in D2 (`ChoiceCardGroup`/`ChoiceCard` from `src/renderer/src/components/ui/ChoiceCard.tsx`; test id on the card `<label>`, reason on `<testId>-reason`, state on the `role="radio"` inside; other `data-*` props pass through to the card).
       `src/renderer/src/modules/downloads/bootstrap/EngineStep.tsx`: the engine options become a group (`label` = `t('bootstrapWizard.engine.body')` or the step title key) of cards (`testId="bootstrap-engine-<engine>"`, `title` = `engineLabel(...)`, `description` = `t('common.label.version', ...)`); the two external-link raw `<button>`s in `R1q2Notice` become `Button variant="link" size="sm"` with `trailingIcon={<ExternalLink className="size-3" />}`.
       `src/renderer/src/modules/downloads/bootstrap/GameDataStep.tsx`: delete the local `ChoiceRow`; the three data-source options are one group (test ids unchanged), the detected store sources a second group (`testId="bootstrap-gamedata-source-<index>"`, `description` = the root path, `disabled={!verified}`, `disabledReason` = the computed unverified reason) — the reason line under the card goes.
@@ -84,3 +84,19 @@ Review: → default
 - AC3 → unit `scripts/design-scan.test.mjs` › "the choice dialogs carry no raw button" (D3)
 
 ## Done
+
+Remove installation, the icon picker, the bootstrap engine/game-data steps and the retail upgrade now choose through the kit's `ChoiceCardGroup`/`ChoiceCard` (radio semantics, description and unavailable-reason inside the card); the reference shows the kit's copy.
+Change type: feat
+Commit message: `342: choice dialogs use ChoiceCard (kit part, remove/icon/bootstrap/retail dialogs)`
+
+Verification (narrow gate): typecheck, lint, `vitest run --changed HEAD` (87 tests), scripts tests (design-scan, design-reference, flow-wait-scan), prettier on all changed files: green. Flows run one by one via `ui:flow`: installation-remove-from-disk, installation-icon-pick, bootstrap-retail-import, retail-upgrade, job-waits-for-running-game, destructive-confirm-focus, bootstrap-wizard, add-installation-one-flow (and 12 further flows touching these ids in the first pass): all OK. e2e-story selection not observed as one run; covered by the sprint gate.
+AC -> test: AC1 ChoiceCard.test.tsx (3 tests incl. tile) + design-reference.test.mjs "no part the kit exports..." passed; AC2 the four flows + BootstrapWizard.test.tsx passed; AC3 design-scan.test.mjs "the choice dialogs carry no raw button" passed. No manual residue.
+Review 1 (default): FAIL on a dropped visible "Shipped icons" caption plus test/doc nits; fixed (caption restored, helper comment moved, ChoiceCard test strengthened + tile test, stale design-README gap removed) and re-verified.
+
+Decisions:
+- Radio input carries `aria-labelledby` (title) and `aria-describedby` (description/reason) so its accessible name is the title alone, as the criterion says.
+- Path note in the remove dialog sits in the card and is not selectable (kit API not widened).
+- The reference's disabled-card demo keeps a literal English reason, like neighbouring reference demos.
+- Remaining DS-C1 hits in other dialogs are suggestion lists/icon buttons, not choice cards; the design README gap text was dropped.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 8

@@ -26,6 +26,7 @@ version section when a release actually ships.
 - Dialog and settings section titles use the standard title size.
 - The launcher window appears right away, before settings finish loading.
 - Large server and demo lists sort faster, and downloads no longer slow the window down.
+- Choice dialogs show each option's explanation in its card, and say why an option is unavailable.
 
 ### Fixed
 

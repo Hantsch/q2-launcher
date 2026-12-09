@@ -437,3 +437,4 @@ second roadmap.
 - 343 — Downloads and Assets use the collection width · S45 · both on the kit CollectionPage frame, Assets EmptyState + highlights panel, cache line shows a skeleton or "size · N archives"
 - 338 — Destructive confirms focus Cancel · S46 · Modal gains initialFocus, danger ConfirmDialogs open on Cancel (Enter no longer confirms), flow destructive-confirm-focus proves Remove installation and Discard changes
 - 350 — One full flow run per machine at a time · S46 · ui:flows, verify:release and verify:linux share a machine-wide heartbeat lock; a second run waits.
+- 342 — Choice dialogs use ChoiceCard · S46 · six choice dialogs now use the kit's radio ChoiceCard with descriptions and reasons inside the card

@@ -82,7 +82,7 @@
 //   retail-upgrade-no-sources                 .../RetailUpgradeDialog.tsx - AC3's empty state
 //   retail-upgrade-source-list                .../RetailUpgradeDialog.tsx
 //   retail-upgrade-source-item[data-index]    .../RetailUpgradeDialog.tsx - one per row
-//   retail-upgrade-source-item-unverified     .../RetailUpgradeDialog.tsx - AC6's rejection reason
+//   retail-upgrade-source-item-reason         .../RetailUpgradeDialog.tsx - AC6's rejection reason
 //   retail-upgrade-confirm / -dismiss / -error .../RetailUpgradeDialog.tsx
 //   bootstrap-running-step                    .../bootstrap/RunningStep.tsx - reused as-is, `data-status`
 //   demo-badge                                components/ui/DemoBadge.tsx - must vanish (AC5)
@@ -337,15 +337,15 @@ export default async function retailUpgrade({ page, app, shot, step }) {
   assertRowNames(await unverifiedRow.innerText(), 'GOG', unverified.rootPath)
   assertRowNames(await verifiedRow.innerText(), 'Steam', verified.rootPath)
 
-  if (!(await unverifiedRow.isDisabled())) {
+  if (!(await unverifiedRow.locator('input[type="radio"]').isDisabled())) {
     throw new Error(
       'the wrong-size (GOG) source was selectable - AC6 requires it listed but not choosable',
     )
   }
-  if ((await unverifiedRow.getAttribute('aria-pressed')) !== 'false') {
+  if (await unverifiedRow.locator('input[type="radio"]').isChecked()) {
     throw new Error('the unverified source row reported itself as selected (AC6)')
   }
-  const reason = await page.getByTestId('retail-upgrade-source-item-unverified').innerText()
+  const reason = await page.getByTestId('retail-upgrade-source-item-reason').innerText()
   if (!/pak0\.pak/i.test(reason) || !/retail/i.test(reason)) {
     throw new Error(
       `expected the rejection reason to name pak0.pak and the retail size, got: ${JSON.stringify(reason)} (AC6)`,
@@ -355,7 +355,7 @@ export default async function retailUpgrade({ page, app, shot, step }) {
 
   step('AC2: choose the verified source and start the upgrade')
   await verifiedRow.click({ timeout: TIMEOUT_MS })
-  if ((await verifiedRow.getAttribute('aria-pressed')) !== 'true') {
+  if (!(await verifiedRow.locator('input[type="radio"]').isChecked())) {
     throw new Error('clicking the verified source row did not select it (AC2)')
   }
   const confirm = page.getByTestId('retail-upgrade-confirm')

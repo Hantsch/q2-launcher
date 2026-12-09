@@ -70,9 +70,9 @@
 //   bootstrap-gamedata-choice-free-download        modules/downloads/bootstrap/GameDataStep.tsx
 //   bootstrap-gamedata-choice-store-copy           .../GameDataStep.tsx - absent when the list is empty
 //   bootstrap-gamedata-source-list                 .../GameDataStep.tsx
-//   bootstrap-gamedata-source-<index>              .../GameDataStep.tsx - store + path, `disabled`
-//                                                  and `aria-pressed` are the real state
-//   bootstrap-gamedata-source-<index>-unverified   .../GameDataStep.tsx - AC3's reason line
+//   bootstrap-gamedata-source-<index>              .../GameDataStep.tsx - store + path, the radio inside
+//                                                  carries `disabled` and `checked`
+//   bootstrap-gamedata-source-<index>-reason       .../GameDataStep.tsx - AC3's reason line
 //   bootstrap-confirm-copy-source                  .../ConfirmStep.tsx  - AC5's copy-source line
 //   bootstrap-confirm-include-extras-disabled      .../ConfirmStep.tsx  - the toggle-availability rule
 //   demo-badge                                     components/ui/DemoBadge.tsx - must NOT appear (AC6)
@@ -224,17 +224,17 @@ export default async function bootstrapRetailImport({ page, app, shot, step }) {
   assertRowNames(verifiedText, 'Steam', verified.rootPath)
 
   step('assert the wrong-size installation is listed, not selectable, and states its reason (AC3)')
-  if (!(await unverifiedRow.isDisabled())) {
+  if (!(await unverifiedRow.locator('input[type="radio"]').isDisabled())) {
     throw new Error(
       `the source with a wrong-size pak0.pak (${unverified.inspection.pak0.sizeBytes} bytes, ` +
         `retail is ${RETAIL_PAK_SIZES['pak0.pak']}) was selectable - AC3 requires it to be listed ` +
         'but not choosable',
     )
   }
-  if ((await unverifiedRow.getAttribute('aria-pressed')) !== 'false') {
+  if (await unverifiedRow.locator('input[type="radio"]').isChecked()) {
     throw new Error('the unverified source row reported itself as selected (AC3)')
   }
-  const reason = await page.getByTestId('bootstrap-gamedata-source-0-unverified').innerText()
+  const reason = await page.getByTestId('bootstrap-gamedata-source-0-reason').innerText()
   if (!/pak0\.pak/i.test(reason) || !/retail/i.test(reason)) {
     throw new Error(
       `expected the unverified row's reason to name pak0.pak and the retail size, got: ${JSON.stringify(reason)} (AC3)`,
@@ -244,7 +244,7 @@ export default async function bootstrapRetailImport({ page, app, shot, step }) {
 
   step('choose the verified installation (AC2)')
   await verifiedRow.click({ timeout: TIMEOUT_MS })
-  if ((await verifiedRow.getAttribute('aria-pressed')) !== 'true') {
+  if (!(await verifiedRow.locator('input[type="radio"]').isChecked())) {
     throw new Error('clicking the verified source row did not select it (AC2)')
   }
   const next = page.getByRole('button', { name: 'Next' })

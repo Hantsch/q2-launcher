@@ -89,7 +89,7 @@ const SCREENS: ReferenceScreen[] = [
     id: 'dialog-choice',
     title: 'Dialog - a choice of one',
     rule: 'DS-A6',
-    planned: ['ChoiceCard'],
+    planned: [],
     Screen: ChoiceDialogScreen,
   },
 ]

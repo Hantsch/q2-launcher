@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronDown, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@renderer/lib/cn'
 import { Panel, SectionLabel } from '@renderer/components/ui/primitives'
 import { FIELD_BASE, Input, type SelectOption } from '@renderer/components/ui/controls'
@@ -11,7 +11,6 @@ import { FIELD_BASE, Input, type SelectOption } from '@renderer/components/ui/co
  */
 export const PLANNED_PARTS = [
   'StatTile',
-  'ChoiceCard',
   'DataTable',
   'Chip',
   'SearchField',
@@ -43,56 +42,6 @@ export function StatTile({
         {value}
       </div>
     </Panel>
-  )
-}
-
-/** One option of a choice of one, as a card: a radio underneath, so arrows move between cards. */
-export function ChoiceCard({
-  name,
-  value,
-  checked,
-  onChange,
-  title,
-  description,
-}: {
-  name: string
-  value: string
-  checked: boolean
-  onChange: (value: string) => void
-  title: string
-  description?: string
-}) {
-  return (
-    <label
-      data-planned="ChoiceCard"
-      className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-sm border px-3.5 py-3',
-        'transition-colors duration-[--dur-fast]',
-        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-flame-500',
-        checked ? 'border-flame-500 bg-flame-900/20' : 'border-line-strong hover:bg-hover',
-      )}
-    >
-      <input
-        type="radio"
-        className="sr-only"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={() => onChange(value)}
-      />
-      <span
-        className={cn(
-          'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border',
-          checked ? 'border-flame-400 bg-flame-500' : 'border-line-strong',
-        )}
-      >
-        {checked && <Check className="size-3 text-flame-ink" strokeWidth={3} />}
-      </span>
-      <span className="min-w-0 space-y-0.5">
-        <span className="block text-sm font-medium text-ink">{title}</span>
-        {description && <span className="block text-xs text-ink-muted">{description}</span>}
-      </span>
-    </label>
   )
 }
 

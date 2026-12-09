@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { ShieldCheck, TriangleAlert } from 'lucide-react'
 import { isStoreManaged } from '@shared/types'
-import { cn } from '../../lib/cn'
 import { useInstallationById, useLauncher } from '../../store/useLauncher'
+import { ChoiceCard, ChoiceCardGroup } from '../ui/ChoiceCard'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { useSubmitting } from '../ui/useSubmitting'
 
@@ -80,31 +80,26 @@ export function RemoveInstallationDialog({ installationId }: { installationId: s
             </>
           ) : (
             <>
-              <div className="space-y-2">
-                <ChoiceOption
-                  selected={choice === 'entry-only'}
-                  onClick={() => setChoice('entry-only')}
+              <ChoiceCardGroup
+                name="remove-choice"
+                value={choice}
+                onChange={(value) => setChoice(value as RemovalChoice)}
+                label={t('common.action.remove')}
+              >
+                <ChoiceCard
+                  value="entry-only"
+                  title={t('dialog.remove.optionEntryOnly')}
+                  description={t('dialog.remove.pathNote', { path: installation.rootPath })}
                   testId="remove-dialog-entry-only-option"
-                  label={t('dialog.remove.optionEntryOnly')}
                 />
-                <ChoiceOption
-                  selected={choice === 'delete-from-disk'}
+                <ChoiceCard
+                  value="delete-from-disk"
+                  title={t('dialog.remove.optionDeleteFromDisk')}
                   disabled={runningHere}
                   disabledReason={t('dialog.remove.diskDisabledWhileRunning')}
-                  onClick={() => setChoice('delete-from-disk')}
                   testId="remove-dialog-disk-option"
-                  label={t('dialog.remove.optionDeleteFromDisk')}
                 />
-              </div>
-
-              {choice === 'entry-only' && (
-                <p className="flex items-start gap-2 rounded-sm border border-success/30 bg-success/8 p-2.5 text-xs leading-relaxed text-ink-dim">
-                  <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
-                  <span className="numeric" data-selectable>
-                    {t('dialog.remove.pathNote', { path: installation.rootPath })}
-                  </span>
-                </p>
-              )}
+              </ChoiceCardGroup>
 
               {deletingFromDisk && (
                 <div
@@ -136,57 +131,5 @@ export function RemoveInstallationDialog({ installationId }: { installationId: s
         </div>
       }
     />
-  )
-}
-
-/**
- * One row of the entry-only/delete-from-disk chooser. Mirrors `RetailUpgradeDialog`'s
- * `retail-upgrade-source-item` idiom (full-width row, filled circle marker, `aria-pressed`) - the
- * closest existing "choice of options" pattern in this codebase - rather than inventing a new one.
- */
-function ChoiceOption({
-  selected,
-  disabled,
-  disabledReason,
-  onClick,
-  testId,
-  label,
-}: {
-  selected: boolean
-  disabled?: boolean
-  disabledReason?: string
-  onClick: () => void
-  testId: string
-  label: string
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={selected}
-      title={disabled ? disabledReason : undefined}
-      onClick={onClick}
-      data-testid={testId}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-sm border p-2.5 text-left text-sm transition-colors duration-[--dur-fast]',
-        disabled
-          ? 'cursor-not-allowed border-line bg-raised/40 text-ink-faint opacity-60'
-          : selected
-            ? 'border-flame-600 bg-flame-900/20 text-ink'
-            : 'border-line-strong bg-raised text-ink-dim hover:border-line-strong hover:text-ink',
-      )}
-    >
-      <span
-        className={cn(
-          'grid size-5 shrink-0 place-items-center rounded-full border',
-          selected
-            ? 'border-flame-500 bg-flame-500 text-flame-ink'
-            : 'border-line-strong bg-transparent',
-        )}
-      >
-        {selected && <Check className="size-3" strokeWidth={3} />}
-      </span>
-      {label}
-    </button>
   )
 }
