@@ -13,6 +13,7 @@ import {
   writeFakeEngine,
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
+import { flameFilledCount } from '../lib/flame-fill.mjs'
 import { setFakeDemoLength } from '../lib/fake-engine.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
@@ -71,9 +72,18 @@ export default async function replaysPlaybackMode({ page, step, shot }) {
     throw new Error('replays-playback-mode: main did not store integrated')
   await shot('settings-integrated')
 
-  step('the Demos view shows integrated and Play opens the stage with its reason text')
+  step('the Demos view shows integrated')
   await openDemos(page)
   await expectPressed(viewIntegrated, 'true', 'the Demos switch to show integrated')
+
+  step('the page header has no flame-filled control')
+  const flameCount = await flameFilledCount(page.getByTestId('page-header'))
+  if (flameCount !== 0)
+    throw new Error(
+      `replays-playback-mode: expected no flame-filled control in the header, saw ${flameCount}`,
+    )
+
+  step('Play opens the stage with its reason text')
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   // The fake engine, not the built one: a host without resources/engine (CI, the Linux lane) has

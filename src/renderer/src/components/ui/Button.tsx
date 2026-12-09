@@ -1,7 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { cn } from '../../lib/cn'
+import { selectedTint } from './selection'
 
-type ButtonVariant = 'primary' | 'neutral' | 'ghost' | 'danger' | 'link'
+type ButtonVariant = 'primary' | 'neutral' | 'ghost' | 'danger' | 'link' | 'selected'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -11,6 +12,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: 'bg-transparent text-ink-dim border-transparent hover:bg-hover hover:text-ink',
   danger: 'bg-transparent text-danger border-danger/40 hover:bg-danger/10',
   link: 'bg-transparent text-flame-300 border-transparent hover:text-flame-200 hover:underline px-0',
+  selected: `${selectedTint} border-transparent`,
 }
 
 const SIZES: Record<ButtonSize, string> = {

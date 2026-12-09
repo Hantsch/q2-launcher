@@ -52,9 +52,7 @@ reference's [tokens screen](#the-reference) shows every token with its role.
 | Config syntax | `cfg-*`                                                                                  | the config code view only                                                                                         |
 
 **One accent per view (partly):** flame marks the one action the view or dialog exists for, plus
-"where am I / what is chosen" ([DS-N3](#navigation-and-app-states)). Gap: `SegmentedControl` paints
-its selected option as a primary button, a second flame block next to the real primary action
-(open question 2).
+"where am I / what is chosen" ([DS-N3](#navigation-and-app-states)).
 
 ### DS-T2 Type scale — in code
 
@@ -138,30 +136,30 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 
 ### The kit — in code
 
-| Part                                                                                            | Use                                                                                             |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`; `sm`/`md`/`lg`)                      | every clickable rectangle with a word                                                           |
-| `IconButton`                                                                                    | an icon-only action; always `label` (it is the accessible name and the tooltip)                 |
-| `PlayButton` (`flame`, `neutral`, `danger`)                                                     | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                                     |
-| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                           | every form field, label above, hint or error below                                              |
-| Control size `xs\|sm\|lg` (with `md`)                                                           | `size="xs\|sm\|md\|lg"` on `Select` and `Input` (24/28/36/44 px)                                |
-| `Switch`                                                                                        | an on/off setting in a setting row                                                              |
-| `Checkbox`                                                                                      | an on/off filter or option in a list                                                            |
-| `ChoiceCard`, `ChoiceCardGroup`                                                                 | a choice of one with explanations, as cards; `tile` for a picture choice                        |
-| `RadioGroup` + `Radio`                                                                          | a choice of one in a compact list                                                               |
-| `CollectionPage`                                                                                | the DS-A1 frame of a collection page (scroll pane, `max-w-5xl p-6 space-y-4`)                   |
-| `PageHeader`                                                                                    | a view's `h1`, one status line, the view's actions; `strip` for the browser header              |
-| `SegmentedControl`                                                                              | a choice of one among 2–4 modes in a toolbar                                                    |
-| `MultiSelect`, `DateRangePicker`                                                                | a choice of many, a date filter                                                                 |
-| `Tabs` + `TabPanel`                                                                             | switching panels inside one view (manual activation, arrow keys)                                |
-| `SectionHeader`, `SelectableRow`                                                                | a panel/section/pane title with description and actions; a pick-one list row (flame bar + tint) |
-| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                       | surfaces, the stencil label, separation, label/value rows                                       |
-| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot` | status words and dots                                                                           |
-| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                              | empty, loading, progress                                                                        |
-| `Modal`, `ConfirmDialog`, `NameDialog`                                                          | every dialog                                                                                    |
-| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                        | overlays                                                                                        |
-| `ErrorBoundary`                                                                                 | the render-crash fallback, scoped per module                                                    |
-| `FullWindowLayer`                                                                               | a surface that takes the whole window without remounting its content: integrated cinema         |
+| Part                                                                                                          | Use                                                                                             |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Button` (`primary`, `neutral`, `ghost`, `danger`, `link`, `selected` for `SegmentedControl`; `sm`/`md`/`lg`) | every clickable rectangle with a word                                                           |
+| `IconButton`                                                                                                  | an icon-only action; always `label` (it is the accessible name and the tooltip)                 |
+| `PlayButton` (`flame`, `neutral`, `danger`)                                                                   | the action bar's PLAY/INSTALL/REPAIR/VIEW — once per window                                     |
+| `Field` + `Input`, `TextArea`, `Select`, `PathPicker`                                                         | every form field, label above, hint or error below                                              |
+| Control size `xs\|sm\|lg` (with `md`)                                                                         | `size="xs\|sm\|md\|lg"` on `Select` and `Input` (24/28/36/44 px)                                |
+| `Switch`                                                                                                      | an on/off setting in a setting row                                                              |
+| `Checkbox`                                                                                                    | an on/off filter or option in a list                                                            |
+| `ChoiceCard`, `ChoiceCardGroup`                                                                               | a choice of one with explanations, as cards; `tile` for a picture choice                        |
+| `RadioGroup` + `Radio`                                                                                        | a choice of one in a compact list                                                               |
+| `CollectionPage`                                                                                              | the DS-A1 frame of a collection page (scroll pane, `max-w-5xl p-6 space-y-4`)                   |
+| `PageHeader`                                                                                                  | a view's `h1`, one status line, the view's actions; `strip` for the browser header              |
+| `SegmentedControl`                                                                                            | a choice of one among 2–4 modes in a toolbar                                                    |
+| `MultiSelect`, `DateRangePicker`                                                                              | a choice of many, a date filter                                                                 |
+| `Tabs` + `TabPanel`                                                                                           | switching panels inside one view (manual activation, arrow keys)                                |
+| `SectionHeader`, `SelectableRow`                                                                              | a panel/section/pane title with description and actions; a pick-one list row (flame bar + tint) |
+| `Panel` (`raised`), `SectionLabel`, `Divider`, `KeyValue`                                                     | surfaces, the stencil label, separation, label/value rows                                       |
+| `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot`               | status words and dots                                                                           |
+| `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                                            | empty, loading, progress                                                                        |
+| `Modal`, `ConfirmDialog`, `NameDialog`                                                                        | every dialog                                                                                    |
+| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                                      | overlays                                                                                        |
+| `ErrorBoundary`                                                                                               | the render-crash fallback, scoped per module                                                    |
+| `FullWindowLayer`                                                                                             | a surface that takes the whole window without remounting its content: integrated cinema         |
 
 ### Planned parts — planned
 
@@ -348,7 +346,7 @@ remove).
   flame underline. Which tab: flame-900 tint and flame-200 text. Which section (settings nav): a
   flame left bar and `hover` fill. Which item (list row): a flame left bar and a flame-900 tint.
   Which installation (rail): a flame outline. The active installation (library card): a flame
-  border and the "Active installation" badge. Which mode: `SegmentedControl`'s selected option.
+  border and the "Active installation" badge. Which mode (`SegmentedControl`): flame-900 tint, flame-200 text and a check mark.
 - **DS-N4 Online and offline.** The launcher works offline; a source that cannot be reached says
   so in its own view (servers list error, news fallback), never by blocking the window.
 - **DS-N5 Platform parity — in code.** See CLAUDE.md: unavailable on this platform = visible,
@@ -389,9 +387,8 @@ are 1280 and 940.
 
 1. **Decided (story 341):** dialog and section titles use the title step (`text-lg`, 18 px),
    as the reference shows.
-2. **The selected segment competes with the primary action.** `SegmentedControl` paints its
-   selection as a `primary` button (Servers: "Online" beside "Join"). Recommendation: give it the
-   tab look (flame-900 tint, flame-200 text) so flame fill stays the one action.
+2. **Decided (story 339):** the selected segment uses the tab look (flame-900 tint, flame-200
+   text) plus a check mark; flame fill stays the one action.
 3. **Letter spacing: two steps enough?** Decided: yes — titles use `tracking-title` (0.06em),
    labels `tracking-label` (0.16em).
 4. **Stat values: 20 → 18 px?** Recommendation: the title step (18 px) in `StatTile`.

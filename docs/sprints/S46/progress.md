@@ -53,3 +53,13 @@
 - 2026-12-09 11:09 · 342 · verify 2 · started
 - 2026-12-09 11:13 · 342 · verify 2 · done
 - 2026-12-09 11:13 · 342 · story · done
+- 2026-12-09 11:13 · 339 · build · started
+- 2026-12-09 11:14 · 339 · D1 SegmentedControl tab look · started
+- 2026-12-09 11:16 · 339 · D1 SegmentedControl tab look · done
+- 2026-12-09 11:16 · 339 · D2 flame-fill flow steps · started
+- 2026-12-09 11:17 · 339 · D2 flame-fill flow steps · done
+- 2026-12-09 11:17 · 339 · verify · started
+- 2026-12-09 11:18 · 339 · verify · done
+- 2026-12-09 11:18 · 339 · review 1 · started
+- 2026-12-09 11:20 · 339 · review 1 · done
+- 2026-12-09 11:20 · 339 · story · done

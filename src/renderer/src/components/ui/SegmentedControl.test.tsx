@@ -32,4 +32,26 @@ describe('SegmentedControl', () => {
     fireEvent.click(screen.getByText('Beta'))
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('the chosen option is tinted, never flame-filled', () => {
+    render(<SegmentedControl label="Pick" options={OPTIONS} value="a" onChange={vi.fn()} />)
+    const chosen = screen.getByTestId('seg-a').className
+    const other = screen.getByText('Beta').className
+    expect(chosen).toContain('bg-flame-900/30')
+    expect(chosen).toContain('text-flame-200')
+    expect(chosen).not.toContain('bg-flame-500')
+    expect(other).not.toContain('bg-flame-900/30')
+    expect(other).not.toContain('text-flame-200')
+    expect(other).not.toContain('bg-flame-500')
+  })
+
+  it('only the chosen option shows its check mark', () => {
+    render(<SegmentedControl label="Pick" options={OPTIONS} value="a" onChange={vi.fn()} />)
+    const chosen = screen.getByTestId('seg-a')
+    const other = screen.getByText('Beta')
+    expect(chosen.querySelector('svg')?.getAttribute('class')).not.toContain('invisible')
+    expect(other.querySelector('svg')?.getAttribute('class')).toContain('invisible')
+    expect(chosen.getAttribute('aria-pressed')).toBe('true')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+  })
 })

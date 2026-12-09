@@ -20,6 +20,7 @@ version section when a release actually ships.
 
 ### Changed
 
+- Mode switches (Online/LAN, playback mode) show their choice as a tint, so only the main action glows.
 - Config, Downloads and Assets line up with Library; the cache size shows while loading.
 - Home: a shorter news band, so both dashboard tiles fit the first view.
 - Every screen has the same page header; Mods shows its installation as one line, a loading skeleton and an empty state.

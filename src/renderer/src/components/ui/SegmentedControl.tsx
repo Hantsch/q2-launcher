@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react'
+import { cn } from '../../lib/cn'
 import { Button } from './Button'
 
 export interface SegmentedOption<V extends string> {
@@ -22,19 +24,23 @@ export function SegmentedControl<V extends string>({
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      {options.map((o) => (
-        <Button
-          key={o.value}
-          variant={value === o.value ? 'primary' : 'neutral'}
-          size="sm"
-          aria-pressed={value === o.value}
-          disabled={disabled}
-          onClick={() => onChange(o.value)}
-          data-testid={o.testId}
-        >
-          {o.label}
-        </Button>
-      ))}
+      {options.map((o) => {
+        const selected = value === o.value
+        return (
+          <Button
+            key={o.value}
+            variant={selected ? 'selected' : 'ghost'}
+            size="sm"
+            icon={<Check className={cn('size-3.5', !selected && 'invisible')} aria-hidden="true" />}
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={() => onChange(o.value)}
+            data-testid={o.testId}
+          >
+            {o.label}
+          </Button>
+        )
+      })}
     </div>
   )
 }

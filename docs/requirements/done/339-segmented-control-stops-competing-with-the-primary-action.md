@@ -1,7 +1,7 @@
 ---
 id: 339
 title: Segmented controls stop competing with the primary action
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-02
 ---
@@ -14,9 +14,9 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The selected option of a `SegmentedControl` uses the neutral selected look (flame tint and flame text), not the flame fill.
-- [ ] **AC2** — Servers and Demos toolbars show exactly one flame-filled control.
-- [ ] **AC3** — The selected state is also conveyed without colour alone.
+- [x] **AC1** — The selected option of a `SegmentedControl` uses the neutral selected look (flame tint and flame text), not the flame fill.
+- [x] **AC2** — Servers and Demos toolbars show exactly one flame-filled control.
+- [x] **AC3** — The selected state is also conveyed without colour alone.
 
 ## Open Questions
 
@@ -64,9 +64,21 @@ Review: → default
 ## Acceptance Tests
 
 - AC1 → unit `src/renderer/src/components/ui/SegmentedControl.test.tsx` › "the chosen option is tinted, never flame-filled" (D1)
-- AC2 → e2e `scripts/flows/servers-lan-mode.mjs` › step "the page header has no flame-filled control; PLAY is the one flame action" and `scripts/flows/replays-playback-mode.mjs` › the same step (D2)
+- AC2 → e2e `scripts/flows/servers-lan-mode.mjs` › step "the page header has no flame-filled control; PLAY is the one flame action" and `scripts/flows/replays-playback-mode.mjs` › step "the page header has no flame-filled control" (D2)
 - AC3 → unit `src/renderer/src/components/ui/SegmentedControl.test.tsx` › "only the chosen option shows its check mark" (D1)
 
 Coverage: AC1 → D1 / unit · AC2 → D2 / two flow steps · AC3 → D1 / unit.
 
 ## Done
+
+Selected `SegmentedControl` options now use the tab look (flame tint, flame text, leading check mark) via a shared `selectedTint` and a `Button` `selected` variant; unselected options are `ghost`. Servers and Demos headers carry no flame fill; two flow steps prove it. Design doc and changelog updated.
+
+Change type: feat
+Commit message: `339: segmented controls use tint + check instead of flame fill`
+
+Verification (narrow gate, run by the orchestrator directly): prettier check, typecheck, `npm run lint`, design-scan on touched UI files (0 hits), vitest on `src/renderer/src/components/ui` + `architecture.test.ts` + `scripts/flow-wait-scan.test.mjs` green (134 tests); `ui:flow -- servers-lan-mode` and `ui:flow -- replays-playback-mode` OK. No wait-scan allowlist change (no new waits). e2e-story selection not run; covered by the sprint gate.
+AC mapping: AC1 unit "the chosen option is tinted, never flame-filled" passed; AC3 unit "only the chosen option shows its check mark" passed; AC2 flow steps in both flows passed.
+
+Decisions: review finding on the replays flow step placement fixed (the check is its own step, the Play part renamed "Play opens the stage with its reason text"; PLAY visibility is asserted in servers-lan-mode only, as no demo is selected at that point in the replays flow). `selected` added to the Button variants row in the design doc. Left as is: the flame helper matches exact flame-500 only; the AC3 test repeats the aria-pressed assertions (cheap).
+
+tiers: D 2 / hard 0 · review default · cycles 1 · agents 3

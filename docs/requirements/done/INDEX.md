@@ -438,3 +438,4 @@ second roadmap.
 - 338 — Destructive confirms focus Cancel · S46 · Modal gains initialFocus, danger ConfirmDialogs open on Cancel (Enter no longer confirms), flow destructive-confirm-focus proves Remove installation and Discard changes
 - 350 — One full flow run per machine at a time · S46 · ui:flows, verify:release and verify:linux share a machine-wide heartbeat lock; a second run waits.
 - 342 — Choice dialogs use ChoiceCard · S46 · six choice dialogs now use the kit's radio ChoiceCard with descriptions and reasons inside the card
+- 339 — Segmented controls stop competing with the primary action · S46 · selected segment uses tint + check mark; flame fill stays the one action
