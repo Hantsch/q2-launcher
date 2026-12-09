@@ -46,3 +46,15 @@
 - 2026-12-09 17:51 · 355 · review 1 · started
 - 2026-12-09 17:53 · 355 · review 1 · done
 - 2026-12-09 17:54 · 355 · story · done
+- 2026-12-09 17:58:21 · 351 · build · started
+- 2026-12-09 17:58 · 351 · D1 Engine cache module · started
+- 2026-12-09 18:00 · 351 · D1 Engine cache module · done
+- 2026-12-09 18:00 · 351 · D2 engine:build uses cache · started
+- 2026-12-09 18:00 · 351 · D3 release.yml cache key · started
+- 2026-12-09 18:02 · 351 · D3 release.yml cache key · done
+- 2026-12-09 18:02 · 351 · D2 engine:build uses cache · done
+- 2026-12-09 18:02 · 351 · verify · started
+- 2026-12-09 18:03 · 351 · verify · done
+- 2026-12-09 18:03 · 351 · review 1 · started
+- 2026-12-09 18:05 · 351 · review 1 · done
+- 2026-12-09 18:05 · 351 · story · done

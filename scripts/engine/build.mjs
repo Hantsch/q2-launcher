@@ -16,6 +16,14 @@ import {
 } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  defaultCacheDir,
+  engineInputKey,
+  lookupEngine,
+  pruneEngineCache,
+  restoreEngine,
+  storeEngine,
+} from './engine-cache.mjs'
 import { configReport, orderPatches, parseArgs, readUpstream } from './lib.mjs'
 import { ARTEFACTS, formatSourceInfo, readEmsdkImage, sha256 } from './source-info.mjs'
 
@@ -42,7 +50,7 @@ export function daemonPath(path, root, hostRoot) {
   return rel ? `${trimSlash(fwd(hostRoot))}/${fwd(rel)}` : trimSlash(fwd(hostRoot))
 }
 
-function docker(args, opts = {}) {
+function spawnDocker(args, opts = {}) {
   // MSYS_NO_PATHCONV stops Git Bash from rewriting the /engine-* container paths.
   return spawnSync('docker', args, {
     encoding: 'utf8',
@@ -52,30 +60,48 @@ function docker(args, opts = {}) {
   })
 }
 
-export function runEngineBuild(argv) {
+export function runEngineBuild(
+  argv,
+  { root = ROOT, docker = spawnDocker, cacheDir = defaultCacheDir() } = {},
+) {
   const args = parseArgs(argv)
   const started = Date.now()
-  if (docker(['--version']).error)
-    throw new Error('docker not found on PATH; install Docker to build the engine')
+  const cacheable = !args.debug && !args.checkConfig && !args.patchesDir
+  const key = cacheable ? engineInputKey(root, args.opt) : null
+  if (key) {
+    const entry = lookupEngine(cacheDir, key)
+    if (entry) {
+      restoreEngine(entry, root)
+      console.log(`engine: restored from cache ${key.slice(0, 12)}`)
+      return { restored: true, wasmBytes: statSync(join(root, 'resources/engine/q2pro.wasm')).size }
+    }
+  }
+  const info = docker(['info'])
+  if (info.error || info.status !== 0)
+    throw new Error(
+      `Docker is not reachable (docker info failed)${
+        key ? ` and no cached engine matches key ${key.slice(0, 12)}` : ''
+      } - start Docker and run npm run engine:build`,
+    )
 
-  const { repo, commit } = readUpstream(readFileSync(join(ROOT, 'engine/UPSTREAM'), 'utf8'))
-  const patchesDir = resolve(ROOT, args.patchesDir ?? 'engine/patches')
+  const { repo, commit } = readUpstream(readFileSync(join(root, 'engine/UPSTREAM'), 'utf8'))
+  const patchesDir = resolve(root, args.patchesDir ?? 'engine/patches')
   const patchOrder = orderPatches(
     existsSync(patchesDir) ? readdirSync(patchesDir).filter((f) => f.endsWith('.patch')) : [],
   )
 
-  const dockerDir = join(ROOT, 'engine/docker')
-  const tag = engineImageTag(ROOT)
+  const dockerDir = join(root, 'engine/docker')
+  const tag = engineImageTag(root)
   const built = docker(['build', '-t', tag, fwd(dockerDir)], {
     stdio: ['ignore', 'inherit', 'inherit'],
   })
   if (built.status !== 0) throw new Error('docker build failed')
 
-  const work = join(ROOT, '.engine-build')
+  const work = join(root, '.engine-build')
   const outName = args.debug ? 'out-debug' : 'out'
   rmSync(join(work, outName), { recursive: true, force: true })
   mkdirSync(work, { recursive: true })
-  const mount = (path) => daemonPath(path, ROOT, process.env.ENGINE_DOCKER_HOST_ROOT)
+  const mount = (path) => daemonPath(path, root, process.env.ENGINE_DOCKER_HOST_ROOT)
   const run = docker(
     [
       'run',
@@ -85,7 +111,7 @@ export function runEngineBuild(argv) {
       '-v',
       `${mount(patchesDir)}:/engine-patches:ro`,
       '-v',
-      `${mount(join(ROOT, 'engine/cross'))}:/engine/cross:ro`,
+      `${mount(join(root, 'engine/cross'))}:/engine/cross:ro`,
       '-v',
       `${mount(join(dockerDir, 'build.sh'))}:/engine/build.sh:ro`,
       '-e',
@@ -117,11 +143,11 @@ export function runEngineBuild(argv) {
     return { lines }
   }
 
-  const dest = join(ROOT, args.debug ? 'resources/engine/debug' : 'resources/engine')
+  const dest = join(root, args.debug ? 'resources/engine/debug' : 'resources/engine')
   mkdirSync(dest, { recursive: true })
   for (const f of ARTEFACTS) copyFileSync(join(work, outName, f), join(dest, f))
   if (!args.debug) {
-    const licenceDir = join(ROOT, 'resources/licenses/q2pro')
+    const licenceDir = join(root, 'resources/licenses/q2pro')
     mkdirSync(licenceDir, { recursive: true })
     copyFileSync(join(work, outName, 'COPYING'), join(licenceDir, 'COPYING'))
     const hashOf = (path) => sha256(readFileSync(path))
@@ -135,6 +161,18 @@ export function runEngineBuild(argv) {
         artefacts: Object.fromEntries(ARTEFACTS.map((f) => [f, hashOf(join(dest, f))])),
       }),
     )
+  }
+  if (key) {
+    try {
+      storeEngine(cacheDir, key, {
+        artefactDir: dest,
+        licenceFile: join(root, 'resources/licenses/q2pro/COPYING'),
+        upstreamGitDir: join(work, 'src/.git'),
+      })
+      pruneEngineCache(cacheDir)
+    } catch (e) {
+      console.warn(`engine: cache store failed: ${e.message}`)
+    }
   }
   const wasmBytes = statSync(join(dest, 'q2pro.wasm')).size
   const elapsed = ((Date.now() - started) / 1000).toFixed(0)

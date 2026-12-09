@@ -17,7 +17,7 @@ From the [solution review 2026-12-09](../../architecture/2026-12-09-solution-rev
 - [x] 354 — No gate test asserts elapsed time
 - [x] 353 — Flows never run against a release build
 - [x] 355 — Flows poll through one shared helper
-- [ ] 351 — The release check reuses an unchanged engine
+- [x] 351 — The release check reuses an unchanged engine
 
 ## Notes
 

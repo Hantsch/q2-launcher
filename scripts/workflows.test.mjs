@@ -384,9 +384,15 @@ describe('release workflow', () => {
     expect(setup.with.electron).toBe('false')
     const cache = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/cache'))
     expect(cache.with.path).toBe('.engine-build')
-    expect(cache.with.key).toBe(
-      "engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/docker/**') }}",
-    )
+    expect(cache.with.key).toMatch(/^engine-build-\$\{\{ hashFiles\(/)
+    for (const input of [
+      'engine/UPSTREAM',
+      'engine/patches/**',
+      'engine/docker/**',
+      'engine/cross/**',
+    ]) {
+      expect(cache.with.key).toContain(`'${input}'`)
+    }
 
     const builds = Object.values(jobs).flatMap((j) =>
       j.steps.filter((s) => /engine:build/.test(runOf(s))),

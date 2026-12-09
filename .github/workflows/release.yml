@@ -167,12 +167,12 @@ jobs:
           electron: 'false'
 
       # The build tree holds the upstream clone and emscripten's object files; it is only valid for
-      # the pinned upstream commit and toolchain image, so exactly those key it.
+      # the pinned upstream commit, patches, toolchain image and cross files, so every engine input keys it.
       - name: Cache the engine build tree
         uses: actions/cache@v4
         with:
           path: .engine-build
-          key: engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/docker/**') }}
+          key: engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/patches/**', 'engine/docker/**', 'engine/cross/**') }}
 
       - name: Build the engine
         run: npm run engine:build
