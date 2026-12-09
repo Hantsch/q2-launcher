@@ -4,7 +4,7 @@
 
 _As of 2026-12-09._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baselines A–C done; 12.5 is built except story 307 (TD-104).
 Last finished: [S47](sprints/done/S47/review.md) (348, 349): one flow wait budget with a guard, no quarantined flows, a confirmation-pass recovery fails the run; gate green. Before: [S46](sprints/done/S46/review.md).
-Next: `/roadmap plan` — only 307 (blocked) and 330 (blocked) are left. Merging `dev` is the user's.
+Next: `/sprint S48` — tech-debt sprint with 351–355 ([sprint](sprints/S48/sprint.md)); 307 and 330 stay blocked. Merging `dev` is the user's.
 Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), confirming the F10 lane policy (engine lane blocks releases, 316), pushing the OpenTDM manifest (327), and the manual residue in the testplans of [S44](sprints/done/S44/testplan.md), [S43](sprints/done/S43/testplan.md), S28–S30 and S32–S37, and the GitHub half of 234 AC3.
 
 ## Stage
