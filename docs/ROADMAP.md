@@ -2,9 +2,9 @@
 
 ## Where we stand
 
-_As of 2026-12-09._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baseline A done; 12.5 is built except story 307 (TD-104).
-Last finished: [S46](sprints/done/S46/review.md) (338, 350, 342, 339, 340) on `dev`: destructive confirms focus Cancel, choice dialogs use the choice card, segmented controls and cvar rows are calm, flow runs take a machine lock; gate green after one fix. Before: [S45](sprints/done/S45/review.md) (332, 333, 334, 337, 343).
-Next: 348 (AC4 re-check, review) then 349 (flaky flows) carry over. Merging `dev` is the user's.
+_As of 2026-12-09._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baselines A–C done; 12.5 is built except story 307 (TD-104).
+Last finished: [S47](sprints/done/S47/review.md) (348, 349): one flow wait budget with a guard, no quarantined flows, a confirmation-pass recovery fails the run; gate green. Before: [S46](sprints/done/S46/review.md).
+Next: `/roadmap plan` — only 307 (blocked) and 330 (blocked) are left. Merging `dev` is the user's.
 Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), confirming the F10 lane policy (engine lane blocks releases, 316), pushing the OpenTDM manifest (327), and the manual residue in the testplans of [S44](sprints/done/S44/testplan.md), [S43](sprints/done/S43/testplan.md), S28–S30 and S32–S37, and the GitHub half of 234 AC3.
 
 ## Stage
@@ -43,7 +43,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | 12.4 | Video export without sound (298–303)                                               | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane verified in S42                                          |
 | DA   | Design baseline A: chrome, headers, type, kit sizes (331, 335, 336, 341, 344)      | done 2026-12-03 | [S41](sprints/done/S41/review.md) | Title bar, page header, token cleanup; B and C follow in S45, S46    |
 | DB   | Design baseline B: screens (332, 333, 334, 337, 343)                               | done 2026-12-05 | [S45](sprints/done/S45/review.md) | Lists keep the name column, Home fits, Mods states, collection frame |
-| DC   | Design baseline C: interaction polish (338, 342, 339, 340) and flow lane (348–350) | done 2026-12-09 | [S46](sprints/done/S46/review.md) | 348 built but AC4 unobserved, 349 not built; carry over              |
+| DC   | Design baseline C: interaction polish (338, 342, 339, 340) and flow lane (348–350) | done 2026-12-09 | [S47](sprints/done/S47/review.md) | Polish in S46; flow lane 348, 349 finished in S47                    |
 | 12.5 | Sound export, A/V sync, options (304–310)                                          | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                         |
 | 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                        | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target        |
 | 12.7 | Packaging, licences, parity (316–319)                                              | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                             |
@@ -60,7 +60,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 
 ## Tech debt
 
-- Finish 348 (AC4, review) and build 349; broken links in `docs/requirements/done/{338,339,342,350}` (`npm run check:docs`). [S46 review](sprints/done/S46/review.md)
+- Broken links in `docs/requirements/done/{338,339,342,350}` (`npm run check:docs`). [S46 review](sprints/done/S46/review.md)
 - Fix the ten S37 review findings (TD-060 to TD-069); the module-failure contract of story 322 has no module doc (TD-063). [S37 review](sprints/done/S37/review.md)
 - Split the longest flow shard: the S36 gate's was 18.8 min, over the 15-min mark. [S36 review](sprints/done/S36/review.md)
 - R1Q2 demo pause/speed via a control channel (r1q2 has `pause`/`timescale`). [S36 review](sprints/done/S36/review.md)

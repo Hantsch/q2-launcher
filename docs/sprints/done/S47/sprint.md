@@ -1,6 +1,6 @@
 ---
 sprint: S47
-status: in-progress # planned | in-progress | done
+status: done # planned | in-progress | done
 branch: dev # set by /sprint
 milestone: design baseline C — flow lane (348, 349)
 ---
@@ -25,3 +25,8 @@ From the [solution review 2026-12-05](../architecture/2026-12-05-solution-review
 ## Regression gate
 
 <!-- Filled by `/sprint` phase 2b. -->
+
+- Ran on `2edd04a1`: `npm run check:runner` 2 min — red on a stale `LEGACY_SLEEP_ALLOWLIST` entry and two unformatted files (both story 349), fixed in `2edd04a1`; `watchlist-regex-host.test.ts` (timing, 572 ms vs 500) red once, green on rerun — flaky.
+- `npm run ui:flows -- --parallel=4` 187/206 in 33 min: the 19 reds were all `nav-mods` missing — the gate's `npm run build` had replaced `out/` with a release build, which has no dev-only modules. After `npm run build:dev` the 19 passed 19/19 in 2.5 min. Environment, not a regression.
+- `npm run ui:verify`: 62/62 screens, 0 axe violations.
+- Quarantine entries written: none (`quarantine.json` is `[]`).

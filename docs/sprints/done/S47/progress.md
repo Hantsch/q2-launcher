@@ -24,3 +24,6 @@
 - 2026-12-09 13:23 · 349 · review 1 · done
 - 2026-12-09 13:23 · 349 · story · done
 - 2026-12-09 13:24 · gate · e2e-all · started
+- 2026-12-09 13:30 · gate · e2e-all · started
+- 2026-12-09 14:10 · gate · failing-flows rerun · started
+- 2026-12-09 14:19 · gate · build:dev + failing-flows rerun · started
