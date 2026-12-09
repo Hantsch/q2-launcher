@@ -94,6 +94,7 @@ AC -> test: AC1 ChoiceCard.test.tsx (3 tests incl. tile) + design-reference.test
 Review 1 (default): FAIL on a dropped visible "Shipped icons" caption plus test/doc nits; fixed (caption restored, helper comment moved, ChoiceCard test strengthened + tile test, stale design-README gap removed) and re-verified.
 
 Decisions:
+
 - Radio input carries `aria-labelledby` (title) and `aria-describedby` (description/reason) so its accessible name is the title alone, as the criterion says.
 - Path note in the remove dialog sits in the card and is not selectable (kit API not widened).
 - The reference's disabled-card demo keeps a literal English reason, like neighbouring reference demos.

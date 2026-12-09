@@ -80,6 +80,7 @@ Commit message: `340: calm cvar rows, one action menu per controls row, bound ke
 Verification (narrow gate): typecheck, lint, build:dev, `vitest run --changed HEAD` (1760 tests), prettier, design scan, flow-select/wait-scan tests green; flows config-rows-calm, alias-rename-dialog, controls-subcategory, unsaved-diff, kit-control-sizes, grenade-rows-take-a-key, autorecord-setting, config-header-geometry OK. Review 1: PASS. AC1-AC4 proven by the named flow steps in `config-rows-calm.mjs` plus the unit tests named under Acceptance Tests, all ran green. No manual residue.
 
 Decisions:
+
 - Review finding "AC3 step checks only background-image": the step now also requires a background alpha below 0.5.
 - `SettingsTab` panel width `max-w-[1000px]` became `max-w-5xl` (DS-T5 arbitrary value on a changed line).
 - `areas.json` row config-settings was at the 12-flow limit: `tabs-keyboard` dropped from it (still selected by three other area rows), `config-rows-calm` added.
