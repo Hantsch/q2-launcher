@@ -48,12 +48,12 @@ Source: design review [2026-12-02 baseline](../design/reviews/2026-12-02-baselin
   - `src/renderer/src/components/ui/SegmentedControl.test.tsx`: two tests — "the chosen option is tinted, never flame-filled" (selected button's `className` contains `bg-flame-900/30` and `text-flame-200` and does not contain `bg-flame-500`; the unselected one contains neither tint nor fill) and "only the chosen option shows its check mark" (selected button's `svg` lacks `invisible`, the other's has it; `aria-pressed` true/false as today). Keep the two existing tests.
   - `docs/design/README.md`: in DS-T1 delete the "Gap: `SegmentedControl` paints … (open question 2)." sentence; in DS-N3 change "Which mode: `SegmentedControl`'s selected option." to "Which mode (`SegmentedControl`): flame-900 tint, flame-200 text and a check mark."; in `## Open questions` item 2 becomes "**Decided (story 339):** the selected segment uses the tab look (flame-900 tint, flame-200 text) plus a check mark; flame fill stays the one action."
   - `CHANGELOG.md` under `## Unreleased` → `### Changed`: "- Mode switches (Online/LAN, playback mode) show their choice as a tint, so only the main action glows."
-  Acceptance: `npx vitest run src/renderer/src/components/ui` green; `node scripts/design-scan.mjs` on the touched renderer files reports no new hit.
+    Acceptance: `npx vitest run src/renderer/src/components/ui` green; `node scripts/design-scan.mjs` on the touched renderer files reports no new hit.
 - **D2 — The real screens carry one flame fill.** Files:
   - new `scripts/lib/flame-fill.mjs`: `export async function flameFilledCount(locator)` — evaluates inside the scope element: resolve the flame-500 colour by appending a probe `div` with `style.backgroundColor = 'var(--color-flame-500)'` to `document.body`, read its computed `backgroundColor`, remove it; return the number of `button, [role="button"], a` descendants whose computed `backgroundColor` equals it.
   - `scripts/flows/servers-lan-mode.mjs`: after `step('AC1: the browser opens on Online')` add `step('the page header has no flame-filled control; PLAY is the one flame action')` — `flameFilledCount(page.getByTestId('page-header'))` must be 0 (throw with the count otherwise) and `page.getByTestId('actionbar-play')` must be visible.
   - `scripts/flows/replays-playback-mode.mjs`: after `await openDemos(page)` in the step "the Demos view shows integrated…", add the same check as its own `step(...)` (the switch shows integrated, so the selected option is the one that used to be flame-filled).
-  No `waitForTimeout`; use the existing `TIMEOUT_MS` waits. Acceptance: `npm run ui:flow -- servers-lan-mode` and `npm run ui:flow -- replays-playback-mode` green.
+    No `waitForTimeout`; use the existing `TIMEOUT_MS` waits. Acceptance: `npm run ui:flow -- servers-lan-mode` and `npm run ui:flow -- replays-playback-mode` green.
 
 ## Model Hints
 

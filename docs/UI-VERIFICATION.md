@@ -1584,9 +1584,12 @@ window focus fails until it is listed.
 
 Fixed-port fixture servers aside, everything a flow writes lives under its
 output root and every other fixture server binds port 0, which is why the
-groups can share one machine. Do not start two `ui:flows` invocations on the
-same root at once: the pinned flows and the parent's own `.ui-verify/` are
-not shared-safe.
+groups can share one machine. `ui:flows`, `verify:release` and `verify:linux`
+share one machine-wide run lock (`q2-launcher-run.lock` in `os.tmpdir()`,
+override with `Q2L_RUN_LOCK_DIR`; heartbeat 5 s, stale after 60 s). A second
+run waits and prints the holder; `ui:flow` (a single flow) and runs started
+inside a holder skip it, because the pinned flows and the parent's own
+`.ui-verify/` are not shared-safe.
 
 `scripts/flows/quarantine.json` lists flows that are known broken. Each entry
 has `flow` (a name in `scripts/flows/`), `reason`, `story` (the owning story or TD id;

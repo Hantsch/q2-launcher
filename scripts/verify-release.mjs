@@ -44,6 +44,8 @@
 // `--status` fetches, compares it with HEAD's tree and the base the run merged into, and exits 0 only when it still holds
 // (2 without a record) - it runs nothing else.
 //
+// Takes the machine-wide run lock (scripts/lib/run-lock.mjs) shared with ui:flows and verify:linux.
+//
 // Usage: npm run verify:release [-- --base=origin/main] | [-- --status]
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -51,6 +53,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { refuseOnNodeMismatch } from './lib/node-parity.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
+import { acquireRunLock } from './lib/run-lock.mjs'
 import { runnerEnv, runNpm } from './lib/runner-env.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import { buildRecord, statusVerdict } from './lib/verify-release-record.mjs'
@@ -121,11 +124,12 @@ function status() {
   return verdict.exitCode
 }
 
-function main() {
+async function main() {
   if (process.argv.includes('--status')) {
     process.exitCode = status()
     return
   }
+  await acquireRunLock({ command: 'npm run verify:release' })
   if (!refuseOnNodeMismatch({ root: REPO_ROOT })) {
     process.exitCode = 1
     return
@@ -282,4 +286,4 @@ function main() {
   process.exitCode = ok ? 0 : 1
 }
 
-main()
+await main()

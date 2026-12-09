@@ -52,7 +52,7 @@ Builds on story 348: `FLOW_WAIT_BUDGET_MS` (`scripts/lib/flow-wait-budget.mjs`),
 `scripts/flow-wait-scan.test.mjs` and its shrink-only `scripts/flow-wait-allowlist.json` must exist.
 
 1. **Gate verdict (D1)** — `confirmFailures` (`scripts/lib/flow-gate.mjs:245`) keeps re-running a
-   failed flow once, but a recovered flow is reported as flaky *and* fails the run (exit 1). Docs and
+   failed flow once, but a recovered flow is reported as flaky _and_ fails the run (exit 1). Docs and
    the `flows-all.mjs` usage header follow.
 2. **news-feed (D2)** — each phase's app instance gets its own base path on the one fixture server;
    each phase judges only its own instance's `/news/*` requests. Quarantine entry and TD-113/118 go.

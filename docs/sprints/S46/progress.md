@@ -22,3 +22,18 @@
 - 2026-12-09 10:26 · 348 · verify · started (re-run: hygiene fix, 8 flow slices)
 - 2026-12-09 10:34 · 348 · verify · blocked: AC4 flow lane unobservable (180s call cap), see story
 - 2026-12-09 10:34 · 348 · story · blocked: AC4 flow lane unobserved
+- 2026-12-09 10:35 · 350 · build · started
+- 2026-12-09 10:35 · 350 · D1 run lock library · started
+- 2026-12-09 10:41 · 350 · D1 run lock library · done
+- 2026-12-09 10:41 · 350 · D2 wiring, entry test, docs · started
+- 2026-12-09 10:42 · 350 · D2 wiring, entry test, docs · done
+- 2026-12-09 10:42 · 350 · D1 fix waiter owner race · started
+- 2026-12-09 10:43 · 350 · D1 fix waiter owner race · done
+- 2026-12-09 10:43 · 350 · verify · started
+- 2026-12-09 10:46 · 350 · verify · blocked: check:runner wait-scan, test-kit temp dirs, format
+- 2026-12-09 10:46 · 350 · D3 fix runner checks · started
+- 2026-12-09 10:49 · 350 · D3 fix runner checks · done
+- 2026-12-09 10:49 · 350 · verify · done
+- 2026-12-09 10:49 · 350 · review 1 · started
+- 2026-12-09 10:51 · 350 · review 1 · done
+- 2026-12-09 10:51 · 350 · story · done

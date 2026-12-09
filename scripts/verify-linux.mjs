@@ -6,8 +6,8 @@
 // Linux is an additional target: the result is GREEN or YELLOW, a failed or skipped check is a
 // `warning:` line and the exit code stays 0. Only a missing act or Docker exits 1, before anything runs.
 //
-// Takes ~40 min. Run it after the sprint's regression gate, and never concurrently with
-// `verify:release` - both use act's containers and Docker's resources.
+// Takes ~40 min. Run it after the sprint's regression gate. It takes the machine-wide run lock
+// (scripts/lib/run-lock.mjs) shared with ui:flows and verify:release.
 //
 // Usage: npm run verify:linux
 import { spawnSync } from 'node:child_process'
@@ -18,6 +18,7 @@ import yaml from 'js-yaml'
 import { dockerRunning, removeStaleActContainers, resolveAct } from './lib/act.mjs'
 import { buildLinuxWorkflowText } from './lib/build-linux-workflow.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
+import { acquireRunLock } from './lib/run-lock.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import {
   engineBuildActArgs,
@@ -58,7 +59,8 @@ function writeAppImageWorkflow(version, sha) {
   return file
 }
 
-function main() {
+async function main() {
+  await acquireRunLock({ command: 'npm run verify:linux' })
   const act = resolveAct()
   const docker = act !== null && dockerRunning()
   const problem = preflight({ act, docker })
@@ -149,4 +151,4 @@ function main() {
   process.exitCode = exitCode
 }
 
-main()
+await main()

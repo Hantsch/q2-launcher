@@ -93,12 +93,14 @@ Order: D1 (kit + unit tests + docs), then D2 (flow).
 - AC4 → e2e `scripts/flows/destructive-confirm-focus.mjs` › flow `destructive-confirm-focus` (D2). It asserts Cancel has focus in Remove installation and in Discard changes, and that Enter cancels both.
 
 ## Done
+
 Modal gains `initialFocus`; every `tone="danger"` ConfirmDialog opens with Cancel focused (primary unchanged); new flow `destructive-confirm-focus` proves Remove installation and Discard changes. DS-C3 rewritten as kept, one CHANGELOG Fixed line.
 
 Change type: fix
 Commit message: `fix(338): destructive confirms open with Cancel focused`
 
 Decisions:
+
 - `Modal` reads `initialFocus` through the existing sync ref so the open effect deps stay `[open, id]`.
 - "partly" dropped from the DS-C3 heading in `docs/design/README.md` since no other gap remained in that bullet.
 - Review's prettier finding (double blank line in `Modal.test.tsx`) fixed with `prettier --write`; the disabled-target fallback is untested (not an AC).

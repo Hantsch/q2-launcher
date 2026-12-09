@@ -181,6 +181,10 @@
     "literal": 2,
     "sleep": 1
   },
+  "lib/run-lock.mjs": {
+    "sleep": 2,
+    "elapsed": 2
+  },
   "lib/servers-flow.mjs": {
     "literal": 4
   },

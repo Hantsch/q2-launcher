@@ -6,6 +6,8 @@
 // Flows listed in scripts/flows/quarantine.json are expected to fail and do not break the run; see
 // lib/flow-gate.mjs for the rules.
 //
+// Takes the machine-wide run lock (scripts/lib/run-lock.mjs) shared with verify:release and verify:linux.
+//
 // Usage: `npm run ui:flows [-- <flow>... --affected[=<ref>] --tier=smoke|full --shard=i/n --timeout=<seconds> --repeat=<n> --parallel=<n> --no-confirm]`
 //   <flow>...         run only these flows; a name or a scripts/flows/<name>.mjs path
 //   --affected[=<ref>] also run the flows the diff against <ref> (default HEAD) plus untracked
@@ -47,6 +49,7 @@ import {
   shardRootName,
   unreportedResult,
 } from './lib/flow-parallel.mjs'
+import { acquireRunLock } from './lib/run-lock.mjs'
 import { selectAffected, tierFlows, validateTiers } from './lib/flow-select.mjs'
 import { loadFlowTree } from './lib/flow-tree.mjs'
 import { REPO_ROOT, UI_VERIFY_ROOT } from './lib/paths.mjs'
@@ -225,6 +228,7 @@ async function main() {
     return
   }
   const selected = shard ? selectShard(plan.names, shard.index, shard.count) : plan.names
+  await acquireRunLock({ command: `npm run ui:flows ${process.argv.slice(2).join(' ')}`.trim() })
   const entries = JSON.parse(readFileSync(join(flowsDir, 'quarantine.json'), 'utf8'))
   const sprintsDir = join(REPO_ROOT, 'docs', 'sprints')
   const current = currentSprint(listDirs(sprintsDir), listDirs(join(sprintsDir, 'done')))

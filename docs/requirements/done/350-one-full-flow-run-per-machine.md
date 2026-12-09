@@ -1,7 +1,7 @@
 ---
 id: 350
 title: One full flow run per machine at a time
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: debt # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-05
 ---
@@ -14,9 +14,9 @@ Today ([solution review 2026-12-05](../architecture/2026-12-05-solution-review.m
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — A full `npm run ui:flows`, `npm run verify:release` and `npm run verify:linux` take one machine-wide lock; a second run waits and says so.
-- [ ] **AC2** — A lock whose holder died frees itself (heartbeat, not pid); a unit test seeds a stale lock and sees it taken.
-- [ ] **AC3** — Two overlapping full runs serialise: a test starts two and sees the second wait.
+- [x] **AC1** — A full `npm run ui:flows`, `npm run verify:release` and `npm run verify:linux` take one machine-wide lock; a second run waits and says so.
+- [x] **AC2** — A lock whose holder died frees itself (heartbeat, not pid); a unit test seeds a stale lock and sees it taken.
+- [x] **AC3** — Two overlapping full runs serialise: a test starts two and sees the second wait.
 
 ## Open Questions
 
@@ -61,7 +61,7 @@ Order: D1 (library + its tests) → D2 (wiring + entry test + docs).
 
 ## Deliverables
 
-- [ ] **D1 — machine-wide run lock with a heartbeat, plus its tests.** New `scripts/lib/run-lock.mjs` and `scripts/lib/run-lock.test.mjs` (Vitest, `scripts/**/*.test.mjs` is in the unit lane). No existing lock helper in the repo to reuse.
+- [x] **D1 — machine-wide run lock with a heartbeat, plus its tests.** New `scripts/lib/run-lock.mjs` and `scripts/lib/run-lock.test.mjs` (Vitest, `scripts/**/*.test.mjs` is in the unit lane). No existing lock helper in the repo to reuse.
   - API: `export async function acquireRunLock({ command, env = process.env, dir = env.Q2L_RUN_LOCK_DIR ?? join(tmpdir(), 'q2-launcher-run.lock'), heartbeatMs = 5_000, staleMs = 60_000, pollMs = 1_000, log = console.log })` resolving to `{ release() }`. Env overrides `Q2L_RUN_LOCK_HEARTBEAT_MS` / `Q2L_RUN_LOCK_STALE_MS` for child-process tests.
   - Acquire: `mkdirSync(dir)` (no `recursive`) is the atomic claim; then write `owner.json` `{ token (randomUUID), command, pid, host, startedAt, heartbeatAt }`. A reader that finds the dir without a readable `owner.json` treats its age (dir mtime) as the heartbeat.
   - Wait: while taken and not stale, log once on entering the wait and then every 60 s: `run lock: waiting for <command> (pid <pid>, started <HH:MM:SS>) - <dir>`; log `run lock: acquired after <n>s` when it gets it after waiting.
@@ -78,7 +78,7 @@ Order: D1 (library + its tests) → D2 (wiring + entry test + docs).
     - "a run inside a lock holder does not take the lock again" — `env: { Q2L_RUN_LOCK_HELD: '1' }` returns at once with the lock held by someone else.
   - Children: `node --input-type=module -e "<import acquireRunLock via file URL; acquire; print; hold>"` — no new fixture script file.
 
-- [ ] **D2 — the three heavy runs take the lock; entry-point test; docs.** Uses `acquireRunLock` from `scripts/lib/run-lock.mjs` (D1) — no second lock code. Files: `scripts/flows-all.mjs`, `scripts/verify-release.mjs`, `scripts/verify-linux.mjs`, new `scripts/run-lock-entry.test.mjs`, `docs/UI-VERIFICATION.md`.
+- [x] **D2 — the three heavy runs take the lock; entry-point test; docs.** Uses `acquireRunLock` from `scripts/lib/run-lock.mjs` (D1) — no second lock code. Files: `scripts/flows-all.mjs`, `scripts/verify-release.mjs`, `scripts/verify-linux.mjs`, new `scripts/run-lock-entry.test.mjs`, `docs/UI-VERIFICATION.md`.
   - `flows-all.mjs` `main()`: after `plan.names` is non-empty and `selected` is computed, before the first `seed.mjs` / child spawn: `await acquireRunLock({ command: 'npm run ui:flows ' + args })`. The `--parallel` children inherit `Q2L_RUN_LOCK_HELD=1` through `{ ...process.env }` and skip it. The "nothing to run" exit takes no lock.
   - `verify-release.mjs` `main()`: right after the `--status` branch (which takes no lock), before fetch/merge-tree/snapshot: `await acquireRunLock({ command: 'npm run verify:release' })` (make `main` async if needed). Check that `runNpm`/`run` pass `process.env` through to the steps so they inherit the held flag; if `runnerEnv` replaces the env instead of merging, merge `Q2L_RUN_LOCK_HELD` in.
   - `verify-linux.mjs` `main()`: first statement, before `resolveAct()`/preflight: `await acquireRunLock({ command: 'npm run verify:linux' })`. Replace the header's "never concurrently with `verify:release`" advice with "takes the machine-wide run lock (scripts/lib/run-lock.mjs) shared with `ui:flows` and `verify:release`". Add one header line to the other two scripts saying the same.
@@ -101,4 +101,19 @@ Coverage: AC1 → D2 (+D1) · AC2 → D1 · AC3 → D1. No e2e line: no criterio
 
 ## Done
 
-<Leave empty. Filled by `/build <id>` after implementation.>
+Added `scripts/lib/run-lock.mjs`: a machine-wide run lock (directory claim in `os.tmpdir()`, worker-thread heartbeat, staleness by heartbeat only). `ui:flows` (any selected run), `verify:release` and `verify:linux` take it; a second run prints the holder and waits; runs inside a holder skip it via `Q2L_RUN_LOCK_HELD`. Docs in `docs/UI-VERIFICATION.md`.
+
+Change type: chore
+
+Commit message: `350: machine-wide run lock for ui:flows, verify:release, verify:linux`
+
+Verification (narrow gate): `npm run typecheck`, `npm run lint`, `npx vitest run --changed HEAD` green; `npm run check:runner` green after fixes (wait allowlist entry for `lib/run-lock.mjs`, test-kit temp dirs, prettier on four docs of stories 338/339/342/349). No e2e line mapped. Run via Windows node (WSL lacks the rollup binary). Review: PASS (default tier).
+AC -> test, all passed: AC1 `run-lock-entry.test.mjs` "each heavy run waits for the machine-wide lock"; AC2 `run-lock.test.mjs` "a lock whose heartbeat stopped is taken even though its pid is alive" (+ killed holder, blocked holder, two waiters); AC3 `run-lock.test.mjs` "two overlapping runs serialise and the second says it waits". No manual residue.
+
+Decisions:
+
+- Worker uses `execArgv: []`; owner.json is written atomically; waiter skips the waiting line for up to 2 s while a fresh claim has no readable owner.json yet.
+- Wait-scan allowlist holds counts only, so `lib/run-lock.mjs` got `{sleep: 2, elapsed: 2}` without a reason field.
+- Unfixed review notes (accepted): two-waiters test is probabilistic; tiny rename-aside window; Ctrl-C leaves the lock until stale (~60 s); no CHANGELOG entry (nothing user-visible).
+
+tiers: D 3 / hard 1 · review default · cycles 1 · agents 5
