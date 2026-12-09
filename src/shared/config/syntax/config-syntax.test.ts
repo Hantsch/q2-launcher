@@ -435,8 +435,8 @@ describe('tokenizeConfigText - a [q2l ...] metadata tail is part of its comment 
   })
 })
 
-describe('tokenizeConfigText - performance', () => {
-  it('tokenizes a ~2000 line synthetic config well under a loose bound', () => {
+describe('tokenizeConfigText - large input', () => {
+  it('tokenizes a ~2000 line synthetic config line for line', () => {
     const block = [
       'set sensitivity 3',
       'set crosshair 1 // pick a crosshair',
@@ -452,12 +452,9 @@ describe('tokenizeConfigText - performance', () => {
     const text = lines.join('\r\n')
     expect(lines.length).toBeGreaterThanOrEqual(2000)
 
-    const start = performance.now()
     const result = tokenizeConfigText(text)
-    const elapsed = performance.now() - start
 
     expect(result.length).toBe(lines.length)
-    expect(elapsed).toBeLessThan(500)
 
     // Guards the fixture's own 'bind s +back' line - +back must classify as
     // plusCommand, not silently regress to text.

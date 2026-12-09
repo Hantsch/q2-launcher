@@ -8,3 +8,15 @@
 - 2026-12-09 17:15 · 352 · review 1 · started
 - 2026-12-09 17:17 · 352 · review 1 · done
 - 2026-12-09 17:17 · 352 · story · done
+- 2026-12-09 17:18:02 · 354 · build · started
+- 2026-12-09 17:18:32 · 354 · D1 main-process gate tests · started
+- 2026-12-09 17:20:05 · 354 · D1 main-process gate tests · done
+- 2026-12-09 17:20:05 · 354 · D2 shared perf moves · started
+- 2026-12-09 17:22:04 · 354 · D2 shared perf moves · done
+- 2026-12-09 17:22:04 · 354 · D3 elapsed-time scan · started
+- 2026-12-09 17:24:08 · 354 · D3 elapsed-time scan · done
+- 2026-12-09 17:24:08 · 354 · verify · started
+- 2026-12-09 17:27:12 · 354 · verify · done
+- 2026-12-09 17:27:12 · 354 · review 1 · started
+- 2026-12-09 17:28:27 · 354 · review 1 · done
+- 2026-12-09 17:28:27 · 354 · story · done

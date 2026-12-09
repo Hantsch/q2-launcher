@@ -22,7 +22,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "typecheck:node": "tsc -p tsconfig.node.json --noEmit",
     "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error && node scripts/elapsed-time-scan.mjs",
     "test": "vitest run",
     "check:runner": "node scripts/check-runner.mjs",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm test",

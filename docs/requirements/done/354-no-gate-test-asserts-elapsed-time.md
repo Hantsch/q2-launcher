@@ -1,7 +1,7 @@
 ---
 id: 354
 title: No gate test asserts elapsed time
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: debt # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-09
 ---
@@ -10,14 +10,14 @@ created: 2026-12-09
 
 As the maintainer I need no blocking unit test to compare elapsed wall-clock time against a number, so a loaded machine never reddens the gate.
 
-Today ([solution review 2026-12-09](../architecture/2026-12-09-solution-review.md)): `watchlist-regex-host.test.ts` failed once at 572 ms vs 500 ms (TD-120). Six non-perf tests share the shape: `src/main/modules/servers/watchlist-regex-host.test.ts:40`, `src/shared/config/syntax/config-syntax.test.ts:458`, `src/shared/demos/dm2-frames.test.ts:444`, `src/shared/demos/mvd2-frames.test.ts:298`, `src/shared/replays/name-template.test.ts:361`, `src/shared/demos/dm2-roster.test.ts:199`. `.oxlintrc.json` has no elapsed-time rule.
+Today ([solution review 2026-12-09](../../architecture/2026-12-09-solution-review.md)): `watchlist-regex-host.test.ts` failed once at 572 ms vs 500 ms (TD-120). Six non-perf tests share the shape: `src/main/modules/servers/watchlist-regex-host.test.ts:40`, `src/shared/config/syntax/config-syntax.test.ts:458`, `src/shared/demos/dm2-frames.test.ts:444`, `src/shared/demos/mvd2-frames.test.ts:298`, `src/shared/replays/name-template.test.ts:361`, `src/shared/demos/dm2-roster.test.ts:199`. `.oxlintrc.json` has no elapsed-time rule.
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Each of the six assertions proves its cost deterministically (iterations, calls, a hang detector) or moves into a `*.perf.test.ts` file the default `npm test` excludes.
-- [ ] **AC2** — `npm run lint` fails on a seeded `Date.now() - start` / `performance.now() - t0` comparison in a non-perf test file (the test-gates rule), and passes on a perf file.
-- [ ] **AC3** — A search for `(Date|performance)\.now\(\)\s*-` compared against a number in `src/**/*.test.ts` outside `*.perf.test.ts` returns nothing.
-- [ ] **AC4** — TD-120 is removed from `docs/TECH-DEBT.md`.
+- [x] **AC1** — Each of the six assertions proves its cost deterministically (iterations, calls, a hang detector) or moves into a `*.perf.test.ts` file the default `npm test` excludes.
+- [x] **AC2** — `npm run lint` fails on a seeded `Date.now() - start` / `performance.now() - t0` comparison in a non-perf test file (the test-gates rule), and passes on a perf file.
+- [x] **AC3** — A search for `(Date|performance)\.now\(\)\s*-` compared against a number in `src/**/*.test.ts` outside `*.perf.test.ts` returns nothing.
+- [x] **AC4** — TD-120 is removed from `docs/TECH-DEBT.md`.
 
 ## Open Questions
 
@@ -52,7 +52,7 @@ No systems doc changes behaviour; no UI; no changelog entry (internal).
 
 ## Deliverables
 
-- [ ] D1 — **Main-process gate tests prove cost without a clock; TD-120 gone.**
+- [x] D1 — **Main-process gate tests prove cost without a clock; TD-120 gone.**
       `src/main/modules/servers/watchlist-regex-host.test.ts` (test "resolves a catastrophic-backtracking
       pattern too-slow within the budget plus slack", ~line 32-41): delete `started`/`elapsed` and the
       `toBeLessThan(budgetMs + 400)` line; keep `expect(result).toEqual({ ok: false, reason: 'too-slow' })`;
@@ -64,7 +64,7 @@ No systems doc changes behaviour; no UI; no changelog entry (internal).
       10 chunks × 60 ms exceeds the 250 ms stall budget. Delete the TD-120 row from `docs/TECH-DEBT.md`.
       Acceptance: both files pass `npx vitest run <file>`; `grep -nE "(Date|performance)\.now\(\)\s*-\s*[a-z]" `
       on both returns nothing; `grep -n TD-120 docs/TECH-DEBT.md` returns nothing; `npm run check:docs` passes.
-- [ ] D2 — **Shared-layer speed budgets move to the perf lane.** For each, create a sibling
+- [x] D2 — **Shared-layer speed budgets move to the perf lane.** For each, create a sibling
       `*.perf.test.ts` (the vitest default config already excludes `**/*.perf.test.*`; `vitest.perf.config.ts`
       includes `src/**/*.perf.test.ts`) holding the budget unchanged, and leave no `performance.now()` in
       the gate file:
@@ -87,7 +87,7 @@ No systems doc changes behaviour; no UI; no changelog entry (internal).
     on the five gate files passes; `npx vitest run --config vitest.perf.config.ts src/shared` lists and
     passes the five perf files; grep `(Date|performance)\.now\(\)\s*-` on the five gate files returns
     nothing.
-- [ ] D3 — **`npm run lint` fails on elapsed time in a gate test.** Pure module
+- [x] D3 — **`npm run lint` fails on elapsed time in a gate test.** Pure module
       `scripts/lib/elapsed-time-scan.mjs` exporting `findElapsedTime(files)` (`files` = `{relPath: source}`,
       returns `[{file, line}]`), mirroring the shape of `scripts/lib/flow-wait-scan.mjs`
       (`findWaitViolations`): line-by-line regex, comment lines skipped, match
@@ -135,9 +135,11 @@ Review: → default
 
 ## Done
 
-<Leave empty. Filled by `/build <id>` after implementation:
-
-- Short summary (2–5 lines): what was done.
-- `Change type: feat | fix | perf | refactor | test | docs | build | ci | chore` — decides the release bump.
-- Commit message (1–2 lines, keywords are enough).
-- Verification: build/test/lint result + review outcome; open points/blockers, if any.>
+Six gate tests lost their wall-clock bounds (plus fetcher.test.ts as the seventh); five speed budgets moved unchanged into `*.perf.test.ts` siblings. `scripts/elapsed-time-scan.mjs` is chained into `npm run lint`; TD-120 is removed.
+Change type: test
+Commit: 354: no gate test asserts elapsed time; elapsed-time scan in lint, budgets to perf lane
+Verification: narrow gate `npx vitest run --changed HEAD` (via powershell) was red only on `architecture.test.ts` (tsconfig.web exclude pin) and `test-kit.test.mjs` (own temp dir); both fixed, rerun green with `elapsed-time-scan.test.mjs`; `npm run lint` and `npm run typecheck` pass; perf files pass under `vitest.perf.config.ts`. e2e-story not applicable (no UI). Clean review: no blockers.
+AC1-AC3 -> tests named under Acceptance Tests, passed. AC4: `grep -n TD-120 docs/TECH-DEBT.md` returns nothing.
+Open point: `npm run check:docs` fails on a broken link in `docs/requirements/done/352-...md` (`../architecture/...` should be `../../architecture/...`), not from this story.
+Decisions: fetcher test keeps file-equality + hit count with the 10x60ms > 250ms arithmetic in a comment (fixture has no write counter); `dm2-roster.perf.test.ts` added to `tsconfig.web.json` exclude and the `architecture.test.ts` pin (uses node:fs); scan test uses the kit's `makeTempDirSync`.
+tiers: D 3 / hard 0 · review default · cycles 0 · agents 4

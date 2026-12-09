@@ -281,20 +281,17 @@ describe('downloadPackage', () => {
 
   it('a slow but progressing transfer is not cut off: the budget is a stall timeout, not wall clock', async () => {
     const good = randomBytes(4000)
-    // 10 chunks, 60ms apart: ~600ms of transfer against a 250ms budget. A wall-clock timeout
-    // would kill this; a stall timeout must not, because bytes never stop arriving.
+    // 10 chunks x 60ms exceeds the 250ms budget, so a wall-clock timeout would kill this; a
+    // stall timeout must not, because bytes never stop arriving.
     const url = route('/slow.zip', trickles(good, 400, 60))
 
-    const started = Date.now()
     const result = verified(
       await downloadPackage(
         pkg({ url, sizeBytes: good.byteLength, sha256: sha256(good) }),
         options({ stallTimeoutMs: 250 }),
       ),
     )
-    const elapsed = Date.now() - started
 
-    expect(elapsed).toBeGreaterThan(250)
     expect(await readFile(result.path)).toEqual(good)
     expect(hits.get('/slow.zip')).toBe(1)
   })

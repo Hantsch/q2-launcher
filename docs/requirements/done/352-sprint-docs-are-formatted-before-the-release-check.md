@@ -10,7 +10,7 @@ created: 2026-12-09
 
 As the maintainer I need what a sprint writes after its regression gate (review, roadmap, tech debt) to be formatted before it is committed, so the release check never needs a fix commit for formatting.
 
-Today ([solution review 2026-12-09](../architecture/2026-12-09-solution-review.md)): `3bdff629`, `08a4426b`, `486d8d52` are `fix from release check` commits that only reformat docs written in phase 3; `format:check` runs in the gate before those docs exist, `core.hooksPath` is unset, `docs/` is not in `.prettierignore`.
+Today ([solution review 2026-12-09](../../architecture/2026-12-09-solution-review.md)): `3bdff629`, `08a4426b`, `486d8d52` are `fix from release check` commits that only reformat docs written in phase 3; `format:check` runs in the gate before those docs exist, `core.hooksPath` is unset, `docs/` is not in `.prettierignore`.
 
 ## Acceptance Criteria
 
