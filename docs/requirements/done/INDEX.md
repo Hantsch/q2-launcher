@@ -441,3 +441,4 @@ second roadmap.
 - 339 — Segmented controls stop competing with the primary action · S46 · selected segment uses tint + check mark; flame fill stays the one action
 - 340 — Cvar and bind rows are calm · S46 · two-column cvar rows, one action menu per controls row, neutral bound-key tint
 - 348 — The flow lane has one wait budget and a guard that keeps local ones out · S47 · FLOW_WAIT_BUDGET_MS set by withApp, generic 8 s waits migrated, shrink-only scan guards new local waits
+- 349 — The quarantined and recently flaky flows are fixed at their cause · S47 · confirmation-pass recovery fails the run, news-feed/demo-file-actions/timeline-burst assert causes not clocks, quarantine empty, each flow 10/10 under --repeat=10.

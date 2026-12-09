@@ -52,9 +52,6 @@
     "literal": 2,
     "sleep": 1
   },
-  "flows/replays-demo-file-actions.mjs": {
-    "sleep": 2
-  },
   "flows/replays-extra-folders.mjs": {
     "literal": 1
   },
@@ -122,11 +119,6 @@
   },
   "flows/replays-stop.mjs": {
     "literal": 7,
-    "sleep": 1
-  },
-  "flows/replays-timeline-burst.mjs": {
-    "literal": 2,
-    "elapsed": 1,
     "sleep": 1
   },
   "flows/replays-timeline-optimistic.mjs": {

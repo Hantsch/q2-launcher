@@ -32,9 +32,12 @@
 // `Q2L_UI_ENGINE_LEVERS_FILE` may name a JSON `{commandDelayMs, outputBurstMs}` read at stub start
 // (it wins over the env vars): a flow rewrites it between demos.
 //
-// Story 185 D3: `Q2L_UI_ENGINE_LOG_FLUSH_MS=N` buffers only the logfile appends and writes them in one
-// burst every N ms (Q2PRO's buffered logfile; stdout is untouched), and stamps each command-log line
-// with ` @<epoch ms>` so a flow can time when a command actually ran. Unset: nothing changes.
+// `Q2L_UI_ENGINE_LOG_FLUSH_MS=N` buffers only the logfile appends and writes them in one
+// burst every N ms (Q2PRO's buffered logfile; stdout is untouched). With it set, each command-log line
+// is stamped ` #<n>`: the number of guard lines (unacknowledged seqs) in the `q2l_ctl.cfg` read whose
+// text ran the command - 0 for a command no control-file read ran (argv, keys file, Linux stdin). While
+// the file named by `Q2L_UI_ENGINE_LOG_HOLD_FILE` exists a flush writes nothing: held lines stay queued
+// in order, so no ACK is readable until the file is gone. Unset: nothing changes (story 185).
 //
 // Lifetime: `stub-engine.json` next to this file (written by the fixture) gives `demoMs` and
 // `lifetimeMs`; the stub also exits when the file named by `Q2L_UI_ENGINE_QUIT_FILE` appears (a
@@ -48,6 +51,8 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+// The fixture copies this helper next to the stub, wherever the stub itself is installed.
+const { guardedSeqCount } = require('./stub-control-seqs.cjs')
 
 const FRAME_MS = 16
 const MAX_LINES_PER_FRAME = 1000
@@ -93,6 +98,12 @@ const LOG_FLUSH_MS =
   Number(process.env.Q2L_UI_ENGINE_LOG_FLUSH_MS) > 0
     ? Number(process.env.Q2L_UI_ENGINE_LOG_FLUSH_MS)
     : 0
+const LOG_HOLD_FILE = process.env.Q2L_UI_ENGINE_LOG_HOLD_FILE || ''
+const CONTROL_CFG = 'q2l_ctl.cfg'
+/** Stub-internal console line appended after a control-file read's text: that read's scope ends. */
+const CONTROL_READ_END = '__q2l_stub_control_read_end'
+/** Guard lines in the control-file read whose text is running now; 0 outside any read. */
+let controlReadSeqs = 0
 /** Logfile appends held back by LOG_FLUSH_MS until the next flush. */
 const heldLog = []
 /** Commands held back by COMMAND_DELAY_MS: `{ dueAt, text, front }`, in arrival order. */
@@ -215,6 +226,7 @@ function print(text) {
 }
 
 function flushLog() {
+  if (LOG_HOLD_FILE && fs.existsSync(LOG_HOLD_FILE)) return
   while (heldLog.length > 0) {
     const { file, line } = heldLog.shift()
     appendLog(file, line)
@@ -255,7 +267,7 @@ function logWindow(tokens) {
 function logCommand(tokens) {
   if (!COMMAND_LOG) return
   try {
-    const suffix = LOG_FLUSH_MS > 0 ? ` @${Date.now()}` : ''
+    const suffix = LOG_FLUSH_MS > 0 ? ` #${controlReadSeqs}` : ''
     fs.appendFileSync(COMMAND_LOG, `${tokens.join(' ')}${suffix}\n`)
   } catch {
     // a missing log dir only loses the record, never the command
@@ -333,6 +345,14 @@ function execFile(name) {
       text = fs.readFileSync(path.join(dir, name), 'utf8')
     } catch {
       continue // missing, or mid-rename by the launcher: the loop re-execs it a few frames later
+    }
+    if (LOG_FLUSH_MS > 0 && name === CONTROL_CFG) {
+      // Inserted text runs before anything already buffered, and each guard's branch and the command
+      // cfg it execs are inserted in front of the remaining lines too - so everything this read runs
+      // happens before CONTROL_READ_END, and no later read can stamp it.
+      controlReadSeqs = guardedSeqCount(text)
+      insertText(`${text}\n${CONTROL_READ_END}`)
+      return
     }
     insertText(text)
     return
@@ -456,6 +476,9 @@ function execLine(raw) {
   if (tokens.length === 0) return
   const [cmd, ...args] = tokens
   switch (cmd.toLowerCase()) {
+    case CONTROL_READ_END:
+      controlReadSeqs = 0
+      return
     case 'set':
     case 'seta':
       if (args.length >= 2) {

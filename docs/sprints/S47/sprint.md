@@ -14,7 +14,7 @@ From the [solution review 2026-12-05](../architecture/2026-12-05-solution-review
 ## Stories (in build order)
 
 - [x] 348 — The flow lane has one wait budget and a guard that keeps local ones out
-- [ ] 349 — The quarantined and recently flaky flows are fixed at their cause
+- [x] 349 — The quarantined and recently flaky flows are fixed at their cause
 
 ## Notes
 

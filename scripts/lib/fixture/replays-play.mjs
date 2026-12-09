@@ -98,6 +98,11 @@ function writeStubEngine(root, executablePath, { lifetimeMs = 400, engine } = {}
     lifetimeMs,
     ...(engine ? { engine } : {}),
   })
+  // The stub requires this helper from its own directory, which is `root` in every branch below.
+  copyFileRetrying(
+    join(REPO_ROOT, 'scripts', 'lib', 'stub-control-seqs.cjs'),
+    join(root, 'stub-control-seqs.cjs'),
+  )
   if (process.platform === 'win32' && engine === 'r1q2') {
     // R1Q2's argv starts with `-nopathcheck`, which node.exe rejects as its own option, so the
     // `+set.js` trick cannot run it: a compiled wrapper hands the raw command line to node instead.

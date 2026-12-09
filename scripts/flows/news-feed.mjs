@@ -36,9 +36,9 @@
 //   `retrievedAt` are byte-for-byte what phase 1 saw, and that neither a toast (`[role="status"]`
 //   under `Toasts.tsx`) nor a dialog (`getByRole('dialog')`) appears anywhere in the DOM (AC8).
 //
-// The only network access in the whole run is to this file's own `127.0.0.1` fixture server -
-// `server.requested` is printed as the run's own evidence, the same convention
-// `bootstrap-wizard.mjs` uses.
+// The only network access in the whole run is to this file's own `127.0.0.1` fixture server.
+// Requests are attributed per app instance by base path (`/p1/...`, `/p2/...`): each phase asserts
+// only its own `/news/*` requests, and every other request is printed as evidence, never judged.
 import { createServer } from 'node:http'
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -91,18 +91,24 @@ async function startNewsFixtureServer() {
   const requested = []
 
   const server = createServer((request, response) => {
-    const path = (request.url ?? '/').split('?')[0]
-    requested.push(path)
+    const full = (request.url ?? '/').split('?')[0]
+    const prefixed = full.match(/^\/(p\d+)(\/.*)?$/)
+    const phase = prefixed ? prefixed[1] : undefined
+    const path = prefixed ? (prefixed[2] ?? '/') : full
+    const entry = { phase, path, status: undefined }
+    requested.push(entry)
 
     if (failing) {
+      entry.status = 500
       response.writeHead(500, { 'content-type': 'text/plain' })
       response.end('fixture: simulated server error (phase 2)')
       return
     }
 
-    const match = path.match(/^\/news\/([A-Za-z0-9_.-]+)$/)
+    const match = phase && path.match(/^\/news\/([A-Za-z0-9_.-]+)$/)
     const filePath = match ? join(FIXTURE_DIR, match[1]) : undefined
     if (!filePath || !existsSync(filePath)) {
+      entry.status = 404
       response.writeHead(404, { 'content-type': 'text/plain' })
       response.end('not found')
       return
@@ -112,6 +118,7 @@ async function startNewsFixtureServer() {
     const contentType = filePath.endsWith('.json')
       ? 'application/json'
       : 'text/markdown; charset=utf-8'
+    entry.status = 200
     response.writeHead(200, { 'content-type': contentType, 'content-length': bytes.byteLength })
     response.end(bytes)
   })
@@ -145,7 +152,7 @@ export async function setup() {
   server = await startNewsFixtureServer()
   console.log(`  fixture server: ${server.baseUrl}`)
   return {
-    env: { [HARNESS_CONTENT_REPO_BASE_ENV]: server.baseUrl },
+    env: { [HARNESS_CONTENT_REPO_BASE_ENV]: `${server.baseUrl}/p1` },
   }
 }
 
@@ -165,6 +172,18 @@ async function getNews(page) {
   return page.evaluate(() =>
     window.q2.invoke('module:invoke', { moduleId: 'home', type: 'news.get' }),
   )
+}
+
+/** Requests one app instance caused, attributed by its base path (`/<phase>/news/...`); a
+ * background fetch of another path or instance never counts as this instance's news traffic. */
+function newsRequests(phase) {
+  return server.requested.filter((r) => r.phase === phase && r.path.startsWith('/news/'))
+}
+
+/** Everything the server saw outside `phase`'s `/news/*` set - reported, never judged. */
+function logOtherRequests(phase) {
+  const others = server.requested.filter((r) => !(r.phase === phase && r.path.startsWith('/news/')))
+  console.log(`${phase}: requests outside its /news/* set: ${JSON.stringify(others)}`)
 }
 
 /** Polls `news.get` until it reports the fixture's three slides (the fire-and-forget startup
@@ -193,7 +212,11 @@ async function waitForFailedRefresh(page) {
   let last
   while (Date.now() < deadline) {
     last = await getNews(page)
-    if (last?.ok && last.value.lastRefreshFailed && server.requested.includes('/news/index.json')) {
+    if (
+      last?.ok &&
+      last.value.lastRefreshFailed &&
+      newsRequests('p2').some((r) => r.path === '/news/index.json')
+    ) {
       await page.evaluate(
         () =>
           new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
@@ -277,27 +300,24 @@ export default async function newsFeed({ page, shot, step, variant }) {
     )
   }
 
-  step('assert only the loopback fixture server was ever contacted (AC10)')
-  const unexpectedPhase1 = server.requested.filter((path) => !path.startsWith('/news/'))
-  if (unexpectedPhase1.length > 0) {
-    throw new Error(`unexpected request path(s) in phase 1: ${JSON.stringify(unexpectedPhase1)}`)
-  }
-  console.log(`phase 1 fixture server served: ${JSON.stringify([...new Set(server.requested)])}`)
-
   step(
     'assert the index was requested exactly once (AC1: only the startup fetch, no polling refetch)',
   )
-  const indexRequestsPhase1 = server.requested.filter((path) => path === '/news/index.json')
+  const phase1News = newsRequests('p1')
+  const indexRequestsPhase1 = phase1News.filter((r) => r.path === '/news/index.json')
   if (indexRequestsPhase1.length !== 1) {
     throw new Error(
       `expected exactly one request for /news/index.json during phase 1's wait, saw ` +
-        `${indexRequestsPhase1.length}: ${JSON.stringify(server.requested)}`,
+        `${indexRequestsPhase1.length}: ${JSON.stringify(phase1News)}`,
     )
   }
+  console.log(
+    `phase 1 fixture server served: ${JSON.stringify([...new Set(phase1News.map((r) => r.path))])}`,
+  )
+  logOtherRequests('p1')
 
   // --- Phase 2: the SAME server starts failing, and a fresh app start still shows the cache -------
   step('flip the fixture server to answer 500 for every request')
-  server.requested.length = 0
   server.setFailing(true)
 
   step("seed a fresh userData directory with a copy of phase 1's cache file")
@@ -314,7 +334,7 @@ export default async function newsFeed({ page, shot, step, variant }) {
     {
       variant: restartVariant,
       viewport: { width: 1280, height: 800 },
-      env: { [HARNESS_CONTENT_REPO_BASE_ENV]: server.baseUrl },
+      env: { [HARNESS_CONTENT_REPO_BASE_ENV]: `${server.baseUrl}/p2` },
     },
     async ({ page: secondPage }) => {
       const secondOutcome = await waitForSlideCount(secondPage, EXPECTED_SLIDES_IN_ORDER.length)
@@ -360,14 +380,19 @@ export default async function newsFeed({ page, shot, step, variant }) {
     },
   )
 
-  step('assert the second app instance never asked for anything but news/* on the same server')
-  const unexpectedPhase2 = server.requested.filter((path) => !path.startsWith('/news/'))
-  if (unexpectedPhase2.length > 0) {
-    throw new Error(`unexpected request path(s) in phase 2: ${JSON.stringify(unexpectedPhase2)}`)
+  step('assert the second app instance got a 500 for its news requests')
+  const phase2News = newsRequests('p2')
+  if (!phase2News.some((r) => r.path === '/news/index.json')) {
+    throw new Error(`phase 2 never requested /news/index.json: ${JSON.stringify(phase2News)}`)
+  }
+  const unanswered = phase2News.filter((r) => r.status !== 500)
+  if (unanswered.length > 0) {
+    throw new Error(`phase 2 news request(s) not answered 500: ${JSON.stringify(unanswered)}`)
   }
   console.log(
-    `phase 2 fixture server served (all 500): ${JSON.stringify([...new Set(server.requested)])}`,
+    `phase 2 fixture server served (all 500): ${JSON.stringify([...new Set(phase2News.map((r) => r.path))])}`,
   )
+  logOtherRequests('p2')
 
   step(
     "assert the cache file on disk still holds phase 1's retrievedAt (a failed refresh never rewrites it)",

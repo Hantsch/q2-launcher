@@ -327,13 +327,16 @@ describe('confirmation pass', () => {
     expect(await confirmFailures(green, never)).toBe(green)
   })
 
-  test('a flow that fails then passes is flaky, one failing twice fails the run', async () => {
+  test('a flow that passes only on the confirmation run is reported flaky and fails the run', async () => {
     const flaky = await confirmFailures(result(['c']), async () => result([]))
     const lines = summaryLines(flaky, flaky.total, 5)
     expect(lines).toContain('4/5 flows passed in 5s')
     expect(lines).toContain('flaky: c')
-    expect(flaky.ok).toBe(true)
-    expect(exitStatus(flaky)).toBe(0)
+    expect(lines).toContain(
+      'flaky: c failed, then passed on the confirmation run — fix it at its cause',
+    )
+    expect(flaky.ok).toBe(false)
+    expect(exitStatus(flaky)).toBe(1)
 
     const broken = await confirmFailures(result(['c']), async () => result(['c']))
     expect(broken.ok).toBe(false)

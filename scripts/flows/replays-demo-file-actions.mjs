@@ -55,6 +55,21 @@ function readRevealedPaths() {
   }
 }
 
+async function waitForRevealCount(count) {
+  const deadline = Date.now() + FLOW_WAIT_BUDGET_MS
+  let seen = readRevealedPaths()
+  while (seen.length < count) {
+    if (Date.now() > deadline) {
+      throw new Error(
+        `replays-demo-file-actions: expected ${count} revealed paths within ${FLOW_WAIT_BUDGET_MS}ms, saw ${seen.length}`,
+      )
+    }
+    await new Promise((resolve) => setTimeout(resolve, 75))
+    seen = readRevealedPaths()
+  }
+  return seen
+}
+
 export default async function replaysDemoFileActions({ page, app, shot, step }) {
   if (!vendoredExtractorExists()) {
     throw new Error(
@@ -74,8 +89,7 @@ export default async function replaysDemoFileActions({ page, app, shot, step }) 
   await detail.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const beforeReveal = readRevealedPaths().length
   await detail.getByTestId('replays-demo-reveal').click({ timeout: TIMEOUT_MS })
-  await page.waitForTimeout(200)
-  const afterLooseReveal = readRevealedPaths()
+  const afterLooseReveal = await waitForRevealCount(beforeReveal + 1)
   if (afterLooseReveal.length !== beforeReveal + 1) {
     throw new Error(
       `replays-demo-file-actions: expected exactly one new revealed path, got ${afterLooseReveal.length - beforeReveal}`,
@@ -116,8 +130,7 @@ export default async function replaysDemoFileActions({ page, app, shot, step }) 
   await detail.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const beforeZipReveal = readRevealedPaths().length
   await detail.getByTestId('replays-demo-reveal').click({ timeout: TIMEOUT_MS })
-  await page.waitForTimeout(200)
-  const afterZipReveal = readRevealedPaths()
+  const afterZipReveal = await waitForRevealCount(beforeZipReveal + 1)
   const lastZipRevealed = afterZipReveal[afterZipReveal.length - 1]
   if (afterZipReveal.length !== beforeZipReveal + 1 || !lastZipRevealed.endsWith('pack.zip')) {
     throw new Error(

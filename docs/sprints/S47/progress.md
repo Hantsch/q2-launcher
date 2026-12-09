@@ -5,3 +5,21 @@
 - 2026-12-09 12:50 · 348 · review 1 · started
 - 2026-12-09 12:51 · 348 · review 1 · done
 - 2026-12-09 12:51 · 348 · story · done
+- 2026-12-09 12:52 · 349 · build · started
+- 2026-12-09 12:53 · 349 · D1 gate verdict · started
+- 2026-12-09 12:54 · 349 · D1 gate verdict · done
+- 2026-12-09 12:54 · 349 · D2 news-feed · started
+- 2026-12-09 12:55 · 349 · D2 news-feed · done
+- 2026-12-09 12:55 · 349 · D3 replays-demo-file-actions · started
+- 2026-12-09 12:56 · 349 · D3 replays-demo-file-actions · done
+- 2026-12-09 12:56 · 349 · D4 timeline-burst · started
+- 2026-12-09 13:01 · 349 · D4 timeline-burst · done
+- 2026-12-09 13:01 · 349 · D5 repeat proof · started
+- 2026-12-09 13:04 · 349 · D5 repeat proof · blocked: news-feed --repeat=10 moved to background at 180s, stopped, not observed
+- 2026-12-09 13:04 · 349 · D5 repeat proof (orchestrator) · started
+- 2026-12-09 13:20 · 349 · D5 repeat proof · done: 3 flows x 10/10 green
+- 2026-12-09 13:20 · 349 · verify · started
+- 2026-12-09 13:21 · 349 · review 1 · started
+- 2026-12-09 13:22 · 349 · verify · done
+- 2026-12-09 13:23 · 349 · review 1 · done
+- 2026-12-09 13:23 · 349 · story · done

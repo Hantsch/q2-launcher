@@ -1,10 +1,13 @@
-// Story 185 D3: AC2 through the real click path. The stub's logfile is buffered the way Q2PRO's is
-// (`Q2L_UI_ENGINE_LOG_FLUSH_MS=1500`: one burst every 1.5 s), so an ACK only becomes readable to the
-// launcher at a flush. Three quick clicks on the timeline's +10 s control must all reach the engine
-// at once - in click order, each exactly once - instead of queueing behind ACKs (3 x 1500 ms). The
-// stub stamps each command-log line with ` @<epoch ms>` when the knob is set.
+// The timeline's +10 s control pipelines: three quick clicks all reach the engine - in click order,
+// each exactly once - without queueing behind ACKs. Proved by a count, not a clock: on Windows every
+// unacknowledged command is one guard line in `q2l_ctl.cfg`, and the stub (`stub-engine.cjs`, with
+// `Q2L_UI_ENGINE_LOG_FLUSH_MS` set) stamps each command-log line ` #<n>` with the guard lines of the
+// control-file read that ran it. While `Q2L_UI_ENGINE_LOG_HOLD_FILE` exists the stub's logfile writes
+// nothing, so no ACK is readable: a channel that waits for each ACK never has more than one guard line
+// in the file, so the third seek's stamp stays 1; a pipelining one shows 3.
 //
 // Selectors: same as `replays-timeline` (`replays-timeline-{forward,seek,position}`).
+import { rmSync, writeFileSync } from 'node:fs'
 import {
   REPLAYS_PLAY_CTF_DEMO,
   REPLAYS_TIMELINE_VARIANT,
@@ -19,32 +22,42 @@ export const variant = REPLAYS_TIMELINE_VARIANT
 
 const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const FLUSH_MS = 1_500
-// A serial one-ACK-per-command channel needs >= 3 x FLUSH_MS (4.5 s) for three commands, so it times out.
-const ENGINE_TIMEOUT_MS = 3_000
 
 const files = replaysTimelineEngineFiles()
+const holdFile = `${files.commandLog}.hold`
 
 export async function setup() {
   writeReplaysTimelineFixture()
+  rmSync(holdFile, { force: true })
   return {
     env: {
       Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog,
       Q2L_UI_ENGINE_QUIT_FILE: files.quitFile,
       Q2L_UI_ENGINE_LOG_FLUSH_MS: String(FLUSH_MS),
+      Q2L_UI_ENGINE_LOG_HOLD_FILE: holdFile,
     },
   }
 }
 
-/** `{ text, at }` per command the engine ran (`at`: epoch ms the stub stamped). */
+/** `{ text, seqs }` per command the engine ran (`seqs`: guard lines in the read that ran it). */
 const stampedCommands = () =>
   commands(files.commandLog).map((l) => {
-    const m = /^(.*) @(\d+)$/.exec(l)
+    const m = /^(.*) #(\d+)$/.exec(l)
     if (!m)
       throw new Error(
-        `replays-timeline-burst: command-log line has no @<epoch ms> stamp: ${JSON.stringify(l)}`,
+        `replays-timeline-burst: command-log line has no #<seqs> stamp: ${JSON.stringify(l)}`,
       )
-    return { text: m[1], at: Number(m[2]) }
+    return { text: m[1], seqs: Number(m[2]) }
   })
+
+/** Polls `done()` until it holds, failing with `describe()` once FLOW_WAIT_BUDGET_MS is spent. */
+async function waitUntil(done, describe) {
+  const deadline = Date.now() + TIMEOUT_MS
+  while (!(await done())) {
+    if (Date.now() >= deadline) throw new Error(`replays-timeline-burst: ${await describe()}`)
+    await sleep(50)
+  }
+}
 
 export default async function replaysTimelineBurst({ page, step, shot }) {
   const timeline = page.getByTestId('replays-timeline')
@@ -62,73 +75,45 @@ export default async function replaysTimelineBurst({ page, step, shot }) {
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   await play.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await play.click({ timeout: TIMEOUT_MS })
-  await timeline.waitFor({ state: 'visible', timeout: 15_000 })
-  // Let the loop cfg and the first flush settle so the clicks start from an idle channel.
-  await sleep(FLUSH_MS + 500)
+  await timeline.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  writeFileSync(holdFile, '')
   const before = stampedCommands().length
   const startS = await positionS()
 
-  step('three quick +10 s clicks all run, in order, before any ACK could be read')
+  step('three quick +10 s clicks all run while no ACK can be read')
   const forward = page.getByTestId('replays-timeline-forward')
-  const firstClickAt = Date.now()
-  for (let i = 0; i < 3; i++) {
-    await forward.click({ timeout: TIMEOUT_MS, noWaitAfter: true })
-    if (i < 2) await sleep(60)
-  }
-  const clicksTook = Date.now() - firstClickAt
-  if (clicksTook > 300)
+  for (let i = 0; i < 3; i++) await forward.click({ timeout: TIMEOUT_MS, noWaitAfter: true })
+  const seeks = () =>
+    stampedCommands()
+      .slice(before)
+      .filter((c) => c.text === 'seek +10')
+  await waitUntil(
+    () => seeks().length >= 3,
+    () => `engine ran ${JSON.stringify(stampedCommands().slice(before))}, expected 3 seek commands`,
+  )
+  // Linux steers over stdin with no ACK and no control file, so there is no guard line to count.
+  if (process.platform === 'win32' && seeks()[2].seqs < 3) {
     throw new Error(
-      `replays-timeline-burst: the three clicks took ${clicksTook} ms, expected <= 300`,
+      `replays-timeline-burst: the third seek ran while ${seeks()[2].seqs} command(s) were unacknowledged, expected >= 3 - it ran while three commands were unacknowledged, not serialised behind an ACK`,
     )
-
-  const deadline = Date.now() + ENGINE_TIMEOUT_MS
-  while (stampedCommands().length < before + 3) {
-    if (Date.now() >= deadline) {
-      throw new Error(
-        `replays-timeline-burst: engine ran ${JSON.stringify(stampedCommands().slice(before))}, expected 3 seek commands`,
-      )
-    }
-    await sleep(25)
   }
-  await sleep(FLUSH_MS + 500)
+  console.log(`replays-timeline-burst: in-flight seqs per seek ${seeks().map((c) => c.seqs)}`)
+
+  step('the position readback shows the jump once the logfile flushes')
+  rmSync(holdFile, { force: true })
+  await waitUntil(
+    async () => (await positionS()) >= startS + 25,
+    async () => `position stuck at ${await positionS()} s after 3 jumps from ${startS} s`,
+  )
   const ran = stampedCommands().slice(before)
   if (ran.length !== 3 || ran.some((c) => c.text !== 'seek +10')) {
     throw new Error(
       `replays-timeline-burst: engine ran ${JSON.stringify(ran)}, expected exactly three 'seek +10' in click order`,
     )
   }
-  const lag = ran[2].at - firstClickAt
-  if (lag >= FLUSH_MS) {
-    throw new Error(
-      `replays-timeline-burst: the third seek ran ${lag} ms after the first click, expected < ${FLUSH_MS} ms (waited for an ACK)`,
-    )
-  }
-  if (ran[0].at > ran[1].at || ran[1].at > ran[2].at)
-    throw new Error('replays-timeline-burst: the seeks ran out of order')
-  for (let i = 1; i < ran.length; i++) {
-    const gap = ran[i].at - ran[i - 1].at
-    if (gap >= FLUSH_MS) {
-      throw new Error(
-        `replays-timeline-burst: seek ${i + 1} ran ${gap} ms after seek ${i}, expected < ${FLUSH_MS} ms (serialised behind an ACK)`,
-      )
-    }
-  }
-  console.log(
-    `replays-timeline-burst: lag=${lag} ms, gaps=${ran[1].at - ran[0].at}/${ran[2].at - ran[1].at} ms`,
-  )
-
-  step('the position readback shows the jump')
-  const deadlinePos = Date.now() + ENGINE_TIMEOUT_MS
-  while ((await positionS()) < startS + 25) {
-    if (Date.now() >= deadlinePos)
-      throw new Error(
-        `replays-timeline-burst: position stuck at ${await positionS()} s after 3 jumps from ${startS} s`,
-      )
-    await sleep(100)
-  }
   await shot('timeline-burst-jumped')
 
   step('the game exits')
-  await import('node:fs').then(({ writeFileSync }) => writeFileSync(files.quitFile, ''))
-  await timeline.waitFor({ state: 'detached', timeout: 10_000 })
+  writeFileSync(files.quitFile, '')
+  await timeline.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 }

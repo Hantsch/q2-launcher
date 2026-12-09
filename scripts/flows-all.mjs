@@ -18,7 +18,7 @@
 //                    flow names or --affected, composes with the flags below
 //   --repeat=<n>     run every selected flow n times in a row (default 1), each on a fresh seed
 //   --no-confirm     skip the confirmation pass that re-runs only the failed flows once; a flow
-//                    that then passes is reported as flaky and does not fail the run (the pass
+//                    that then passes is reported as flaky and still fails the run (the pass
 //                    is also skipped with --repeat > 1)
 //   --parallel=<n>   split the selected flows over n child runs of this script, each with its own
 //                    output root (<UI_VERIFY_ROOT>/shard-<i>), then run the pinned flows

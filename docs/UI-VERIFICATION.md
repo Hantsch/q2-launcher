@@ -1547,8 +1547,9 @@ named ones.
 run once more (`confirmFailures`) on a fresh seed, through the same serial or
 parallel path; children never confirm, the parent does once, after the pinned
 flows. A flow that passes the second time is reported as `flaky: <name>` and
-is not counted as passed, but it does not fail the run: a run with only
-flaky flows exits 0 and still lists them under `flaky:`. A flow failing twice stays failed. Quarantined
+is not counted as passed and fails the run, with a note to fix it at its
+cause; the pass only classifies a red as flaky versus failing twice. A flow
+failing twice stays under `failed:`. Quarantined
 outcomes are never re-run, and `--repeat` greater than 1 or `--no-confirm`
 turns the pass off.
 
