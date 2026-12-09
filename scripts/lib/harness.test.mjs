@@ -1,9 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron } from 'playwright'
 import { afterAll, describe, expect, test, vi } from 'vitest'
-import { closeAppOrKill, ensureBuild, HarnessError, variantUserDataDir, withApp } from './harness.mjs'
+import { makeTempDirSync } from '../../src/test-support/temp-dir.ts'
+import {
+  closeAppOrKill,
+  ensureBuild,
+  HarnessError,
+  variantUserDataDir,
+  withApp,
+} from './harness.mjs'
 import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { REPO_ROOT } from './paths.mjs'
 
@@ -350,7 +356,7 @@ describe('ensureBuild', () => {
 
   /** A root whose build is newer than its sources; `marker` null writes no build-mode file. */
   function makeRoot(marker) {
-    const root = mkdtempSync(join(tmpdir(), 'q2l-ensure-build-'))
+    const root = makeTempDirSync('q2l-ensure-build-')
     roots.push(root)
     for (const dir of ['src', join('out', 'main'), join('out', 'renderer')]) {
       mkdirSync(join(root, dir), { recursive: true })

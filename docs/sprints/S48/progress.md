@@ -58,3 +58,6 @@
 - 2026-12-09 18:03 · 351 · review 1 · started
 - 2026-12-09 18:05 · 351 · review 1 · done
 - 2026-12-09 18:05 · 351 · story · done
+- 2026-12-09 18:06:04 · gate · short suites · started
+- 2026-12-09 18:11:04 · gate · short suites · done (check:runner red: format:check, test-kit temp-dir guard)
+- 2026-12-09 18:11:04 · gate · e2e-all · started

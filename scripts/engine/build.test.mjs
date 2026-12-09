@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, existsSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test, vi } from 'vitest'
+import { makeTempDirSync } from '../../src/test-support/temp-dir.ts'
 import { daemonPath, runEngineBuild } from './build.mjs'
 import { engineInputKey, storeEngine } from './engine-cache.mjs'
 import { ARTEFACTS, formatSourceInfo, sha256 } from './source-info.mjs'
@@ -12,7 +12,7 @@ const write = (path, text) => {
 }
 
 function fakeRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'engine-build-root-'))
+  const root = makeTempDirSync('engine-build-root-')
   write(join(root, 'engine/UPSTREAM'), 'repo https://example.invalid/q2pro.git\ncommit abc\n')
   write(join(root, 'engine/docker/Dockerfile'), `FROM emsdk@sha256:${'0'.repeat(64)}\n`)
   write(join(root, 'engine/docker/build.sh'), 'true\n')
@@ -20,7 +20,7 @@ function fakeRoot() {
 }
 
 function seedEntry(cacheDir, key) {
-  const src = mkdtempSync(join(tmpdir(), 'engine-build-src-'))
+  const src = makeTempDirSync('engine-build-src-')
   for (const f of ARTEFACTS) write(join(src, f), `bytes of ${f}`)
   write(
     join(src, 'SOURCE.txt'),
@@ -44,7 +44,7 @@ function seedEntry(cacheDir, key) {
 describe('engine build cache', () => {
   test('a matching cache entry restores the engine without calling docker', () => {
     const root = fakeRoot()
-    const cacheDir = mkdtempSync(join(tmpdir(), 'engine-build-cache-'))
+    const cacheDir = makeTempDirSync('engine-build-cache-')
     seedEntry(cacheDir, engineInputKey(root, 'O2'))
     const docker = vi.fn()
     const result = runEngineBuild(['--opt=O2'], { root, docker, cacheDir })
@@ -55,7 +55,7 @@ describe('engine build cache', () => {
 
   test('a cache miss with Docker unreachable fails naming Docker and writes no engine', () => {
     const root = fakeRoot()
-    const cacheDir = mkdtempSync(join(tmpdir(), 'engine-build-cache-'))
+    const cacheDir = makeTempDirSync('engine-build-cache-')
     const docker = vi.fn(() => ({ status: 1 }))
     expect(() => runEngineBuild(['--opt=O2'], { root, docker, cacheDir })).toThrow(/Docker/)
     expect(docker.mock.calls.map((c) => c[0])).toEqual([['info']])
@@ -64,7 +64,7 @@ describe('engine build cache', () => {
 
   test('a debug build ignores a seeded entry and still checks Docker', () => {
     const root = fakeRoot()
-    const cacheDir = mkdtempSync(join(tmpdir(), 'engine-build-cache-'))
+    const cacheDir = makeTempDirSync('engine-build-cache-')
     seedEntry(cacheDir, engineInputKey(root, 'O2'))
     const docker = vi.fn(() => ({ status: 1 }))
     expect(() => runEngineBuild(['--opt=O0', '--debug'], { root, docker, cacheDir })).toThrow(

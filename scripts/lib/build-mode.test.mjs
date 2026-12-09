@@ -1,12 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { makeTempDirSync } from '../../src/test-support/temp-dir.ts'
 import { BUILD_MODE_FILE, buildModePlugin, readBuildMode } from './build-mode.mjs'
 
 const roots = []
 const tempRoot = () => {
-  const root = mkdtempSync(join(tmpdir(), 'build-mode-'))
+  const root = makeTempDirSync('build-mode-')
   roots.push(root)
   mkdirSync(join(root, 'out', 'main'), { recursive: true })
   return root
