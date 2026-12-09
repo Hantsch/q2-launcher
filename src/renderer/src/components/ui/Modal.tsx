@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -33,6 +33,8 @@ export interface ModalProps {
    * lives in state this Modal's unmount would discard). Defaults to false, same behaviour as before
    * this prop existed. */
   preventClose?: boolean
+  /** Element that takes focus on open instead of the first body control; ignored while disabled or unmounted. */
+  initialFocus?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -52,6 +54,7 @@ export function Modal({
   size = 'md',
   closeLabel,
   preventClose = false,
+  initialFocus,
 }: ModalProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -60,11 +63,13 @@ export function Modal({
   useOverlayRegistration(open, panelRef, true)
   // Read through refs so a parent re-rendering with a fresh `onClose` does not re-run the open
   // effect below, whose set-up moves focus to the first control.
+  const initialFocusRef = useRef(initialFocus)
   const onCloseRef = useRef(onClose)
   const preventCloseRef = useRef(preventClose)
   useEffect(() => {
     onCloseRef.current = onClose
     preventCloseRef.current = preventClose
+    initialFocusRef.current = initialFocus
   })
 
   useEffect(() => {
@@ -76,8 +81,12 @@ export function Modal({
     // landing on "close" puts a focus ring on the one thing the user did not ask
     // for, and reads badly to a screen reader. Dialogs with nothing focusable
     // get the panel itself, so Escape and Tab still work.
-    const first = bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)
-    ;(first ?? panel)?.focus()
+    const requested = initialFocusRef.current?.current
+    const target =
+      requested && (requested as HTMLButtonElement).disabled !== true
+        ? requested
+        : bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)
+    ;(target ?? panel)?.focus()
 
     openModalStack.push(id)
 

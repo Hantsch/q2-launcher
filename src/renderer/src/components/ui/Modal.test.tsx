@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useRef } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Modal } from './Modal'
@@ -22,7 +23,29 @@ function Harness({
   )
 }
 
+function InitialFocusHarness() {
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <Modal
+      open
+      title="Dialog"
+      onClose={() => {}}
+      closeLabel="Close"
+      initialFocus={ref}
+      footer={<button ref={ref}>Safe</button>}
+    >
+      <input aria-label="first" />
+      <input aria-label="second" />
+    </Modal>
+  )
+}
+
 describe('Modal', () => {
+  it('an initial-focus target takes focus over the first body control', () => {
+    render(<InitialFocusHarness />)
+    expect(document.activeElement).toBe(screen.getByText('Safe'))
+  })
+
   it('a re-render with a new onClose keeps focus where it is', () => {
     const { rerender } = render(<Harness onClose={() => undefined} />)
     const second = screen.getByLabelText('second')

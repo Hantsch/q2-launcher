@@ -26,6 +26,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode
   trailingIcon?: ReactNode
   fullWidth?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({
@@ -37,10 +38,12 @@ export function Button({
   className,
   children,
   type = 'button',
+  ref,
   ...rest
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-sm border font-medium whitespace-nowrap',

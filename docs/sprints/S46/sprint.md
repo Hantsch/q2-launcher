@@ -13,7 +13,7 @@ From the 2026-12-02 design review baseline: destructive confirms focus Cancel, c
 
 ## Stories (in build order)
 
-- [ ] 338 — Destructive confirms focus Cancel
+- [x] 338 — Destructive confirms focus Cancel
 - [ ] 348 — The flow lane has one wait budget and a guard that keeps local ones out
 - [ ] 349 — The quarantined and recently flaky flows are fixed at their cause
 - [ ] 350 — One full flow run per machine at a time

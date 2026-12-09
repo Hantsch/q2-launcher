@@ -231,10 +231,10 @@ callers onto it; the reference then imports the kit's copy.
   appear only inside the kit. Today 14 in 12 files (cvar rows, message editor, watchlist, name
   templates, demo row, volume, tag input, unlock code). The config code view's editor textarea and
   the demo row's 24 px rating select are kit-to-be parts of their module.
-- **DS-C3 Questions use the dialog — partly.** No `alert`/`confirm`/`prompt` (0 today). The
+- **DS-C3 Questions use the dialog.** No `alert`/`confirm`/`prompt` (0 today). The
   question is the title, one sentence says what happens, the button is the verb ("Delete folder",
-  never "OK"), cancel is the quiet `ghost`, a destructive confirm is `danger`. Gap: focus should
-  land on cancel when the action is destructive; `ConfirmDialog` focuses the panel.
+  never "OK"), cancel is the quiet `ghost`, a destructive confirm is `danger`. A destructive confirm opens with
+  cancel focused (`Modal` `initialFocus`).
 - **DS-C4 Overlays from the kit — partly.** Portals and full-window layers only in the kit.
   Today: `AssignmentsMenu` and `BindSlot` build their own.
 - **DS-C5 Tabs from the kit — in code.** `role="tablist"` only inside `Tabs` (tested).
