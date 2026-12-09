@@ -3,8 +3,8 @@
 ## Where we stand
 
 _As of 2026-12-09._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baselines A–C done; 12.5 is built except story 307 (TD-104).
-Last finished: [S47](sprints/done/S47/review.md) (348, 349): one flow wait budget with a guard, no quarantined flows, a confirmation-pass recovery fails the run; gate green. Before: [S46](sprints/done/S46/review.md).
-Next: `/sprint S48` — tech-debt sprint with 351–355 ([sprint](sprints/S48/sprint.md)); 307 and 330 stay blocked. Merging `dev` is the user's.
+Last finished: [S48](sprints/done/S48/review.md) (351–355): the release check reuses an unchanged engine, flows rebuild a release `out/`, one poll helper, no elapsed-time assertions in gate tests; gate green. Before: [S47](sprints/done/S47/review.md).
+Next: `/roadmap plan` — 307 and 330 stay blocked. Merging `dev` is the user's.
 Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), confirming the F10 lane policy (engine lane blocks releases, 316), pushing the OpenTDM manifest (327), and the manual residue in the testplans of [S44](sprints/done/S44/testplan.md), [S43](sprints/done/S43/testplan.md), S28–S30 and S32–S37, and the GitHub half of 234 AC3.
 
 ## Stage
@@ -64,6 +64,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 - Split the longest flow shard: the S36 gate's was 18.8 min, over the 15-min mark. [S36 review](sprints/done/S36/review.md)
 - R1Q2 demo pause/speed via a control channel (r1q2 has `pause`/`timescale`). [S36 review](sprints/done/S36/review.md)
 - `detectedVersion` is only recorded by the update/rollback path; probe a Windows version resource or console banner for the general case.
+- Tidy 351's loose ends: weak half-written-tmp test, untested mtime touch on a cache hit, `mkdtempSync` without cleanup in `build.test.mjs`, tmp dir left after a failed store. [S48 review](sprints/done/S48/review.md)
 - Per-installation launch profiles (cvar overrides, connect-to-server, a launcher-composed `+set` safe mode: r1q2 has no `-safe`).
 - Crash detection: a non-zero exit shortly after start is worth surfacing.
 - Upstream the tech-debt ageing rule (docs/README.md, `.claude/ai-scrum.md` Notes) into the ai-scrum plugin — for the user. [story 229]
