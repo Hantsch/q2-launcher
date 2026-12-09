@@ -89,3 +89,5 @@ Decisions:
 - Not caused by this story: `npm run check:docs` reports broken links in `docs/requirements/done/338|339|342|350`; e2e-story selection not observed; covered by the sprint gate.
 
 tiers: D 5 / hard 0 · review default · cycles 1 · agents 7
+
+- Sprint gate regression: flow `custom-action-row` still expected 4 icon buttons in the Options cell; it now asserts the lone row-menu button inside the cell and that the menu reveals Edit/Rename/Remove.
