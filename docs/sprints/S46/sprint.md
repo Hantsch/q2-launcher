@@ -19,7 +19,7 @@ From the 2026-12-02 design review baseline: destructive confirms focus Cancel, c
 - [x] 350 — One full flow run per machine at a time
 - [x] 342 — Choice dialogs use the choice card
 - [x] 339 — The segmented control stops competing with the primary action
-- [ ] 340 — Cvar and bind rows are calm
+- [x] 340 — Cvar and bind rows are calm
 
 ## Notes
 

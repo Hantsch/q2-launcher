@@ -464,19 +464,11 @@
   border-color: var(--color-flame-700);
 }
 
-/* The primary slot of a bound row: the strongest element in the row
-   (AC 6) — flame gradient fill, flame ink text, flame border. */
+/* The primary slot of a bound row: the selected look (tint, no fill) so it reads
+   as chosen without out-shouting the row's actions. */
 .ctrl-slot.is-primary-bound {
-  color: var(--color-flame-ink);
-  background: linear-gradient(180deg, var(--color-flame-300), var(--color-flame-600));
-  border-color: var(--color-flame-700);
-}
-
-/* On the flame-filled primary cell the cap needs the inverse treatment - the neutral raised
-   fill above disappears into the gradient. */
-.ctrl-slot.is-primary-bound .ctrl-cap {
-  color: var(--color-flame-ink);
-  background: color-mix(in srgb, var(--color-shade) 12%, transparent);
+  color: var(--color-flame-200);
+  background: color-mix(in srgb, var(--color-flame-900) 30%, transparent);
   border-color: var(--color-flame-800);
 }
 

@@ -233,6 +233,52 @@ function mountGrid(profile: ConfigProfile) {
 
 const rendersSoFar = () => Object.fromEntries(rowRenders)
 
+describe('every Controls row shows the same action buttons', () => {
+  it('an action row shows the same buttons as any other row and removes through its menu', async () => {
+    const profile = profileWithKeys({})
+    const buttonLabels = (container: HTMLElement) =>
+      [...container.querySelectorAll('button:not(.ctrl-slot)')].map((el) =>
+        (el.getAttribute('aria-label') ?? el.textContent ?? '')
+          .replace(/“[^”]*”/, '')
+          .replace(/^(Actions for).*/, '$1')
+          .trim(),
+      )
+    const render = (actionId: string) => {
+      const action = profile.actions!.find((candidate) => candidate.id === actionId)!
+      const ctx = contextFor(profile, vi.fn())
+      const view = renderWithProviders(
+        <ControlsEntryRow
+          entry={controlsRowEntryFor(action)}
+          odd={false}
+          edited={false}
+          messageRevealed={false}
+          keysExpanded={false}
+          ctx={ctx}
+        />,
+        { profile },
+      )
+      return { ...view, ctx }
+    }
+    const catalog = render(CATALOG_ID)
+    const catalogButtons = buttonLabels(catalog.container)
+    catalog.unmount()
+    const plain = render(PLAIN_ID)
+    expect(buttonLabels(plain.container)).toEqual(catalogButtons)
+    expect(screen.queryByTestId(`action-edit-${PLAIN_ID}`)).toBeNull()
+
+    await act(async () => {
+      screen.getByRole('button', { name: /^Actions for/ }).click()
+    })
+    const items = screen.getAllByRole('menuitem')
+    expect(items.at(-1)?.textContent).toContain('Remove…')
+    expect(items.at(-1)?.getAttribute('data-danger')).toBe('true')
+    await act(async () => {
+      items.at(-1)!.click()
+    })
+    expect(plain.ctx.onRemove).toHaveBeenCalledWith(PLAIN_ID)
+  })
+})
+
 describe('a Controls grid re-renders only the rows whose data changed', () => {
   beforeEach(() => rowRenders.clear())
 

@@ -63,11 +63,9 @@ export default async function grenadeRowsTakeAKey({ page, shot, step }) {
 
     step(`${label}: open row menu and "Make bindable"`)
     // `ControlsRowMenu.tsx`'s trigger `IconButton`'s accessible name is
-    // `config.controls.actions.moveMenuFor`, "Ordering options for "{{name}}"" - scoped to this
+    // `config.controls.actions.menuFor`, "Actions for {{name}}" - scoped to this
     // row so it can never match the other inert row's trigger.
-    await row
-      .getByRole('button', { name: /^Ordering options for/ })
-      .click({ timeout: CLICK_TIMEOUT_MS })
+    await row.getByRole('button', { name: /^Actions for/ }).click({ timeout: CLICK_TIMEOUT_MS })
     await page.waitForTimeout(300)
     // The menu portals into document.body (`Menu.tsx`), so it is found off `page`, not `row`.
     await page.getByRole('menuitem', { name: 'Make bindable' }).click({ timeout: CLICK_TIMEOUT_MS })

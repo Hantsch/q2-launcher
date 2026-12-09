@@ -55,42 +55,36 @@ export function EngineScopeSelect({ profile, value, onChange }: EngineScopeSelec
 
   if (scope.status !== 'ok') {
     return (
-      <div className="rounded-sm border border-line px-3 py-2.5">
-        <p className="stencil">{t('config.engineScope.label')}</p>
-        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+      <>
+        <span className="stencil">{t('config.engineScope.label')}</span>
+        <p className="w-full text-xs leading-relaxed text-ink-muted">
           {scope.status === 'unassigned' && t('config.engineScope.unassigned')}
           {scope.status === 'unresolved' && t('config.engineScope.unresolved')}
           {scope.status === 'noFacts' &&
             t('config.engineScope.noFacts', { engines: names(scope.assigned) })}
         </p>
-      </div>
+      </>
     )
   }
 
   return (
-    <div className="space-y-1.5 rounded-sm border border-line px-3 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <label className="stencil block" htmlFor={selectId}>
-            {t('config.engineScope.label')}
-          </label>
-          <p className="text-xs leading-relaxed text-ink-muted">{t('config.engineScope.hint')}</p>
-        </div>
-        <div className="w-full sm:w-56">
-          <Select
-            id={selectId}
-            options={scope.selectable.map((kind) => ({ value: kind, label: engineLabel(kind) }))}
-            value={value ?? ''}
-            onChange={(event) => onChange(event.target.value as EngineKind)}
-          />
-        </div>
+    <>
+      <label className="stencil" htmlFor={selectId}>
+        {t('config.engineScope.label')}
+      </label>
+      <div className="w-full sm:w-56">
+        <Select
+          id={selectId}
+          options={scope.selectable.map((kind) => ({ value: kind, label: engineLabel(kind) }))}
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value as EngineKind)}
+        />
       </div>
-
-      {scope.omitted.length > 0 && (
-        <p className="text-xs leading-relaxed text-ink-muted">
-          {t('config.engineScope.omitted', { engines: names(scope.omitted) })}
-        </p>
-      )}
-    </div>
+      <p className="w-full text-xs leading-relaxed text-ink-muted">
+        {t('config.engineScope.hint')}
+        {scope.omitted.length > 0 &&
+          ` ${t('config.engineScope.omitted', { engines: names(scope.omitted) })}`}
+      </p>
+    </>
   )
 }

@@ -230,6 +230,7 @@ original-configs folder (first original wins) before the assignment and sync run
 
 ## Binding decisions
 
+- **Row actions live in the row menu**: Controls edit, rename and remove sit with move/make-bindable in one kebab; Remove is its danger item.
 - **Profiles are central**, not `Installation.moduleData`: many-to-many assignment, at most one
   default per installation (`assignments.ts`). The loader execs the default at launch.
 - **The `.cfg` is the source of truth; state.json is a rebuildable cache** (story 043). A file's

@@ -631,8 +631,8 @@
         "unsaved-diff",
         "autorecord-setting",
         "drop-message-checkbox",
-        "tabs-keyboard",
-        "kit-control-sizes"
+        "kit-control-sizes",
+        "config-rows-calm"
       ],
       "why": "The Settings, Aliases and Raw file tabs: cvar rows, alias rows and the raw editor."
     },

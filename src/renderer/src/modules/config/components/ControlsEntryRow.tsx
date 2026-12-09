@@ -1,7 +1,7 @@
 import { memo, useCallback, type ReactNode } from 'react'
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Pencil, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { actionKeySlots } from '@shared/config/catalog/action-slots'
 import { isDropCatalogRow } from '@shared/config/catalog/catalog-rows'
 import { dropStateFor, isDropEntry } from '@shared/config/aliases/drop-entries'
@@ -333,6 +333,7 @@ function ControlsEntryRowImpl({
           )}
           <ControlsRowMenu
             entryName={label}
+            actionId={action.id}
             moveTarget={target}
             onMoveUp={() => {
               if (target?.up) ctx.onMove(action.id, target.up)
@@ -346,34 +347,10 @@ function ControlsEntryRowImpl({
                 ? () => ctx.onActionsChange(applyEntryKindBindable(actions, action.id))
                 : undefined
             }
+            onEdit={entry.kind === 'action' ? () => ctx.onEdit(action.id) : undefined}
+            onRename={entry.kind === 'action' ? () => ctx.onRename(action) : undefined}
+            onRemove={entry.kind === 'action' ? () => ctx.onRemove(action.id) : undefined}
           />
-          {entry.kind === 'action' && (
-            <>
-              <IconButton
-                label={t('config.controls.actions.edit')}
-                size="sm"
-                data-testid={`action-edit-${action.id}`}
-                onClick={() => ctx.onEdit(action.id)}
-              >
-                <SlidersHorizontal className="size-3.5" />
-              </IconButton>
-              <IconButton
-                label={t('common.action.renameEllipsis')}
-                size="sm"
-                onClick={() => ctx.onRename(action)}
-              >
-                <Pencil className="size-3.5" />
-              </IconButton>
-              <IconButton
-                label={t('common.action.removeEllipsis')}
-                size="sm"
-                variant="danger"
-                onClick={() => ctx.onRemove(action.id)}
-              >
-                <Trash2 className="size-3.5" />
-              </IconButton>
-            </>
-          )}
         </div>
       }
       subRow={

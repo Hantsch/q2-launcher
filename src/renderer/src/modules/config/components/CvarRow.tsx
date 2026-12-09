@@ -13,7 +13,7 @@ import {
 } from '@shared/config/catalog/cvar-facts'
 import { effectiveDefaultFor, isChanged, normalizeCvarValue } from '../lib/cvar-rows'
 import { cn } from '../../../lib/cn'
-import { Input, Select } from '../../../components/ui/controls'
+import { Input, Select, Slider } from '../../../components/ui/controls'
 import { Badge, type BadgeTone } from '../../../components/ui/primitives'
 
 const NOTE_TONE: Record<'info' | 'warning' | 'error', BadgeTone> = {
@@ -37,9 +37,8 @@ interface RowFlag {
   text: string
 }
 
-/** Fixed dense-row grid: label · control · value (story 021; the reset column was removed in
- * story 048). */
-const ROW_GRID = 'grid-cols-[minmax(0,1fr)_250px_108px]'
+/** Fixed dense-row grid: label block · one control. Value detail lives in the label block's meta line. */
+const ROW_GRID = 'grid-cols-[minmax(0,1fr)_14rem]'
 
 export interface CvarRowProps {
   def: CvarDef
@@ -295,6 +294,12 @@ export function CvarRow({
             {t(def.labelKey)}
           </span>
           <span className="shrink-0 font-mono text-2xs text-ink-faint">{def.name}</span>
+          <span
+            className="numeric min-w-0 truncate text-2xs text-ink-faint"
+            title={absentOn !== null ? absentLabel : valueDetailTitle}
+          >
+            {absentOn !== null ? absentLabel : valueDetail}
+          </span>
           {edited && (
             // Story 0490: the left border alone is colour-only, so every unsaved row also
             // carries a shape-based glyph with its own translated `aria-label` - the border stays as
@@ -317,7 +322,7 @@ export function CvarRow({
         <p className="text-xs leading-snug text-ink-muted">{t(def.descriptionKey)}</p>
       </div>
 
-      <div className="min-w-0">
+      <div className={cn('min-w-0', isToggle && 'flex justify-end')}>
         {isToggle ? (
           <ToggleControl
             checked={normalizeCvarValue(def, currentValue) === '1'}
@@ -339,27 +344,8 @@ export function CvarRow({
         )}
       </div>
 
-      <div className="min-w-0 text-right text-xs leading-tight">
-        {absentOn !== null ? (
-          // No effective value and no default: the engine in scope never
-          // registers this cvar, so there is nothing here it would apply.
-          <div className="truncate text-ink-faint" title={absentLabel}>
-            {absentLabel}
-          </div>
-        ) : (
-          <>
-            <div className="numeric truncate text-ink" title={currentValue} data-selectable>
-              {currentValue}
-            </div>
-            <div className="numeric truncate text-ink-faint" title={valueDetailTitle}>
-              {valueDetail}
-            </div>
-          </>
-        )}
-      </div>
-
       {flags.map((flag) => (
-        <div key={flag.key} className="col-span-3 flex items-start gap-2 pt-0.5 pb-1">
+        <div key={flag.key} className="col-span-2 flex items-start gap-2 pt-0.5 pb-1">
           <Badge tone={flag.tone} className="mt-px shrink-0">
             {flag.badge}
           </Badge>
@@ -424,6 +410,9 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
               <PencilLine aria-hidden className="size-3" />
             </span>
           )}
+          <span className="min-w-0 truncate text-2xs text-ink-faint" title={noFacts}>
+            {noFacts}
+          </span>
         </div>
       </div>
 
@@ -435,12 +424,6 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-      </div>
-
-      <div className="min-w-0 text-right text-xs leading-tight">
-        <div className="truncate text-ink-faint" title={noFacts}>
-          {noFacts}
-        </div>
       </div>
     </div>
   )
@@ -574,34 +557,18 @@ function CvarControl({
 
     if (def.kind === 'slider' && min !== undefined && max !== undefined) {
       return (
-        <div className="flex items-center gap-2.5">
-          <input
-            id={controlId}
-            aria-labelledby={labelledBy}
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={Number(displayValue) || min}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            className="h-1.5 min-w-0 flex-1 accent-flame-500 disabled:opacity-50"
-          />
-          <div className="w-16 shrink-0">
-            <Input
-              aria-label={t('config.cvar.currentValue')}
-              type="number"
-              size="sm"
-              min={min}
-              max={max}
-              step={step}
-              value={displayValue}
-              disabled={disabled}
-              onChange={(event) => onChange(event.target.value)}
-              className="numeric"
-            />
-          </div>
-        </div>
+        <Slider
+          id={controlId}
+          aria-labelledby={labelledBy}
+          size="sm"
+          min={min}
+          max={max}
+          step={step}
+          value={displayValue}
+          disabled={disabled}
+          onChange={onChange}
+          className="w-full"
+        />
       )
     }
 

@@ -1012,6 +1012,10 @@ export const SCREENS = [
       await page
         .getByRole('button', { name: 'Weapons', exact: true })
         .click({ timeout: CLICK_TIMEOUT_MS })
+      await page
+        .locator('.ctrl-row[data-row-id="fixture-action-team-message"]')
+        .getByRole('button', { name: /^Actions for/ })
+        .click({ timeout: CLICK_TIMEOUT_MS })
       await click(page, 'action-edit-fixture-action-team-message')
       await page
         .getByTestId('message-editor-content')

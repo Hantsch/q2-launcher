@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { Input, Select, TextArea, type ControlSize } from './controls'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { initI18n } from '../../i18n'
+import { Input, Select, Slider, TextArea, type ControlSize } from './controls'
+
+beforeAll(async () => {
+  await initI18n('en')
+})
 
 afterEach(() => {
   cleanup()
@@ -43,4 +48,36 @@ describe('Select and Input sizes', () => {
       }
     },
   )
+})
+
+describe('Slider', () => {
+  it('the slider and its number field report the same value', () => {
+    const seen: string[] = []
+    function Host() {
+      const [value, setValue] = useState('5')
+      return (
+        <Slider
+          min={0}
+          max={10}
+          value={value}
+          aria-labelledby="lbl"
+          onChange={(next) => {
+            seen.push(next)
+            setValue(next)
+          }}
+        />
+      )
+    }
+    render(<Host />)
+    const range = document.querySelector('input[type="range"]') as HTMLInputElement
+    const number = screen.getByLabelText('Current value') as HTMLInputElement
+    expect([range.value, number.value]).toEqual(['5', '5'])
+
+    fireEvent.change(range, { target: { value: '7' } })
+    expect([range.value, number.value]).toEqual(['7', '7'])
+
+    fireEvent.change(number, { target: { value: '3' } })
+    expect([range.value, number.value]).toEqual(['3', '3'])
+    expect(seen).toEqual(['7', '3'])
+  })
 })

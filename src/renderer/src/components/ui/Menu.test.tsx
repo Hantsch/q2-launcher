@@ -75,3 +75,18 @@ describe('Menu checkable items', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitemcheckbox', { name: /One/ }))
   })
 })
+
+describe('Menu danger items', () => {
+  it('a danger item is marked as danger and still selects', () => {
+    const onSelect = vi.fn()
+    renderMenu([
+      { id: 'a', label: 'Delete', danger: true, onSelect },
+      { id: 'b', label: 'Rename', onSelect: vi.fn() },
+    ])
+    const del = screen.getByRole('menuitem', { name: 'Delete' })
+    expect(del.getAttribute('data-danger')).toBe('true')
+    expect(screen.getByRole('menuitem', { name: 'Rename' }).hasAttribute('data-danger')).toBe(false)
+    fireEvent.click(del)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+})

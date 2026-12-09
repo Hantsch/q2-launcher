@@ -82,11 +82,14 @@ async function openConfig(page) {
     .click({ timeout: CLICK_TIMEOUT_MS })
 }
 
-/** Opens `ActionEditor` for `rowId` via its real "Edit" icon button. */
+/** Opens `ActionEditor` for `rowId` via its row menu's "Edit" item. */
 async function openActionEditor(page, rowId) {
-  const editButton = page.getByTestId(`action-edit-${rowId}`)
-  await editButton.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS })
-  await editButton.click({ timeout: CLICK_TIMEOUT_MS })
+  const kebab = page
+    .locator(`.ctrl-row[data-row-id="${rowId}"]`)
+    .getByRole('button', { name: /^Actions for/ })
+  await kebab.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS })
+  await kebab.click({ timeout: CLICK_TIMEOUT_MS })
+  await page.getByTestId(`action-edit-${rowId}`).click({ timeout: CLICK_TIMEOUT_MS })
   await page.getByRole('dialog').waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
 }
 

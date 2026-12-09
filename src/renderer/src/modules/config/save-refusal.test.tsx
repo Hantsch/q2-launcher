@@ -129,8 +129,15 @@ describe('a refused profile save', () => {
         </>,
       )
     })
-    const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Remove…"]')
-    if (!remove) throw new Error('no remove-action button rendered')
+    const kebab = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Actions for My own bind"]',
+    )
+    if (!kebab) throw new Error('no row menu rendered')
+    act(() => kebab.click())
+    const remove = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (el) => el.textContent === 'Remove…',
+    )
+    if (!remove) throw new Error('no remove-action item rendered')
     act(() => remove.click())
     await settle()
     expect(container.textContent).toContain(REFUSAL_TEXT)

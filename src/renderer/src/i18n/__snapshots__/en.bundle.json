@@ -234,6 +234,7 @@
       "checkingFolder": "Checking folder…",
       "command": "Command",
       "config": "Config",
+      "currentValue": "Current value",
       "cvars": "Cvars",
       "demo": "Demo",
       "demoPlayback": "Demo playback",
@@ -915,8 +916,8 @@
         },
         "label": "Actions — {{category}}",
         "makeBindable": "Make bindable",
+        "menuFor": "Actions for {{name}}",
         "moveDown": "Move entry down",
-        "moveMenuFor": "Ordering options for “{{name}}”",
         "moveTo": "Move to…",
         "moveUp": "Move entry up",
         "renameDialog": {
@@ -1232,7 +1233,6 @@
         "description": "Which crosshair is drawn.",
         "label": "Crosshair"
       },
-      "currentValue": "Current value",
       "engineDefault": "Engine default",
       "equalsDefault": "= default",
       "flag": {

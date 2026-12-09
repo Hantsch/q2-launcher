@@ -9,6 +9,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, FolderOpen } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button } from './Button'
@@ -87,6 +88,66 @@ export function Input({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { size?: ControlSize }) {
   return (
     <input id={useControlId(id)} className={cn(FIELD_BASE, SIZES[size], className)} {...rest} />
+  )
+}
+
+/** A bounded number: the native range and a number field that always show the same value. */
+export function Slider({
+  min,
+  max,
+  step,
+  value,
+  onChange,
+  disabled,
+  id,
+  'aria-labelledby': labelledBy,
+  size = 'md',
+  className,
+}: {
+  min: number
+  max: number
+  step?: number
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  id?: string
+  'aria-labelledby'?: string
+  size?: 'sm' | 'md'
+  className?: string
+}) {
+  const { t } = useTranslation()
+  const numberId = useId()
+  return (
+    <div className={cn('inline-flex min-w-0 items-center gap-2.5', className)}>
+      <input
+        id={useControlId(id)}
+        aria-labelledby={labelledBy}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={Number(value) || min}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-1.5 min-w-0 flex-1 accent-flame-500 disabled:opacity-50"
+      />
+      {/* FIELD_BASE is w-full and classes are not merged, so the width lives on a wrapper. */}
+      <div className="w-16 shrink-0">
+        <Input
+          id={numberId}
+          aria-label={t('common.label.currentValue')}
+          type="number"
+          size={size}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          className="numeric"
+        />
+      </div>
+    </div>
   )
 }
 

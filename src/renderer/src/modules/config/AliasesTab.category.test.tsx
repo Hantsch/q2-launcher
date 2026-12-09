@@ -83,6 +83,7 @@ describe('AliasesTab new alias category', () => {
         </ProfileDraftProvider>
       </ProfileChangesProvider>,
     )
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for Fresh/ }))
     expect(screen.getByTestId(`action-edit-${created.id}`)).toBeTruthy()
   })
 

@@ -491,7 +491,6 @@
         }
       },
       "notOnEngine": "not on {{engine}}",
-      "currentValue": "Current value",
       "engineDefault": "Engine default",
       "recommendedDefault": "Recommended default",
       "equalsDefault": "= default",
@@ -1215,9 +1214,9 @@
         "add": "Add action",
         "edit": "Edit commands…",
         "moveUp": "Move entry up",
+        "menuFor": "Actions for {{name}}",
         "moveDown": "Move entry down",
         "moveTo": "Move to…",
-        "moveMenuFor": "Ordering options for “{{name}}”",
         "makeBindable": "Make bindable",
         "reset": "Reset “{{name}}” binds",
         "clearKey": "Clear key {{n}} of “{{name}}”",

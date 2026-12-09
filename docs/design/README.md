@@ -157,7 +157,8 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 | `Badge` (6 tones), `EngineBadge`, `DemoBadge`, `FailureBadge`, `ExperimentalBadge`, `StatusDot`               | status words and dots                                                                           |
 | `EmptyState`, `Spinner`, `Skeleton`, `ProgressBar`                                                            | empty, loading, progress                                                                        |
 | `Modal`, `ConfirmDialog`, `NameDialog`                                                                        | every dialog                                                                                    |
-| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                                      | overlays                                                                                        |
+| `Slider`                                                                                                      | a bounded number with a slider                                                                  |
+| `Menu`, `Popover`, `HoverCard`, `Toasts`                                                                      | overlays (a `Menu` item may be `danger`)                                                        |
 | `ErrorBoundary`                                                                                               | the render-crash fallback, scoped per module                                                    |
 | `FullWindowLayer`                                                                                             | a surface that takes the whole window without remounting its content: integrated cinema         |
 
@@ -226,7 +227,7 @@ callers onto it; the reference then imports the kit's copy.
   the kit lacks is a planned part, not a raw `<button>`. Today: 53 raw `<button>`s in 41 files,
   19 own-look overrides.
 - **DS-C2 No native control outside the kit — partly.** Raw `<input>`, `<select>`, `<textarea>`
-  appear only inside the kit. Today 14 in 12 files (cvar rows, message editor, watchlist, name
+  appear only inside the kit. Today 12 in 11 files (message editor, watchlist, name
   templates, demo row, volume, tag input, unlock code). The config code view's editor textarea and
   the demo row's 24 px rating select are kit-to-be parts of their module.
 - **DS-C3 Questions use the dialog.** No `alert`/`confirm`/`prompt` (0 today). The
@@ -441,7 +442,7 @@ in the script's `ALLOW` table (keycap step, wordmark, the crash fallback, a chat
 | DS-T8  | 5    | 3     | duration/easing literal                             |
 | DS-T10 | 0    | 0     | z-index off the layers                              |
 | DS-C1  | 72   | 56    | raw `<button>` (53), own look on a kit control (19) |
-| DS-C2  | 14   | 12    | native form control                                 |
+| DS-C2  | 12   | 11    | native form control                                 |
 | DS-C3  | 0    | 0     | browser dialog                                      |
 | DS-C4  | 2    | 2     | portal / full-window layer outside the kit          |
 | DS-C5  | 0    | 0     | hand-built tab strip                                |

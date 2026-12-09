@@ -70,6 +70,7 @@
       "checkingFolder": "Checking folder…",
       "command": "Command",
       "config": "Config",
+      "currentValue": "Current value",
       "cvars": "Cvars",
       "demo": "Demo",
       "demoPlayback": "Demo playback",

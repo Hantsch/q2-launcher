@@ -41,6 +41,8 @@ export interface MenuItem {
   icon?: ReactNode
   hint?: string
   disabled?: boolean
+  /** Destructive action: label and icon in the danger colour. */
+  danger?: boolean
   /** Defined makes the row a checkbox: it reports its state and keeps the menu open on select. */
   checked?: boolean
   onSelect: () => void
@@ -181,6 +183,7 @@ export function Menu({
                 role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
                 aria-checked={item.checked}
                 data-testid={item.testId}
+                data-danger={item.danger ? 'true' : undefined}
                 type="button"
                 disabled={item.disabled}
                 onClick={() => {
@@ -190,7 +193,11 @@ export function Menu({
                 className={cn(
                   'flex w-full items-start gap-2.5 rounded-sm px-2.5 py-2 text-left',
                   'transition-colors duration-[--dur-fast]',
-                  item.disabled ? 'pointer-events-none text-ink-faint' : 'text-ink hover:bg-hover',
+                  item.disabled
+                    ? 'pointer-events-none text-ink-faint'
+                    : item.danger
+                      ? 'text-danger hover:bg-danger/10'
+                      : 'text-ink hover:bg-hover',
                 )}
               >
                 {item.checked !== undefined ? (
@@ -198,7 +205,16 @@ export function Menu({
                     {item.checked && <CheckMark />}
                   </span>
                 ) : (
-                  item.icon && <span className="mt-0.5 shrink-0 text-ink-dim">{item.icon}</span>
+                  item.icon && (
+                    <span
+                      className={cn(
+                        'mt-0.5 shrink-0',
+                        item.danger ? 'text-danger' : 'text-ink-dim',
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                  )
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{item.label}</span>

@@ -439,3 +439,4 @@ second roadmap.
 - 350 — One full flow run per machine at a time · S46 · ui:flows, verify:release and verify:linux share a machine-wide heartbeat lock; a second run waits.
 - 342 — Choice dialogs use ChoiceCard · S46 · six choice dialogs now use the kit's radio ChoiceCard with descriptions and reasons inside the card
 - 339 — Segmented controls stop competing with the primary action · S46 · selected segment uses tint + check mark; flame fill stays the one action
+- 340 — Cvar and bind rows are calm · S46 · two-column cvar rows, one action menu per controls row, neutral bound-key tint

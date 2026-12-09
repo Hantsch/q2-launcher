@@ -63,3 +63,20 @@
 - 2026-12-09 11:18 · 339 · review 1 · started
 - 2026-12-09 11:20 · 339 · review 1 · done
 - 2026-12-09 11:20 · 339 · story · done
+- 2026-12-09 11:20 · 340 · build · started
+- 2026-12-09 11:20 · 340 · D1 Kit Slider + danger menu item · started
+- 2026-12-09 11:24 · 340 · D1 Kit Slider + danger menu item · done
+- 2026-12-09 11:24 · 340 · D2 Cvar rows · started
+- 2026-12-09 11:32 · 340 · D2 Cvar rows · done
+- 2026-12-09 11:32 · 340 · D3 Settings tab panel · started
+- 2026-12-09 11:37 · 340 · D3 Settings tab panel · done
+- 2026-12-09 11:37 · 340 · D4 Controls row menu · started
+- 2026-12-09 11:42 · 340 · D4 Controls row menu · done
+- 2026-12-09 11:42 · 340 · D5 Bound slot look · started
+- 2026-12-09 11:45 · 340 · D5 Bound slot look · done
+- 2026-12-09 11:45 · 340 · verify · started
+- 2026-12-09 11:50 · 340 · verify · blocked: design-scan SettingsTab:749, flow-select areas row 22
+- 2026-12-09 11:51 · 340 · verify · done
+- 2026-12-09 11:51 · 340 · review 1 · started
+- 2026-12-09 11:55 · 340 · review 1 · done
+- 2026-12-09 11:55 · 340 · story · done
