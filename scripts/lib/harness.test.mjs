@@ -1,8 +1,9 @@
-import { rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron } from 'playwright'
 import { afterAll, describe, expect, test, vi } from 'vitest'
-import { closeAppOrKill, HarnessError, variantUserDataDir, withApp } from './harness.mjs'
+import { closeAppOrKill, ensureBuild, HarnessError, variantUserDataDir, withApp } from './harness.mjs'
 import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { REPO_ROOT } from './paths.mjs'
 
@@ -338,5 +339,78 @@ describe('the flow wait budget', () => {
     expect(fake.pageTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
     expect(fake.contextTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
     expect(FLOW_WAIT_BUDGET_MS).toBeGreaterThanOrEqual(10_000)
+  })
+})
+
+describe('ensureBuild', () => {
+  const roots = []
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { recursive: true, force: true })
+  })
+
+  /** A root whose build is newer than its sources; `marker` null writes no build-mode file. */
+  function makeRoot(marker) {
+    const root = mkdtempSync(join(tmpdir(), 'q2l-ensure-build-'))
+    roots.push(root)
+    for (const dir of ['src', join('out', 'main'), join('out', 'renderer')]) {
+      mkdirSync(join(root, dir), { recursive: true })
+    }
+    writeFileSync(join(root, 'src', 'a.ts'), '')
+    writeFileSync(join(root, 'out', 'main', 'index.js'), '')
+    writeFileSync(join(root, 'out', 'renderer', 'index.html'), '')
+    if (marker) writeMarker(root, marker)
+    const old = new Date(Date.now() - 60_000)
+    utimesSync(join(root, 'src', 'a.ts'), old, old)
+    return root
+  }
+
+  function writeMarker(root, mode) {
+    writeFileSync(join(root, 'out', 'main', 'build-mode.json'), JSON.stringify({ mode }))
+  }
+
+  function quiet() {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+  }
+
+  test('a release marker makes it rebuild with build:dev', () => {
+    quiet()
+    const root = makeRoot('production')
+    const runBuild = vi.fn(() => {
+      writeMarker(root, 'development')
+      return true
+    })
+    expect(() => ensureBuild({ root, runBuild, env: {} })).not.toThrow()
+    expect(runBuild).toHaveBeenCalledTimes(1)
+  })
+
+  test('a release marker is refused, naming the mode, when a parent owns the build', () => {
+    const root = makeRoot('production')
+    const runBuild = vi.fn(() => true)
+    expect(() => ensureBuild({ root, runBuild, env: { Q2L_BUILD_ENSURED: '1' } })).toThrow(
+      /production/,
+    )
+    expect(runBuild).not.toHaveBeenCalled()
+  })
+
+  test('a development build that is current is left alone', () => {
+    const root = makeRoot('development')
+    const runBuild = vi.fn(() => true)
+    ensureBuild({ root, runBuild, env: {} })
+    expect(runBuild).not.toHaveBeenCalled()
+  })
+
+  test('a missing marker counts as not development', () => {
+    quiet()
+    const root = makeRoot(null)
+    const runBuild = vi.fn(() => {
+      writeMarker(root, 'development')
+      return true
+    })
+    ensureBuild({ root, runBuild, env: {} })
+    expect(runBuild).toHaveBeenCalledTimes(1)
+    const strict = makeRoot(null)
+    expect(() => ensureBuild({ root: strict, env: { Q2L_BUILD_ENSURED: '1' } })).toThrow(
+      /no build-mode marker/,
+    )
   })
 })

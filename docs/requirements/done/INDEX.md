@@ -444,3 +444,4 @@ second roadmap.
 - 349 — The quarantined and recently flaky flows are fixed at their cause · S47 · confirmation-pass recovery fails the run, news-feed/demo-file-actions/timeline-burst assert causes not clocks, quarantine empty, each flow 10/10 under --repeat=10.
 - 352 — Sprint docs are formatted before the release check · S48 · check:docs fails on unformatted docs and --fix formats them
 - 354 — No gate test asserts elapsed time · S48 · lint fails on elapsed-time assertions; speed budgets moved to the perf lane
+- 353 — Flows never run against a release build · S48 · ensureBuild reads a build-mode marker and rebuilds a release out/ once in the ui:flows parent; TD-119 closed

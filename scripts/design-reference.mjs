@@ -5,12 +5,11 @@
 // Usage: node scripts/design-reference.mjs [--screens=a,b] [--list]
 //   (npm run design:reference -- --screens=browser,dialog-confirm)
 // Exit 1 when a screen does not render or the page logs an error.
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeFixture } from './lib/fixture.mjs'
 import { HarnessError, ensureBuild, resize, withApp } from './lib/harness.mjs'
-import { REPO_ROOT, UI_VERIFY_ROOT } from './lib/paths.mjs'
+import { UI_VERIFY_ROOT } from './lib/paths.mjs'
 
 /** The app's default and minimum window (src/shared/constants.ts), the widths screens.mjs uses. */
 const VIEWPORTS = [
@@ -19,27 +18,6 @@ const VIEWPORTS = [
 ]
 const PAGE = 'q2launcher://app/design.html'
 const OUT_DIR = join(UI_VERIFY_ROOT, 'screenshots', 'design')
-
-/** The reference ships only in a development build; build one if it is missing or stale. */
-function ensureDevBuild() {
-  let fresh = existsSync(join(REPO_ROOT, 'out', 'renderer', 'design.html'))
-  if (fresh) {
-    try {
-      ensureBuild()
-    } catch (error) {
-      if (!(error instanceof HarnessError)) throw error
-      fresh = false
-    }
-  }
-  if (fresh) return
-  console.log('building: npm run build:dev')
-  const result = spawnSync('npm', ['run', 'build:dev'], {
-    cwd: REPO_ROOT,
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-  })
-  if (result.status !== 0) throw new HarnessError('npm run build:dev failed')
-}
 
 async function open(page, id) {
   await page.goto(`${PAGE}#${id}`)
@@ -68,7 +46,8 @@ async function main() {
     .split(',')
     .filter(Boolean)
 
-  ensureDevBuild()
+  // The reference ships only in a development build, which ensureBuild() guarantees.
+  ensureBuild()
   writeFixture('empty')
   mkdirSync(OUT_DIR, { recursive: true })
 

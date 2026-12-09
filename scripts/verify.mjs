@@ -6,7 +6,7 @@
 // used to do.
 //
 // What this file assembles, in order:
-//  1. Build the app if `out/` is missing (`ui-verify.mjs`'s old job).
+//  1. Leave `out/` a current development build (`ensureBuild()` in lib/harness.mjs).
 //  2. Resolve which screens run: the whole registry, or `--screens=a,b,c`
 //     (unknown id = hard error, per story 027 AC8).
 //  3. Call `runVariantSession()` (scripts/lib/session.mjs) once per fixture
@@ -23,11 +23,11 @@
 //     sweep stale screenshots (capture.shot AND the run was full — a partial
 //     run must not touch screenshots for screens it did not visit), print one
 //     summary with the real launch count, and set one exit code.
-import { mkdirSync, readdirSync, renameSync, writeFileSync, existsSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { HarnessError, REPO_ROOT, UI_VERIFY_ROOT } from './lib/paths.mjs'
+import { ensureBuild } from './lib/harness.mjs'
+import { HarnessError, UI_VERIFY_ROOT } from './lib/paths.mjs'
 import {
   AXE_DISABLED_RULES,
   AXE_DISABLED_RULES_REASON,
@@ -40,8 +40,6 @@ import { SCREENS } from './lib/screens.mjs'
 const RUN_LOG_PATH = join(UI_VERIFY_ROOT, 'run.json')
 const A11Y_JSON_PATH = join(UI_VERIFY_ROOT, 'a11y.json')
 const A11Y_MD_PATH = join(UI_VERIFY_ROOT, 'a11y.md')
-const MAIN_ENTRY = join(REPO_ROOT, 'out', 'main', 'index.js')
-const RENDERER_ENTRY = join(REPO_ROOT, 'out', 'renderer', 'index.html')
 
 const IMPACT_ORDER = ['critical', 'serious', 'moderate', 'minor']
 
@@ -102,37 +100,6 @@ function resolveScreens(ids) {
   }
   const wanted = new Set(requested)
   return SCREENS.filter((screen) => wanted.has(screen.id))
-}
-
-// --- build -------------------------------------------------------------------
-
-function npmCommand() {
-  return process.platform === 'win32' ? 'npm.cmd' : 'npm'
-}
-
-/** Spawns `npm run build:dev`, inheriting stdio. Returns true on exit 0 — mirrors old ui-verify.mjs. */
-function runBuild() {
-  console.log('verify.mjs — build missing, running "npm run build:dev"')
-  try {
-    execFileSync(npmCommand(), ['run', 'build:dev'], {
-      cwd: REPO_ROOT,
-      stdio: 'inherit',
-      shell: process.platform === 'win32',
-    })
-    return true
-  } catch (error) {
-    console.error(`verify.mjs — build failed: ${error.message}`)
-    return false
-  }
-}
-
-/** Builds if `out/` is missing/incomplete. Throws a plain `Error` if it is still missing afterwards. */
-function ensureBuilt() {
-  if (existsSync(MAIN_ENTRY) && existsSync(RENDERER_ENTRY)) return
-  if (!runBuild()) throw new Error('verify.mjs: build failed, exit 1 (nothing was run)')
-  if (!existsSync(MAIN_ENTRY) || !existsSync(RENDERER_ENTRY)) {
-    throw new Error('verify.mjs: build reported success but the build output is still missing')
-  }
 }
 
 // --- merge -------------------------------------------------------------------
@@ -416,9 +383,9 @@ export async function run(argv) {
   // build to require or fall back to building.
   if (!flags.appPath) {
     try {
-      ensureBuilt()
+      ensureBuild()
     } catch (error) {
-      console.error(error.message)
+      console.error(`verify.mjs: ${error.message} (nothing was run)`)
       return 1
     }
   }

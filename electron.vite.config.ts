@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { buildModePlugin } from './scripts/lib/build-mode.mjs'
 
 /**
  * The dev-only modules (`src/shared/dev-modules.ts`) are in `npm run dev` and `npm run build:dev`
@@ -29,7 +30,7 @@ const define = (mode: string): Record<string, string> => ({
 export default defineConfig(({ mode }) => ({
   main: {
     define: define(mode),
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), buildModePlugin(mode)],
     resolve: {
       alias: {
         '@shared': resolve(__dirname, 'src/shared'),

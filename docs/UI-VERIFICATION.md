@@ -29,8 +29,10 @@ exported `run()` **in the same process** — there is no longer a separate
 child process for screenshots and another for accessibility. In order,
 `run()`:
 
-1. Builds the app (`npm run build:dev` — the build that includes the dev-only modules) if `out/main/index.js` or
-   `out/renderer/index.html` is missing.
+1. Calls the harness's `ensureBuild()`, which rebuilds with `npm run build:dev` (the build that
+   includes the dev-only modules) when `out/` is missing, older than the sources or not a
+   development build (marker `out/main/build-mode.json`). Under `npm run ui:flows` the parent
+   builds once before any flow or shard starts, and every flow only checks.
 2. Resolves which screens to visit: the whole registry by default, or a
    `--screens=a,b,c` subset.
 3. Groups the resolved screens by fixture variant and runs one batched

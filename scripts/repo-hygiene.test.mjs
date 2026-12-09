@@ -308,3 +308,61 @@ describe('flows wait on conditions', () => {
     expect(LEGACY_SLEEP_ALLOWLIST.filter((f) => !sleeping.includes(f))).toEqual([])
   })
 })
+
+describe('one owner for the build check', () => {
+  // ensureBuild() rebuilds a missing, stale or production out/, and under ui:flows only the parent
+  // may rebuild; a script with its own existence check would skip both rules.
+  const BUILD_CHECK_OWNERS = Object.freeze(['scripts/lib/harness.mjs'])
+  const CHECKS_A_FILE = /\b(?:existsSync|statSync)\(/
+  const BUILT_OUT_PATH = /join\([^)]*'out'\s*,\s*'(?:main|renderer)'/
+
+  const scriptsCheckingTheBuild = (root) => {
+    const found = []
+    const walk = (relDir) => {
+      for (const entry of readdirSync(join(root, relDir), { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`
+        if (entry.isDirectory()) {
+          if (entry.name !== 'node_modules') walk(rel)
+          continue
+        }
+        if (!entry.name.endsWith('.mjs') || entry.name.endsWith('.test.mjs')) continue
+        if (BUILD_CHECK_OWNERS.includes(rel)) continue
+        const source = readFileSync(join(root, rel), 'utf8')
+        if (CHECKS_A_FILE.test(source) && BUILT_OUT_PATH.test(source)) found.push(rel)
+      }
+    }
+    walk('scripts')
+    return found.sort()
+  }
+
+  test('a script with its own out/ existence check is reported', () => {
+    const root = makeTempDirSync('build-check-owner-')
+    try {
+      mkdirSync(join(root, 'scripts', 'lib'), { recursive: true })
+      writeFileSync(
+        join(root, 'scripts', 'verify.mjs'),
+        [
+          "const MAIN_ENTRY = join(REPO_ROOT, 'out', 'main', 'index.js')",
+          'if (existsSync(MAIN_ENTRY)) run()',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(root, 'scripts', 'reference.mjs'),
+        "if (existsSync(join(REPO_ROOT, 'out', 'renderer', 'design.html'))) run()\n",
+      )
+      writeFileSync(
+        join(root, 'scripts', 'lib', 'harness.mjs'),
+        "const MAIN_ENTRY = join('out', 'main', 'index.js')\nexistsSync(MAIN_ENTRY)\n",
+      )
+
+      expect(scriptsCheckingTheBuild(root)).toEqual(['scripts/reference.mjs', 'scripts/verify.mjs'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test('only the harness checks for a built out/', () => {
+    expect(scriptsCheckingTheBuild(REPO_ROOT)).toEqual([])
+  })
+})

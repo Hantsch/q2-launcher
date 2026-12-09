@@ -49,6 +49,7 @@ import {
   shardRootName,
   unreportedResult,
 } from './lib/flow-parallel.mjs'
+import { ensureBuild, HarnessError } from './lib/harness.mjs'
 import { acquireRunLock } from './lib/run-lock.mjs'
 import { selectAffected, tierFlows, validateTiers } from './lib/flow-select.mjs'
 import { loadFlowTree } from './lib/flow-tree.mjs'
@@ -229,6 +230,18 @@ async function main() {
   }
   const selected = shard ? selectShard(plan.names, shard.index, shard.count) : plan.names
   await acquireRunLock({ command: `npm run ui:flows ${process.argv.slice(2).join(' ')}`.trim() })
+  // The build is repaired here, once, before any seed, flow or shard child starts; every process
+  // spawned below inherits the flag and only checks, so no child rewrites out/ under another
+  // child's running app. A shard child arrives with the flag already set and only checks too.
+  try {
+    ensureBuild()
+  } catch (error) {
+    if (!(error instanceof HarnessError)) throw error
+    console.error(`ui:flows: ${error.message} (nothing was run)`)
+    process.exitCode = 1
+    return
+  }
+  process.env.Q2L_BUILD_ENSURED = '1'
   const entries = JSON.parse(readFileSync(join(flowsDir, 'quarantine.json'), 'utf8'))
   const sprintsDir = join(REPO_ROOT, 'docs', 'sprints')
   const current = currentSprint(listDirs(sprintsDir), listDirs(join(sprintsDir, 'done')))
