@@ -248,7 +248,6 @@ describe('flows wait on conditions', () => {
     'scripts/flows/replays-bulk-delete.mjs',
     'scripts/flows/replays-bulk-one-selected.mjs',
     'scripts/flows/replays-demo-context-menu.mjs',
-    'scripts/flows/replays-demo-file-actions.mjs',
     'scripts/flows/replays-folder-drag-move.mjs',
     'scripts/flows/replays-multi-select.mjs',
     'scripts/flows/replays-name-templates.mjs',

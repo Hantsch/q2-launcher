@@ -259,7 +259,8 @@ export async function confirmFailures(first, runPass) {
     notes: [
       ...first.notes,
       ...recovered.map(
-        (name) => `flaky: ${name} failed, then passed on the confirmation run — fix it at its cause`,
+        (name) =>
+          `flaky: ${name} failed, then passed on the confirmation run — fix it at its cause`,
       ),
     ],
     flows: [...(first.flows ?? []), ...(second.flows ?? [])],

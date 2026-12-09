@@ -105,4 +105,3 @@ Commit message: 349: fix flaky flows at their cause, confirmation-pass recovery 
 - Review (default tier): PASS. Fixed: orphaned JSDoc in news-feed, mid-comment story pointers. Unfixed: no unit test for the stub's stamping (e2e covers it, as specified); the settle sleep before the hold is gone, a still-unacked early seq could in theory raise the count (low risk, 10/10 green x3).
 - Decisions: `scripts/lib/fixture/replays-play.mjs` copies `stub-control-seqs.cjs` next to the stub (outside the D4 file list, needed by the stub).
 - tiers: D 4 / hard 1 · review default · cycles 1 · agents 7
-
