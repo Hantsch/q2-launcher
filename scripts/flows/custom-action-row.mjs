@@ -4,6 +4,8 @@
 // original bug wrapped buttons out of the 40px row (see the story's test plan).
 // Story 054 D8 folded the up/down pair into one row-menu kebab; story 340 moved edit/rename/remove
 // into that same menu, so the cell holds the kebab alone and the menu must reveal the three actions.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+
 export default async function customActionRow({ page, shot, step }) {
   step('open Config > Plain Profile > Controls')
   await page.getByTestId('nav-config').click()
@@ -59,7 +61,9 @@ export default async function customActionRow({ page, shot, step }) {
   step('the row menu reveals Edit, Rename and Remove')
   await row.getByRole('button', { name: /^Actions for/ }).click()
   for (const name of [/^Edit/, 'Rename…', 'Remove…']) {
-    await page.getByRole('menuitem', { name }).waitFor({ state: 'visible', timeout: 5000 })
+    await page
+      .getByRole('menuitem', { name })
+      .waitFor({ state: 'visible', timeout: FLOW_WAIT_BUDGET_MS })
   }
   await page.keyboard.press('Escape')
 
