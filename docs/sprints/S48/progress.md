@@ -1,0 +1,10 @@
+- 2026-12-09 17:07:15 · refine · 351 352 353 354 355 · started
+- 2026-12-09 17:11:15 · refine · 351 352 353 354 355 · done
+- 2026-12-09 17:11:15 · 352 · build · started
+- 2026-12-09 17:11 · 352 · D1 check-docs format check · started
+- 2026-12-09 17:14 · 352 · D1 check-docs format check · done
+- 2026-12-09 17:14 · 352 · verify · started
+- 2026-12-09 17:15 · 352 · verify · blocked: vitest cannot run in WSL (rollup native binary missing); check:docs script exit 0
+- 2026-12-09 17:15 · 352 · review 1 · started
+- 2026-12-09 17:17 · 352 · review 1 · done
+- 2026-12-09 17:17 · 352 · story · done

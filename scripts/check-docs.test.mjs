@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'vitest'
 import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
-import { checkDocs, fixDocs } from './check-docs.mjs'
+import { checkDocs, checkFormat, fixDocs, fixFormat } from './check-docs.mjs'
 
 const roots = []
 
@@ -19,6 +20,10 @@ function fixture(files) {
     mkdirSync(path.dirname(full), { recursive: true })
     writeFileSync(full, content)
   }
+  copyFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.prettierrc.json'),
+    path.join(root, '.prettierrc.json'),
+  )
   return root
 }
 
@@ -69,5 +74,34 @@ describe('check-docs', () => {
     expect(readFileSync(path.join(root, 'docs/a.md'), 'utf8')).toBe(
       '[m](new/moved.md#sec) [d](dup.md)\n',
     )
+  })
+})
+
+describe('check-docs formatting', () => {
+  const messy = '# T\n\n* a\n* b\n\n|a|b|\n|-|-|\n|longer cell|x|\n'
+
+  test('an unformatted doc under docs/ is reported, including ROADMAP and TECH-DEBT', async () => {
+    const root = fixture({
+      'docs/ROADMAP.md': messy,
+      'docs/TECH-DEBT.md': messy,
+      'docs/sprints/S99/review.md': messy,
+      'docs/ok.md': '# T\n\n- a\n',
+    })
+    expect((await checkFormat(root)).sort()).toEqual([
+      'docs/ROADMAP.md',
+      'docs/TECH-DEBT.md',
+      'docs/sprints/S99/review.md',
+    ])
+  })
+
+  test('a doc listed in .prettierignore is not reported', async () => {
+    const root = fixture({ 'docs/skip.md': messy, '.prettierignore': 'docs/skip.md\n' })
+    expect(await checkFormat(root)).toEqual([])
+  })
+
+  test('--fix formats an unformatted doc so the check passes', async () => {
+    const root = fixture({ 'docs/a.md': messy })
+    expect(await fixFormat(root)).toEqual(['docs/a.md'])
+    expect(await checkFormat(root)).toEqual([])
   })
 })

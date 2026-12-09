@@ -1,7 +1,7 @@
 ---
 id: 353
 title: Flows never run against a release build
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 kind: debt # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-09
 ---
@@ -21,55 +21,45 @@ Today ([solution review 2026-12-09](../architecture/2026-12-09-solution-review.m
 
 ## Open Questions
 
-- Rebuild silently vs refuse with a message.
-- Whether the packaged smoke's release build should write to a separate folder instead.
+- ~~Rebuild silently vs refuse with a message.~~ answered → Decisions (Sprint)
+- ~~Whether the packaged smoke's release build should write to a separate folder instead.~~ answered → Decisions (Sprint)
 
 ## Decisions (Sprint)
 
-<Leave empty. Filled by `/sprint`'s clarification round and by `/refine <id>` when it runs
-inside a sprint: one line per decision the user made, with the answer and why. Empty outside
-a sprint.>
+- **Rebuild, not refuse, and not silently:** `ensureBuild()` runs `npm run build:dev` when `out/` is missing, older than the sources, or not a development build, and prints one line naming the cause and the mode it found — a gate must not go red for the build it found, and `ui:verify`/`design:reference` already rebuild today, so refusing would regress them.
+- **Refuse only where rebuilding is unsafe:** when a parent run already owns the build (`Q2L_BUILD_ENSURED=1`, set by `ui:flows` before it spawns flows or shards), `ensureBuild()` only checks and throws a `HarnessError` naming the mode — four parallel children rebuilding one `out/` under each other's running apps is worse than a red flow.
+- **Marker file, not a bundle constant:** the build writes `out/main/build-mode.json` (`{"mode":"development"|"production"}`) through a small Vite plugin, because reading a JSON file needs no bundle parsing and electron-vite empties `out/main` on every build, so a marker can never outlive its build; a missing marker counts as "not development".
+- **No separate output folder for the release/packaged build:** out of scope — the marker makes a release `out/` harmless to every flow command, and moving `package:*`'s output changes the blocking release lane for no further gain.
+- **The marker module is shared:** `scripts/lib/build-mode.mjs` (+ `.d.mts`, the existing `fixture.d.mts` pattern) owns the file name, the plugin and the reader, so writer and reader cannot disagree on the path.
+- **AC3 is pinned by a test, not a one-off grep:** a scan over `scripts/**/*.mjs` (tests excluded) fails on any `'out'` path existence check outside `harness.mjs`, so a seventh command cannot reintroduce its own check.
 
 ## Plan
 
-<Leave empty. Filled by `/refine <id>`: a short, precise overview — max. ~50 lines.
-Concrete steps, affected files, order. No essay.>
+1. **Marker (D1).** `scripts/lib/build-mode.mjs`: `BUILD_MODE_FILE = 'build-mode.json'`, `buildModePlugin(mode)` (emits the asset into the main bundle → `out/main/build-mode.json`), `readBuildMode(root)` (`'development' | 'production' | null`). `electron.vite.config.ts` adds the plugin to `main.plugins`.
+2. **One check (D2).** `ensureBuild({ root, runBuild, env } = {})` in `scripts/lib/harness.mjs`: checks entries, mtime and mode; repairs by `npm run build:dev` unless `env.Q2L_BUILD_ENSURED === '1'`; re-checks after the build and throws if still wrong. Injectable root/runner for the unit test.
+3. **Six commands converge (D3).** `verify.mjs` (`ui:verify`, `ui:shot`, `ui:a11y`) drops `ensureBuilt`/`runBuild`/`MAIN_ENTRY`/`RENDERER_ENTRY` for `ensureBuild()`; `design-reference.mjs` drops `ensureDevBuild` (a dev build always emits `design.html`); `flows-all.mjs` calls `ensureBuild()` once after the run lock and before any flow/shard, then sets `process.env.Q2L_BUILD_ENSURED = '1'`; `flow.mjs` keeps going through `withApp` → `ensureBuild()`. `--app=<path>` runs skip it as today. Scan test pins AC3. `docs/UI-VERIFICATION.md` step 1 updated.
+4. **Docs (D4).** Remove TD-119 from `docs/TECH-DEBT.md`.
+
+No change to `CLAUDE.md`'s lane table, CI workflows or `package:*` scripts.
 
 ## Deliverables
 
-<Leave empty. Filled by `/refine <id>`: small pieces, each with its own acceptance
-(scrum-like) and the files it touches. `/build` implements them in order, in one go.
-Every acceptance criterion above must be covered by at least one deliverable **and** by the
-test named for it in `## Acceptance Tests` — the test is part of the deliverable that
-implements the behaviour, never a clean-up afterwards. Refine checks both before
-`status: ready`, build refuses to start without them.>
-
-- [ ] D1 — <smallest useful, individually acceptable result; names the files it touches>
-- [ ] D2 — ...
+- [ ] D1 — **The build records its mode.** New `scripts/lib/build-mode.mjs` exporting `BUILD_MODE_FILE = 'build-mode.json'`, `buildModePlugin(mode)` (a Vite/Rollup plugin whose `generateBundle` calls `this.emitFile({ type: 'asset', fileName: BUILD_MODE_FILE, source: JSON.stringify({ mode }) })`) and `readBuildMode(root)` (reads `<root>/out/main/build-mode.json`; returns its `mode`, or `null` when the file is missing or unparsable). Add `scripts/lib/build-mode.d.mts` (mirror `scripts/lib/fixture.d.mts`) so the TS config can import it. `electron.vite.config.ts`: add `buildModePlugin(mode)` to `main.plugins` (next to `externalizeDepsPlugin()`); `mode` is `'development'` for `build:dev`, `'production'` for `build`. Test `scripts/lib/build-mode.test.mjs`: the plugin emits `{"mode":"development"}` under `build-mode.json` (fake `this.emitFile`), and `readBuildMode` round-trips that file from a temp root and returns `null` without it. Acceptance: `npm run build:dev` leaves `out/main/build-mode.json` with `development`, `npm run build` with `production`; `npm run typecheck` green.
+- [ ] D2 — **`ensureBuild()` checks the mode and repairs.** `scripts/lib/harness.mjs` `ensureBuild(options = {})` with `{ root = REPO_ROOT, runBuild = <spawn npm run build:dev, stdio inherit, shell on win32>, env = process.env }`. Causes, in order: an entry (`out/main/index.js`, `out/renderer/index.html`) missing; build older than sources (existing mtime logic, keep `EXTRA_BUILD_INPUTS` and `newestSourceMtime`, now rooted at `root`); `readBuildMode(root) !== 'development'` (from D1's `scripts/lib/build-mode.mjs`). No cause → return. A cause and `env.Q2L_BUILD_ENSURED === '1'` → throw `HarnessError` naming the cause, and for the mode cause the mode found (`out/ is a production build without the dev-only modules` / `has no build-mode marker`) plus `npm run build:dev`. Otherwise print one line `building: npm run build:dev (<cause>)`, call `runBuild()`, throw `HarnessError` if it fails, re-check once and throw if a cause remains. Update the doc comment (it states the invariant, not history). Tests in `scripts/lib/harness.test.mjs`, a `describe('ensureBuild', …)` over a temp root with fresh entries and sources older than them: "a release marker makes it rebuild with build:dev" (seed `{"mode":"production"}`, fake `runBuild` writes a development marker → called once, no throw); "a release marker is refused, naming the mode, when a parent owns the build" (`env: { Q2L_BUILD_ENSURED: '1' }` → `HarnessError` whose message contains `production`, `runBuild` not called); "a development build that is current is left alone" (`runBuild` not called); "a missing marker counts as not development". The existing `withApp` tests keep injecting `ensureBuild` and stay green.
+- [ ] D3 — **All six commands go through `ensureBuild()`.** `scripts/verify.mjs` (`ui:verify`, `ui:shot`, `ui:a11y`): delete `MAIN_ENTRY`, `RENDERER_ENTRY`, `npmCommand`/`runBuild`/`ensureBuilt` and call `ensureBuild()` from `./lib/harness.mjs` where `ensureBuilt()` was called, skipped when `--app=` is given (as today). `scripts/design-reference.mjs`: delete `ensureDevBuild` and call `ensureBuild()` (a development build always emits `out/renderer/design.html`, so the mode check covers it). `scripts/flows-all.mjs` (`ui:flows`): in the top-level (non-child) run, after `acquireRunLock` and before seeding or spawning any flow or shard, call `ensureBuild()` (skip when the run targets `--app=`, if it supports it), then set `process.env.Q2L_BUILD_ENSURED = '1'` so every spawned `flow.mjs` and shard child (they inherit `process.env`) only checks and never rebuilds `out/` under a running sibling. `scripts/flow.mjs` (`ui:flow`) is unchanged: it reaches `ensureBuild()` through `withApp`, so standalone it repairs, under `ui:flows` it only checks. Remove any now-unused imports (`existsSync`, `execFileSync`, `spawnSync`). Test: add to `scripts/repo-hygiene.test.mjs` "only the harness checks for a built out/": scan `scripts/**/*.mjs` excluding `*.test.mjs` and `scripts/lib/harness.mjs` for an `existsSync`/`statSync` on a path built from `'out'` (e.g. `/join\([^)]*'out'\s*,\s*'(main|renderer)'/` near an `existsSync`), and fail naming the file. `docs/UI-VERIFICATION.md` step 1 (around line 32): `run()` calls the harness's `ensureBuild()`, which rebuilds with `npm run build:dev` when `out/` is missing, stale or not a development build (marker `out/main/build-mode.json`); under `ui:flows` the parent builds once and flows only check. Acceptance: after `npm run build`, `npm run ui:flow -- mods-install` prints the `building: npm run build:dev (…production…)` line and passes.
+- [ ] D4 — **TD-119 is closed.** Delete the TD-119 row from `docs/TECH-DEBT.md` (leave every other row untouched). Acceptance: `grep -c TD-119 docs/TECH-DEBT.md` prints 0; `npx vitest run scripts/tech-debt.test.mjs` and `npm run check:docs` green.
 
 ## Model Hints
 
-<Agent tier per deliverable. Default is the cheap tier with `/build`'s effort — leave
-unmarked. If a step needs more brainpower: "D3 (balancing formula) → deliverable-hard" (Opus +
-high effort, agent in `.claude/agents/`) plus a one-sentence risk justification.
-Plus one line for the code review, default: "Review: → default".>
+- D3 → deliverable-hard: the build must be repaired exactly once per `ui:flows` run in the parent before any shard or flow spawns — a rebuild placed after the spawn, or an env flag that a shard child does not inherit, lets four parallel children rewrite `out/` under each other's running apps, which no unit test of `ensureBuild` sees.
+- Review: → default
 
 ## Acceptance Tests
 
-<Leave empty. Filled by `/refine <id>`: one line per acceptance criterion above, naming the
-automated test that proves it — level, file, and the test name it will carry. The tests are
-written by the deliverables, not afterwards; `/build` re-checks this mapping and that the
-tests pass before `status: done`. This section replaces the manual test plan: acceptance is
-the suite, not a click list.
-
-Example paths below; your real test layout and the commands that run it are in
-`.claude/ai-scrum.md` (`e2e-story`, `test-story`).
-
-- AC1 → e2e `tests/e2e/<flow>.spec.ts` › "<test name>" (real surface, per
-  `ui-acceptance-required`)
-- AC2 → unit `tests/core/<module>.test.ts` › "<test name>"
-- AC3 → **manual residue:** <the real reason it cannot be automated — an OS dialog, a
-  specific machine, a paid external service>. Goes into the sprint review; blocks nothing.>
+- AC1 → unit `scripts/lib/harness.test.mjs` › "a release marker makes it rebuild with build:dev" and › "a release marker is refused, naming the mode, when a parent owns the build"; the real path (`npm run build` then `npm run ui:flow -- mods-install`) is D3's acceptance step and is walked by the sprint gate's `ui:flows`, which runs after the gate's `npm run build`.
+- AC2 → unit `scripts/lib/build-mode.test.mjs` › "the build plugin writes the mode into build-mode.json" and › "readBuildMode reads the marker back and is null without one".
+- AC3 → unit `scripts/repo-hygiene.test.mjs` › "only the harness checks for a built out/".
+- AC4 → no own test: a doc row deletion, D4's acceptance (`grep -c TD-119 docs/TECH-DEBT.md` = 0); `scripts/tech-debt.test.mjs` keeps the table valid.
 
 ## Done
 

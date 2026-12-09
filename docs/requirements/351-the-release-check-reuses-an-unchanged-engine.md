@@ -1,7 +1,7 @@
 ---
 id: 351
 title: The release check reuses an unchanged engine instead of needing Docker
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 kind: debt # feature | debt — debt counts against the profile's tech-debt-limit
 created: 2026-12-09
 ---
@@ -22,56 +22,69 @@ Today ([solution review 2026-12-09](../architecture/2026-12-09-solution-review.m
 
 ## Open Questions
 
-- Where the cache lives (outside the repo, per machine) and how it is pruned.
-- Whether the key is derived from `SOURCE.txt`'s fields (`build.mjs:128-137`) or hashed directly from the files.
-- Alternative left open: a `docker info` preflight alone, if engine inputs turn out to change in most sprints.
+- ~~Where the cache lives (outside the repo, per machine) and how it is pruned.~~ answered → Decisions (Sprint)
+- ~~Whether the key is derived from `SOURCE.txt`'s fields (`build.mjs:128-137`) or hashed directly from the files.~~ answered → Decisions (Sprint)
+- ~~Alternative left open: a `docker info` preflight alone, if engine inputs turn out to change in most sprints.~~ answered → Decisions (Sprint)
 
 ## Decisions (Sprint)
 
-<Leave empty. Filled by `/sprint`'s clarification round and by `/refine <id>` when it runs
-inside a sprint: one line per decision the user made, with the answer and why. Empty outside
-a sprint.>
+- **Cache location:** `Q2L_ENGINE_CACHE` if set, else `%LOCALAPPDATA%/q2-launcher/engine-cache` on Windows and `${XDG_CACHE_HOME:-~/.cache}/q2-launcher/engine-cache` elsewhere — because `verify:release` checks out a fresh snapshot under `tmpdir()` every run, so only a per-machine directory outside the checkout survives, and the env override lets tests use a temp dir.
+- **Pruning:** after every store keep the 3 most recently used entries (a hit touches the entry's mtime) — an entry is ~2 MB of artefacts plus the ~2 MB upstream `.git`, and three covers switching between dev, main and one branch.
+- **Key:** sha256 over the sorted list of `relative path + sha256(raw bytes)` of every input file, plus the `--opt` level — hashed from the files, not from `SOURCE.txt`, because `SOURCE.txt` is an output and carries neither `engine/cross/**`, `build.sh` nor the build scripts.
+- **Input set:** `engine/UPSTREAM`, `engine/patches/**`, `engine/docker/**`, `engine/cross/**`, `scripts/engine/{build,lib,source-info,engine-cache}.mjs` — the files that reach the container or shape the output; `engine/budgets.json` and `engine/q2l_state_layout.json` are not build inputs.
+- **Preflight vs. cache:** take the cache, not a preflight alone — engine inputs changed in bursts (S36–S44) and not at all since 2026-12-04 across S45–S47, so a cache turns most sprint-end checks green while a preflight alone only reports the same NO sooner.
+- **Entry content:** `q2pro.js`, `q2pro.wasm`, `SOURCE.txt`, `COPYING` and the upstream checkout's `.git` — `engine:source` (the step right after `engine:build` in `verify:release`) packs from `.engine-build/src`, so a hit without it would only move the red one step down.
+- **Scope of the cache:** only the plain release build uses it; `--debug`, `--check-config` and `--patches-dir` always build in Docker — no consumer runs them without Docker, and caching them adds key dimensions for nothing.
+- **Integrity:** an entry is written to a temp dir and renamed into place, and a hit is only taken when the entry's `SOURCE.txt` hashes match its artefacts — a killed build or a damaged entry is a miss, never a stale engine.
+- **Miss:** a `docker info` preflight replaces `docker --version` and fails with "Docker is not reachable (`docker info` failed) and no cached engine matches key <short key> - start Docker and run npm run engine:build"; `engine:build` stays `gate: true`, so a miss is red, never a skip.
+- **First run after this story is a miss:** the key includes `build.mjs` and `engine-cache.mjs`, which this story changes, so one Docker-backed `engine:build` (main checkout or snapshot) seeds the cache — accepted, it is a one-time cost per input change.
+- **GitHub release job:** `release.yml` keeps its `.engine-build` cache and does not use the per-machine cache (fresh runner, always a miss); only its key gains `engine/patches/**` and `engine/cross/**` (TD-115's first item).
 
 ## Plan
 
-<Leave empty. Filled by `/refine <id>`: a short, precise overview — max. ~50 lines.
-Concrete steps, affected files, order. No essay.>
+1. `scripts/engine/engine-cache.mjs` (new): `engineInputKey(root, opt)`, `defaultCacheDir(env, platform)`, `lookupEngine(cacheDir, key)`, `storeEngine(cacheDir, key, from)`, `restoreEngine(entry, root)`, `pruneEngineCache(cacheDir, keep = 3)`.
+2. `scripts/engine/build.mjs`: `runEngineBuild(argv, { root, docker, cacheDir } = {})` — defaults keep today's behaviour; for a plain release build compute the key, restore on a hit and return before any docker call; on a miss run `docker info` (fail naming Docker), build as today, then store + prune.
+3. `.github/workflows/release.yml` cache key + `scripts/workflows.test.mjs`; `docs/TECH-DEBT.md` TD-115 loses its first item.
+4. `docs/systems/replays-module.md` engine-build line names the cache.
+
+Order: D1 → D2 → D3. Everything stays in `scripts/` and the workflow; no app code, no IPC, no UI.
 
 ## Deliverables
 
-<Leave empty. Filled by `/refine <id>`: small pieces, each with its own acceptance
-(scrum-like) and the files it touches. `/build` implements them in order, in one go.
-Every acceptance criterion above must be covered by at least one deliverable **and** by the
-test named for it in `## Acceptance Tests` — the test is part of the deliverable that
-implements the behaviour, never a clean-up afterwards. Refine checks both before
-`status: ready`, build refuses to start without them.>
-
-- [ ] D1 — <smallest useful, individually acceptable result; names the files it touches>
-- [ ] D2 — ...
+- [ ] D1 — **Engine cache module.** New `scripts/engine/engine-cache.mjs` plus `scripts/engine/engine-cache.test.mjs` (use `installTempDir` from `src/test-support/temp-dir.ts`, as `scripts/engine/engine-inputs.test.mjs` does). Exports:
+  - `ENGINE_INPUTS` and `engineInputKey(root, opt)`: walk `engine/UPSTREAM`, `engine/patches/**`, `engine/docker/**`, `engine/cross/**` and `scripts/engine/{build,lib,source-info,engine-cache}.mjs` under `root`; key = sha256 of the sorted lines `<posix relative path> <sha256(raw bytes)>` plus `opt:<opt>`. A missing required file (UPSTREAM, Dockerfile, build.sh) throws.
+  - `defaultCacheDir(env = process.env, platform = process.platform)`: `env.Q2L_ENGINE_CACHE`, else Windows `join(env.LOCALAPPDATA, 'q2-launcher/engine-cache')`, else `join(env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'q2-launcher/engine-cache')`.
+  - `storeEngine(cacheDir, key, { artefactDir, licenceFile, upstreamGitDir })`: copies `q2pro.js`, `q2pro.wasm`, `SOURCE.txt` (from `artefactDir`), `COPYING`, and `upstreamGitDir` as `src.git/` into `<cacheDir>/<key>.tmp-<pid>`, then `renameSync` to `<cacheDir>/<key>` (replace an existing entry).
+  - `lookupEngine(cacheDir, key)`: the entry path when every file exists and `SOURCE.txt`'s artefact hashes match (`parseSourceInfo`, `sha256`, `ARTEFACTS` from `./source-info.mjs`), else `null`; touches the entry's mtime on a hit.
+  - `restoreEngine(entry, root)`: copies artefacts + `SOURCE.txt` to `resources/engine/`, `COPYING` to `resources/licenses/q2pro/COPYING`, `src.git/` to `.engine-build/src/.git` (replacing any existing one).
+  - `pruneEngineCache(cacheDir, keep = 3)`: removes all but the `keep` newest entry dirs by mtime; ignores `*.tmp-*` of other pids younger than an hour.
+  - Tests: one key-change test per input class (UPSTREAM, a patch edited, a patch added, Dockerfile, build.sh, cross ini, each build script, opt); a damaged entry (wasm byte flipped) is a miss; a half-written `*.tmp-*` dir is never a hit; prune keeps the 3 newest; a restore into a fresh temp root (no `resources/engine`, no `.engine-build`) passes `checkEngineArtifacts` from `scripts/engine/assert-artifacts.mjs` and `buildSourceTarball` from `scripts/engine/source-tarball.mjs` succeeds against the restored `.git` (seed it with a real one-commit `git init` repo whose commit is written into the temp `engine/UPSTREAM`).
+- [ ] D2 — **`engine:build` uses the cache; a miss without Docker is red.** Touches `scripts/engine/build.mjs`, `scripts/engine/build.test.mjs`, `docs/systems/replays-module.md`.
+  - Signature `runEngineBuild(argv, { root = ROOT, docker = spawnDocker, cacheDir = defaultCacheDir() } = {})`; replace every `ROOT` use inside with `root`; `docker(args, opts)` keeps its current spawn semantics as the default.
+  - Plain release build (no `--debug`, no `--check-config`, no `--patches-dir`): `key = engineInputKey(root, args.opt)`; `lookupEngine` hit → `restoreEngine`, log `engine: restored from cache <key.slice(0,12)>` and return `{ restored: true, wasmBytes }` without calling `docker`.
+  - Otherwise / on a miss: replace the `docker --version` check with `docker(['info'])`; on `error` or non-zero status throw `Docker is not reachable (docker info failed) and no cached engine matches key <short key> - start Docker and run npm run engine:build` (for non-cached modes without the key part). Build as today; after a successful plain release build `storeEngine(cacheDir, key, { artefactDir: join(root,'resources/engine'), licenceFile: join(root,'resources/licenses/q2pro/COPYING'), upstreamGitDir: join(root,'.engine-build/src/.git') })`, then `pruneEngineCache(cacheDir)`. A store failure logs a warning and does not fail the build.
+  - Tests in `build.test.mjs` (temp root with fake engine inputs, a temp `cacheDir` passed in, a `vi.fn()` docker): a seeded matching entry restores and the fake docker is never called; with an empty cache and a docker whose `info` returns status 1, `runEngineBuild` throws a message matching `/Docker/`, docker was called only with `['info']`, and `resources/engine/q2pro.wasm` does not exist; `--debug` with a seeded entry still calls `docker info`.
+  - `docs/systems/replays-module.md` line on the engine build: add that a plain release build is restored from the per-machine engine cache (`Q2L_ENGINE_CACHE`, keyed on every engine input) when its key matches, and that a miss needs Docker.
+- [ ] D3 — **release.yml's engine cache key covers patches and cross files.** Touches `.github/workflows/release.yml`, `scripts/workflows.test.mjs`, `docs/TECH-DEBT.md`.
+  - Key becomes `engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/patches/**', 'engine/docker/**', 'engine/cross/**') }}`; adjust the step comment above it to say every engine input keys it.
+  - In the test `build-engine builds the engine once and uploads the artefacts, the Q2PRO licence and the source tarball`, replace the exact-key expectation with one asserting the key's `hashFiles(...)` includes each of `engine/UPSTREAM`, `engine/patches/**`, `engine/docker/**`, `engine/cross/**`.
+  - TD-115 row: drop "the `build-engine` cache key omits `engine/patches/**`", keep its other two items.
 
 ## Model Hints
 
-<Agent tier per deliverable. Default is the cheap tier with `/build`'s effort — leave
-unmarked. If a step needs more brainpower: "D3 (balancing formula) → deliverable-hard" (Opus +
-high effort, agent in `.claude/agents/`) plus a one-sentence risk justification.
-Plus one line for the code review, default: "Review: → default".>
+All Ds default tier — the stale-engine risk is local only (the GitHub release job never reads the per-machine cache) and every input class has its own key test.
+
+Review: → default
 
 ## Acceptance Tests
 
-<Leave empty. Filled by `/refine <id>`: one line per acceptance criterion above, naming the
-automated test that proves it — level, file, and the test name it will carry. The tests are
-written by the deliverables, not afterwards; `/build` re-checks this mapping and that the
-tests pass before `status: done`. This section replaces the manual test plan: acceptance is
-the suite, not a click list.
+- AC1 → unit `scripts/engine/build.test.mjs` › "a matching cache entry restores the engine without calling docker"
+- AC2 → unit `scripts/engine/engine-cache.test.mjs` › "changing any engine input changes the key" (one `test.each` row per input class: UPSTREAM, patch edited, patch added, Dockerfile, build.sh, cross ini, each build script, opt)
+- AC3 → unit `scripts/engine/build.test.mjs` › "a cache miss with Docker unreachable fails naming Docker and writes no engine"; the "stays red" half is the existing `scripts/verify-release.test.mjs` › "a failing engine step turns the run red; an engine build that cannot run (no Docker) is red too"
+- AC4 → unit `scripts/engine/engine-cache.test.mjs` › "a restored engine passes the artefact check and packs its source in a fresh checkout"
+- AC5 → unit `scripts/workflows.test.mjs` › "build-engine builds the engine once and uploads the artefacts, the Q2PRO licence and the source tarball" (key assertion extended)
 
-Example paths below; your real test layout and the commands that run it are in
-`.claude/ai-scrum.md` (`e2e-story`, `test-story`).
-
-- AC1 → e2e `tests/e2e/<flow>.spec.ts` › "<test name>" (real surface, per
-  `ui-acceptance-required`)
-- AC2 → unit `tests/core/<module>.test.ts` › "<test name>"
-- AC3 → **manual residue:** <the real reason it cannot be automated — an OS dialog, a
-  specific machine, a paid external service>. Goes into the sprint review; blocks nothing.>
+Coverage: AC1 → D2 · AC2 → D1 · AC3 → D2 (+ existing plan test) · AC4 → D1 · AC5 → D3. No criterion is a user action on the app surface, so no e2e line.
 
 ## Done
 
