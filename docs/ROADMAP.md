@@ -35,18 +35,18 @@ Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, chang
 
 Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.md); the first two increments are one sprint.
 
-| #    | Milestone                                                                     | Status          | Sprint                            | Note                                                                 |
-| ---- | ----------------------------------------------------------------------------- | --------------- | --------------------------------- | -------------------------------------------------------------------- |
-| 12.1 | Toolchain and spikes (281–285)                                                | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism        |
-| 12.2 | Playback in the canvas (286–291)                                              | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode              |
-| 12.3 | One player API, sound (292–297)                                               | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound            |
-| 12.4 | Video export without sound (298–303)                                          | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane verified in S42                                          |
-| DA   | Design baseline A: chrome, headers, type, kit sizes (331, 335, 336, 341, 344) | done 2026-12-03 | [S41](sprints/done/S41/review.md) | Title bar, page header, token cleanup; B and C follow in S45, S46    |
-| DB   | Design baseline B: screens (332, 333, 334, 337, 343)                          | done 2026-12-05 | [S45](sprints/done/S45/review.md) | Lists keep the name column, Home fits, Mods states, collection frame |
-| DC   | Design baseline C: interaction polish (338, 342, 339, 340) and flow lane (348–350) | done 2026-12-09 | [S46](sprints/done/S46/review.md) | 348 built but AC4 unobserved, 349 not built; carry over |
-| 12.5 | Sound export, A/V sync, options (304–310)                                     | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                         |
-| 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                   | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target        |
-| 12.7 | Packaging, licences, parity (316–319)                                         | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                             |
+| #    | Milestone                                                                          | Status          | Sprint                            | Note                                                                 |
+| ---- | ---------------------------------------------------------------------------------- | --------------- | --------------------------------- | -------------------------------------------------------------------- |
+| 12.1 | Toolchain and spikes (281–285)                                                     | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Reproducible engine build; spikes settle base and determinism        |
+| 12.2 | Playback in the canvas (286–291)                                                   | done 2026-10-30 | [S38](sprints/done/S38/review.md) | Integrated mode plays a demo; MVD2 stays in engine mode              |
+| 12.3 | One player API, sound (292–297)                                                    | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Both modes behind one API; integrated playback gets sound            |
+| 12.4 | Video export without sound (298–303)                                               | done 2026-12-02 | [S39](sprints/done/S39/review.md) | Engine lane verified in S42                                          |
+| DA   | Design baseline A: chrome, headers, type, kit sizes (331, 335, 336, 341, 344)      | done 2026-12-03 | [S41](sprints/done/S41/review.md) | Title bar, page header, token cleanup; B and C follow in S45, S46    |
+| DB   | Design baseline B: screens (332, 333, 334, 337, 343)                               | done 2026-12-05 | [S45](sprints/done/S45/review.md) | Lists keep the name column, Home fits, Mods states, collection frame |
+| DC   | Design baseline C: interaction polish (338, 342, 339, 340) and flow lane (348–350) | done 2026-12-09 | [S46](sprints/done/S46/review.md) | 348 built but AC4 unobserved, 349 not built; carry over              |
+| 12.5 | Sound export, A/V sync, options (304–310)                                          | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                         |
+| 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                        | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target        |
+| 12.7 | Packaging, licences, parity (316–319)                                              | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                             |
 
 ## Open / unprioritised
 

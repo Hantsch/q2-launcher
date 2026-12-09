@@ -42,14 +42,14 @@ Green after one fix. `check:runner` format fix `8a58cbb1`; `ui:flows` 203/206 in
 
 ## Tier record
 
-| Story | Ds | Hard Ds | Review         | Cycles | Agents | Build min |
-| ----- | -- | ------- | -------------- | ------ | ------ | --------- |
-| 338   | 2  | 0       | default        | 1      | 5      | 6         |
-| 348   | 3  | 1       | default (none) | 0      | 6      | 22        |
-| 350   | 3  | 1       | default        | 1      | 5      | 16        |
-| 342   | 3  | 0       | default        | 1      | 8      | 22        |
-| 339   | 2  | 0       | default        | 1      | 3      | 7         |
-| 340   | 5  | 0       | default        | 1      | 7      | 35        |
-| Total | 18 | 2       | —              | 5      | 34     | 108       |
+| Story | Ds  | Hard Ds | Review         | Cycles | Agents | Build min |
+| ----- | --- | ------- | -------------- | ------ | ------ | --------- |
+| 338   | 2   | 0       | default        | 1      | 5      | 6         |
+| 348   | 3   | 1       | default (none) | 0      | 6      | 22        |
+| 350   | 3   | 1       | default        | 1      | 5      | 16        |
+| 342   | 3   | 0       | default        | 1      | 8      | 22        |
+| 339   | 2   | 0       | default        | 1      | 3      | 7         |
+| 340   | 5   | 0       | default        | 1      | 7      | 35        |
+| Total | 18  | 2       | —              | 5      | 34     | 108       |
 
 No second-stage review ran, so there is nothing to compare.
