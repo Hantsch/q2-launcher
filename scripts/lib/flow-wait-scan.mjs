@@ -28,7 +28,7 @@ const LITERALS = [TIMEOUT_OPTION, TIMEOUT_CONST, TIMEOUT_DEFAULT, DEADLINE]
 const SLEEP_CALL = /\bawait\s+(?:[\w$]+\.)*(?:sleep|waitForTimeout)\s*\(/
 // A poll loop: `while`, `do`, or a counting `for (;;)` — never a `for...of` over items, whose
 // sleeps sit before each item's assertion.
-const POLL_LOOP_HEAD = /\bwhile\b|\bdo\s*\{|\bfor\s*\([^)]*;/
+export const POLL_LOOP_HEAD = /\bwhile\b|\bdo\s*\{|\bfor\s*\((?:[^()]|\([^()]*\))*;/
 const ASSERTS = /\bfail\(|\bthrow\b|\bassert|\bexpect\(|\bif\s*\(/
 
 const ELAPSED = String.raw`Date\.now\(\)\s*-\s*[\w$.()[\]]+\s*\)?`

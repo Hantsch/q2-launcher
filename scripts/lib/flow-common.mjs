@@ -4,6 +4,27 @@ import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 // Primitives every flow script needs; flow-specific helpers live next to the flows that share them.
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/**
+ * Polls `predicate` until it is truthy. The default timeout is the one flow wait budget; pass only
+ * a longer, named product timeout, never a shorter one. `description` may be a function so a
+ * failure message can report state read at the moment of giving up (story 355).
+ */
+export async function pollUntil(
+  predicate,
+  description,
+  { timeoutMs = FLOW_WAIT_BUDGET_MS, intervalMs = 100 } = {},
+) {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    if (await predicate()) return
+    if (Date.now() >= deadline) {
+      const text = typeof description === 'function' ? await description() : description
+      throw new Error(`timed out after ${timeoutMs} ms waiting for: ${text}`)
+    }
+    await sleep(intervalMs)
+  }
+}
+
 /** `fail(msg)` throws `<prefix>: <msg>`, so a failing run names the flow that threw. */
 export const makeFail = (prefix) => (message) => {
   throw new Error(`${prefix}: ${message}`)

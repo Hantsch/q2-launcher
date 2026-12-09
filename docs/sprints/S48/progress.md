@@ -34,3 +34,15 @@
 - 2026-12-09 17:37 · 353 · review 1 · started
 - 2026-12-09 17:39 · 353 · review 1 · done
 - 2026-12-09 17:39 · 353 · story · done
+- 2026-12-09 17:40:23 · 355 · build · started
+- 2026-12-09 17:41 · 355 · D1 pollUntil · started
+- 2026-12-09 17:42 · 355 · D1 pollUntil · done
+- 2026-12-09 17:42 · 355 · D2 migrate four flows · started
+- 2026-12-09 17:44 · 355 · D2 migrate four flows · done
+- 2026-12-09 17:44 · 355 · D3 poll-loop guard · started
+- 2026-12-09 17:48 · 355 · D3 poll-loop guard · done
+- 2026-12-09 17:48 · 355 · verify · started
+- 2026-12-09 17:51 · 355 · verify · done
+- 2026-12-09 17:51 · 355 · review 1 · started
+- 2026-12-09 17:53 · 355 · review 1 · done
+- 2026-12-09 17:54 · 355 · story · done

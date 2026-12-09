@@ -445,3 +445,4 @@ second roadmap.
 - 352 — Sprint docs are formatted before the release check · S48 · check:docs fails on unformatted docs and --fix formats them
 - 354 — No gate test asserts elapsed time · S48 · lint fails on elapsed-time assertions; speed budgets moved to the perf lane
 - 353 — Flows never run against a release build · S48 · ensureBuild reads a build-mode marker and rebuilds a release out/ once in the ui:flows parent; TD-119 closed
+- 355 — Flows poll through one shared helper · S48 · pollUntil is the one flow poll helper; the duplication guard flags any hand-rolled deadline poll loop against a shrink-only baseline

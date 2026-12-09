@@ -637,6 +637,10 @@ the default timeout of the page and its context, so a wait needs no `timeout` of
 `*TIMEOUT*` constant, a `timeout`/`timeoutMs` default, a `Date.now() + n` deadline), sleeps before
 an assertion (a sleep that paces a poll loop is fine) and elapsed-time assertions; its allowlist
 `scripts/flow-wait-allowlist.json` counts the legacy ones per file and kind and only shrinks.
+A flow that polls for a state calls `pollUntil` from `scripts/lib/flow-common.mjs` instead of
+writing its own deadline loop. `scripts/flow-helper-duplication.test.mjs` finds every hand-rolled
+deadline poll loop (a `while`, `do` or counting `for` whose head or body compares `Date.now()`) and
+pins the legacy ones per file in `scripts/flow-poll-allowlist.json`, which only shrinks.
 
 A flow that asserts another story's incidental detail is fixed in the flow,
 not in the product.

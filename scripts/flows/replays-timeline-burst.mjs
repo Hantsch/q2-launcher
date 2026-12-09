@@ -14,7 +14,7 @@ import {
   replaysTimelineEngineFiles,
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
-import { sleep } from '../lib/flow-common.mjs'
+import { pollUntil } from '../lib/flow-common.mjs'
 import { commands, openDemos, openFolder } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -50,15 +50,6 @@ const stampedCommands = () =>
     return { text: m[1], seqs: Number(m[2]) }
   })
 
-/** Polls `done()` until it holds, failing with `describe()` once FLOW_WAIT_BUDGET_MS is spent. */
-async function waitForSeqs(done, describe) {
-  const deadline = Date.now() + TIMEOUT_MS
-  while (!(await done())) {
-    if (Date.now() >= deadline) throw new Error(`replays-timeline-burst: ${await describe()}`)
-    await sleep(50)
-  }
-}
-
 export default async function replaysTimelineBurst({ page, step, shot }) {
   const timeline = page.getByTestId('replays-timeline')
   const seekBar = page.getByTestId('replays-timeline-seek')
@@ -87,9 +78,10 @@ export default async function replaysTimelineBurst({ page, step, shot }) {
     stampedCommands()
       .slice(before)
       .filter((c) => c.text === 'seek +10')
-  await waitForSeqs(
+  await pollUntil(
     () => seeks().length >= 3,
-    () => `engine ran ${JSON.stringify(stampedCommands().slice(before))}, expected 3 seek commands`,
+    () =>
+      `replays-timeline-burst: engine ran ${JSON.stringify(stampedCommands().slice(before))}, expected 3 seek commands`,
   )
   // Linux steers over stdin with no ACK and no control file, so there is no guard line to count.
   if (process.platform === 'win32' && seeks()[2].seqs < 3) {
@@ -101,9 +93,10 @@ export default async function replaysTimelineBurst({ page, step, shot }) {
 
   step('the position readback shows the jump once the logfile flushes')
   rmSync(holdFile, { force: true })
-  await waitForSeqs(
+  await pollUntil(
     async () => (await positionS()) >= startS + 25,
-    async () => `position stuck at ${await positionS()} s after 3 jumps from ${startS} s`,
+    async () =>
+      `replays-timeline-burst: position stuck at ${await positionS()} s after 3 jumps from ${startS} s`,
   )
   const ran = stampedCommands().slice(before)
   if (ran.length !== 3 || ran.some((c) => c.text !== 'seek +10')) {

@@ -55,7 +55,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { REPO_ROOT } from '../lib/paths.mjs'
-import { invoke } from '../lib/flow-common.mjs'
+import { invoke, pollUntil } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
@@ -65,7 +65,6 @@ const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
  * reacts, so the ordinary 8s above would fail a check that is merely slow rather than broken.
  */
 const CHECK_TIMEOUT_MS = 30_000
-const POLL_INTERVAL_MS = 100
 
 /**
  * Mirrors `src/shared/constants.ts`'s `APP_REPO_URL`/`APP_CHANGELOG_URL` - duplicated as literals
@@ -106,15 +105,6 @@ function readRecordedExternalUrls() {
   }
 }
 
-async function waitUntil(predicate, description, timeoutMs = TIMEOUT_MS) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    if (await predicate()) return
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
-  }
-  throw new Error(`timed out waiting for: ${description}`)
-}
-
 export default async function aboutReleaseNotes({ page, app, step, shot }) {
   step('open Settings')
   await page.getByTestId('nav-settings').click({ timeout: TIMEOUT_MS })
@@ -146,7 +136,7 @@ export default async function aboutReleaseNotes({ page, app, step, shot }) {
       )
     }
     await checkNowButton.click({ timeout: TIMEOUT_MS })
-    await waitUntil(
+    await pollUntil(
       () => checkNowButton.isEnabled(),
       'Check now to re-enable after its no-op click',
     )
@@ -166,15 +156,13 @@ export default async function aboutReleaseNotes({ page, app, step, shot }) {
     // asserted - a CI runner may be rate-limited or offline, and `runAttempt()` writes
     // `lastCheckedAt` on a failed check exactly as on a successful one.
     await checkNowButton.click({ timeout: CHECK_TIMEOUT_MS })
-    await waitUntil(
-      () => checkNowButton.isEnabled(),
-      'Check now to re-enable after a real check',
-      CHECK_TIMEOUT_MS,
-    )
-    await waitUntil(
+    await pollUntil(() => checkNowButton.isEnabled(), 'Check now to re-enable after a real check', {
+      timeoutMs: CHECK_TIMEOUT_MS,
+    })
+    await pollUntil(
       async () => !(await lastChecked.innerText()).includes('Never checked for updates'),
       'last-checked to record a completed check',
-      CHECK_TIMEOUT_MS,
+      { timeoutMs: CHECK_TIMEOUT_MS },
     )
     await page
       .getByTestId('about-update-outcome')
@@ -214,7 +202,7 @@ export default async function aboutReleaseNotes({ page, app, step, shot }) {
   const windowCountBefore = app.windows().length
   await page.getByTestId('about-link-repository').click({ timeout: TIMEOUT_MS })
   await page.getByTestId('about-link-changelog').click({ timeout: TIMEOUT_MS })
-  await waitUntil(
+  await pollUntil(
     () => readRecordedExternalUrls().length >= urlsBefore.length + 2,
     'two new recorded external urls after clicking both About links',
   )
