@@ -485,6 +485,17 @@ describe('release packaged launch smoke', () => {
     expect(runs.some((r) => /\bpackage:win\b/.test(r))).toBe(false)
   })
 
+  test('the release job seeds the UI fixtures before the packaged smoke', () => {
+    const all = steps()
+    const seed = all.findIndex((s) => s.run === 'npm run ui:seed')
+    expect(seed).toBeGreaterThanOrEqual(0)
+    expect(all[seed]['continue-on-error']).toBeUndefined()
+    const smoke = all.findIndex(
+      (s) => /\bui:flow\b/.test(String(s.run ?? '')) && /--app=/.test(s.run),
+    )
+    expect(seed).toBeLessThan(smoke)
+  })
+
   test('the packaged smoke step fails the release when the app does not launch', () => {
     const step = smokeStep()
     expect(step).toBeDefined()

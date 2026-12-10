@@ -360,6 +360,12 @@ jobs:
           echo "Resolved unpacked app: $APP_PATH"
           echo "path=$APP_PATH" >> "$GITHUB_OUTPUT"
 
+      # A flow never seeds its fixture: on an empty profile the app opens its first-run search
+      # dialog over the whole window and no flow can click through it.
+      - name: Seed the UI fixtures
+        shell: bash
+        run: npm run ui:seed
+
       - name: Packaged launch smoke
         shell: bash
         # Blocking by decision: a packaged app that does not launch is not released (story 280).

@@ -179,6 +179,7 @@ describe('verify:release step order', () => {
       labels.indexOf('node scripts/release.mjs --print-plan'),
     )
     const smoke = labels.indexOf('npm run ui:flow -- about-release-notes --app=<packaged app>')
+    expect(labels[smoke - 1]).toBe('npm run ui:seed')
     expect(labels[smoke + 1]).toBe('npm run ui:flow -- packaged-engine --app=<packaged app>')
     expect(labels.at(-1)).toBe('npm run test:engine')
     for (const step of steps) expect(step).not.toHaveProperty('requires')

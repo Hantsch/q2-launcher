@@ -52,6 +52,9 @@ export function hostSteps({ uiFlows, packagedApp = PACKAGED_APP }) {
     npm('npm run package:dir:smoke', ['run', 'package:dir:smoke'], {
       env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' },
     }),
+    // As in release.yml: the smoke starts from freshly seeded fixtures, not from whatever
+    // ui:verify and the flows above left behind.
+    npm('npm run ui:seed', ['run', 'ui:seed']),
     npm('npm run ui:flow -- about-release-notes --app=<packaged app>', [
       'run',
       'ui:flow',
@@ -97,6 +100,7 @@ export const COVERAGE = [
   { match: /^npm run ui:verify$/, step: 'npm run ui:verify' },
   { match: FLOW_RUN, step: 'npm run ui:flow -- $1' },
   { match: /^npm run package:dir:smoke$/, step: 'npm run package:dir:smoke' },
+  { match: /^npm run ui:seed$/, step: 'npm run ui:seed' },
   { match: /^npm run engine:build$/, step: 'npm run engine:build' },
   {
     match: /^npm run engine:source -- --version "\$PLANNED_VERSION"$/,
