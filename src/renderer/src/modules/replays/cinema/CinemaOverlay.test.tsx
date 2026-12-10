@@ -127,6 +127,59 @@ describe('CinemaOverlay', () => {
     expect(playbackCinema).toHaveBeenCalledWith(false)
   })
 
+  it('the cinema toggle reads Play when paused or finished and Pause while playing', () => {
+    beginIntegrated({ paused: false })
+    render(createElement(CinemaOverlay))
+    const toggle = screen.getByTestId('cinema-toggle')
+    const label = (): string | null => toggle.getAttribute('aria-label')
+    expect(label()).toBe('Pause')
+    expect(toggle.getAttribute('aria-disabled')).not.toBe('true')
+
+    act(() =>
+      usePlaybackStore.setState((s) => ({
+        session: s.session && {
+          ...s.session,
+          playerView: { ...s.session.playerView!, paused: true },
+        },
+      })),
+    )
+    expect(label()).toBe('Play')
+
+    act(() =>
+      usePlaybackStore.setState((s) => ({
+        session: s.session && {
+          ...s.session,
+          playerView: { ...s.session.playerView!, paused: false, ended: true },
+          view: {
+            positionMs: 60_000,
+            durationMs: 60_000,
+            paused: false,
+            ended: true,
+            stillCount: 0,
+          },
+        },
+      })),
+    )
+    expect(label()).toBe('Play')
+    expect(toggle.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('a finished engine demo shows Play in the cinema toggle and sends nothing', () => {
+    render(createElement(CinemaOverlay))
+    const toggle = screen.getByTestId('cinema-toggle')
+    expect(toggle.getAttribute('aria-label')).toBe('Pause')
+    expect(toggle.classList.contains('opacity-45')).toBe(false)
+    act(() => usePlaybackStore.getState().applyState('finished'))
+    expect(toggle.getAttribute('aria-label')).toBe('Play')
+    expect(toggle.getAttribute('aria-disabled')).toBe('true')
+    expect(toggle.classList.contains('opacity-45')).toBe(true)
+    const root = screen.getByTestId('cinema-root')
+    fireEvent.click(toggle)
+    fireEvent.keyDown(root, { key: ' ', code: 'Space' })
+    fireEvent.keyDown(root, { key: 'k', code: 'KeyK' })
+    expect(sent()).toEqual([])
+  })
+
   it('a click on the picture only shows the controls', () => {
     vi.useFakeTimers()
     render(createElement(CinemaOverlay))

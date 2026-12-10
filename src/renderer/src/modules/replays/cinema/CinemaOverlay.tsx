@@ -25,6 +25,7 @@ import { Select } from '../../../components/ui/controls'
 import { cn } from '../../../lib/cn'
 import { usePlaybackStore } from '../playback-store'
 import { createTimeline } from '../optimistic-timeline'
+import { toggleShowsPlay } from '../toggle-face'
 import { useExpectedTimeline } from '../components/useExpectedTimeline'
 import { useIdleFade } from './useIdleFade'
 
@@ -68,8 +69,10 @@ export function CinemaOverlay() {
   const { visible, show } = useIdleFade(CINEMA_IDLE_MS, hovered || paused)
 
   const view = session?.view ?? null
+  const ended = view?.ended ?? false
   const durationMs = view?.durationMs ?? session?.knownDurationMs ?? null
   const hasDuration = durationMs !== null && durationMs > 0
+  const showsPlay = toggleShowsPlay({ paused, ended })
   const positionText = formatPlaybackPosition(shownPositionMs)
   const durationText = hasDuration
     ? formatPlaybackPosition(durationMs)
@@ -127,6 +130,7 @@ export function CinemaOverlay() {
     if (action === null) return
     // Keep a focused button from also activating on Space.
     event.preventDefault()
+    if (action.kind === 'togglePause' && ended) return
     if (action.kind === 'leave') void leave()
     else if (action.kind === 'fullscreen') void fullscreen()
     else void send(action)
@@ -201,12 +205,15 @@ export function CinemaOverlay() {
           <div className="flex items-center gap-1">
             <IconButton
               size="lg"
-              label={paused ? t('common.action.play') : t('replays.timeline.pause')}
-              onClick={() => void send({ kind: 'togglePause' })}
-              className={FOCUS_RING}
+              label={showsPlay ? t('common.action.play') : t('replays.timeline.pause')}
+              aria-disabled={ended || undefined}
+              onClick={() => {
+                if (!ended) void send({ kind: 'togglePause' })
+              }}
+              className={cn(FOCUS_RING, ended && 'cursor-not-allowed opacity-45')}
               data-testid="cinema-toggle"
             >
-              {paused ? <Play className="size-7" /> : <Pause className="size-7" />}
+              {showsPlay ? <Play className="size-7" /> : <Pause className="size-7" />}
             </IconButton>
             <IconButton
               size="lg"

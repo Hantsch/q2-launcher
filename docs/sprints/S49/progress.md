@@ -20,3 +20,21 @@
 - 2026-12-10 16:55:57 · 368 · review 1 · done
 - 2026-12-10 17:01:46 · 368 · verify · done
 - 2026-12-10 17:03:23 · 368 · story · done
+- 2026-12-10 17:03:49 · 362 · build · started
+- 2026-12-10 17:04:21 · 362 · D1 toggle face follows state, finished shows Play · started
+- 2026-12-10 17:07:27 · 362 · D1 toggle face follows state, finished shows Play · done
+- 2026-12-10 17:07:36 · 362 · D2 flows prove the face on every path · started
+- 2026-12-10 17:14:37 · 362 · D2 flows prove the face on every path · done
+- 2026-12-10 17:14:49 · 362 · verify · started
+- 2026-12-10 17:31:34 · 362 · verify · blocked: replays-timeline-optimistic (stale flow, toggle inert at the end)
+- 2026-12-10 17:31:46 · 362 · D3 fix stale refused-command flow · started
+- 2026-12-10 17:39:00 · 362 · D3 fix stale refused-command flow · done
+- 2026-12-10 17:39:08 · 362 · verify · started (after fix)
+- 2026-12-10 17:39:08 · 362 · review 1 · started
+- 2026-12-10 17:47:40 · 362 · review 1 · done
+- 2026-12-10 17:55:07 · 362 · verify · blocked: replays-play-integrated flaky (passed its confirmation run), re-verifying after review fixes
+- 2026-12-10 17:55:07 · 362 · D4 review fixes (vacuous cinema test, dead test, disabled look) · started
+- 2026-12-10 17:57:15 · 362 · D4 review fixes (vacuous cinema test, dead test, disabled look) · done
+- 2026-12-10 17:57:55 · 362 · verify · started (after review fixes)
+- 2026-12-10 18:14:26 · 362 · verify · done (two unrelated integrated flows flaky across the runs, each passed its confirmation run and alone)
+- 2026-12-10 18:16:22 · 362 · story · done

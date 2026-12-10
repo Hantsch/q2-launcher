@@ -13,7 +13,7 @@ import {
   replaysTimelineEngineFiles,
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
-import { makeFail, sleep } from '../lib/flow-common.mjs'
+import { makeFail, pollUntil, sleep } from '../lib/flow-common.mjs'
 import { commands, openDemos, openFolder, positionS } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -289,11 +289,20 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
       .getByTestId('replays-timeline-state')
       .filter({ hasText: 'Finished' })
       .waitFor({ state: 'visible', timeout: 15_000 })
-    await sleep(800)
+    const durationMs = Number(await seekBar.getAttribute('aria-valuemax')) * 1000
+    await pollUntil(
+      async () => (await positionMs(page)) >= durationMs,
+      async () =>
+        `the position to reach the end (${durationMs} ms), now ${await positionMs(page)} ms`,
+    )
     const confirmedMs = await positionMs(page)
     const confirmedLabel = await toggleLabel(page)
+    // A finished demo's toggle is inert, so a refused toggle cannot be sent here; the jump is (story 362).
+    if (confirmedLabel !== 'Play')
+      fail(`AC7: the finished demo's toggle reads ${confirmedLabel}, expected Play`)
+    if ((await toggle.getAttribute('aria-disabled')) !== 'true')
+      fail('AC7: the finished demo\'s toggle is not aria-disabled="true"')
     await forward.click({ timeout: TIMEOUT_MS })
-    await toggle.click({ timeout: TIMEOUT_MS })
     await page.getByTestId('replays-timeline-error').waitFor({ state: 'visible', timeout: 6_000 })
     const deadline = Date.now() + 6_000
     let ms = await positionMs(page)

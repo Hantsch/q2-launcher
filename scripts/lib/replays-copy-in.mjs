@@ -5,7 +5,7 @@
 // `actionbar-play[data-action="view"]`, `actionbar-action-error` (`ActionBar.tsx`), `replays-refresh`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeFail, sleep } from './flow-common.mjs'
+import { makeFail, pollUntil, sleep } from './flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
 export const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
@@ -183,6 +183,24 @@ export const makeExpect = (flow) => {
 /** The timeline strip's position in whole seconds. */
 export const positionS = async (page) =>
   Number(await page.getByTestId('replays-timeline-seek').getAttribute('aria-valuenow'))
+
+/** The play/pause toggle's face: its `aria-label` names the click's outcome (`Play` or `Pause`). */
+export const toggleFace = (toggle) => toggle.getAttribute('aria-label')
+
+/** Waits for the toggle to show `expected`, naming the face it showed when the budget ran out. */
+export const waitForToggleFace = (toggle, expected) =>
+  pollUntil(
+    async () => (await toggleFace(toggle)) === expected,
+    async () =>
+      `the play/pause toggle to read "${expected}" (it reads "${await toggleFace(toggle)}")`,
+  )
+
+/** Requires the toggle's face right now, for a state that must not have moved. */
+export async function expectToggleFace(toggle, expected, label) {
+  const face = await toggleFace(toggle)
+  if (face !== expected)
+    throw new Error(`${label}: the toggle reads "${face}", expected "${expected}"`)
+}
 
 /**
  * `expectCommands(expected, label)` for a flow's engine command log: waits until the stub ran

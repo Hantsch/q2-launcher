@@ -80,7 +80,8 @@ export function controlAvailability(
 
   const seekOk = capabilities.seek
   return {
-    toggle: seekOk ? ON : NO_REASON,
+    // A finished demo cannot be paused or resumed; the strip's state text already says "Finished".
+    toggle: seekOk && !ended ? ON : NO_REASON,
     jump: seekOk ? ON : NO_REASON,
     seek: seekOk ? ON : NO_REASON,
     speed: capabilities.speed ? ON : NO_REASON,

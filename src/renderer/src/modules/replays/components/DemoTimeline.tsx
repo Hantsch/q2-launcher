@@ -39,6 +39,7 @@ import { useExportStore, selectExportLocked } from '../export/export-store'
 import { getSessionPlayer, usePlaybackStore } from '../playback-store'
 import { useHudOptionsStore } from '../hud-options-store'
 import { controlAvailability, type SteeringControl } from '../control-availability'
+import { toggleShowsPlay } from '../toggle-face'
 import type { RowPatcher } from '../demo-editor-store'
 import { UnavailableHint } from './UnavailableHint'
 import { LivePlayerInfo } from './LivePlayerInfo'
@@ -307,6 +308,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     void send(action, action.kind === 'jump' ? 'jump' : 'seek')
   }
 
+  const showsPlay = toggleShowsPlay({ paused, ended, failed: startFailed })
   const stateText = startFailed
     ? null
     : ended
@@ -384,15 +386,19 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
       <div className="flex items-center gap-1">
         <IconButton
           size="lg"
-          label={paused || startFailed ? t('common.action.play') : t('replays.timeline.pause')}
+          label={showsPlay ? t('common.action.play') : t('replays.timeline.pause')}
           disabled={frozen}
           onClick={toggle}
-          className={FOCUS_RING}
+          // A failed start's toggle is a live retry, so it is never dimmed.
+          className={cn(
+            FOCUS_RING,
+            !startFailed && !availability.toggle.enabled && 'cursor-not-allowed opacity-45',
+          )}
           data-testid="replays-timeline-toggle"
           {...busy('pause')}
           {...(startFailed ? {} : gate('toggle'))}
         >
-          {paused || startFailed ? <Play className="size-7" /> : <Pause className="size-7" />}
+          {showsPlay ? <Play className="size-7" /> : <Pause className="size-7" />}
         </IconButton>
         <IconButton
           size="lg"

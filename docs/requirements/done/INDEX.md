@@ -448,3 +448,4 @@ second roadmap.
 - 355 — Flows poll through one shared helper · S48 · pollUntil is the one flow poll helper; the duplication guard flags any hand-rolled deadline poll loop against a shrink-only baseline
 - 351 — The release check reuses an unchanged engine · S48 · engine:build restores a matching engine from a per-machine cache keyed on every engine input; a miss without Docker is red; release.yml key covers patches and cross
 - 368 — The stop button sits next to play/pause, in red · S49 · Stop sits directly after play/pause in the danger variant, engine and integrated, with its flow keyboard walk updated
+- 362 — The play/pause button shows what it will do · S49 · One toggle-face rule: Play when paused, finished or failed to start, Pause while playing; a finished demo's toggle is inert and dimmed, strip and cinema, proven in the flows

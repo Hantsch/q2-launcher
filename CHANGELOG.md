@@ -16,6 +16,10 @@ version section when a release actually ships.
 
 - Demo playback: Stop sits next to play/pause and is red.
 
+### Fixed
+
+- Demo timeline: play/pause shows Play when paused or finished, Pause while playing.
+
 ## 0.10.0 — 2026-12-10
 
 ### Added

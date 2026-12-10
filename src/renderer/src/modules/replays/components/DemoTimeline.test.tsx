@@ -181,11 +181,13 @@ describe('DemoTimeline transport', () => {
     render(createElement(DemoTimeline))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
     expect(testid('state').textContent).toBe('Playing')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
     act(() => usePlaybackStore.getState().applyPosition(1000, null))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
     act(() => usePlaybackStore.getState().applyPosition(1000, null))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
     expect(testid('state').textContent).toBe('Paused')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
   })
 
   it('a click on the seek bar seeks to the matching second', () => {
@@ -448,6 +450,7 @@ describe('DemoTimeline integrated playback', () => {
 
     expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
     expect(testid('toggle').getAttribute('aria-disabled')).not.toBe('true')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
     expect(testid('state').textContent).toBe('')
     expect(testid('back').getAttribute('aria-disabled')).toBe('true')
     expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
@@ -455,6 +458,54 @@ describe('DemoTimeline integrated playback', () => {
     fireEvent.click(testid('toggle'))
 
     expect(retryIntegrated).toHaveBeenCalledOnce()
+    expect(playerSend).not.toHaveBeenCalled()
+  })
+})
+
+describe('DemoTimeline finished demo', () => {
+  it("a finished demo's toggle reads Play and sends nothing", () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000)
+      usePlaybackStore.getState().applyPosition(1000, null)
+      usePlaybackStore.getState().applyState('finished')
+    })
+    render(createElement(DemoTimeline))
+    expect(testid('state').textContent).toBe('Finished')
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(true)
+    fireEvent.click(testid('toggle'))
+    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it("an integrated finished demo's toggle reads Play and sends nothing", () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
+        id: 'd1',
+        archived: false,
+        kind: 'integrated',
+        installationId: 'i1',
+      })
+      usePlaybackStore.setState((state) => ({
+        session: state.session && {
+          ...state.session,
+          playerView: { ...INITIAL_PLAYER_VIEW, paused: false, ended: true },
+          view: {
+            positionMs: 60_000,
+            durationMs: 60_000,
+            paused: false,
+            ended: true,
+            stillCount: 0,
+          },
+        },
+      }))
+    })
+    render(createElement(DemoTimeline))
+    playerSend.mockClear()
+    expect(testid('state').textContent).toBe('Finished')
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(testid('toggle'))
     expect(playerSend).not.toHaveBeenCalled()
   })
 })

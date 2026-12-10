@@ -1,7 +1,7 @@
 ---
 id: 362
 title: The play/pause button shows what it will do
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -21,11 +21,11 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — While the demo plays, the button shows the Pause icon and the label "Pause".
-- [ ] **AC2** — While the demo is paused, the button shows the Play icon and the label "Play".
-- [ ] **AC3** — AC1 and AC2 hold after pausing or resuming from the timeline, from a bound key in
+- [x] **AC1** — While the demo plays, the button shows the Pause icon and the label "Pause".
+- [x] **AC2** — While the demo is paused, the button shows the Play icon and the label "Play".
+- [x] **AC3** — AC1 and AC2 hold after pausing or resuming from the timeline, from a bound key in
       the engine window, and after a seek or a speed change.
-- [ ] **AC4** — AC1–AC3 hold in engine mode on r1q2 and Q2PRO, in integrated mode, and in cinema's
+- [x] **AC4** — AC1–AC3 hold in engine mode on r1q2 and Q2PRO, in integrated mode, and in cinema's
       controls.
 
 ## Open Questions
@@ -60,6 +60,15 @@ Context:
   not the reported symptom.
 - **Proof stays in existing flows** (`replays-timeline`, `replays-integrated-timeline`,
   `replays-cinema`), no new flow. Reason: every case is a step on a path those flows already walk.
+- **Build decisions.** (1) The stub engine's keys-file lever gains a `!` prefix: a line `!pause` is
+  inserted at the front of the console buffer, because a plain appended `pause` never ran behind the
+  launcher's `q2l_loop` on Windows; the flow writes `!pause`, so only the `$cl_paused` poll can flip the
+  toggle. (2) The inert toggle is dimmed (`cursor-not-allowed opacity-45`, as its neighbours are) when the
+  strip gates it off and in cinema while ended; a failed start's retry toggle is never dimmed. (3)
+  `replays-timeline-optimistic` AC7 no longer clicks the toggle at the end (inert there); it asserts the
+  end state (`Play`, `aria-disabled`) and keeps the refused jump's revert; a refused toggle's rollback
+  stays proven by `optimistic-timeline.test.ts`. (4) The shared flow helpers `toggleFace`,
+  `waitForToggleFace`, `expectToggleFace` live in `scripts/lib/replays-copy-in.mjs`.
 
 ## Plan
 
@@ -137,11 +146,39 @@ Review: → default
 - AC4 → engine Q2PRO: the AC3 steps of `scripts/flows/replays-timeline.mjs` (stub speaks Q2PRO's
   `$cl_paused`); r1q2: e2e `scripts/flows/replays-play-r1q2.mjs` › "every steering control is visible
   but disabled, with the reason as text" (existing; see Decisions); integrated: e2e
-  `scripts/flows/replays-integrated-timeline.mjs` (its pause step, extended in D2); cinema: e2e
-  `scripts/flows/replays-cinema.mjs` › "a paused demo keeps the controls up" and unit
+  `scripts/flows/replays-integrated-timeline.mjs` (the pause/resume lines of its first seek step and
+  › "the toggle keeps its face through a seek and a speed change while playing"); cinema: e2e
+  `scripts/flows/replays-cinema.mjs` › "a paused demo keeps the controls up" (Play) and "keys reach the
+  log: Space, Right, Shift+Right and ." (Pause after Space resumes), and unit
   `src/renderer/src/modules/replays/cinema/CinemaOverlay.test.tsx` › "the cinema toggle reads Play when
   paused or finished and Pause while playing"
 - Manual residue: a real Q2PRO/r1q2 binary in place of the stub — the stub mirrors Q2PRO's
   `$cl_paused`, the real engines are not in the UI fixture.
 
 ## Done
+
+A finished demo's play/pause toggle now shows Play and is inert (dimmed, `aria-disabled`) in the strip and in cinema; a
+playing demo shows Pause, a paused or failed-start one Play. One pure rule (`toggle-face.ts`) drives both components;
+`controlAvailability` makes the toggle inert once `ended`. The flows prove the face through the strip, the engine
+window's pause key (via a stub `!` lever), seek, speed, the end, integrated mode and cinema.
+
+Change type: fix
+
+Commit message: `362: play/pause shows Play when paused or finished, Pause while playing`
+
+Verification, narrow gate (`node_modules` is the Windows install, so commands ran through `cmd.exe`):
+
+- build, typecheck, lint, design scan: green (only the untouched DS-T8 hit at `CinemaOverlay.tsx:173`). `npx vitest run --changed HEAD`: 12 files, 162 tests green.
+- e2e-story `npm run ui:flows -- --affected <the 4 named flows + replays-timeline-optimistic> --parallel=4 --shard=k/8`, k = 1..8: 86 flows,
+  all OK after the runner's confirmation runs. Run twice on the final tree: a different integrated-engine flow flagged flaky each time
+  (`replays-play-integrated` "loading text never showed"; `replays-integrated-errors` empty engine-error reason), each OK on its confirmation run
+  and alone; neither touches the toggle, left for the sprint gate's attribution.
+- AC to test: AC1/AC2 `toggle-face.test.ts`, `replays-timeline` "play/pause toggles the engine's pause"; AC3 `replays-timeline` (key lever, seek and speed,
+  finished), `DemoTimeline.test.tsx`, `control-availability.test.ts`; AC4 the same Q2PRO steps, `replays-play-r1q2` (disabled with reason, see Decisions),
+  `replays-integrated-timeline`, `replays-cinema`, `CinemaOverlay.test.tsx` — all ran and passed. Manual residue: a real Q2PRO/r1q2 binary instead of the stub.
+- Review stage 1 (default): PASS with findings. Fixed: vacuous cinema assertion (engine test now proves click, Space and K), dead failed-reason test deleted,
+  inert toggle dimmed. Left: `toggleFace` is a third spelling of the `aria-label` read (low); single-sample "face unchanged" checks after seek/speed; AC7's
+  position poll in `replays-timeline-optimistic` waits on the optimistic projection (after the engine-driven "Finished" text, so no weaker than the sleep it replaced).
+- Flows made stale by this story: `replays-timeline-optimistic` AC7 (see Decisions, build decisions 3); stub `!` lever in `scripts/lib/stub-engine.cjs`.
+
+tiers: D 2 / hard 0 · review default · cycles 1 · agents 8

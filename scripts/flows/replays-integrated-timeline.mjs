@@ -4,6 +4,9 @@
 // the strip's `data-position-ms` is compared with; every position is read after pausing, so no
 // assertion depends on elapsed time. Engine mode runs in the fixture's stub engine.
 //
+// The toggle names what a click would do, so it reads `Play` while the demo is paused and `Pause`
+// while it plays, and a seek or a speed change leaves it as it is.
+//
 // Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,comment-mark}`,
 // `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
 import { writeFileSync } from 'node:fs'
@@ -11,7 +14,15 @@ import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
 import { writeReplaysIntegratedPlayFixture } from '../lib/fixture.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
-import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
+import {
+  expectToggleFace,
+  openDemos,
+  openFolder,
+  poll,
+  selectDemo,
+  TIMEOUT_MS,
+  waitForToggleFace,
+} from '../lib/replays-copy-in.mjs'
 
 export const variant = REPLAYS_INTEGRATED_VARIANT
 
@@ -38,6 +49,8 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   const timeline = page.getByTestId('replays-timeline')
   const stepForward = page.getByTestId('replays-timeline-step-forward')
   const stepBack = page.getByTestId('replays-timeline-step-back')
+  const toggle = page.getByTestId('replays-timeline-toggle')
+  const speed = page.getByTestId('replays-timeline-speed')
 
   /** Two animation frames later, the strip's position and the engine's own. */
   const positions = () =>
@@ -67,6 +80,35 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
     return shown
   }
 
+  async function setPaused(paused) {
+    await toggle.click({ timeout: TIMEOUT_MS })
+    await poll(
+      `the engine to be ${paused ? 'paused' : 'resumed'}`,
+      async () =>
+        (await page.evaluate(() => globalThis.__q2lFakeEngine?.state.paused)) === (paused ? 1 : 0),
+      TIMEOUT_MS,
+    )
+    await waitForToggleFace(toggle, paused ? 'Play' : 'Pause')
+    if (!paused) return
+    await poll(
+      'the strip to settle on the paused position',
+      async () => {
+        const { shown, engine } = await positions()
+        return shown === engine
+      },
+      TIMEOUT_MS,
+    )
+  }
+
+  async function changeSpeed(value) {
+    await speed.selectOption(value, { timeout: TIMEOUT_MS })
+    await poll(
+      `the speed to show ${value}`,
+      async () => (await speed.inputValue()) === value,
+      TIMEOUT_MS,
+    )
+  }
+
   async function playSelected() {
     await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
     await play.click({ timeout: TIMEOUT_MS })
@@ -85,20 +127,8 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
     async () => (await page.evaluate(() => globalThis.__q2lFakeEngine?.positionMs ?? 0)) > 0,
     15_000,
   )
-  await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
-  await poll(
-    'the engine to be paused',
-    async () => (await page.evaluate(() => globalThis.__q2lFakeEngine?.state.paused)) === 1,
-    TIMEOUT_MS,
-  )
-  await poll(
-    'the strip to settle on the paused position',
-    async () => {
-      const { shown, engine } = await positions()
-      return shown === engine
-    },
-    TIMEOUT_MS,
-  )
+  await waitForToggleFace(toggle, 'Pause')
+  await setPaused(true)
   const durationS = Number(await seekBar.getAttribute('aria-valuemax'))
   if (!(durationS > 0)) fail(`the seek bar has no duration (${durationS})`)
   const box = await seekBar.boundingBox()
@@ -109,7 +139,20 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   if (Math.abs(shown - halfMs) > 1000)
     fail(`a click at 50 % shows ${shown} ms, expected within 1 s of ${halfMs} ms`)
   if (shown !== engine) fail(`the strip shows ${shown} ms, the engine is at ${engine} ms`)
+  await expectToggleFace(toggle, 'Play', 'after a seek click while paused')
+  await changeSpeed('2')
+  await expectToggleFace(toggle, 'Play', 'after a speed change while paused')
+  await changeSpeed('1')
   await shot('timeline-seek-half')
+
+  step('the toggle keeps its face through a seek and a speed change while playing')
+  await setPaused(false)
+  await page.mouse.click(box.x + box.width / 4, box.y + box.height / 2)
+  await expectToggleFace(toggle, 'Pause', 'after a seek click while playing')
+  await changeSpeed('2')
+  await expectToggleFace(toggle, 'Pause', 'after a speed change while playing')
+  await changeSpeed('1')
+  await setPaused(true)
 
   step('the timeline names the map, the watched player and the HUD values')
   const liveInfo = page.getByTestId('replays-live-info')
@@ -131,7 +174,7 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   await shot('timeline-live-info')
 
   step('a paused step moves the position by one frame')
-  let at = shown
+  let at = await expectAt('the paused position')
   await stepForward.click({ timeout: TIMEOUT_MS })
   at = await expectAt('step forward', at + STEP_MS)
   await seekBar.focus()

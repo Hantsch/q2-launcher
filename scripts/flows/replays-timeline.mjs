@@ -6,8 +6,11 @@
 // exactly once - and the strip's own position/duration, never only the UI's local state. The game's
 // exit is the stub seeing `Q2L_UI_ENGINE_QUIT_FILE` appear.
 //
+// The stub's keys file stands in for a pause pressed in the engine window: it reaches the engine
+// without the launcher, so the toggle can only follow it by reading the engine's `$cl_paused`.
+//
 // Selectors: `replays-demo-row`, `actionbar-play[data-action="view"]` (story 159), `replays-timeline`,
-// `replays-timeline-{toggle,stop,back,forward,seek,speed,position,duration,seek-reason}` (`DemoTimeline.tsx`).
+// `replays-timeline-{toggle,stop,back,forward,seek,speed,position,duration,seek-reason,state}` (`DemoTimeline.tsx`).
 import { writeFileSync } from 'node:fs'
 import {
   REPLAYS_PLAY_CTF_DEMO,
@@ -18,10 +21,12 @@ import {
 } from '../lib/fixture.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import {
+  expectToggleFace,
   makeEngineCommandsExpecter,
   openDemos,
   openFolder,
   positionS,
+  waitForToggleFace,
 } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -37,7 +42,11 @@ const files = replaysTimelineEngineFiles()
 export async function setup() {
   writeReplaysTimelineFixture()
   return {
-    env: { Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog, Q2L_UI_ENGINE_QUIT_FILE: files.quitFile },
+    env: {
+      Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog,
+      Q2L_UI_ENGINE_QUIT_FILE: files.quitFile,
+      Q2L_UI_ENGINE_KEYS_FILE: files.keysFile,
+    },
   }
 }
 
@@ -92,6 +101,7 @@ export default async function replaysTimeline({ page, step, shot }) {
   const timeline = page.getByTestId('replays-timeline')
   const seekBar = page.getByTestId('replays-timeline-seek')
   const speed = page.getByTestId('replays-timeline-speed')
+  const toggle = page.getByTestId('replays-timeline-toggle')
   let n = 0
 
   step('the timeline appears while a demo plays and disappears when the game exits')
@@ -131,15 +141,18 @@ export default async function replaysTimeline({ page, step, shot }) {
   await shot('timeline-playing')
 
   step("play/pause toggles the engine's pause")
-  await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
+  await expectToggleFace(toggle, 'Pause', 'while the demo plays')
+  await toggle.click({ timeout: TIMEOUT_MS })
   await expectLast(++n, 'pause', 'first toggle')
+  await waitForToggleFace(toggle, 'Play')
   const frozen = await positionS(page)
   await sleep(1_500)
   if ((await positionS(page)) !== frozen)
     throw new Error('replays-timeline: position kept moving while the engine is paused')
   await shot('timeline-paused')
-  await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
+  await toggle.click({ timeout: TIMEOUT_MS })
   await expectLast(++n, 'pause', 'second toggle')
+  await waitForToggleFace(toggle, 'Pause')
   await waitForPosition(page, (s) => s >= frozen + 1, 'the clock resuming after the second toggle')
 
   step('jump back and forward move by 10 s')
@@ -227,6 +240,50 @@ export default async function replaysTimeline({ page, step, shot }) {
   await expectFocus(page, 'replays-timeline-toggle')
   await page.keyboard.press('Space')
   await expectLast(++n, 'pause', 'toggle by Space')
+
+  step('a pause from the engine window flips the toggle')
+  // `!` runs the press ahead of the launcher's control loop, which starves a queued one on Windows.
+  // The stub logs a keys-file pause itself, so each press adds exactly one `pause` and a launcher
+  // command on top would make it two.
+  await waitForToggleFace(toggle, 'Pause')
+  writeFileSync(files.keysFile, '!pause\n')
+  await expectLast(++n, 'pause', 'pause from the engine window')
+  await waitForToggleFace(toggle, 'Play')
+  writeFileSync(files.keysFile, '!pause\n')
+  await expectLast(++n, 'pause', 'resume from the engine window')
+  await waitForToggleFace(toggle, 'Pause')
+
+  step("seek and speed keep the toggle's face")
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await expectLast(++n, 'pause', 'pause before the paused seek')
+  await waitForToggleFace(toggle, 'Play')
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2)
+  await expectLast(++n, /^seek \d+$/, 'bar click while paused')
+  await expectToggleFace(toggle, 'Play', 'after a bar click while paused')
+  await speed.selectOption('2', { timeout: TIMEOUT_MS })
+  await expectLast(++n, 'timescale 2', 'speed 2 while paused')
+  await expectToggleFace(toggle, 'Play', 'after a speed change while paused')
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await expectLast(++n, 'pause', 'resume before the playing seek')
+  await waitForToggleFace(toggle, 'Pause')
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height / 2)
+  await expectLast(++n, /^seek \d+$/, 'bar click while playing')
+  await expectToggleFace(toggle, 'Pause', 'after a bar click while playing')
+  await speed.selectOption('1', { timeout: TIMEOUT_MS })
+  await expectLast(++n, 'timescale 1', 'speed 1 while playing')
+  await expectToggleFace(toggle, 'Pause', 'after a speed change while playing')
+
+  step("a finished demo's toggle reads Play")
+  await seekBar.focus()
+  await page.keyboard.press('End')
+  await page
+    .getByTestId('replays-timeline-state')
+    .filter({ hasText: 'Finished' })
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await waitForToggleFace(toggle, 'Play')
+  if ((await toggle.getAttribute('aria-disabled')) !== 'true')
+    throw new Error('replays-timeline: the finished demo toggle must be aria-disabled')
+  await shot('timeline-finished')
 
   step(
     'the timeline appears while a demo plays and disappears when the game exits - the game exits',
