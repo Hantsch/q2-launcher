@@ -64,3 +64,18 @@
 - 2026-12-10 19:41:17 · 358 · D4 review fix: platform guard in the stale-readback flow · started
 - 2026-12-10 19:43:03 · 358 · D4 review fix: platform guard in the stale-readback flow · done (flow, lint, vitest scripts re-run green)
 - 2026-12-10 19:43:33 · 358 · story · done
+- 2026-12-10 19:43:51 · 360 · build · started
+- 2026-12-10 19:44:21 · 360 · D1 shared time parsing and time-changing edit op · started
+- 2026-12-10 19:49:55 · 360 · D1 shared time parsing and time-changing edit op · done
+- 2026-12-10 19:50:03 · 360 · D2 new-comment field carries an editable time · started
+- 2026-12-10 19:54:28 · 360 · D2 new-comment field carries an editable time · done
+- 2026-12-10 19:54:28 · 360 · D3 detail list edit changes the time too (hard) · started
+- 2026-12-10 19:58:43 · 360 · D3 detail list edit changes the time too (hard) · done
+- 2026-12-10 19:58:43 · 360 · verify · started
+- 2026-12-10 20:16:55 · 360 · verify · blocked: scripts/lib/release/changelog.test.mjs red (D3 pasted its changelog line into the placeholder comment), fixed by hand, rerunning
+- 2026-12-10 20:17:51 · 360 · verify · done (changelog fix re-run green; 8 e2e slices green)
+- 2026-12-10 20:17:51 · 360 · review 1 · started
+- 2026-12-10 20:24:58 · 360 · review 1 · done (PASS, lows)
+- 2026-12-10 20:24:58 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · started
+- 2026-12-10 20:29:13 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · done (changed flows, unit, lint, scripts re-run green)
+- 2026-12-10 20:30:21 · 360 · story · done

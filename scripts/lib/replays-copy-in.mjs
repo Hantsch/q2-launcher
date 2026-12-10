@@ -235,9 +235,9 @@ export async function expectFrozen(page, frozenS, label) {
 
 /** The whole second the open comment field says it is for. */
 export async function commentFieldS(page) {
-  const formText = (await page.getByTestId('replays-timeline-comment-form').textContent()) ?? ''
-  const shownTime = /Comment at (\d+):(\d\d)/.exec(formText)
-  if (!shownTime) throw new Error(`the field shows no time: ${JSON.stringify(formText)}`)
+  const timeText = await page.getByTestId('replays-timeline-comment-time').inputValue()
+  const shownTime = /^(\d+):(\d\d)$/.exec(timeText)
+  if (!shownTime) throw new Error(`the field shows no time: ${JSON.stringify(timeText)}`)
   return Number(shownTime[1]) * 60 + Number(shownTime[2])
 }
 

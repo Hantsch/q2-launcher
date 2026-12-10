@@ -12,6 +12,10 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Added
+
+- A comment's time can be typed when adding it and corrected when editing it.
+
 ### Changed
 
 - Demo playback: Stop sits next to play/pause and is red.

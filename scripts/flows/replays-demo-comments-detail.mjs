@@ -3,7 +3,8 @@
 // read the sidecar file from disk. No demo is played.
 //
 // Selectors - read `DemoCommentsList.tsx` before changing any of these:
-//   replays-detail-comments / replays-detail-comment[data-at-ms] / replays-comment-{time,text,input,edit,delete}
+//   replays-detail-comments / replays-detail-comment[data-at-ms] / replays-comment-{time,text,input,time-input,edit,delete}
+//   replays-detail-comments-error
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -46,6 +47,10 @@ export async function setup() {
 const readSidecar = () => JSON.parse(readFileSync(sidecarPath, 'utf8'))
 
 const waitForSidecar = makeSidecarWaiter(readSidecar, makeFail('replays-demo-comments-detail'))
+
+/** A comment's row, picked by its text. */
+const commentRow = (page, text) =>
+  page.getByTestId('replays-detail-comment').filter({ hasText: text })
 
 async function listed(page) {
   return page
@@ -90,8 +95,10 @@ export default async function replaysDemoCommentsDetail({ page, shot, step }) {
   )
   await shot('replays-demo-comments-detail')
 
-  step('a comment is edited and deleted from the detail list')
-  await page.getByTestId('replays-comment-edit').nth(1).click({ timeout: TIMEOUT_MS })
+  step('a comment is edited in the detail list')
+  await commentRow(page, 'flag grab')
+    .getByTestId('replays-comment-edit')
+    .click({ timeout: TIMEOUT_MS })
   const input = page.getByTestId('replays-comment-input')
   await input.fill('flag taken', { timeout: TIMEOUT_MS })
   await input.press('Enter')
@@ -109,7 +116,43 @@ export default async function replaysDemoCommentsDetail({ page, shot, step }) {
     'the list after the edit',
   )
 
-  await page.getByTestId('replays-comment-delete').first().click({ timeout: TIMEOUT_MS })
+  step("a comment's time is corrected in the detail list")
+  await commentRow(page, 'flag taken')
+    .getByTestId('replays-comment-edit')
+    .click({ timeout: TIMEOUT_MS })
+  const timeInput = page.getByTestId('replays-comment-time-input')
+  // The fixture demo is 41 s long: 1:00 lies outside it.
+  await timeInput.fill('1:00', { timeout: TIMEOUT_MS })
+  await timeInput.press('Enter')
+  await page
+    .getByTestId('replays-detail-comments-error')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const unchanged = readSidecar()
+  if (!unchanged.comments?.some((c) => c.atMs === 41_000 && c.text === 'flag taken')) {
+    throw new Error('replays-demo-comments-detail: a refused time must leave the sidecar unchanged')
+  }
+  await timeInput.fill('0:05', { timeout: TIMEOUT_MS })
+  await timeInput.press('Enter')
+  await waitForSidecar(
+    (s) =>
+      s.comments?.some((c) => c.atMs === 5_000 && c.text === 'flag taken') &&
+      !s.comments.some((c) => c.atMs === 41_000),
+    'the comment at its corrected time',
+  )
+  await expectListed(
+    page,
+    [
+      ['0:05', 'flag taken'],
+      ['0:08', 'opening rush'],
+      ['2:05', 'last flag'],
+    ],
+    'the list after the time edit',
+  )
+
+  step('a comment is deleted from the detail list')
+  await commentRow(page, 'opening rush')
+    .getByTestId('replays-comment-delete')
+    .click({ timeout: TIMEOUT_MS })
   const after = await waitForSidecar((s) => s.comments?.length === 2, 'the deleted comment')
   if (after.comments.some((c) => c.text === 'opening rush')) {
     throw new Error('replays-demo-comments-detail: the deleted comment is still in the sidecar')
@@ -120,7 +163,7 @@ export default async function replaysDemoCommentsDetail({ page, shot, step }) {
   await expectListed(
     page,
     [
-      ['0:41', 'flag taken'],
+      ['0:05', 'flag taken'],
       ['2:05', 'last flag'],
     ],
     'the list after the delete',

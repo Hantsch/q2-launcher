@@ -68,6 +68,20 @@ export function formatPlaybackPosition(ms: number): string {
   return `${Math.floor(totalSeconds / 3600)}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(seconds)}`
 }
 
+const PLAYBACK_POSITION = /^(?:(\d+):([0-5]\d)|(\d+):([0-5]\d):([0-5]\d))$/
+
+/** Reads `m:ss` or `h:mm:ss` back into milliseconds; anything else is `null`. */
+export function parsePlaybackPosition(text: string): number | null {
+  const match = PLAYBACK_POSITION.exec(text.trim())
+  if (match === null) return null
+  const [minutes, seconds, hours, minutesOfHour, secondsOfHour] = match.slice(1)
+  const totalSeconds =
+    hours === undefined
+      ? Number(minutes) * 60 + Number(seconds)
+      : Number(hours) * 3600 + Number(minutesOfHour) * 60 + Number(secondsOfHour)
+  return Number.isSafeInteger(totalSeconds * 1000) ? totalSeconds * 1000 : null
+}
+
 export type PlaybackSample = {
   positionMs: number
   engineDurationMs: number | null

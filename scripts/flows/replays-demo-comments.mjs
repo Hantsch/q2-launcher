@@ -4,7 +4,7 @@
 // only the UI's own state. The demo starts with a legacy sidecar (schemaVersion 1, no comments).
 //
 // Selectors - read `DemoTimeline.tsx`, `TimelineComments.tsx` and `DemoCommentsList.tsx` before changing:
-//   replays-timeline / replays-timeline-{seek,toggle,add-comment,comment-form,comment-field,comment-mark,comment-bubble}
+//   replays-timeline / replays-timeline-{seek,toggle,add-comment,comment-form,comment-time,comment-field,comment-error,comment-mark,comment-bubble}
 //   replays-detail-comment-play
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -112,6 +112,8 @@ export default async function replaysDemoComments({ page, step, shot }) {
   const toggle = page.getByTestId('replays-timeline-toggle')
   const addComment = page.getByTestId('replays-timeline-add-comment')
   const field = page.getByTestId('replays-timeline-comment-field')
+  const timeField = page.getByTestId('replays-timeline-comment-time')
+  const fieldError = page.getByTestId('replays-timeline-comment-error')
   const marks = page.getByTestId('replays-timeline-comment-mark')
   const bubble = page.getByTestId('replays-timeline-comment-bubble')
   const durationS = Math.floor(REPLAYS_PLAY_DEMO_MS / 1000)
@@ -254,10 +256,40 @@ export default async function replaysDemoComments({ page, step, shot }) {
   if ((await lastCommand(++n, 'mark by click')) !== `seek ${markS}`)
     fail(`clicking the mark did not run seek ${markS}`)
 
+  step("a new comment's time can be typed")
+  const sidecarBefore = readFileSync(sidecarPath, 'utf8')
+  await addComment.click({ timeout: TIMEOUT_MS })
+  await field.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await timeField.fill('abc', { timeout: TIMEOUT_MS })
+  await field.fill('rush', { timeout: TIMEOUT_MS })
+  await field.press('Enter')
+  await fieldError.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if (readFileSync(sidecarPath, 'utf8') !== sidecarBefore)
+    fail('a refused time still changed the sidecar')
+  await shot('comment-time-refused')
+  await timeField.fill('0:05', { timeout: TIMEOUT_MS })
+  await field.fill('rush', { timeout: TIMEOUT_MS })
+  await field.press('Enter')
+  const typed = await waitFor(
+    'the typed-time comment in the sidecar',
+    readSidecar,
+    (sidecar) => Array.isArray(sidecar.comments) && sidecar.comments.length === 2,
+  )
+  if (!typed.comments.some((c) => c.atMs === 5000 && c.text === 'rush'))
+    fail(`no comment at 5000 ms with its text in ${JSON.stringify(typed.comments)}`)
+  await field.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="replays-timeline-comment-mark"][data-at-ms="5000"]')
+    .first()
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+
   step('Play from here starts the demo and seeks to the comment')
   await quitGame(page)
   const before = commands(files.commandLog).length
-  const playHere = page.getByTestId('replays-detail-comment-play').first()
+  const playHere = page
+    .getByTestId('replays-detail-comment')
+    .filter({ hasText: comment.text })
+    .getByTestId('replays-detail-comment-play')
   await playHere.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const enabledDeadline = Date.now() + TIMEOUT_MS
   while (await playHere.isDisabled()) {

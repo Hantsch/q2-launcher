@@ -2760,13 +2760,16 @@
         "failed": "The comment could not be saved.",
         "limit": "A demo holds at most 200 comments.",
         "notFound": "That comment changed meanwhile and could not be found.",
+        "timeOutOfRange": "That time lies outside the demo.",
+        "timeUnreadable": "Type the time as m:ss, for example 1:05.",
         "tooLong": "A comment can be at most 500 characters."
       },
-      "fieldLabel": "Comment at {{time}}",
       "heading": "Comments",
       "markLabel": "Comment at {{time}}: {{text}}",
       "playFromHere": "Play from {{time}}",
-      "save": "Save comment"
+      "save": "Save comment",
+      "textLabel": "Comment text",
+      "timeLabel": "Comment time"
     },
     "console": {
       "error": {

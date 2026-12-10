@@ -8,10 +8,11 @@
  */
 
 import { SIDECAR_LIMITS, normalizeComments, type SidecarComment } from './sidecar'
+import { formatPlaybackPosition, parsePlaybackPosition } from './timeline'
 
 export type CommentOp =
   | { kind: 'add'; atMs: number; text: string }
-  | { kind: 'edit'; atMs: number; text: string; newText: string }
+  | { kind: 'edit'; atMs: number; text: string; newText: string; newAtMs?: number }
   | { kind: 'remove'; atMs: number; text: string }
 
 export const COMMENT_ERROR_KEYS = {
@@ -19,11 +20,40 @@ export const COMMENT_ERROR_KEYS = {
   tooLong: 'replays.comments.error.tooLong',
   empty: 'replays.comments.error.empty',
   notFound: 'replays.comments.error.notFound',
+  timeUnreadable: 'replays.comments.error.timeUnreadable',
+  timeOutOfRange: 'replays.comments.error.timeOutOfRange',
 } as const
 
+type CommentErrorKey = (typeof COMMENT_ERROR_KEYS)[keyof typeof COMMENT_ERROR_KEYS]
+
 export type CommentOpResult =
-  | { ok: true; comments: SidecarComment[] }
-  | { ok: false; key: (typeof COMMENT_ERROR_KEYS)[keyof typeof COMMENT_ERROR_KEYS] }
+  { ok: true; comments: SidecarComment[] } | { ok: false; key: CommentErrorKey }
+
+export type CommentTimeResult =
+  | { ok: true; atMs: number }
+  | {
+      ok: false
+      key: typeof COMMENT_ERROR_KEYS.timeUnreadable | typeof COMMENT_ERROR_KEYS.timeOutOfRange
+    }
+
+/**
+ * Resolves the time a user typed for a comment. Text equal to the original's own formatting means
+ * the field was left alone, so the original millisecond value survives (the text has only whole
+ * seconds) and an old comment past the demo's end is not refused for a time nobody changed.
+ */
+export function resolveCommentTime(
+  text: string,
+  originalAtMs: number,
+  durationMs: number | null,
+): CommentTimeResult {
+  if (text.trim() === formatPlaybackPosition(originalAtMs)) return { ok: true, atMs: originalAtMs }
+  const atMs = parsePlaybackPosition(text)
+  if (atMs === null) return { ok: false, key: COMMENT_ERROR_KEYS.timeUnreadable }
+  if (durationMs !== null && atMs > durationMs) {
+    return { ok: false, key: COMMENT_ERROR_KEYS.timeOutOfRange }
+  }
+  return { ok: true, atMs }
+}
 
 function checkText(text: string): CommentOpResult | null {
   const trimmed = text.trim()
@@ -56,6 +86,6 @@ export function applyCommentOp(
 
   const refused = checkText(op.newText)
   if (refused !== null) return refused
-  list[index] = { atMs: op.atMs, text: op.newText }
+  list[index] = { atMs: op.newAtMs ?? op.atMs, text: op.newText }
   return { ok: true, comments: normalizeComments(list) }
 }

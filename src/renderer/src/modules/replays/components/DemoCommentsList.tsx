@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pencil, Play, X } from 'lucide-react'
 import type { DemoRow } from '@shared/modules/replays'
+import { resolveCommentTime } from '@shared/replays/demo-comments'
 import { formatPlaybackPosition } from '@shared/replays/timeline'
 import { SIDECAR_LIMITS, type SidecarComment } from '@shared/replays/sidecar'
 import { IconButton } from '../../../components/ui/Button'
@@ -30,9 +31,10 @@ export const commentFailureKey = (result: CommentEditResult): string =>
   result.status === 'refused' ? result.key : 'replays.comments.error.failed'
 
 /**
- * The demo's time-anchored comments, sorted by time. A comment is edited in place (Enter or leaving
- * saves, Escape reverts) or deleted at once; every change goes through the editor store's queued
- * fresh-read write. A refused or failed change keeps the typed text and says why. (story 241)
+ * The demo's time-anchored comments, sorted by time. A comment's time and text are edited in place
+ * (Enter or leaving the row saves, Escape reverts) or deleted at once; every change goes through
+ * the editor store's queued fresh-read write. A refused or failed change keeps the typed drafts and
+ * says why. (story 241)
  */
 export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
   const { t } = useTranslation()
@@ -41,6 +43,7 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
   const keys = commentKeys(comments)
   const [editing, setEditing] = useState<{ key: string; comment: SidecarComment } | null>(null)
   const [draft, setDraft] = useState('')
+  const [timeDraft, setTimeDraft] = useState('')
   const [errorKey, setErrorKey] = useState<string | null>(null)
   // Escape unmounts the input; the blur that may follow must not save the discarded text.
   const discarding = useRef(false)
@@ -59,22 +62,48 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
 
   const save = async (): Promise<void> => {
     if (editing === null || saving.current || discarding.current) return
-    if (draft === editing.comment.text) return stopEditing()
+    const { atMs, text } = editing.comment
+    if (draft === text && timeDraft === formatPlaybackPosition(atMs)) return stopEditing()
     if (draft.trim() === '') return setErrorKey('replays.comments.error.empty')
+    // An untouched time field resolves to the exact original, so a comment past the demo's length
+    // stays editable by text.
+    const resolved = resolveCommentTime(timeDraft, atMs, row.durationMs)
+    if (!resolved.ok) return setErrorKey(resolved.key)
+    if (draft === text && resolved.atMs === atMs) return stopEditing()
     saving.current = true
     try {
-      const result = await useDemoEditorStore
-        .getState()
-        .commentEdit(
-          row.id,
-          { kind: 'edit', atMs: editing.comment.atMs, text: editing.comment.text, newText: draft },
-          onRowPatched,
-        )
+      const result = await useDemoEditorStore.getState().commentEdit(
+        row.id,
+        {
+          kind: 'edit',
+          atMs,
+          text,
+          newText: draft,
+          ...(resolved.atMs !== atMs ? { newAtMs: resolved.atMs } : {}),
+        },
+        onRowPatched,
+      )
       if (result.status === 'saved') stopEditing()
       else setErrorKey(commentFailureKey(result))
     } finally {
       saving.current = false
     }
+  }
+
+  const onEditKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Escape') {
+      discarding.current = true
+      stopEditing()
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      void save()
+    }
+  }
+
+  // Time and text are one edit: focus moving between them inside the row must not save half of it.
+  const onEditBlur = (event: FocusEvent<HTMLInputElement>): void => {
+    if (event.currentTarget.closest('li')?.contains(event.relatedTarget)) return
+    void save()
   }
 
   const remove = async (comment: SidecarComment): Promise<void> => {
@@ -111,44 +140,54 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
               data-testid="replays-detail-comment"
               data-at-ms={comment.atMs}
             >
-              <span
-                className="numeric w-14 shrink-0 text-ink-dim"
-                data-testid="replays-comment-time"
-              >
-                {time}
-              </span>
               {isEditing ? (
-                <Input
-                  autoFocus
-                  value={draft}
-                  maxLength={SIDECAR_LIMITS.comment}
-                  aria-label={t('replays.comments.fieldLabel', { time })}
-                  aria-invalid={errorKey !== null}
-                  size="sm"
-                  className="min-w-0 flex-1"
-                  data-testid="replays-comment-input"
-                  onChange={(event) => {
-                    setDraft(event.target.value)
-                    setErrorKey(null)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                      discarding.current = true
-                      stopEditing()
-                    } else if (event.key === 'Enter') {
-                      event.preventDefault()
-                      void save()
-                    }
-                  }}
-                  onBlur={() => void save()}
-                />
+                <>
+                  <Input
+                    value={timeDraft}
+                    aria-label={t('replays.comments.timeLabel')}
+                    aria-invalid={errorKey !== null}
+                    size="sm"
+                    className="w-16! shrink-0 tabular-nums"
+                    data-testid="replays-comment-time-input"
+                    onChange={(event) => {
+                      setTimeDraft(event.target.value)
+                      setErrorKey(null)
+                    }}
+                    onKeyDown={onEditKeyDown}
+                    onBlur={onEditBlur}
+                  />
+                  <Input
+                    autoFocus
+                    value={draft}
+                    maxLength={SIDECAR_LIMITS.comment}
+                    aria-label={t('replays.comments.textLabel')}
+                    aria-invalid={errorKey !== null}
+                    size="sm"
+                    className="min-w-0 flex-1"
+                    data-testid="replays-comment-input"
+                    onChange={(event) => {
+                      setDraft(event.target.value)
+                      setErrorKey(null)
+                    }}
+                    onKeyDown={onEditKeyDown}
+                    onBlur={onEditBlur}
+                  />
+                </>
               ) : (
-                <span
-                  className="min-w-0 flex-1 break-words text-ink"
-                  data-testid="replays-comment-text"
-                >
-                  {comment.text}
-                </span>
+                <>
+                  <span
+                    className="numeric w-14 shrink-0 text-ink-dim"
+                    data-testid="replays-comment-time"
+                  >
+                    {time}
+                  </span>
+                  <span
+                    className="min-w-0 flex-1 break-words text-ink"
+                    data-testid="replays-comment-text"
+                  >
+                    {comment.text}
+                  </span>
+                </>
               )}
               {!isEditing && (
                 <IconButton
@@ -171,6 +210,7 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
                     onClick={() => {
                       discarding.current = false
                       setDraft(comment.text)
+                      setTimeDraft(time)
                       setErrorKey(null)
                       setEditing({ key, comment })
                     }}

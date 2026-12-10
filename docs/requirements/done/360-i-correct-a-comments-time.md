@@ -1,7 +1,7 @@
 ---
 id: 360
 title: I correct a comment's time
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -20,18 +20,17 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The new-comment field shows its time as an editable field next to the text, in the
+- [x] **AC1** — The new-comment field shows its time as an editable field next to the text, in the
       format the timeline shows.
-- [ ] **AC2** — Editing a comment in the demo detail list lets me change its time as well as its
+- [x] **AC2** — Editing a comment in the demo detail list lets me change its time as well as its
       text.
-- [ ] **AC3** — After saving a new time, the comment's timeline mark and its place in the list
+- [x] **AC3** — After saving a new time, the comment's timeline mark and its place in the list
       follow the new time, and the change survives a restart.
-- [ ] **AC4** — A time that cannot be read or lies outside the demo's length is refused with a
+- [x] **AC4** — A time that cannot be read or lies outside the demo's length is refused with a
       visible reason; nothing is saved.
-- [ ] **AC5** — Changing only the time keeps the text unchanged.
+- [x] **AC5** — Changing only the time keeps the text unchanged.
 
 ## Open Questions
-
 
 ## Decisions (Sprint)
 
@@ -89,7 +88,28 @@ Review: → default
 - AC1 → e2e `scripts/flows/replays-demo-comments.mjs` › "Add comment pauses the demo and opens a field at the current position" (time field value) and "a new comment's time can be typed"; unit `src/renderer/src/modules/replays/components/DemoTimeline.test.tsx` › "a time typed into the new-comment field is what gets saved"
 - AC2 → e2e `scripts/flows/replays-demo-comments-detail.mjs` › "a comment's time is corrected in the detail list"; unit `src/renderer/src/modules/replays/components/DemoCommentsList.test.tsx` › "editing a comment's time saves the new time and keeps the text"
 - AC3 → e2e `scripts/flows/replays-demo-comments.mjs` › "a new comment's time can be typed" (mark `data-at-ms` + sidecar on disk) and `scripts/flows/replays-demo-comments-detail.mjs` › "a comment's time is corrected in the detail list" (list order + sidecar on disk); unit `src/shared/replays/demo-comments.test.ts` › "changing only the time keeps the text and re-sorts the list"
-- AC4 → e2e `scripts/flows/replays-demo-comments.mjs` › "a new comment's time can be typed" (unreadable) and `scripts/flows/replays-demo-comments-detail.mjs` › "a comment's time is corrected in the detail list" (out of range); unit `src/shared/replays/demo-comments.test.ts` › "a time past the demo's end is refused", `src/shared/replays/timeline.test.ts` › "an unreadable time reads as nothing"
+- AC4 → e2e `scripts/flows/replays-demo-comments.mjs` › "a new comment's time can be typed" (unreadable) and `scripts/flows/replays-demo-comments-detail.mjs` › "a comment's time is corrected in the detail list" (out of range); unit `src/shared/replays/demo-comments.test.ts` › "a time past the demo's end is refused", `src/shared/replays/timeline.test.ts` › "an unreadable time reads as nothing"; unit `src/renderer/src/modules/replays/components/DemoTimeline.test.tsx` › "a time past the demo's length in the new-comment field is refused and nothing is saved", "an unreadable time in the new-comment field is refused and nothing is saved"
 - AC5 → unit `src/shared/replays/demo-comments.test.ts` › "changing only the time keeps the text and re-sorts the list"; e2e `scripts/flows/replays-demo-comments-detail.mjs` › "a comment's time is corrected in the detail list" (text `flag taken` unchanged on disk)
 
 ## Done
+
+A comment's time is now a field: the new-comment field on the timeline strip carries a time `Input` (prefilled with the pinned `m:ss`), and the detail list's edit row gets one beside the text. A typed time is whole seconds (`m:ss` / `h:mm:ss`), an untouched field keeps the exact original `atMs`, an unreadable or past-the-end time is refused with a visible reason and nothing is saved. The `edit` op gains an optional `newAtMs`; blur in the detail list saves only when focus leaves the row.
+
+Change type: feat
+
+Commit message: `360: a comment's time is typed when adding it and corrected when editing it`
+
+Decisions made in the build:
+
+- No zod/IPC change: the `edit` op is applied in the renderer (`demo-editor-store`); only the resulting comment list crosses IPC under its existing schema.
+- The time `Input`s use `w-16! shrink-0 tabular-nums`, not plain `w-16`: the kit's field base carries `w-full`, so without `!` the field stretched in the first screenshot. `tabular-nums` stays (the plan's class; kit `Input` has no numeric prop, `CvarRow` passes the `numeric` class which also switches to mono - not wanted here).
+- `CommentField`'s outer `<label>` became a `<div>` (a label cannot wrap two inputs); `replays.comments.fieldLabel` was removed from the locale once no production code used it. `commentFieldS` in `scripts/lib/replays-copy-in.mjs` reads the time input's value (also keeps `replays-comment-pause-stale` working).
+- When the typed time resolves to the original, the detail list sends the `edit` op without `newAtMs` ("unchanged"); the existing Enter test and the past-the-length test pin that.
+- The new flow step in `replays-demo-comments` sits before "Play from here" (that step quits the game; the new one needs the timeline open).
+- Verification found D3's changelog line pasted into the placeholder HTML comment too (`scripts/lib/release/changelog.test.mjs` red); fixed by hand, `vitest run scripts` green after.
+- Review (default) PASS, lows. Fixed (D4): a unit test refusing an out-of-range time in the new-comment field (the `durationMs` wiring was untested), flow selectors by text instead of `.first()` / `.nth(1)`, a stale step label, one redundant flow check. Left: no flow asserts that an edited comment's timeline mark moves (the detail flow has no strip; mark and list render from the same re-read sidecar, the new-comment flow pins the mark); the focus-leaves-row check is the fourth copy of a one-line `relatedTarget` test (extraction across unrelated modules is out of scope); the untested `isSafeInteger` guard in `parsePlaybackPosition`; the extra "Escape in the time field reverts both fields without saving" test overlaps the text-field Escape test but pins the second input's handler.
+
+Verification, narrow gate (`node_modules` is the Windows install, commands ran through `cmd.exe`): build, typecheck, lint, design scan (3 UI files, 0 hits): green. `npx vitest run --changed HEAD`: 307 files, 4418 tests green; `npx vitest run src/shared/replays src/renderer/src/i18n`: 411 green; `npx vitest run scripts`: 513 passed (after the changelog fix). e2e-story `npm run ui:flows -- --affected scripts/flows/replays-demo-comments.mjs scripts/flows/replays-demo-comments-detail.mjs --parallel=4 --shard=k/8`, k = 1..8: 12 + 7x11 flows OK, no flaky confirmation needed. After the review fixes the two changed flows, targeted vitest (62/62), typecheck, lint, prettier, design scan and `vitest run scripts` were re-run green; the 8 slices were not repeated.
+AC to test: AC1 `replays-demo-comments` "Add comment pauses the demo and opens a field at the current position" + "a new comment's time can be typed", `DemoTimeline.test.tsx` "a time typed into the new-comment field is what gets saved"; AC2 `replays-demo-comments-detail` "a comment's time is corrected in the detail list" + `DemoCommentsList.test.tsx` "editing a comment's time saves the new time and keeps the text"; AC3 the same two flow steps + `demo-comments.test.ts` "changing only the time keeps the text and re-sorts the list"; AC4 both flow steps + `demo-comments.test.ts` "a time past the demo's end is refused", `timeline.test.ts` "an unreadable time reads as nothing", `DemoTimeline.test.tsx` new-comment refusals; AC5 `demo-comments.test.ts` re-sort test + the detail flow step (`flag taken` unchanged on disk) - all ran and passed. Manual residue: none.
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 7

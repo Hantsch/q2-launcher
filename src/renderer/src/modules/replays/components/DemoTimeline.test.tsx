@@ -676,7 +676,7 @@ describe('DemoTimeline comments', () => {
     // The pause lands later and further on; the comment stays where the click was.
     act(() => usePlaybackStore.getState().applyPosition(70_000, null, true))
 
-    expect(testid('comment-form').textContent).toContain('Comment at 1:05')
+    expect((testid('comment-time') as HTMLInputElement).value).toBe('1:05')
     const field = testid('comment-field') as HTMLInputElement
     expect(field.maxLength).toBe(500)
     fireEvent.change(field, { target: { value: 'flag grab' } })
@@ -707,7 +707,61 @@ describe('DemoTimeline comments', () => {
     })
 
     expect(playbackTimeline.mock.calls.map(([action]) => action)).toEqual([{ kind: 'togglePause' }])
-    expect(testid('comment-form').textContent).toContain('Comment at 1:05')
+    expect((testid('comment-time') as HTMLInputElement).value).toBe('1:05')
+  })
+
+  it('a time typed into the new-comment field is what gets saved', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: '0:05' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-time'), { key: 'Enter' })
+    })
+
+    expect(commentEdit).toHaveBeenCalledTimes(1)
+    expect(commentEdit.mock.calls[0]![1]).toEqual({ kind: 'add', atMs: 5000, text: 'rush' })
+    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('an unreadable time in the new-comment field is refused and nothing is saved', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: 'abc' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-field'), { key: 'Enter' })
+    })
+
+    expect(testid('comment-error').textContent).toBe('Type the time as m:ss, for example 1:05.')
+    expect(commentEdit).not.toHaveBeenCalled()
+    fireEvent.change(testid('comment-time'), { target: { value: '0:05' } })
+    expect(screen.queryByTestId('replays-timeline-comment-error')).toBeNull()
+  })
+
+  it("a time past the demo's length in the new-comment field is refused and nothing is saved", async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: '9:00' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-field'), { key: 'Enter' })
+    })
+
+    expect(testid('comment-error').textContent).toBe('That time lies outside the demo.')
+    expect(commentEdit).not.toHaveBeenCalled()
   })
 
   it('a refused pause opens no comment field', async () => {

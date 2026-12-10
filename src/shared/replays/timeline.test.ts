@@ -5,6 +5,7 @@ import {
   SPEED_STEPS,
   buildTimelineCommand,
   formatPlaybackPosition,
+  parsePlaybackPosition,
   reducePlaybackView,
   seekSecondsForFraction,
   timelineActionSchema,
@@ -134,6 +135,37 @@ describe('formatPlaybackPosition', () => {
   it('clamps garbage to 0:00', () => {
     expect(formatPlaybackPosition(-5)).toBe('0:00')
     expect(formatPlaybackPosition(NaN)).toBe('0:00')
+  })
+})
+
+describe('parsePlaybackPosition', () => {
+  it('a typed m:ss or h:mm:ss time reads as whole seconds', () => {
+    expect(parsePlaybackPosition('0:00')).toBe(0)
+    expect(parsePlaybackPosition('1:05')).toBe(65_000)
+    expect(parsePlaybackPosition(' 1:05 ')).toBe(65_000)
+    expect(parsePlaybackPosition('125:30')).toBe(7_530_000)
+    expect(parsePlaybackPosition('1:02:03')).toBe(3_723_000)
+    for (const ms of [0, 41_000, 620_000, 3_599_000, 3_600_000, 3_725_000, 36_000_000]) {
+      expect(parsePlaybackPosition(formatPlaybackPosition(ms))).toBe(ms)
+    }
+  })
+
+  it('an unreadable time reads as nothing', () => {
+    for (const text of [
+      '',
+      '   ',
+      'abc',
+      '1:5',
+      '1:60',
+      '-1:05',
+      '1:05.5',
+      '65',
+      '1:2:03',
+      '1:60:00',
+      '1:02:60',
+    ]) {
+      expect(parsePlaybackPosition(text), text).toBeNull()
+    }
   })
 })
 

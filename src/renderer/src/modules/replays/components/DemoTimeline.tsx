@@ -387,6 +387,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         <CommentField
           demoId={demo.id}
           atMs={composing.atMs}
+          durationMs={hasDuration ? durationMs : null}
           onRowPatched={onRowPatched}
           onClose={closeComment}
         />
