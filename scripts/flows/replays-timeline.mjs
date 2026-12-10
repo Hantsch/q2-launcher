@@ -7,7 +7,7 @@
 // exit is the stub seeing `Q2L_UI_ENGINE_QUIT_FILE` appear.
 //
 // Selectors: `replays-demo-row`, `actionbar-play[data-action="view"]` (story 159), `replays-timeline`,
-// `replays-timeline-{toggle,back,forward,seek,speed,position,duration,seek-reason}` (`DemoTimeline.tsx`).
+// `replays-timeline-{toggle,stop,back,forward,seek,speed,position,duration,seek-reason}` (`DemoTimeline.tsx`).
 import { writeFileSync } from 'node:fs'
 import {
   REPLAYS_PLAY_CTF_DEMO,
@@ -189,6 +189,9 @@ export default async function replaysTimeline({ page, step, shot }) {
   await expectFocus(page, 'replays-timeline-toggle')
   await page.keyboard.press('Enter')
   await expectLast(++n, 'pause', 'toggle by Enter')
+  // Stop sits directly after play/pause; focus only, so the demo keeps playing.
+  await page.keyboard.press('Tab')
+  await expectFocus(page, 'replays-timeline-stop')
   await page.keyboard.press('Tab')
   await expectFocus(page, 'replays-timeline-back')
   await page.keyboard.press('Enter')
@@ -210,7 +213,7 @@ export default async function replaysTimeline({ page, step, shot }) {
   await page.keyboard.press('ArrowDown')
   await expectLast(++n, 'timescale 1', 'speed by ArrowDown')
   // The seek bar spans the strip above the buttons, so it is first in tab order.
-  for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+Tab')
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+Tab')
   await expectFocus(page, 'replays-timeline-seek')
   await shot('timeline-keyboard-focus')
   await page.keyboard.press('ArrowRight')

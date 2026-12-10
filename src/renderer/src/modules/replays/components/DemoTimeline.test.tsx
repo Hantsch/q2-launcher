@@ -96,6 +96,8 @@ describe('DemoTimeline while exporting', () => {
     expect(testid('seek').getAttribute('aria-disabled')).toBe('true')
     expect(testid('speed').hasAttribute('disabled')).toBe(true)
     expect(testid('stop').hasAttribute('disabled')).toBe(true)
+    expect(testid('stop').querySelector('svg')).not.toBeNull()
+    expect(testid('stop').classList.contains('text-danger')).toBe(true)
     expect(testid('fullscreen').hasAttribute('disabled')).toBe(true)
     expect(testid('cinema').getAttribute('aria-disabled')).toBe('true')
     expect(testid('export-locked').textContent).toBe('Timeline locked while exporting')
@@ -162,6 +164,16 @@ describe('DemoTimeline transport', () => {
     const stop = testid('stop') as HTMLButtonElement
     expect(stop.disabled).toBe(true)
     expect(stop.getAttribute('aria-label')).toBe('Stopping…')
+    expect(stop.querySelector('svg')).not.toBeNull()
+    expect(stop.classList.contains('text-danger')).toBe(true)
+  })
+
+  it('the stop button is drawn in the danger colour, at rest and on hover', () => {
+    begin(60_000, 1000)
+    render(createElement(DemoTimeline))
+    const classes = testid('stop').classList
+    expect(classes.contains('text-danger')).toBe(true)
+    expect(classes.contains('hover:text-ink')).toBe(false)
   })
 
   it('the toggle label flips with the inferred paused state', () => {
@@ -486,6 +498,15 @@ describe('DemoTimeline frame steps and integrated view', () => {
       expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
     }
     expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('stop is the control directly after play/pause in engine and integrated mode', () => {
+    for (const kind of ['engine', 'integrated'] as const) {
+      beginKind(kind)
+      const { unmount } = render(createElement(DemoTimeline))
+      expect(testid('toggle').nextElementSibling).toBe(testid('stop'))
+      unmount()
+    }
   })
 
   it('the step keys work only while the seek bar has focus', () => {

@@ -12,6 +12,10 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Changed
+
+- Demo playback: Stop sits next to play/pause and is red.
+
 ## 0.10.0 — 2026-12-10
 
 ### Added

@@ -12,3 +12,11 @@
 - 2026-12-10 16:28:00 · refine · 362 · done
 - 2026-12-10 16:28:13 · refine · 363 · done
 - 2026-12-10 16:28:17 · refine · 361 · done
+- 2026-12-10 16:28:31 · 368 · build · started
+- 2026-12-10 16:28:48 · 368 · D1 Stop next to play/pause in danger variant · started
+- 2026-12-10 16:30:37 · 368 · D1 Stop next to play/pause in danger variant · done
+- 2026-12-10 16:30:37 · 368 · verify · started
+- 2026-12-10 16:51:52 · 368 · review 1 · started
+- 2026-12-10 16:55:57 · 368 · review 1 · done
+- 2026-12-10 17:01:46 · 368 · verify · done
+- 2026-12-10 17:03:23 · 368 · story · done

@@ -13,7 +13,7 @@ The user feedback of 2026-12-10 is in: the demo player's controls and comments b
 
 ## Stories (in build order)
 
-- [ ] 368 — The stop button sits next to play/pause, in red
+- [x] 368 — The stop button sits next to play/pause, in red
 - [ ] 362 — The play/pause button shows what it will do
 - [ ] 361 — A paused demo is silent
 - [ ] 358 — Adding a comment to a paused demo keeps it paused

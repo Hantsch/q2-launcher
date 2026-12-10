@@ -396,6 +396,17 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         </IconButton>
         <IconButton
           size="lg"
+          variant="danger"
+          label={session.stopping ? t('common.action.stopping') : t('common.action.stopDemo')}
+          disabled={session.stopping || exporting}
+          onClick={() => void stop()}
+          className={FOCUS_RING}
+          data-testid="replays-timeline-stop"
+        >
+          <Square className="size-5 fill-current" />
+        </IconButton>
+        <IconButton
+          size="lg"
           label={t('replays.timeline.back')}
           disabled={frozen}
           onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S }, 'jump')}
@@ -581,16 +592,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
             </IconButton>
           </>
         )}
-        <IconButton
-          size="lg"
-          label={session.stopping ? t('common.action.stopping') : t('common.action.stopDemo')}
-          disabled={session.stopping || exporting}
-          onClick={() => void stop()}
-          className={FOCUS_RING}
-          data-testid="replays-timeline-stop"
-        >
-          <Square className="size-5 fill-current" />
-        </IconButton>
         {demo !== null && !fullscreen && (
           <Button
             size="sm"

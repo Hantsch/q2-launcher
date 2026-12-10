@@ -1,7 +1,7 @@
 ---
 id: 368
 title: The stop button sits next to play/pause, in red
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -23,12 +23,12 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Stop is the control directly after play/pause in the timeline strip, in engine and
+- [x] **AC1** — Stop is the control directly after play/pause in the timeline strip, in engine and
       integrated mode.
-- [ ] **AC2** — Stop's icon is drawn in the danger colour, at rest and on hover.
-- [ ] **AC3** — While stopping or exporting, Stop is disabled and looks disabled, still
+- [x] **AC2** — Stop's icon is drawn in the danger colour, at rest and on hover.
+- [x] **AC3** — While stopping or exporting, Stop is disabled and looks disabled, still
       recognisable as Stop.
-- [ ] **AC4** — Stop keeps its label, focus ring and behaviour; the accessibility report shows no new
+- [x] **AC4** — Stop keeps its label, focus ring and behaviour; the accessibility report shows no new
       contrast finding.
 
 ## Open Questions
@@ -93,8 +93,8 @@ Context:
     sits directly after play/pause and uses the danger colour.
   - `CHANGELOG.md` under `## Unreleased`, `### Changed`: "- Demo playback: Stop sits next to
     play/pause and is red."
-  Acceptance: the tests below green; `npm run ui:verify` axe report has no new finding on
-  `replays-timeline`.
+    Acceptance: the tests below green; `npm run ui:verify` axe report has no new finding on
+    `replays-timeline`.
 
 ## Model Hints
 
@@ -127,3 +127,25 @@ Context:
 - AC4 → D1 · existing stop unit test, flow keyboard step, ui:verify axe.
 
 ## Done
+
+Stop moved from the end of the demo timeline strip to directly after play/pause (engine, integrated and
+fullscreen) and uses the kit's `IconButton variant="danger"`; label, focus ring, `disabled` logic and icon are
+unchanged. Unit tests, the flow's keyboard walk, the replays systems doc and the changelog follow the move.
+
+Change type: feat
+
+Commit message: `368: demo timeline Stop sits next to play/pause, in the danger colour`
+
+Verification, narrow gate (`node_modules` is the Windows install, so npm commands ran through `cmd.exe`):
+
+- build, typecheck, lint, design scan: green. `npx vitest run --changed HEAD`: 140 tests green.
+- e2e-story `npm run ui:flows -- --affected scripts/flows/replays-timeline.mjs --parallel=4 --shard=k/8`, k = 1..8: 85 flows OK,
+  0 failed. Eight slices, not the profile's two: calls end at ~180 s here, the two 42-flow slices were INCONCLUSIVE (none failed).
+- `npm run ui:verify`: 62/62 screens, axe 0 violations, `replays-timeline` audited at both sizes.
+- Review stage 1 (default): PASS, no fix cycle. Every `## Acceptance Tests` entry ran and passed; no manual residue.
+
+Decisions: review notes left unfixed, none an AC. The dimming class (the kit's `disabled:opacity-45`) and Stop in fullscreen have no
+unit assertion (jsdom has no CSS; the fullscreen gap predates the story). Kit variant, `border-danger/40` frame and no confirmation
+stand as decided above.
+
+tiers: D 1 / hard 0 · review default · cycles 0 · agents 4
