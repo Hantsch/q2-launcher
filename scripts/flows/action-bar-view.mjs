@@ -8,10 +8,11 @@
 // `replays-demo-play`, `replays-demo-play-anyway` (both must be gone), `installation-tile`.
 import { REPLAYS_PLAY_CTF_DEMO, writeReplaysPlayFixture } from '../lib/fixture.mjs'
 import { openDemos, openFolder } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-play'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SHORT_MS = 1_500
 
 export async function setup() {

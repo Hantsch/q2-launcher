@@ -87,7 +87,7 @@ describe('SetInstallationIconDialog', () => {
 
     expect(SHIPPED_ICONS.length).toBeGreaterThan(0)
     const firstShipped = SHIPPED_ICONS[0]
-    const iconButton = screen.getByRole('button', {
+    const iconButton = screen.getByRole('radio', {
       name: `\u201c${firstShipped.id}\u201d icon`,
     })
     fireEvent.click(iconButton)

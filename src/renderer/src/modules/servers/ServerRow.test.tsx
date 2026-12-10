@@ -83,7 +83,7 @@ describe('ServerRow location cell', () => {
   })
 })
 
-describe('ServerRow (story 118 D3)', () => {
+describe('ServerRow', () => {
   it('shows name, mod, players/slots, map and ping when known (AC1)', () => {
     const row: ServerListRow = {
       ...BASE_ROW,
@@ -312,5 +312,32 @@ describe('ServerRow - keyboard', () => {
 
     expect(onNavigate).toHaveBeenNthCalledWith(1, BASE_ROW.address, 1)
     expect(onNavigate).toHaveBeenNthCalledWith(2, BASE_ROW.address, -1)
+  })
+})
+
+describe('the servers list at narrow widths', () => {
+  it('the header and a row hide the same columns at every list width', async () => {
+    const { ServerListHeader } = await import('./ServerListHeader')
+    const { container: headerBox } = render(
+      createElement(ServerListHeader, { sort: null, onSort: () => {} }),
+    )
+    const { container: rowBox } = render(
+      createElement(ServerRow, {
+        row: BASE_ROW,
+        selected: false,
+        onSelect: () => {},
+        onJoin: () => {},
+        onNavigate: () => {},
+      }),
+    )
+    const visibility = (el: Element): string[] =>
+      el.className.split(/\s+/).filter((c) => c === 'hidden' || c.startsWith('@min-'))
+    const headerCells = Array.from(headerBox.firstElementChild!.children)
+    const rowCells = Array.from(rowBox.querySelector('[role="button"]')!.children)
+    expect(headerCells).toHaveLength(rowCells.length)
+    headerCells.forEach((cell, index) => {
+      expect(visibility(cell)).toEqual(visibility(rowCells[index]!))
+    })
+    expect(headerCells.some((cell) => visibility(cell).includes('hidden'))).toBe(true)
   })
 })

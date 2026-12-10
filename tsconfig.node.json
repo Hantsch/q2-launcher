@@ -4,11 +4,14 @@
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
     "src/shared/fixture-constants.json",
+    "resources/licenses/MANIFEST.json",
     "src/test-support/**/*.ts",
     "electron.vite.config.ts",
     "vitest.config.ts",
     "vitest.perf.config.ts",
+    "vitest.docs.config.ts",
     "src/*.ts",
+    "tests/**/*.ts",
     // Story 040 D1: `comment-labels.test.ts` pins shared-layer ASCII literals against the real
     // English strings, so it needs this one renderer data file - listed explicitly rather than
     // widening the include to all of `src/renderer` (which stays out of the node project on
@@ -19,10 +22,13 @@
     "src/renderer/src/i18n/bundle.ts",
     "src/renderer/src/lib/toast.test.ts",
     "src/renderer/src/modules/config/config-structure.test.ts",
+    "src/renderer/src/modules/handler-coverage.test.ts",
     "src/renderer/src/i18n/reason-templates.test.ts",
     "src/renderer/src/i18n/keys.test.ts",
     "src/renderer/src/i18n/bundle.test.ts",
     "src/renderer/src/styles/side-tokens.test.ts",
+    "src/renderer/src/modules/replays/integrated/engine-state.test.ts",
+    "src/renderer/src/modules/replays/integrated/engine-state.ts",
     "src/test-support/source-files.ts",
     "src/renderer/src/lib/toast.ts"
   ],

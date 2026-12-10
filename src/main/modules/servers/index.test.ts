@@ -1,7 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
-import { randomUUID } from 'node:crypto'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -15,6 +12,7 @@ import {
 } from '@shared/modules/servers'
 import { IDLE_LAUNCH_STATE, getModuleManifest, type LaunchState } from '@shared/types'
 import { fakeAppContext } from '../../../test-support/app-context'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { fakeSectionState } from '../../../test-support/state-sections'
 import type { AppContext } from '../../context'
 import { createFeatureGate } from '../../features/gate'
@@ -144,13 +142,14 @@ describe('servers module', () => {
   })
 })
 
-describe('servers module sources.* handlers (story 111 D3)', () => {
+describe('servers module sources.* handlers', () => {
+  const dir = installTempDir('q2-launcher-state-sources-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-sources-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     registry = new MainModuleRegistry()
@@ -159,9 +158,6 @@ describe('servers module sources.* handlers (story 111 D3)', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -287,21 +283,19 @@ describe('servers module sources.* handlers (story 111 D3)', () => {
   })
 })
 
-describe('servers module favourites handlers (story 112 D3)', () => {
+describe('servers module favourites handlers', () => {
+  const dir = installTempDir('q2-launcher-state-servers-favourites-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-favourites-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
   })
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('AC1: registers favourites.add/remove, reachable through setup() and behaving correctly', async () => {
@@ -369,12 +363,13 @@ describe('servers module favourites handlers (story 112 D3)', () => {
 
 /** `history.read` over the state slice; history is seeded through `updateSlice` because main is the only writer. */
 describe('servers module history.read handler', () => {
+  const dir = installTempDir('q2-launcher-state-servers-history-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-history-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     registry = new MainModuleRegistry()
@@ -383,9 +378,6 @@ describe('servers module history.read handler', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -414,13 +406,14 @@ describe('servers module history.read handler', () => {
  * scan moves `lastScanAt` from `null` to a real timestamp, which the old hardcoded object could
  * never do.
  */
-describe('servers module overview.read reflects the scan service (story 114 D6)', () => {
+describe('servers module overview.read reflects the scan service', () => {
+  const dir = installTempDir('q2-launcher-state-servers-scan-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-scan-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     serversState(state).update((s) => ({
@@ -435,9 +428,6 @@ describe('servers module overview.read reflects the scan service (story 114 D6)'
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -487,13 +477,14 @@ describe('servers module overview.read reflects the scan service (story 114 D6)'
  * min/max) runs too. `scan.patchSettings` follows the read/merge/persist discipline: only `scan` is
  * replaced, every other `ServersState` key is carried over from the same snapshot untouched.
  */
-describe('servers module scan.* settings handlers (story 115 D2)', () => {
+describe('servers module scan.* settings handlers', () => {
+  const dir = installTempDir('q2-launcher-state-servers-scan-settings-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-scan-settings-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     registry = new MainModuleRegistry()
@@ -502,9 +493,6 @@ describe('servers module scan.* settings handlers (story 115 D2)', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -555,13 +543,14 @@ describe('servers module scan.* settings handlers (story 115 D2)', () => {
  * harness as the `scan.*` settings block above, driven through the real `MainModuleRegistry` so
  * `listSetSortInputSchema` (including its column-enum validation) runs too.
  */
-describe('servers module list.*Sort handlers (story 119 D2)', () => {
+describe('servers module list.*Sort handlers', () => {
+  const dir = installTempDir('q2-launcher-state-servers-list-sort-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-list-sort-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     registry = new MainModuleRegistry()
@@ -570,9 +559,6 @@ describe('servers module list.*Sort handlers (story 119 D2)', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -617,13 +603,14 @@ describe('servers module list.*Sort handlers (story 119 D2)', () => {
   })
 })
 
-describe('servers module quick filter handlers (story 197 D2)', () => {
+describe('servers module quick filter handlers', () => {
+  const dir = installTempDir('q2-launcher-state-servers-quick-filters-')
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-quick-filters-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     registry = new MainModuleRegistry()
@@ -632,9 +619,6 @@ describe('servers module quick filter handlers (story 197 D2)', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -701,12 +685,13 @@ describe('servers module quick filter handlers (story 197 D2)', () => {
  * holds through the handler for a *scoped* call, the same way the unscoped call is already covered
  * above (`servers module overview.read reflects the scan service`).
  */
-describe('servers module scan.start is guarded and single-flight per scope (story 117 D4)', () => {
+describe('servers module scan.start is guarded and single-flight per scope', () => {
+  const dir = installTempDir('q2-launcher-state-servers-scan-scope-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-scan-scope-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     serversState(state).update((s) => ({
@@ -719,9 +704,6 @@ describe('servers module scan.start is guarded and single-flight per scope (stor
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('a scoped scan.start is refused, not queued, while a scan is already running', async () => {
@@ -756,21 +738,19 @@ describe('servers module scan.start is guarded and single-flight per scope (stor
  * host (`fakeAppContextWithControllableLaunch`) so `setLaunchState` drives the module's own
  * `app.launch.onStateChange` subscription the same way the real `LaunchService` would.
  */
-describe('servers module records a history visit on a successful join (story 125 D3)', () => {
+describe('servers module records a history visit on a successful join', () => {
+  const dir = installTempDir('q2-launcher-state-servers-join-history-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-join-history-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
   })
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('a running launch with a connect records one history visit', async () => {
@@ -828,21 +808,19 @@ describe('servers module records a history visit on a successful join (story 125
  * `watchlistService`/`createRegexHost()` at all) - exactly like `context.ts` wires the same
  * `FeatureGate` instance into both places in the real app.
  */
-describe('servers module watchlist.* handlers are feature-gated (story 131 D5)', () => {
+describe('servers module watchlist.* handlers are feature-gated', () => {
+  const dir = installTempDir('q2-launcher-state-servers-watchlist-gate-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-watchlist-gate-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
   })
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('a locked servers module registers no watchlist handler and attaches no scan observer', async () => {

@@ -10,7 +10,7 @@ created: 2026-09-27
 The demo browser's timeline ([[165]]) lets a user pause, jump, seek and change the speed of a demo
 that plays in the real Q2PRO window — like a video player. That needs a channel from the launcher
 into the running engine and back. On Linux it is verified in source: `+set sys_console 1`, commands
-on stdin, output on stdout (concept `docs/concepts/demo-browser.md` §12.3). On Windows — ~80% of
+on stdin, output on stdout (concept `docs/systems/demo-browser.md` §12.3). On Windows — ~80% of
 users — it is **unproven**, and the concept decides that nothing on the timeline is built before
 this question is answered (DEMO-27).
 
@@ -126,7 +126,7 @@ AC1 is always no-go (Q1).
     observations). The go thresholds from `## Plan`. A final **Decision: go / no-go** line, with
     reasons and the JSON file it refers to.
 - **D3 — record the decision** (only after the user has filled in RESULT.md; `/build` does not
-  guess numbers). Edit `docs/concepts/demo-browser.md` §12.3 (Windows bullet: the outcome, with a
+  guess numbers). Edit `docs/systems/demo-browser.md` §12.3 (Windows bullet: the outcome, with a
   link to `spikes/133-q2pro-control/RESULT.md`), §9.1 (turn the cfg-polling `[I, untested]` tag
   into the verified outcome), §13's "Remote timeline" row, and §17.1 (mark it resolved, with the
   reasons). In `docs/requirements/134-*.md`, add a note at the top of `## Requirement`: withdrawn
@@ -151,7 +151,7 @@ the user's demo exist only on the user's Windows machine.
 - AC3 → manual residue: same reason, plus eye-only observations (binds, console typing, map
   change, demo end). The interactive run and the README checklist go into RESULT.md §AC3.
 - AC4 → manual residue: the decision rests on the user's numbers. The `/build` review checks that
-  §12.3, §9.1, §13 and §17.1 of `docs/concepts/demo-browser.md` state the go/no-go with reasons,
+  §12.3, §9.1, §13 and §17.1 of `docs/systems/demo-browser.md` state the go/no-go with reasons,
   and that [[134]] carries the matching note.
 - AC5 → manual residue: the user chose no automated tests. The `/build` review checks that
   `git diff --name-only -- src/` is empty and that §12.3 links `spikes/133-q2pro-control/`.
@@ -187,7 +187,7 @@ and `…T16-35-41-425Z.json` (MVD).
   `+exec`, log path `<gamedir>/logs/` with the timestamp prefix stripped, tailing from the end
   of the file, buffering partial lines, and keeping the `.mvd2` extension. All of these are
   carried into [[164]]'s requirement.
-- D3: `docs/concepts/demo-browser.md` §9.1, §12.3, §13 and §17.1 now record the go. 134 has
+- D3: `docs/systems/demo-browser.md` §9.1, §12.3, §13 and §17.1 now record the go. 134 has
   the withdrawn note, and 164 has the pointer plus the spike's findings and open items.
 
 Commit: `133: Q2PRO steering spike — go for cfg polling on Windows; decision recorded`

@@ -7,6 +7,7 @@ import type { ConfigCvarSection, ConfigCvarSubsection } from '@shared/modules/co
 import type { EngineKind } from '@shared/types/engine'
 import { CVAR_DEFAULTS_SECTION_ID } from '@shared/config/render/render'
 import { Button, IconButton } from '../../components/ui/Button'
+import { Panel, SectionHeader } from '../../components/ui/primitives'
 import { Input, Switch } from '../../components/ui/controls'
 import { DragHandle, SortableItem, SortableZone, type SortableDropMeta } from '../../components/dnd'
 import { cn } from '../../lib/cn'
@@ -745,48 +746,52 @@ export function SettingsTab() {
   const existingCvarNames = useMemo(() => new Set(Object.keys(draft.cvars)), [draft.cvars])
 
   return (
-    <div className="mx-auto max-w-[1000px] space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-sm tracking-[0.06em] text-ink uppercase">
-          {t('common.label.settings')}
-        </h3>
-        <div className="flex items-center gap-3">
-          {status !== 'idle' && (
-            <span className="text-xs text-ink-muted">
-              {status === 'saving' ? t('common.action.saving') : t('common.label.saved')}
-            </span>
-          )}
-          <Button
-            variant="neutral"
-            size="sm"
-            icon={<Plus className="size-3.5" />}
-            disabled={saving}
-            onClick={() => setShowCreateSection(true)}
-          >
-            {t('config.settings.section.create')}
-          </Button>
-        </div>
-      </div>
+    <Panel data-testid="config-settings-panel" className="mx-auto max-w-5xl space-y-4 p-5">
+      <SectionHeader
+        title={t('common.label.settings')}
+        description={t('config.settings.legend.default')}
+        actions={
+          <>
+            {status !== 'idle' && (
+              <span className="text-xs text-ink-muted">
+                {status === 'saving' ? t('common.action.saving') : t('common.label.saved')}
+              </span>
+            )}
+            <Button
+              variant="neutral"
+              size="sm"
+              icon={<Plus className="size-3.5" />}
+              disabled={saving}
+              onClick={() => setShowCreateSection(true)}
+            >
+              {t('config.settings.section.create')}
+            </Button>
+          </>
+        }
+      />
 
-      {/*
-        `setEngine` is passed straight through: its identity is stable, which
-        is what keeps `EngineScopeSelect`'s selection-repair effect from
-        re-running on every render.
-      */}
-      <EngineScopeSelect profile={profile} value={engine} onChange={setEngine} />
-
-      <div className="flex flex-wrap items-center gap-3 rounded-sm border border-line bg-raised/60 px-3 py-2.5">
-        <span className="shrink-0 text-xs text-ink-muted">
-          {countLabel(profileTotal, profileEdited, profileVisible)}
-        </span>
+      <div className="flex flex-wrap items-center gap-3">
         <Input
           type="text"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           placeholder={t('config.settings.header.filterPlaceholder')}
           aria-label={t('config.settings.header.filterPlaceholder')}
-          className="h-8 min-w-40 flex-1"
+          size="sm"
+          className="min-w-40 flex-1"
         />
+        <span className="shrink-0 text-xs text-ink-muted">
+          {countLabel(profileTotal, profileEdited, profileVisible)}
+        </span>
+        {/*
+          `setEngine` is passed straight through: its identity is stable, which
+          is what keeps `EngineScopeSelect`'s selection-repair effect from
+          re-running on every render.
+        */}
+        <EngineScopeSelect profile={profile} value={engine} onChange={setEngine} />
+      </div>
+
+      <div className="space-y-1">
         <Switch
           checked={editedOnly}
           onChange={setEditedOnly}
@@ -798,15 +803,14 @@ export function SettingsTab() {
           label={t('config.settings.header.writeCatalogDefaults')}
           hint={t('config.settings.header.writeCatalogDefaultsHint')}
         />
+        <AutorecordSetting
+          cvars={draft.cvars}
+          engine={engine}
+          scopeStatus={scopeStatus}
+          disabled={saving}
+          onChange={handleAutorecordChange}
+        />
       </div>
-
-      <AutorecordSetting
-        cvars={draft.cvars}
-        engine={engine}
-        scopeStatus={scopeStatus}
-        disabled={saving}
-        onChange={handleAutorecordChange}
-      />
 
       {/*
         Story 0540: the one `DndContext` this tab drags inside (`SortableZone`, the single
@@ -905,7 +909,7 @@ export function SettingsTab() {
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {grip}
-                    <span className="truncate font-display text-xs tracking-[0.06em] text-ink-dim uppercase">
+                    <span className="truncate font-display text-xs tracking-label text-ink-dim uppercase">
                       {groupLabel(group)}
                     </span>
                   </div>
@@ -1031,7 +1035,7 @@ export function SettingsTab() {
                               >
                                 <div className="flex min-w-0 items-center gap-2">
                                   <DragHandle attributes={attributes} listeners={listeners} />
-                                  <span className="truncate font-display text-[11px] tracking-[0.06em] text-ink-faint uppercase">
+                                  <span className="truncate font-display text-2xs tracking-label text-ink-faint uppercase">
                                     {sub.subsection.name}
                                   </span>
                                 </div>
@@ -1079,14 +1083,6 @@ export function SettingsTab() {
           </div>
         )}
       </SortableZone>
-
-      <p className="flex flex-wrap items-center gap-4 text-xs text-ink-faint">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block h-3 w-0.5 bg-flame-600" />
-          {t('common.label.unsavedChange')}
-        </span>
-        <span>{t('config.settings.legend.default')}</span>
-      </p>
 
       {showCreateSection && (
         <CreateCvarSectionDialog
@@ -1141,6 +1137,6 @@ export function SettingsTab() {
           onSubmit={handleMoveCvarSubmit}
         />
       )}
-    </div>
+    </Panel>
   )
 }

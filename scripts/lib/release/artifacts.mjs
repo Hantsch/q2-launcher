@@ -40,8 +40,8 @@ const ARCH_WIN = 'x64'
 const ARCH_LINUX = 'x86_64'
 
 /**
- * The four files a Windows release must publish, in a stable, fixed order (installer, zip,
- * installer blockmap, latest.yml) - this order is a contract other code (tests, D4's caller) can
+ * The five files a Windows release must publish, in a stable, fixed order (installer, zip,
+ * installer blockmap, latest.yml, engine source tarball) - this order is a contract other code (tests, D4's caller) can
  * rely on, not an implementation detail.
  *
  * There is no zip blockmap: electron-builder emits `.blockmap` sidecars for the targets its
@@ -53,11 +53,17 @@ const ARCH_LINUX = 'x86_64'
  * `Q2-Launcher-${version}-win-${arch}.${ext}`.
  *
  * @param {string} version - e.g. `'1.0.0-beta.1'`.
- * @returns {string[]} the four expected Windows filenames, in stable order.
+ * @returns {string[]} the five expected Windows filenames, in stable order.
  */
 function expectedWinAssets(version) {
   const base = `${PRODUCT_NAME}-${version}-win-${ARCH_WIN}`
-  return [`${base}.exe`, `${base}.zip`, `${base}.exe.blockmap`, 'latest.yml']
+  return [
+    `${base}.exe`,
+    `${base}.zip`,
+    `${base}.exe.blockmap`,
+    'latest.yml',
+    `q2pro-engine-source-${version}.tar.gz`,
+  ]
 }
 
 /**

@@ -48,8 +48,9 @@ import {
   FIXTURE_HOME_DIR,
   FIXTURE_RAW_TARGET_PATH,
 } from '../lib/download-failures.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Long enough for `dev:simulateJob`'s round trip plus the store's `jobs:changed` re-render. */
 const JOB_TIMEOUT_MS = 15_000
 
@@ -84,12 +85,12 @@ export default async function downloadsTab({ page, app, shot, step }) {
 
   step('assert the archive cache size is shown (AC3)')
   const cacheSizeText = await page
-    .getByText(/^Cache:/, { exact: false })
+    .getByText(/^\d[\d.,]* \S+ · \d+ archives?$/)
     .first()
     .innerText()
   if (
-    !cacheSizeText.includes(EXPECTED_CACHE_SIZE_TEXT) ||
-    !cacheSizeText.includes(String(DOWNLOADS_CACHE_ITEM_COUNT))
+    !cacheSizeText.startsWith(EXPECTED_CACHE_SIZE_TEXT) ||
+    !cacheSizeText.includes(`· ${DOWNLOADS_CACHE_ITEM_COUNT} archive`)
   ) {
     throw new Error(
       `expected the cache KeyValue to mention ${EXPECTED_CACHE_SIZE_TEXT} and ` +

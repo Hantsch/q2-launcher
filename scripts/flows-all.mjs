@@ -6,7 +6,9 @@
 // Flows listed in scripts/flows/quarantine.json are expected to fail and do not break the run; see
 // lib/flow-gate.mjs for the rules.
 //
-// Usage: `npm run ui:flows [-- <flow>... --affected[=<ref>] --shard=i/n --timeout=<seconds>]`
+// Takes the machine-wide run lock (scripts/lib/run-lock.mjs) shared with verify:release and verify:linux.
+//
+// Usage: `npm run ui:flows [-- <flow>... --affected[=<ref>] --tier=smoke|full --shard=i/n --timeout=<seconds> --repeat=<n> --parallel=<n> --no-confirm]`
 //   <flow>...         run only these flows; a name or a scripts/flows/<name>.mjs path
 //   --affected[=<ref>] also run the flows the diff against <ref> (default HEAD) plus untracked
 //                     files can break; with nothing named and nothing affected, nothing runs
@@ -16,7 +18,7 @@
 //                    flow names or --affected, composes with the flags below
 //   --repeat=<n>     run every selected flow n times in a row (default 1), each on a fresh seed
 //   --no-confirm     skip the confirmation pass that re-runs only the failed flows once; a flow
-//                    that then passes is reported as flaky and does not fail the run (the pass
+//                    that then passes is reported as flaky and still fails the run (the pass
 //                    is also skipped with --repeat > 1)
 //   --parallel=<n>   split the selected flows over n child runs of this script, each with its own
 //                    output root (<UI_VERIFY_ROOT>/shard-<i>), then run the pinned flows
@@ -47,6 +49,8 @@ import {
   shardRootName,
   unreportedResult,
 } from './lib/flow-parallel.mjs'
+import { ensureBuild, HarnessError } from './lib/harness.mjs'
+import { acquireRunLock } from './lib/run-lock.mjs'
 import { selectAffected, tierFlows, validateTiers } from './lib/flow-select.mjs'
 import { loadFlowTree } from './lib/flow-tree.mjs'
 import { REPO_ROOT, UI_VERIFY_ROOT } from './lib/paths.mjs'
@@ -225,6 +229,19 @@ async function main() {
     return
   }
   const selected = shard ? selectShard(plan.names, shard.index, shard.count) : plan.names
+  await acquireRunLock({ command: `npm run ui:flows ${process.argv.slice(2).join(' ')}`.trim() })
+  // The build is repaired here, once, before any seed, flow or shard child starts; every process
+  // spawned below inherits the flag and only checks, so no child rewrites out/ under another
+  // child's running app. A shard child arrives with the flag already set and only checks too.
+  try {
+    ensureBuild()
+  } catch (error) {
+    if (!(error instanceof HarnessError)) throw error
+    console.error(`ui:flows: ${error.message} (nothing was run)`)
+    process.exitCode = 1
+    return
+  }
+  process.env.Q2L_BUILD_ENSURED = '1'
   const entries = JSON.parse(readFileSync(join(flowsDir, 'quarantine.json'), 'utf8'))
   const sprintsDir = join(REPO_ROOT, 'docs', 'sprints')
   const current = currentSprint(listDirs(sprintsDir), listDirs(join(sprintsDir, 'done')))

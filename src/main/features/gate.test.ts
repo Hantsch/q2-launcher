@@ -1,8 +1,7 @@
-import { generateKeyPairSync, randomUUID, sign as cryptoSign } from 'node:crypto'
-import { rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import type { UnlockPayload } from '@shared/unlock'
 import { StateStore } from '../services/state'
 import { createUnlockService } from '../services/unlock/service'
@@ -85,19 +84,13 @@ describe('resolveFeatureGate (end-to-end with a real UnlockService)', () => {
     return Math.floor(date.getTime() / 1000)
   }
 
-  let filePath: string
+  const dir = installTempDir('q2-launcher-state-gate-')
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-gate-${randomUUID()}.json`)
+    const filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it("only a token main's verifier accepts unlocks a feature", async () => {

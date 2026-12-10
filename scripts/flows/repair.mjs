@@ -88,6 +88,7 @@ import { dirname } from 'node:path'
 import { libraryCard, simulateLaunch } from '../lib/flow-common.mjs'
 import {
   BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT,
+  ENGINE_INSTALLED_RELATIVE,
   INSTALL_DEMO_UPGRADE_NAME,
   INSTALL_REPAIR_ENGINE_ID,
   INSTALL_REPAIR_ENGINE_NAME,
@@ -103,13 +104,14 @@ import {
   vendoredExtractorExists,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** One throttled download + one 7za spawn + one narrow assemble copy - mirrors `engine-update.mjs`'s
  * own single-package budget. */
 const JOB_TIMEOUT_MS = 60_000
 
-/** Mirrors `validation.fix.install-game-files` (`src/renderer/src/i18n/locales/en.json`) - the
+/** The English text of `validation.fix.install-game-files` (`src/renderer/src/i18n/locales/en.shell.json`) - the
  * checks list's own fix button for every `base-paks`/`base-game-dir` finding this job can act on. */
 const GET_GAME_FILES_LABEL = 'Get game files'
 
@@ -236,7 +238,11 @@ export default async function repair({ page, shot, step }) {
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 
   step('AC1: on disk, exactly the engine files appeared - pak0.pak is still absent')
-  for (const relative of BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT) {
+  const reinstalled =
+    process.platform === 'win32'
+      ? BOOTSTRAP_R1Q2_ENGINE_FIXTURE_LAYOUT
+      : Object.values(ENGINE_INSTALLED_RELATIVE)
+  for (const relative of reinstalled) {
     const path = installationRootFilePath(INSTALL_REPAIR_ENGINE_ID, relative)
     if (!existsSync(path) || statSync(path).size === 0) {
       throw new Error(`expected the reinstalled engine file ${relative} on disk (AC1), found none`)

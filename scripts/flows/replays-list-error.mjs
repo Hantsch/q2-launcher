@@ -23,10 +23,11 @@ import {
   waitForDemosScanToFinish,
   showAllInstallations,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-list-error'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** One of `replaysSourceErrorReasonSchema`'s three archive-only codes (`@shared/modules/replays`) -
  * whichever one `expandZip` reports for the broken-archive folder's `broken.zip` depends on whether
  * `resources/bin/7za.exe` happens to be vendored locally in this run. */

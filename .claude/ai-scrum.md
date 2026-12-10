@@ -9,13 +9,20 @@
   the commands read both.
 
   The workflow itself lives in this repository: `.claude/commands/{refine,build,sprint,
-  roadmap,concept}.md` plus `.claude/agents/{deliverable-hard,story-review-hard}.md`.
+  roadmap,concept,release-check,design-review}.md` plus `.claude/agents/{deliverable-hard,
+  story-review-hard,design-reviewer,design-system-author}.md`.
   Everyone who clones the repo can use it; the plugin is only needed to install or
   update those files (`/ai-scrum:setup`). Hashes of the managed copies: .claude/ai-scrum.lock
 -->
 
-ai-scrum-version: 4.7.0
+ai-scrum-version: 4.13.0
 project: Q2 Launcher
+
+stage: live <!-- prototype | mvp | stable | live — a profile without the key ran as live; kept -->
+core-journeys: none <!-- only read with ui-acceptance-required: core -->
+tech-debt-limit: 10 <!-- open tech-debt items before a cleanup sprint is due -->
+architect-review-every: 20 <!-- stories done since the last solution review before a new one is recommended; 0 = never by count -->
+architecture-path: docs/architecture <!-- where /solution-architect writes its dated reviews -->
 
 ## Verify
 
@@ -23,7 +30,7 @@ Commands the build step runs before a story may be called done. Use `none` when 
 step does not exist in this project.
 
 build: npm run build
-test: npm test
+test: npm run check:runner
 lint: npm run lint
 typecheck: npm run typecheck
 e2e: npm run ui:verify
@@ -42,7 +49,6 @@ e2e-story: npm run ui:flows -- --affected {files} --parallel=4 --shard={shard}
 e2e-story-slices: 2 <!-- /build runs e2e-story once per slice, {shard} = 1/2 and 2/2, so a selection of most of the suite still fits two ten-minute calls at 4 workers -->
 e2e-all: npm run ui:flows -- --parallel=4
 e2e-cleanup: none <!-- e.g. taskkill /F /IM electron.exe | pkill -f electron | none -->
-release-verify: npm run verify:release <!-- /sprint phase 4 (ai-scrum 4.8.0): last step of every sprint, on the final commit. Needs Docker until story 276. Refuses when origin/main has commits the branch lacks — that is releasable: NO, and merging origin/main is the user's call. -->
 <!--
   Narrow gates /build runs per-story instead of the full `test`/`e2e` above.
   `/sprint` still runs full `test`, full `e2e` and `e2e-all` once after the last story.
@@ -74,6 +80,7 @@ story-id-format: NNN <!-- three digits + slug, e.g. 042-npc-haggling.md -->
 sprint-id-format: SNN <!-- e.g. S07 -->
 
 changelog-path: CHANGELOG.md
+changelog-style: unreleased <!-- unreleased | version-section — where the next release's notes go -->
 <!--
   Optional. Path to a USER-FACING changelog (e.g. version.md, CHANGELOG.md) — not the
   git history. When set, /build and /sprint require an entry for every user-facing
@@ -87,13 +94,52 @@ changelog-path: CHANGELOG.md
     - the language is `doc-language`
 -->
 
+## Release
+
+Whether a sprint ends releasable: `/sprint` merges the release branch in at its start and runs
+`/release-check` as its very last step — the merge of the final commit into the release branch,
+in a throwaway clone with a clean install, every blocking step of the PR and the release
+pipelines (the release as a dry run), under CI conditions. Its verdict, `releasable: yes | NO |
+UNVERIFIED`, heads the sprint's final report. Run `/release-check` yourself before opening a PR.
+
+release-branch: main <!-- the branch PRs target and releases run on, e.g. main | none -->
+release-verify: npm run verify:release <!-- the project's own check: merges, runs every blocking step; /release-check runs it in place of its own steps -->
+release-plan: node scripts/release.mjs --print-plan <!-- read-only, prints the next version + bump level, e.g. pwsh -File scripts/plan-release.ps1 | node scripts/release.mjs --print-plan | npx semantic-release --dry-run | none -->
+release-dry-run: npm run release -- --dry-run <!-- the release minus commit, tag, push, publish, e.g. pwsh -File scripts/ci-release.ps1 -DryRun | node scripts/release.mjs --dry-run | none -->
+commit-style: plain <!-- plain | conventional — the subjects /sprint and /build write -->
+<!--
+  release-branch  = where GitHub (or your CI) runs the PR checks against and the release after
+                    the merge. `/sprint` merges `origin/<release-branch>` into its work branch at
+                    the start and before its last check, when that is conflict-free — that is
+                    how the release commit your pipeline pushes gets back. `none` = no PR target
+                    and no release: the check runs the PR lane on HEAD.
+  release-verify  = auto: /release-check reads the CI workflow files of the merge on every run and
+                    runs every blocking step, so it cannot drift from them.
+                    <command>: your own check, if you already have one that merges, runs every
+                    blocking step and emulates the runner — /release-check runs it in place of
+                    its own steps and still checks the merge, the notes and the bump itself.
+                    none: only the short suites run, on HEAD — and the verdict is UNVERIFIED,
+                    never yes.
+  release-plan    = how the release decides its next version. Without it, the verdict names no
+                    version and the bump is not checked.
+  release-dry-run = how the release lane is checked without releasing. Without it, the release
+                    step is reported as not run, and the verdict cannot be yes for a due release.
+  commit-style    = conventional when your release derives the bump from Conventional-Commit
+                    types (feat → minor, fix → patch): story commits become `feat(042): …`,
+                    `fix(042): …`, `test(042): …` from the story's change type, bookkeeping
+                    `docs(S07): …`. plain keeps `042: …` / `S07: …`, which such a script reads
+                    as patch — a feature sprint then ships as a patch release.
+-->
+
+
+
 ## Branching
 
 branch-base: dev <!-- branch a sprint is cut from -->
-sprint-branch: true <!-- true = cut a sprint branch, commit there, you merge it; false = commit every story directly on branch-base -->
+sprint-branch: false <!-- true = cut a sprint branch, commit there, you merge it; false = commit every story directly on branch-base -->
 sprint-branch-pattern: sprint/{id}
 auto-commit-per-story: true <!-- /sprint commits once per story ON THE SPRINT BRANCH only -->
-protected-branches: main, dev <!-- never commit here, never push, never merge -->
+protected-branches: main <!-- never commit here, never push, never merge -->
 
 ## Acceptance
 
@@ -148,6 +194,11 @@ testplan: optional
   In no case is `testplan.md` an acceptance gate — the tests are.
 -->
 
+## Design
+
+design-system: docs/design/README.md <!-- e.g. docs/design/README.md | none -->
+design-scan: node scripts/design-scan.mjs {files} <!-- e.g. npm run lint:design -- {files} | none -->
+
 ## Context to read before coding
 
 Files every implementation and review agent must read before touching code.
@@ -168,9 +219,12 @@ The sprint review (phase 3) checks that every story touching `src/main/modules/<
 
 Unfixed review findings and ageing: in `/sprint` phase 3, an unfixed review finding that is a defect or debt goes into `docs/TECH-DEBT.md` as a row (next id, `since` = this sprint, source = this review) — not into a follow-up line and not into the review alone. `/roadmap check` step 4 runs `node scripts/check-docs.mjs --overdue` and lists every overdue row in its report for the maintainer to promote or delete (it does not delete rows itself). The plugin's follow-up ageing (older than three sprints -> draft or delete) applies unchanged. Overdue means current sprint minus `since` > 3.
 
+`/roadmap check` and `/sprint` phase 3 run `npm run check:docs` and fix a violation in the doc before the review commit (a formatting violation is fixed with `node scripts/check-docs.mjs --fix`); it blocks no PR or release.
+
 Sprint end — the sprint ends releasable (user decision 2026-10-29: after every sprint the project is releasable; opening a PR or starting a release must not fail; nothing runs by itself, the process runs every check). ai-scrum 4.8.0 does this as `/sprint` phase 4 with `release-verify` above. **Until `.claude/commands/sprint.md` has that phase** (`/ai-scrum:setup` after the plugin release — then delete this paragraph and its list), run it by hand after phase 3 step 6, before `## Closing the run`:
 
-1. **Roadmap check.** ONE fresh `Agent` (`model: "sonnet"`, `run_in_background: false`) reads `.claude/commands/roadmap.md` and runs its mode `check` (step 4 includes `node scripts/check-docs.mjs --overdue`). It asks nothing — a step that needs the user, like an older-shape rebuild, is reported, not done — commits nothing and returns its report in at most 15 lines. Commit what it changed as `$1: roadmap check`.
-2. **Release verification, last.** `release-verify` on the final commit, from your session like `e2e-all` in phase 2b step 1b: one background `Bash`, `2>&1 | tee <sprints>/$1/gate-release-verify.log`, end the turn, read the summary when it returns. A refusal for a reason outside the code (Docker not running, `origin/main` ahead of the work branch) is reported with the action that unblocks it, never fixed by a merge — merging is the user's job.
-3. **Red** → per failing step ONE fresh fix agent (fix the cause, never the test), commit `$1: fix from release verification`, run step 2 again. Two rounds without green → the sprint is **not releasable**: a blocker, first and loud in the final report.
-4. **Nothing is committed after a green run.** The verdict is the final report's first line — `releasable: yes · <sha> · npm run verify:release`, or `releasable: NO — <step>: <reason> · <what unblocks it>` — never a file: a commit after the verification is an unverified commit, the cause of the red PR of 2026-10-29. The final report also carries the roadmap check's report.
+1. **Linux check, advisory.** After the regression gate, `npm run verify:linux` once: one background `Bash`, `2>&1 | tee <sprints>/$1/gate-verify-linux.log`, end the turn, and let it finish before `verify:release` starts. The review records it as advisory — green, or yellow with the failing checks. A Linux finding becomes a `docs/TECH-DEBT.md` row (TECH-DEBT) or a follow-up, never a gate fix or a merge blocker.
+2. **Roadmap check.** ONE fresh `Agent` (`model: "sonnet"`, `run_in_background: false`) reads `.claude/commands/roadmap.md` and runs its mode `check` (step 4 includes `node scripts/check-docs.mjs --overdue`). It asks nothing — a step that needs the user, like an older-shape rebuild, is reported, not done — commits nothing and returns its report in at most 15 lines. Commit what it changed as `$1: roadmap check`.
+3. **Release verification, last.** Run `npm run check` first and fix a cheap failure before the long run. Then `release-verify` on the final commit, from your session like `e2e-all` in phase 2b step 1b: one background `Bash`, `2>&1 | tee <sprints>/$1/gate-release-verify.log`, end the turn, read the summary when it returns. A refusal for a reason outside the code (`origin/main` ahead of the work branch) is reported with the action that unblocks it, never fixed by a merge — merging is the user's job.
+4. **Red** → per failing step ONE fresh fix agent (fix the cause, never the test), commit `$1: fix from release verification`, run step 3 again. Two rounds without green → the sprint is **not releasable**: a blocker, first and loud in the final report.
+5. **Nothing is committed after a green run.** The verdict is the final report's first line — `releasable: yes · <sha> · npm run verify:release`, or `releasable: NO — <step>: <reason> · <what unblocks it>` — never a file. After the green run `npm run verify:release -- --status` must exit 0; its output goes under the `releasable: yes` line. Why no commit: a commit after the verification is an unverified commit, the cause of the red PR of 2026-10-29. The final report also carries the roadmap check's report.

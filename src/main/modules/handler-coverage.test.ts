@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { CONFIG_HANDLERS } from '@shared/modules/config'
@@ -11,6 +10,7 @@ import { REPLAYS_HANDLERS } from '@shared/modules/replays'
 import { SERVERS_HANDLERS, SERVERS_WATCHLIST_HANDLERS } from '@shared/modules/servers'
 import type { ModuleId } from '@shared/types'
 import { ALL_UNLOCKED_FEATURE_GATE, stubbedAppContext } from '../../test-support/app-context'
+import { makeTempDirSync, removeTempDir } from '../../test-support/temp-dir'
 import { MODULES } from './index'
 import { MainModuleRegistry } from './registry'
 
@@ -19,8 +19,8 @@ const userData = vi.hoisted(() => ({ dir: '' }))
 
 vi.mock('electron', () => ({ app: { getPath: () => userData.dir } }))
 
-userData.dir = mkdtempSync(join(tmpdir(), 'handler-coverage-'))
-afterAll(() => rmSync(userData.dir, { recursive: true, force: true }))
+userData.dir = makeTempDirSync('handler-coverage-')
+afterAll(() => removeTempDir(userData.dir))
 
 /** Every handler type each loaded module must register; `assets` has no main half yet. */
 const DECLARED: Record<Exclude<ModuleId, 'assets'>, readonly string[]> = {

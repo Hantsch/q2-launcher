@@ -124,7 +124,8 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
                   maxLength={SIDECAR_LIMITS.comment}
                   aria-label={t('replays.comments.fieldLabel', { time })}
                   aria-invalid={errorKey !== null}
-                  className="h-7 min-w-0 flex-1 text-sm"
+                  size="sm"
+                  className="min-w-0 flex-1"
                   data-testid="replays-comment-input"
                   onChange={(event) => {
                     setDraft(event.target.value)

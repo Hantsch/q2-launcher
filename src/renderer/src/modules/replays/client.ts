@@ -1,3 +1,6 @@
+import type { HudOptions } from '@shared/replays/player-api'
+import type { PlayerMode } from '@shared/replays/player-mode'
+import type { ExportOptions } from '@shared/replays/export-options'
 import {
   REPLAYS_EVENTS,
   REPLAYS_HANDLERS,
@@ -7,6 +10,8 @@ import {
   type DiscoveredDemo,
   type ExtraFoldersResult,
   type ReplaysDemoPlayResult,
+  type ReplaysExportAudioFlags,
+  type ReplaysIntegratedPrepareResult,
   type ReplaysDemosMoveResult,
   type ReplaysModWarning,
   type ReplaysStageRect,
@@ -28,6 +33,7 @@ import type { SidecarFields } from '@shared/replays/sidecar'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import type { DemoListFilter } from '@shared/replays/list-filter'
 import type { TimelineAction } from '@shared/replays/timeline'
+import type { ExportContainer, ReplaysExportOpenResult } from '@shared/replays/export-sink'
 import type { Outcome } from '@shared/types'
 import { createModuleClient } from '../moduleClient'
 
@@ -122,6 +128,23 @@ export function playDemo(payload: {
   return client.call(REPLAYS_HANDLERS.demoPlay, payload)
 }
 
+/** `integrated.prepare` - main pins the files the in-app engine may read; ids in, token + manifest out. */
+export function integratedPrepare(payload: {
+  demoId: string
+  installationId: string
+}): Promise<Outcome<ReplaysIntegratedPrepareResult>> {
+  return client.call(REPLAYS_HANDLERS.integratedPrepare, payload)
+}
+
+export function integratedRelease(token: string): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.integratedRelease, { token })
+}
+
+/** Persists the integrated player's volume level for the next demo, in either mode. */
+export function integratedVolumeRemember(percent: number): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.integratedVolumeRemember, { percent })
+}
+
 /** Story 170: re-places the running demo's window after the stage picture's box changed. */
 export function sendStageRect(rect: ReplaysStageRect | null): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.playbackStage, { rect })
@@ -143,6 +166,13 @@ export function playbackVolume(volume: {
 /** Enters or leaves cinema mode. */
 export function playbackCinema(enter: boolean): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.playbackCinema, { enter })
+}
+
+/** Makes the launcher window fullscreen or windowed (integrated playback). (story 309) */
+export async function setWindowFullScreen(enter: boolean): Promise<void> {
+  // Loaded on use: the bridge throws at import time where there is no preload.
+  const { invoke } = await import('../../lib/bridge')
+  return invoke('window:setFullScreen', { enter })
 }
 
 /** Story 187: the current display state, read once when a session begins. */
@@ -329,10 +359,96 @@ export function setModWarningEnabled(enabled: boolean): Promise<Outcome<ReplaysM
   })
 }
 
+export function readPlaybackMode(): Promise<Outcome<PlayerMode>> {
+  return client.call(REPLAYS_HANDLERS.playbackModeRead)
+}
+
+export function setPlaybackMode(mode: PlayerMode): Promise<Outcome<PlayerMode>> {
+  return client.call(REPLAYS_HANDLERS.playbackModeSet, { mode })
+}
+
+export function readHudOptions(): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
+  return client.call(REPLAYS_HANDLERS.hudOptionsRead)
+}
+
+export function setHudOptions(
+  mode: PlayerMode,
+  options: HudOptions,
+): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
+  return client.call(REPLAYS_HANDLERS.hudOptionsSet, { mode, options })
+}
+
+export function exportOptionsRead(): Promise<Outcome<ExportOptions>> {
+  return client.call(REPLAYS_HANDLERS.exportOptionsRead)
+}
+
+export function exportOptionsWrite(options: ExportOptions): Promise<Outcome<ExportOptions>> {
+  return client.call(REPLAYS_HANDLERS.exportOptionsWrite, { options })
+}
+
 export function trustModWarningMod(gameDir: string): Promise<Outcome<ReplaysModWarning>> {
   return client.call(REPLAYS_HANDLERS.modWarningTrustMod, { gameDir })
 }
 
 export function resetModWarningTrusted(): Promise<Outcome<ReplaysModWarning>> {
   return client.call(REPLAYS_HANDLERS.modWarningResetTrusted)
+}
+
+/** The export sink: main owns the picked path and answers with an opaque handle. */
+export function exportOpen(req: {
+  demoId: string
+  suggestedName: string
+  container?: ExportContainer
+}): Promise<Outcome<ReplaysExportOpenResult>> {
+  return client.call(REPLAYS_HANDLERS.exportOpen, { container: 'mp4', ...req })
+}
+
+export function exportAudioFlags(): Promise<Outcome<ReplaysExportAudioFlags>> {
+  return client.call(REPLAYS_HANDLERS.exportAudioFlags, {})
+}
+
+export function exportWrite(req: {
+  handle: string
+  position: number
+  bytes: Uint8Array<ArrayBuffer>
+}): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportWrite, req)
+}
+
+export function exportFinish(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFinish, req)
+}
+
+export function exportAbort(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportAbort, req)
+}
+
+export function exportFfmpegOpen(req: {
+  demoId: string
+  suggestedName: string
+  fps: number
+  videoBps: number
+  audioBps: number
+}): Promise<Outcome<ReplaysExportOpenResult>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegOpen, req)
+}
+
+export function exportFfmpegPush(req: {
+  handle: string
+  seq: number
+  bytes: Uint8Array<ArrayBuffer>
+}): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegPush, req)
+}
+
+export function exportFfmpegFinish(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegFinish, req)
+}
+
+export function exportFfmpegAbort(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportFfmpegAbort, req)
+}
+
+export function exportReveal(req: { handle: string }): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.exportReveal, req)
 }

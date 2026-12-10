@@ -28,6 +28,9 @@
     "error": {
       "invalidPath": "That path is not valid.",
       "invalidUrl": "That link could not be opened.",
+      "licenceMissing": "The licence text is missing from this installation.",
+      "licenceOpenFailed": "The licence text could not be opened: {{message}}",
+      "licenceUnknown": "That component is not part of this build.",
       "pathNotAllowed": "Only folders belonging to a registered installation can be opened.",
       "revealFailed": "Windows could not open that folder: {{message}}"
     },
@@ -231,6 +234,7 @@
       "checkingFolder": "Checking folder…",
       "command": "Command",
       "config": "Config",
+      "currentValue": "Current value",
       "cvars": "Cvars",
       "demo": "Demo",
       "demoPlayback": "Demo playback",
@@ -244,6 +248,7 @@
       "files": "Files",
       "filters": "Filters",
       "folder": "Folder",
+      "frames": "Frames",
       "fullscreen": "Fullscreen",
       "gamemode": "Gamemode",
       "home": "Home",
@@ -911,8 +916,8 @@
         },
         "label": "Actions — {{category}}",
         "makeBindable": "Make bindable",
+        "menuFor": "Actions for {{name}}",
         "moveDown": "Move entry down",
-        "moveMenuFor": "Ordering options for “{{name}}”",
         "moveTo": "Move to…",
         "moveUp": "Move entry up",
         "renameDialog": {
@@ -1044,7 +1049,6 @@
         },
         "wait": {
           "addButton": "Add wait",
-          "frameCountLabel": "Frames",
           "rowLabel": "Wait × {{frames}}"
         },
         "willSplit": "Splits into {{count}} parts"
@@ -1229,7 +1233,6 @@
         "description": "Which crosshair is drawn.",
         "label": "Crosshair"
       },
-      "currentValue": "Current value",
       "engineDefault": "Engine default",
       "equalsDefault": "= default",
       "flag": {
@@ -1602,6 +1605,7 @@
       "trigger": "Trigger: {{key}}"
     },
     "list": {
+      "activeMarker": "Active",
       "label": "Profiles",
       "notAssigned": "Not assigned"
     },
@@ -1999,7 +2003,10 @@
   },
   "downloads": {
     "cache": {
-      "title": "Archive cache"
+      "title": "Archive cache",
+      "unreadable": "Could not be read",
+      "value_one": "{{size}} · {{count}} archive",
+      "value_other": "{{size}} · {{count}} archives"
     },
     "error": {
       "allMirrorsFailed": "Every download source failed. Check your connection and try again.",
@@ -2172,6 +2179,7 @@
           "own": {
             "label": "File"
           },
+          "showAll": "All {{total}} profiles",
           "state": {
             "failed": "Failed",
             "inSync": "In sync",
@@ -2395,6 +2403,7 @@
       "source": "Source"
     },
     "empty": {
+      "action": "Check again",
       "body": "This installation has no game directories besides baseq2.",
       "title": "No mods in this installation"
     },
@@ -2415,6 +2424,7 @@
       "update": "Updating {{name}} to {{version}}",
       "waitingForDecision": "Waiting for your answer about the existing folder {{folder}}"
     },
+    "loading": "Loading mods…",
     "noInstallation": {
       "body": "Select an installation to see its mods."
     },
@@ -2628,7 +2638,8 @@
   "modules": {
     "error": {
       "handlerFailed": "The {{moduleId}} module failed while handling “{{type}}”.",
-      "notImplemented": "The {{moduleId}} module has no handler for “{{type}}” yet."
+      "notImplemented": "The {{moduleId}} module has no handler for “{{type}}” yet.",
+      "unavailable": "The {{moduleId}} module failed to start and is unavailable."
     }
   },
   "nav": {
@@ -2733,6 +2744,11 @@
         "notPrimaryDisplay": "Not available: the launcher is not on the primary display. Move it there to watch in cinema mode."
       }
     },
+    "clip": {
+      "limitReached": "The clip reached its length limit and was saved.",
+      "recording": "Recording {{time}}",
+      "start": "Clip"
+    },
     "comments": {
       "add": "Add comment",
       "archiveReadOnly": "Demos inside a zip cannot carry comments",
@@ -2788,7 +2804,8 @@
       "players": {
         "pov": "POV",
         "side": "Side {{n}}",
-        "spectators": "Spectators ({{count}})"
+        "spectators": "Spectators ({{count}})",
+        "watching": "Watching"
       },
       "rating": {
         "label": "Rating",
@@ -2859,6 +2876,102 @@
       "tags": {
         "placeholder": "Add a tag…",
         "remove": "Remove tag {{tag}}"
+      }
+    },
+    "export": {
+      "aspect": {
+        "label": "Aspect ratio"
+      },
+      "audioEncoder": {
+        "ffmpeg": "AAC (ffmpeg)",
+        "polyfill": "AAC (built-in)",
+        "webcodecs": "AAC (system)"
+      },
+      "cancelled": "The export was cancelled.",
+      "done": "Done",
+      "encoder": {
+        "ffmpeg": "VP9 via ffmpeg",
+        "webcodecs": "H.264 ({{profile}}, {{acceleration}})"
+      },
+      "error": {
+        "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",
+        "diskFull": "The disk is full. The partial video was deleted.",
+        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
+        "encodeFailed": "The video could not be encoded. The partial file was deleted.",
+        "ffmpegDisabled": "Exporting through ffmpeg is turned off.",
+        "ffmpegMissing": "The ffmpeg binary was not found. Run npm run fetch:ffmpeg to install it (developer flag).",
+        "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "gpuLost": "The graphics device was reset during the export. The partial video was deleted.",
+        "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound.",
+        "openFailed": "The video file could not be created there. Choose another location.",
+        "outOfOrder": "The video data arrived out of order. Start the export again.",
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
+        "unknownDemo": "That demo is no longer in the library.",
+        "unknownHandle": "This export is no longer open. Start it again.",
+        "writeFailed": "The video could not be written. The partial file was deleted."
+      },
+      "fileName": {
+        "hint": "Saved as {{name}}",
+        "label": "File name"
+      },
+      "fps": {
+        "label": "Frame rate",
+        "option": "{{value}} fps"
+      },
+      "hud": {
+        "asPlayback": "As in playback",
+        "label": "On-screen display",
+        "noStatusbar": "No status bar",
+        "off": "No on-screen display"
+      },
+      "markOption": "{{time}} — {{text}}",
+      "preparing": "Preparing the export…",
+      "progress": {
+        "audioEncoder": "Sound encoder",
+        "encoder": "Encoder",
+        "eta": "Time left",
+        "frameOnly": "frame {{frame}}",
+        "framesOf": "{{frame}} / {{total}}",
+        "percent": "Progress"
+      },
+      "quality": {
+        "high": "High",
+        "label": "Quality",
+        "option": "{{name}} ({{mbit}} Mbit/s)",
+        "small": "Small",
+        "standard": "Standard"
+      },
+      "range": {
+        "betweenComments": "Between two comment marks",
+        "endMark": "End mark",
+        "fromCurrent": "From current position",
+        "fromSeconds": "From (seconds)",
+        "fromTo": "From – to",
+        "label": "Range",
+        "marksUnavailable": "Not available: this demo needs at least two comments to pick a range between marks.",
+        "startMark": "Start mark",
+        "toSeconds": "To (seconds)",
+        "whole": "Whole demo"
+      },
+      "resolution": {
+        "label": "Resolution"
+      },
+      "reveal": "Show in folder",
+      "sound": {
+        "label": "Sound"
+      },
+      "speed": {
+        "label": "Speed"
+      },
+      "start": "Start",
+      "timelineLocked": "Timeline locked while exporting",
+      "title": "Export video",
+      "trigger": "Export video…",
+      "unavailable": {
+        "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
+        "noH264": "This system has no H.264 video encoder.",
+        "onLinux": "Not available on Linux: {{reason}}",
+        "preset": "Your encoder does not accept this quality."
       }
     },
     "extraFolders": {
@@ -2944,6 +3057,24 @@
       "tdm": "TDM",
       "unknown": "unknown"
     },
+    "integrated": {
+      "canvasLabel": "Demo playback, 3D view",
+      "error": {
+        "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
+        "demoCorrupt": "This demo file is damaged and cannot be played further.",
+        "engine": "The demo stopped with an engine error: {{detail}}",
+        "engineOutdated": "The built-in engine is out of date. Rebuild or reinstall the launcher.",
+        "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
+        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
+        "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
+        "loadFailed": "The demo could not be loaded into the launcher.",
+        "missingData": "Integrated playback is missing {{file}}. Play this demo in engine mode.",
+        "outOfMemory": "Integrated playback ran out of memory. Play this demo in engine mode.",
+        "superseded": "Another playback was prepared in the meantime. Try again."
+      },
+      "loading": "Loading demo…",
+      "playInEngineMode": "Play in engine mode"
+    },
     "list": {
       "archiveSource": "{{base}} › {{archive}} › {{entry}}",
       "empty": "No demos found.",
@@ -2971,6 +3102,7 @@
     },
     "modWarning": {
       "enabled": "Warn when a demo's mod is not installed",
+      "error": "Could not remember this mod. Try again or cancel.",
       "heading": "Missing-mod warning",
       "reset": "Forget remembered mods",
       "trustedEmpty": "No mods remembered - every missing mod asks once.",
@@ -3046,6 +3178,7 @@
         "archiveEntry": "Can't read this demo out of its archive ({{code}}). Nothing was started.",
         "copyDirNotWritable": "Can't write a temporary copy to {{path}}. Nothing was started.",
         "fileMissing": "This demo's file is no longer on disk — rescan to update the list.",
+        "gameDirMissing": "The mod folder {{mod}} does not exist in this installation.",
         "notFound": "This demo is no longer in the list — rescan to update it."
       },
       "modMissingConfirm": {
@@ -3076,7 +3209,56 @@
         "noSession": "No demo is playing, so there is nothing to control."
       },
       "unavailable": {
-        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, console commands, fullscreen and cinema need Q2PRO."
+        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, HUD options, console commands, fullscreen and cinema need Q2PRO."
+      }
+    },
+    "player": {
+      "error": {
+        "busyExporting": "The player is busy exporting a video.",
+        "hudOption": "That HUD option is not available.",
+        "invalidCommand": "The player cannot carry out this command.",
+        "notImplemented": "This is not available in the player yet.",
+        "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",
+        "povNeedsMvd2": "Switching the point of view needs an MVD2 demo.",
+        "stepWhilePlaying": "Pause the demo to step frame by frame."
+      },
+      "hud": {
+        "chatHud": "Chat HUD",
+        "crosshair": "Crosshair",
+        "demoBar": "Demo bar",
+        "draw2d": "2D HUD",
+        "label": "HUD",
+        "showPause": "Pause overlay",
+        "statusBar": "Status bar",
+        "statusBarNeeds2d": "Turn on the 2D HUD first"
+      },
+      "live": {
+        "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}",
+        "map": "Map: {{map}}",
+        "mapPov": "Map: {{map}} · POV: {{name}}"
+      },
+      "mode": {
+        "engine": "Engine window",
+        "integrated": "Integrated (experimental)",
+        "label": "Playback",
+        "lockedWhilePlaying": "Stop the demo to switch"
+      },
+      "pov": {
+        "label": "Watch player"
+      },
+      "unavailable": {
+        "clipEngineMode": "Clip recording is only available in integrated mode.",
+        "exportEngineMode": "Export is only available in integrated mode.",
+        "formatIntegrated": "This demo format plays in engine mode.",
+        "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO.",
+        "liveInfoEngineMode": "Live player info is only available in integrated mode.",
+        "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
+        "povEngineMode": "Choosing a player needs integrated mode.",
+        "povNeedsMvd2": "Only MVD2 demos carry other players' views.",
+        "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
+        "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
+        "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO."
       }
     },
     "rename": {
@@ -3192,6 +3374,8 @@
       "stateFinished": "Finished",
       "statePaused": "Paused",
       "statePlaying": "Playing",
+      "stepBack": "Step back one frame",
+      "stepForward": "Step forward one frame",
       "volume": {
         "label": "Game volume",
         "mute": "Mute",
@@ -3610,6 +3794,13 @@
       "notInstalled": "Not yet installed",
       "notesEmpty": "This version has no release notes.",
       "technical": "Technical details",
+      "thirdParty": {
+        "entry": "{{name}} — {{license}}",
+        "licenceText": "Licence text",
+        "source": "Source code",
+        "sourceNote": "The launcher and its engine are open source: the project page and each release's engine source archive hold the complete source.",
+        "title": "Third-party components"
+      },
       "thirdPartyData": "Third-party data",
       "whatsNew": "What's new in this version"
     },
@@ -3732,6 +3923,7 @@
     "rootMissing": "The installation folder is gone: {{path}}"
   },
   "x11": {
+    "authFamilyUnsupported": "The X server needs an authorisation method ({{family}}) the launcher does not support",
     "closed": "The X connection is closed",
     "connectionLost": "The X server connection was lost",
     "noDisplay": "No X display is set",

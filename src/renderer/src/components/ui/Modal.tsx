@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -33,6 +33,8 @@ export interface ModalProps {
    * lives in state this Modal's unmount would discard). Defaults to false, same behaviour as before
    * this prop existed. */
   preventClose?: boolean
+  /** Element that takes focus on open instead of the first body control; ignored while disabled or unmounted. */
+  initialFocus?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -52,12 +54,23 @@ export function Modal({
   size = 'md',
   closeLabel,
   preventClose = false,
+  initialFocus,
 }: ModalProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
   useOverlayRegistration(open, panelRef, true)
+  // Read through refs so a parent re-rendering with a fresh `onClose` does not re-run the open
+  // effect below, whose set-up moves focus to the first control.
+  const initialFocusRef = useRef(initialFocus)
+  const onCloseRef = useRef(onClose)
+  const preventCloseRef = useRef(preventClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    preventCloseRef.current = preventClose
+    initialFocusRef.current = initialFocus
+  })
 
   useEffect(() => {
     if (!open) return
@@ -68,8 +81,12 @@ export function Modal({
     // landing on "close" puts a focus ring on the one thing the user did not ask
     // for, and reads badly to a screen reader. Dialogs with nothing focusable
     // get the panel itself, so Escape and Tab still work.
-    const first = bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)
-    ;(first ?? panel)?.focus()
+    const requested = initialFocusRef.current?.current
+    const target =
+      requested && (requested as HTMLButtonElement).disabled !== true
+        ? requested
+        : bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)
+    ;(target ?? panel)?.focus()
 
     openModalStack.push(id)
 
@@ -79,7 +96,7 @@ export function Modal({
         // opened underneath this one (still in the stack, just not on top) must not also close.
         if (openModalStack[openModalStack.length - 1] !== id) return
         event.preventDefault()
-        if (!preventClose) onClose()
+        if (!preventCloseRef.current) onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panel) return
@@ -116,7 +133,7 @@ export function Modal({
       if (index !== -1) openModalStack.splice(index, 1)
       previouslyFocused.current?.focus()
     }
-  }, [open, onClose, preventClose, id])
+  }, [open, id])
 
   if (!open) return null
 
@@ -154,7 +171,7 @@ export function Modal({
         */}
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0 space-y-1">
-            <h2 className="truncate font-display text-base tracking-[0.08em] text-ink uppercase">
+            <h2 className="truncate font-display text-lg tracking-title text-ink uppercase">
               {title}
             </h2>
             {description && <p className="text-xs leading-relaxed text-ink-dim">{description}</p>}

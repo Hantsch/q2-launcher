@@ -25,7 +25,7 @@ import { Select } from '../../../components/ui/controls'
 import { cn } from '../../../lib/cn'
 import { usePlaybackStore } from '../playback-store'
 import { createTimeline } from '../optimistic-timeline'
-import { useExpectedTimeline } from '../components/DemoTimeline'
+import { useExpectedTimeline } from '../components/useExpectedTimeline'
 import { useIdleFade } from './useIdleFade'
 
 const FOCUS_RING =
@@ -44,6 +44,7 @@ export function CinemaOverlay() {
   const beginSession = usePlaybackStore((state) => state.beginSession)
   const sendTimeline = usePlaybackStore((state) => state.sendTimeline)
   const setCinema = usePlaybackStore((state) => state.setCinema)
+  const setWindowFullscreen = usePlaybackStore((state) => state.setWindowFullscreen)
   const rootRef = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState(false)
   const [error, setError] = useState<LocalizedMessage | null>(null)
@@ -57,19 +58,25 @@ export function CinemaOverlay() {
     session?.optimistic ?? createEmpty,
     session !== null && !session.fullscreen,
   )
-  const paused = shown.paused
+  const integrated = session?.kind === 'integrated'
+  const pv = session?.playerView ?? null
+  // An integrated session has no optimistic timeline: the player's own view is the truth.
+  const paused = integrated ? (pv?.paused ?? false) : shown.paused
+  const shownPositionMs = integrated ? (pv?.positionMs ?? 0) : shown.positionMs
+  const shownSpeed = integrated ? (pv?.speed ?? 1) : shown.speed
+  const windowFullscreen = session?.mode === 'fullscreen'
   const { visible, show } = useIdleFade(CINEMA_IDLE_MS, hovered || paused)
 
   const view = session?.view ?? null
   const durationMs = view?.durationMs ?? session?.knownDurationMs ?? null
   const hasDuration = durationMs !== null && durationMs > 0
-  const positionText = formatPlaybackPosition(shown.positionMs)
+  const positionText = formatPlaybackPosition(shownPositionMs)
   const durationText = hasDuration
     ? formatPlaybackPosition(durationMs)
     : t('replays.timeline.durationUnknown')
   const durationS = hasDuration ? Math.floor(durationMs / 1000) : 0
-  const positionS = Math.min(durationS, Math.floor(shown.positionMs / 1000))
-  const fraction = hasDuration ? Math.min(1, shown.positionMs / durationMs) : 0
+  const positionS = Math.min(durationS, Math.floor(shownPositionMs / 1000))
+  const fraction = hasDuration ? Math.min(1, shownPositionMs / durationMs) : 0
 
   async function send(action: TimelineAction): Promise<boolean> {
     setError(null)
@@ -78,7 +85,14 @@ export function CinemaOverlay() {
     return refusal === null
   }
 
+  async function toggleWindowFullscreen(): Promise<void> {
+    setError(null)
+    const refusal = await setWindowFullscreen(!windowFullscreen)
+    if (refusal) setError(refusal)
+  }
+
   async function fullscreen(): Promise<void> {
+    if (integrated) return toggleWindowFullscreen()
     // A paused demo would sit frozen behind the fullscreen window with no visible way to resume.
     if (paused && !(await send({ kind: 'togglePause' }))) return
     await send({ kind: 'fullscreen' })
@@ -92,9 +106,23 @@ export function CinemaOverlay() {
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     show()
+    if (integrated) {
+      // F11 is checked here so the hidden default menu's accelerator never fullscreens the window itself.
+      if (event.key === 'F11') {
+        event.preventDefault()
+        void toggleWindowFullscreen()
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (windowFullscreen) void toggleWindowFullscreen()
+        else void leave()
+        return
+      }
+    }
     const action = cinemaKeyAction(
       { key: event.key, code: event.code, shiftKey: event.shiftKey },
-      usePlaybackStore.getState().session?.speed ?? shown.speed,
+      integrated ? shownSpeed : (usePlaybackStore.getState().session?.speed ?? shown.speed),
     )
     if (action === null) return
     // Keep a focused button from also activating on Space.
@@ -111,6 +139,13 @@ export function CinemaOverlay() {
     void send({ kind: 'seekTo', seconds: seekSecondsForFraction(clickFraction, durationMs) })
   }
 
+  function handleDoubleClick(event: MouseEvent<HTMLDivElement>): void {
+    show()
+    if (!integrated) return
+    if ((event.target as HTMLElement).closest('[data-testid="cinema-controls"]')) return
+    void toggleWindowFullscreen()
+  }
+
   return (
     <div
       ref={rootRef}
@@ -118,10 +153,11 @@ export function CinemaOverlay() {
       className="relative size-full outline-none"
       data-testid="cinema-root"
       data-controls={visible ? 'visible' : 'hidden'}
+      data-mode={session?.mode}
       onKeyDown={handleKeyDown}
       onMouseMove={show}
       onClick={show}
-      onDoubleClick={show}
+      onDoubleClick={handleDoubleClick}
     >
       {session !== null && (
         <section
@@ -153,7 +189,7 @@ export function CinemaOverlay() {
               FOCUS_RING,
             )}
             data-testid="cinema-seek"
-            data-position-ms={Math.round(shown.positionMs)}
+            data-position-ms={Math.round(shownPositionMs)}
           >
             <div className="pointer-events-none relative h-1.5 w-full rounded-full bg-line-strong transition-[height] group-hover:h-2.5">
               <div
@@ -208,7 +244,7 @@ export function CinemaOverlay() {
             >
               <FastForward className="size-6" />
             </IconButton>
-            <span className="ml-2 text-base text-ink tabular-nums">
+            <span className="ml-2 text-sm text-ink tabular-nums">
               <span data-testid="cinema-position">{positionText}</span>
               {' / '}
               <span data-testid="cinema-duration">{durationText}</span>
@@ -221,13 +257,14 @@ export function CinemaOverlay() {
             )}
             <Select
               aria-label={t('replays.timeline.speed')}
-              value={String(shown.speed)}
+              value={String(shownSpeed)}
               onChange={(event) => void send({ kind: 'speed', value: Number(event.target.value) })}
               options={SPEED_STEPS.map((step) => ({
                 value: String(step),
                 label: t('replays.timeline.speedOption', { value: step }),
               }))}
-              className={cn('h-11! w-24', FOCUS_RING)}
+              size="lg"
+              className={cn('w-24', FOCUS_RING)}
               data-testid="cinema-speed"
             />
             <IconButton

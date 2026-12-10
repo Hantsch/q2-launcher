@@ -1,12 +1,12 @@
 import { unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { checkLine } from '@shared/replays/console-line'
 import { fail, ok, type Outcome } from '@shared/types'
 import { createListenerSet } from '../../../lib/listeners'
 import type { Logger } from '../../../lib/logger'
 import {
   BACK_TO_WINDOW_CFG,
   buildBackToWindowCfg,
-  checkLine,
   LINUX_POLL_MS,
   linuxLaunchArgs,
   parseEngineLine,

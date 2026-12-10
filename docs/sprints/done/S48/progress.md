@@ -1,0 +1,63 @@
+- 2026-12-09 17:07:15 · refine · 351 352 353 354 355 · started
+- 2026-12-09 17:11:15 · refine · 351 352 353 354 355 · done
+- 2026-12-09 17:11:15 · 352 · build · started
+- 2026-12-09 17:11 · 352 · D1 check-docs format check · started
+- 2026-12-09 17:14 · 352 · D1 check-docs format check · done
+- 2026-12-09 17:14 · 352 · verify · started
+- 2026-12-09 17:15 · 352 · verify · blocked: vitest cannot run in WSL (rollup native binary missing); check:docs script exit 0
+- 2026-12-09 17:15 · 352 · review 1 · started
+- 2026-12-09 17:17 · 352 · review 1 · done
+- 2026-12-09 17:17 · 352 · story · done
+- 2026-12-09 17:18:02 · 354 · build · started
+- 2026-12-09 17:18:32 · 354 · D1 main-process gate tests · started
+- 2026-12-09 17:20:05 · 354 · D1 main-process gate tests · done
+- 2026-12-09 17:20:05 · 354 · D2 shared perf moves · started
+- 2026-12-09 17:22:04 · 354 · D2 shared perf moves · done
+- 2026-12-09 17:22:04 · 354 · D3 elapsed-time scan · started
+- 2026-12-09 17:24:08 · 354 · D3 elapsed-time scan · done
+- 2026-12-09 17:24:08 · 354 · verify · started
+- 2026-12-09 17:27:12 · 354 · verify · done
+- 2026-12-09 17:27:12 · 354 · review 1 · started
+- 2026-12-09 17:28:27 · 354 · review 1 · done
+- 2026-12-09 17:28:27 · 354 · story · done
+- 2026-12-09 17:29:30 · 353 · build · started
+- 2026-12-09 17:29 · 353 · D1 build marker · started
+- 2026-12-09 17:31 · 353 · D1 build marker · done
+- 2026-12-09 17:31 · 353 · D2 ensureBuild · started
+- 2026-12-09 17:32 · 353 · D2 ensureBuild · done
+- 2026-12-09 17:32 · 353 · D3 six commands converge · started
+- 2026-12-09 17:36 · 353 · D3 six commands converge · done
+- 2026-12-09 17:36 · 353 · D4 close TD-119 · started
+- 2026-12-09 17:36 · 353 · D4 close TD-119 · done
+- 2026-12-09 17:36 · 353 · verify · started
+- 2026-12-09 17:37 · 353 · verify · done
+- 2026-12-09 17:37 · 353 · review 1 · started
+- 2026-12-09 17:39 · 353 · review 1 · done
+- 2026-12-09 17:39 · 353 · story · done
+- 2026-12-09 17:40:23 · 355 · build · started
+- 2026-12-09 17:41 · 355 · D1 pollUntil · started
+- 2026-12-09 17:42 · 355 · D1 pollUntil · done
+- 2026-12-09 17:42 · 355 · D2 migrate four flows · started
+- 2026-12-09 17:44 · 355 · D2 migrate four flows · done
+- 2026-12-09 17:44 · 355 · D3 poll-loop guard · started
+- 2026-12-09 17:48 · 355 · D3 poll-loop guard · done
+- 2026-12-09 17:48 · 355 · verify · started
+- 2026-12-09 17:51 · 355 · verify · done
+- 2026-12-09 17:51 · 355 · review 1 · started
+- 2026-12-09 17:53 · 355 · review 1 · done
+- 2026-12-09 17:54 · 355 · story · done
+- 2026-12-09 17:58:21 · 351 · build · started
+- 2026-12-09 17:58 · 351 · D1 Engine cache module · started
+- 2026-12-09 18:00 · 351 · D1 Engine cache module · done
+- 2026-12-09 18:00 · 351 · D2 engine:build uses cache · started
+- 2026-12-09 18:00 · 351 · D3 release.yml cache key · started
+- 2026-12-09 18:02 · 351 · D3 release.yml cache key · done
+- 2026-12-09 18:02 · 351 · D2 engine:build uses cache · done
+- 2026-12-09 18:02 · 351 · verify · started
+- 2026-12-09 18:03 · 351 · verify · done
+- 2026-12-09 18:03 · 351 · review 1 · started
+- 2026-12-09 18:05 · 351 · review 1 · done
+- 2026-12-09 18:05 · 351 · story · done
+- 2026-12-09 18:06:04 · gate · short suites · started
+- 2026-12-09 18:11:04 · gate · short suites · done (check:runner red: format:check, test-kit temp-dir guard)
+- 2026-12-09 18:11:04 · gate · e2e-all · started

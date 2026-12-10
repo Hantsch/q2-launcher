@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { MODS_HANDLERS, type ModCatalogState } from '@shared/modules/mods'
 import type { Outcome } from '@shared/types'
 import type { AppContext } from '../../context'
@@ -70,7 +70,7 @@ let log: Logger
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-catalog-service-'))
+  dir = await makeTempDir('q2-launcher-catalog-service-')
   userDataBox.current = join(dir, 'userData')
   await mkdir(userDataBox.current, { recursive: true })
   log = fakeLogger()
@@ -83,7 +83,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 describe('CatalogService', () => {
@@ -104,6 +104,15 @@ describe('CatalogService', () => {
 
     await service.getCatalog({ refresh: true })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('two catalog reads started together cause one network fetch', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(catalog))
+    const service = new CatalogService({ log })
+    const [a, b] = await Promise.all([service.getCatalog(), service.getCatalog()])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(a).toEqual(b)
+    expect(a).toMatchObject({ status: 'ok', fromCache: false })
   })
 
   it('a failed fetch serves the last good cache with its age', async () => {

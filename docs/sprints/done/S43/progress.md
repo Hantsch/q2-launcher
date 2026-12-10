@@ -1,0 +1,99 @@
+- 2026-12-04 04:31:42 · refine · 311 312 313 314 315 330 · started
+- 2026-12-04 04:39:35 · refine · done
+- 2026-12-04 04:39:39 · 311 · build · started
+- 2026-12-04 04:40:10 · 311 · D1 spike build + demo harness · started
+- 2026-12-04 04:46:05 · 311 · D1 spike build + demo harness · done
+- 2026-12-04 04:46:05 · 311 · D2 probe + determinism · started
+- 2026-12-04 04:49:12 · 311 · D2 probe + determinism · done
+- 2026-12-04 04:49:12 · 311 · D3 result + docs test · started
+- 2026-12-04 04:51:07 · 311 · D3 result + docs test · done
+- 2026-12-04 04:51:07 · 311 · verify · started
+- 2026-12-04 04:51:07 · 311 · review 1 · started
+- 2026-12-04 04:52:38 · 311 · review 1 · done
+- 2026-12-04 04:53:49 · 311 · story · done
+- 2026-12-04 04:54:30 · 312 · build · started
+- 2026-12-04 04:54 · 312 · D1 Engine error mapper · started
+- 2026-12-04 04:56:03 · 312 · D1 Engine error mapper · done
+- 2026-12-04 04:56:03 · 312 · D2 Main refuses manifest without pak0 · done
+- 2026-12-04 04:56:03 · 312 · D3 Fake engine failure switches · started
+- 2026-12-04 04:57:17 · 312 · D3 Fake engine failure switches · done
+- 2026-12-04 04:57:17 · 312 · D4 Player reports every engine failure · started
+- 2026-12-04 05:01:37 · 312 · D4 Player reports every engine failure · done
+- 2026-12-04 05:01:37 · 312 · D5 Failure after load locks timeline · started
+- 2026-12-04 05:02:51 · 312 · D5 Failure after load locks timeline · done
+- 2026-12-04 05:02:51 · 312 · D6 Lost GPU text Retry re-attach · started
+- 2026-12-04 05:06:27 · 312 · D6 Lost GPU text Retry re-attach · done
+- 2026-12-04 05:06:27 · 312 · D7 Export ends on lost engine · started
+- 2026-12-04 05:07:47 · 312 · D7 Export ends on lost engine · done
+- 2026-12-04 05:07:47 · 312 · D8 Two flows · started
+- 2026-12-04 05:13:46 · 312 · D8 Two flows · started (re-dispatch after PARTIAL)
+- 2026-12-04 05:21:04 · 312 · D8 Two flows · done
+- 2026-12-04 05:21:04 · 312 · D9 Engine case docs changelog · started
+- 2026-12-04 05:23:58 · 312 · D9 Engine case docs changelog · done
+- 2026-12-04 05:24:03 · 312 · verify · started
+- 2026-12-04 05:28:22 · 312 · verify · done
+- 2026-12-04 05:28:22 · 312 · review 1 · started
+- 2026-12-04 05:29:47 · 312 · review 1 · done
+- 2026-12-04 05:29:48 · 312 · story · done
+- 2026-12-04 05:30:53 · 313 · build · started
+- 2026-12-04 05:31:51 · 313 · D1 fetch:ffmpeg · started
+- 2026-12-04 05:33:03 · 313 · D1 fetch:ffmpeg · done
+- 2026-12-04 05:33:03 · 313 · D2 spike variant · started
+- 2026-12-04 05:41:24 · 313 · D2 spike variant · done
+- 2026-12-04 05:41:24 · 313 · D3 ffmpeg service · started
+- 2026-12-04 05:46:17 · 313 · D3 ffmpeg service · done
+- 2026-12-04 05:46:17 · 313 · D4 contract + wiring · started
+- 2026-12-04 05:47:54 · 313 · D4 contract + wiring · done
+- 2026-12-04 05:47:54 · 313 · D5 tier 3 selection · started
+- 2026-12-04 05:49:22 · 313 · D5 tier 3 selection · done
+- 2026-12-04 05:49:22 · 313 · D6 FfmpegSink + controller · started
+- 2026-12-04 05:52:12 · 313 · D6 FfmpegSink + controller · done
+- 2026-12-04 05:52:12 · 313 · D7 engine case export-ffmpeg · started
+- 2026-12-04 05:55:03 · 313 · D7 engine case export-ffmpeg · done
+- 2026-12-04 05:55:03 · 313 · D8 unavailable flow · started
+- 2026-12-04 05:55:03 · 313 · D9 release guard + doc · started
+- 2026-12-04 05:56:27 · 313 · D9 release guard + doc · done
+- 2026-12-04 05:57:36 · 313 · D8 unavailable flow · done
+- 2026-12-04 05:57:54 · 313 · verify · started
+- 2026-12-04 06:04:06 · 313 · verify · fixes for 4 reds (catch policy, temp kit, flow sleep, areas row), rerun
+- 2026-12-04 06:07:57 · 313 · verify · done
+- 2026-12-04 06:07:57 · 313 · review 1 · started
+- 2026-12-04 06:10:53 · 313 · review 1 · done
+- 2026-12-04 06:10:53 · 313 · review 1 fixes · started
+- 2026-12-04 06:14:20 · 313 · review 1 fixes · done
+- 2026-12-04 06:14:20 · 313 · story · done
+- 2026-12-04 06:15:39 · 314 · build · started
+- 2026-12-04 06:15:53 · 314 · D1 export.open webm container · started
+- 2026-12-04 06:18:12 · 314 · D1 export.open webm container · done
+- 2026-12-04 06:18:12 · 314 · D2 ClipRecorder · started
+- 2026-12-04 06:23:10 · 314 · D2 ClipRecorder · done
+- 2026-12-04 06:23:10 · 314 · D3 Clip button and flows · started
+- 2026-12-04 06:25:00 · 314 · D3 Clip button and flows · done
+- 2026-12-04 06:25:06 · 314 · D4 docs · done
+- 2026-12-04 06:25:06 · 314 · verify · started
+- 2026-12-04 06:29:33 · 314 · verify · blocked: replays-clip-record duration 1.5s
+- 2026-12-04 06:29:33 · 314 · fix clip duration · started
+- 2026-12-04 06:31:02 · 314 · fix clip duration · done
+- 2026-12-04 06:31:02 · 314 · verify · done
+- 2026-12-04 06:31:02 · 314 · review 1 · started
+- 2026-12-04 06:32:25 · 314 · review 1 · done
+- 2026-12-04 06:32:25 · 314 · review 1 fixes · started
+- 2026-12-04 06:33:35 · 314 · review 1 fixes · done
+- 2026-12-04 06:34:49 · 314 · story · done
+- 2026-12-04 06:35:07 · 315 · build · started
+- 2026-12-04 06:35:23 · 315 · D1 throttle · started
+- 2026-12-04 06:36:40 · 315 · D1 throttle · done
+- 2026-12-04 06:36:40 · 315 · D2 LivePlayerInfo · started
+- 2026-12-04 06:37:57 · 315 · D2 LivePlayerInfo · done
+- 2026-12-04 06:37:57 · 315 · D3 players panel · started
+- 2026-12-04 06:39:26 · 315 · D4 fake engine and flow · done
+- 2026-12-04 06:40:33 · 315 · D3 players panel · done
+- 2026-12-04 06:40:33 · 315 · verify · started
+- 2026-12-04 06:53:31 · 315 · verify · done
+- 2026-12-04 06:53:31 · 315 · review 1 · started
+- 2026-12-04 06:54:43 · 315 · review 1 · done
+- 2026-12-04 06:54:43 · 315 · review 1 fixes · started
+- 2026-12-04 06:56:19 · 315 · review 1 fixes · done
+- 2026-12-04 06:56:21 · 315 · story · done
+- 2026-12-04 06:57:41 · gate · short suites · started
+- 2026-12-04 07:13:18 · gate · e2e-all · started

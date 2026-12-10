@@ -11,7 +11,7 @@ The same fact can come from four places: what the user wrote (sidecar, [[146]]),
 content says ([[136]]/[[137]]), what the file name says ([[139]]/[[140]]) and the file time. The
 browser shows one **effective value** per field and makes it visible where that value came from, so
 a user knows whether "q2dm1" is something they typed, something the demo recorded, or a guess from
-the name (concept `docs/concepts/demo-browser.md` §5, §8.3, DEMO-13).
+the name (concept `docs/systems/demo-browser.md` §5, §8.3, DEMO-13).
 
 **Precedence per field: sidecar → demo content → file name → file time (date only).** What the user
 entered always wins; the content is reliable for map, game dir and players. The resolver is pure

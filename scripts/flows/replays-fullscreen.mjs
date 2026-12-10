@@ -20,10 +20,11 @@ import {
 } from '../lib/fixture.mjs'
 import { sleep } from '../lib/flow-common.mjs'
 import { commands, openAllDemos, openFolder, positionS } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ENGINE_TIMEOUT_MS = 5_000
 /** Long enough for a starved command to have run several frames over, and for the 0.1 s position to tick. */
 const SETTLE_MS = 700
@@ -100,11 +101,22 @@ export default async function replaysFullscreen({ page, step, shot }) {
   if (await keys.isVisible())
     throw new Error('replays-fullscreen: the keys hint must not show in the window')
 
-  step('fullscreen: queued guarded presses starve, the controls lock and the keys hint shows')
-  press(guarded('seek +60'))
+  // Windows runs a control loop that a queued press starves behind; the Linux engine is stdin-driven
+  // with no loop, so the guarded press runs.
+  const starves = process.platform === 'win32'
+  // Where the press runs it must stay inside the 41 s stub demo: +60 would end it and disable fullscreen.
+  const seekCommand = starves ? 'seek +60' : 'seek +5'
+  step(
+    starves
+      ? 'fullscreen: queued guarded presses starve, the controls lock and the keys hint shows'
+      : 'fullscreen: the guarded press runs, the controls lock and the keys hint shows',
+  )
+  press(guarded(seekCommand))
   await sleep(SETTLE_MS)
-  if (count('seek +60') !== 0)
+  if (starves && count(seekCommand) !== 0)
     throw new Error('replays-fullscreen: the press ran behind the control loop')
+  if (!starves && count(seekCommand) < 1)
+    throw new Error('replays-fullscreen: the guarded press did not run')
   await fullscreenButton.click({ timeout: TIMEOUT_MS })
   await waitForCount('vid_fullscreen 1', 1, 'entering fullscreen')
   await keys.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
@@ -120,7 +132,7 @@ export default async function replaysFullscreen({ page, step, shot }) {
     throw new Error('replays-fullscreen: a view button still shows in fullscreen')
   }
   await sleep(SETTLE_MS)
-  if (count('seek +60') !== 0)
+  if (starves && count(seekCommand) !== 0)
     throw new Error(
       `replays-fullscreen: a starved press ran: ${JSON.stringify(commands(files.commandLog))}`,
     )
@@ -130,7 +142,7 @@ export default async function replaysFullscreen({ page, step, shot }) {
   await sleep(SETTLE_MS)
   press(guarded('seek +10'))
   await waitForCount('seek +10', 1, 'guarded seek +10')
-  if (count('seek +60') !== 0)
+  if (starves && count(seekCommand) !== 0)
     throw new Error(
       `replays-fullscreen: the starved press ran late: ${JSON.stringify(commands(files.commandLog))}`,
     )

@@ -27,7 +27,7 @@ function renderTab(): void {
  * old inline up/down arrow pair. */
 function menuTriggerFor(name: string): HTMLButtonElement {
   const button = container.querySelector<HTMLButtonElement>(
-    `button[aria-label="Ordering options for “${name}”"]`,
+    `button[aria-label="Actions for ${name}"]`,
   )
   if (!button) throw new Error(`no row menu trigger for "${name}"`)
   return button
@@ -71,7 +71,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('ControlsTab row menu (story 054 D8)', () => {
+describe('ControlsTab row menu', () => {
   it('has no inline move-up/move-down arrow buttons left on a row', () => {
     renderTab()
     expect(container.querySelector('button[aria-label="Move entry up"]')).toBeNull()

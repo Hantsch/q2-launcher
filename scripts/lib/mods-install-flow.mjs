@@ -9,8 +9,9 @@ import {
   vendoredExtractorExists,
   writeModsInstallFixture,
 } from './fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
-export const TIMEOUT_MS = 8_000
+export const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 export const JOB_TIMEOUT_MS = 60_000
 
 /** Creates the `setup`/`teardown` pair a flow exports. */

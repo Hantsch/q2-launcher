@@ -23,8 +23,9 @@
 // The installation rail (`src/renderer/src/components/shell/InstallationRail.tsx`) has no testid
 // either - it is the app's only `<aside>`, so `page.locator('aside').first()` is unambiguous.
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors `NewsHero.tsx`'s `SLIDE_INTERVAL_MS` (story 083, Decisions: 8 seconds). A real wait, not
  * a fake timer - this flow drives the actual built app, which owns a real `setInterval`. */
@@ -33,8 +34,9 @@ const SLIDE_INTERVAL_MS = 8_000
 const WAIT_BUFFER_MS = 2_000
 const ADVANCE_WAIT_MS = SLIDE_INTERVAL_MS + WAIT_BUFFER_MS
 
-/** Story 083's Decisions/geometry: the hero is exactly 320px tall (`h-80 shrink-0`, `NewsHero.tsx`). */
-const HERO_HEIGHT_PX = 320
+/** The hero is capped at 40% of the home pane with a 240px floor (`h-2/5 min-h-60`, `NewsHero.tsx`). */
+const HERO_HEIGHT_RATIO = 0.4
+const HERO_MIN_HEIGHT_PX = 240
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 800 }
 /** Mirrors `scripts/lib/screens.mjs`'s `VIEWPORT_MIN`. */
@@ -71,7 +73,11 @@ async function measureHeroLayout(page) {
   const viewport = await page.evaluate(() => {
     const scroller = document.querySelector('[data-testid="home-hero"]')?.parentElement
     const gutter = scroller ? scroller.offsetWidth - scroller.clientWidth : 0
-    return { width: window.innerWidth - gutter, height: window.innerHeight }
+    return {
+      width: window.innerWidth - gutter,
+      height: window.innerHeight,
+      paneHeight: scroller ? scroller.getBoundingClientRect().height : 0,
+    }
   })
   if (!heroBox || !railBox || !viewport) {
     throw new Error(
@@ -82,13 +88,17 @@ async function measureHeroLayout(page) {
   return { heroBox, railBox, viewport }
 }
 
-/** AC1: exactly 320px tall, and spanning from the installation rail's right edge to the window's
+/** The reference-height cap, and spanning from the installation rail's right edge to the window's
  * right edge - at whatever viewport `label` names. 1px of tolerance for subpixel layout only. */
 function assertHeroGeometry({ heroBox, railBox, viewport }, label) {
-  if (Math.round(heroBox.height) !== HERO_HEIGHT_PX) {
+  const expectedHeight = Math.max(
+    Math.round(HERO_HEIGHT_RATIO * viewport.paneHeight),
+    HERO_MIN_HEIGHT_PX,
+  )
+  if (Math.abs(heroBox.height - expectedHeight) > 1) {
     throw new Error(
-      `${label}: the hero is ${Math.round(heroBox.height)}px tall, expected exactly ` +
-        `${HERO_HEIGHT_PX}px (AC1)`,
+      `${label}: the hero is ${Math.round(heroBox.height)}px tall, expected ${expectedHeight}px ` +
+        `(max of 40% of the ${Math.round(viewport.paneHeight)}px home pane, ${HERO_MIN_HEIGHT_PX}px)`,
     )
   }
   const railRight = railBox.x + railBox.width
@@ -139,7 +149,7 @@ export default async function homeHeroCarousel({ page, app, shot, step }) {
   await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
   await page.getByTestId('home-hero-frame').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
-  step('assert the hero is 320px tall and spans rail-to-window-edge at 1280x800 (AC1)')
+  step('assert the hero is capped at the reference height at 1280x800 and 940x620')
   assertHeroGeometry(await measureHeroLayout(page), '1280x800')
   await shot('hero-default-viewport')
 

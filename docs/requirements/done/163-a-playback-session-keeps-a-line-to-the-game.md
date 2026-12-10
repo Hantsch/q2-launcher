@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 To steer a running demo on Linux, the launcher writes commands to the engine's stdin and reads its
-stdout (`+set sys_console 1`, concept `docs/concepts/demo-browser.md` §12.3). Today's
+stdout (`+set sys_console 1`, concept `docs/systems/demo-browser.md` §12.3). Today's
 `LaunchService` spawns every game with `stdio: 'ignore'` (`src/main/services/launch.ts`) — there is
 no pipe to hold. Changing that is a deliberate change to a shared service, so it is its own story
 (concept open point §17.14): a **playback session** gets its pipes, **every normal launch stays

@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path'
 import { REPO_ROOT, UI_VERIFY_ROOT, assertInside } from '../paths.mjs'
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { variantUserDataDir } from '../harness.mjs'
+import { ENGINE_FILES, SHEBANG_STUB } from './engine-marker.mjs'
 import {
   DEFAULT_SETTINGS,
   FIXED_TIMESTAMP,
@@ -24,6 +25,8 @@ import {
 } from './bootstrap.mjs'
 
 // --- installation.ts Installation shape ------------------------------------
+const IS_WINDOWS = process.platform === 'win32'
+
 // Mirrors src/shared/types/installation.ts:68 (`Installation`).
 
 export function makeInstallation({
@@ -35,6 +38,7 @@ export function makeInstallation({
   sortOrder,
   gameDirs,
   engineKind,
+  recordedEngineKind,
   icon,
   status,
   checks,
@@ -68,6 +72,8 @@ export function makeInstallation({
     // Story 065 D5: `engineKind` became a parameter (defaulting to the `r1q2` every caller
     // relied on before) purely so `INSTALL_UNKNOWN_ENGINE_ID` below can be a non-r1q2 install.
     engineKind: engineKind ?? 'r1q2',
+    // Only the record the repair plan reads; absent for every other fixture installation.
+    ...(recordedEngineKind ? { recordedEngineKind } : {}),
     executablePath,
     launchArgs: [],
     activeGameDir: '',
@@ -166,7 +172,7 @@ export const INSTALL_FAILED_ID = 'fixture-install-failed'
 
 /**
  * The i18n key `INSTALL_FAILED_ID` carries as its `lastFailure.errorKey` - a real, existing key
- * from `src/renderer/src/i18n/locales/en.json` ("Every download source failed. Check your
+ * from `src/renderer/src/modules/downloads/locale/en.json` ("Every download source failed. Check your
  * connection and try again."), not an invented one. Exported so both the seeded fixture row and
  * `scripts/flows/bootstrap-failure-retry.mjs` (whose own 404-both-URLs fixture-server option
  * produces this exact key via `fetcher.ts`'s `allMirrorsFailed` exit) can assert against the same
@@ -231,11 +237,21 @@ export const ENGINE_UPDATE_OLD_VERSION = 'fixture-engine-old'
  * second guess that could drift. Exported so `buildBootstrapPackages()` below and the flow's own
  * assertions share one definition.
  */
-export const ENGINE_FIXTURE_FILES = {
-  'q2pro64.exe': { sizeBytes: 96 * 1024, fillByte: 0x4d },
-  'baseq2/gamex86_64.dll': { sizeBytes: 32 * 1024, fillByte: 0x44 },
-  'baseq2/q2pro.menu': { sizeBytes: 512, fillByte: 0x4e },
-}
+export const ENGINE_FIXTURE_FILES =
+  process.platform === 'win32'
+    ? {
+        'q2pro64.exe': { sizeBytes: 96 * 1024, fillByte: 0x4d },
+        'baseq2/gamex86_64.dll': { sizeBytes: 32 * 1024, fillByte: 0x44 },
+        'baseq2/q2pro.menu': { sizeBytes: 512, fillByte: 0x4e },
+      }
+    : // The Linux package ships exec-bit stubs (`bootstrap.mjs`), never filler: `content` is the
+      // exact archive bytes, so a flow compares against it instead of a fill byte.
+      Object.fromEntries(
+        Object.values(ENGINE_FILES.linux).map((relative) => [
+          relative,
+          { sizeBytes: SHEBANG_STUB.length, content: Buffer.from(SHEBANG_STUB) },
+        ]),
+      )
 
 /**
  * Where each `ENGINE_FIXTURE_FILES` archive path actually lands ONCE INSTALLED - `assemble.ts`'s
@@ -246,11 +262,14 @@ export const ENGINE_FIXTURE_FILES = {
  * installation and the spelling its backup slot files land under - a fixture installation whose
  * on-disk executable were still called `q2pro64.exe` would never be found or backed up at all.
  */
-export const ENGINE_INSTALLED_RELATIVE = {
-  'q2pro64.exe': 'q2pro.exe',
-  'baseq2/gamex86_64.dll': 'baseq2/gamex86_64.dll',
-  'baseq2/q2pro.menu': 'baseq2/q2pro.menu',
-}
+export const ENGINE_INSTALLED_RELATIVE =
+  process.platform === 'win32'
+    ? {
+        'q2pro64.exe': 'q2pro.exe',
+        'baseq2/gamex86_64.dll': 'baseq2/gamex86_64.dll',
+        'baseq2/q2pro.menu': 'baseq2/q2pro.menu',
+      }
+    : Object.fromEntries(Object.values(ENGINE_FILES.linux).map((relative) => [relative, relative]))
 
 /** The fill byte this installation's engine files start on - distinct from every fill byte in
  * `ENGINE_FIXTURE_FILES` above, so a byte-for-byte read of any of the three files unambiguously
@@ -505,8 +524,17 @@ export function populatedInstallations() {
       id: INSTALL_REPAIR_ENGINE_ID,
       name: INSTALL_REPAIR_ENGINE_NAME,
       rootPath: join(gameRoot(), INSTALL_REPAIR_ENGINE_ID),
-      engineKind: 'r1q2',
-      executablePath: join(gameRoot(), INSTALL_REPAIR_ENGINE_ID, 'r1q2.exe'),
+      // R1Q2 is Windows-only, so the manifest can supply no R1Q2 build elsewhere and the repair
+      // dialog would never offer `reinstall-engine`; off Windows the installation is a Q2PRO whose
+      // client is simply gone (`noExecutable`, error - the recorded kind still gates the offer).
+      engineKind: IS_WINDOWS ? 'r1q2' : 'q2pro',
+      // The startup `validateAll()` rewrites `engineKind` to 'unknown' once it has inspected this
+      // marker-less folder (fast on Linux, still pending on Windows); only the recorded kind
+      // survives it, and it alone gates the `reinstall-engine` offer.
+      recordedEngineKind: IS_WINDOWS ? 'r1q2' : 'q2pro',
+      executablePath: IS_WINDOWS
+        ? join(gameRoot(), INSTALL_REPAIR_ENGINE_ID, 'r1q2.exe')
+        : undefined,
       status: 'invalid',
       checks: [
         {
@@ -515,13 +543,20 @@ export function populatedInstallations() {
           messageKey: 'validation.pak0Missing',
           fix: 'install-game-files',
         },
-        {
-          id: 'executable',
-          severity: 'warn',
-          messageKey: 'validation.executableMissing',
-          params: { path: join(gameRoot(), INSTALL_REPAIR_ENGINE_ID, 'r1q2.exe') },
-          fix: 'select-executable',
-        },
+        IS_WINDOWS
+          ? {
+              id: 'executable',
+              severity: 'warn',
+              messageKey: 'validation.executableMissing',
+              params: { path: join(gameRoot(), INSTALL_REPAIR_ENGINE_ID, 'r1q2.exe') },
+              fix: 'select-executable',
+            }
+          : {
+              id: 'executable',
+              severity: 'error',
+              messageKey: 'validation.noExecutable',
+              fix: 'select-executable',
+            },
       ],
       favorite: false,
       sortOrder: 6,

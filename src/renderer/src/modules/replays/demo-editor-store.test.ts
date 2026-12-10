@@ -97,7 +97,7 @@ function fakeSidecar(initial: Record<string, unknown>, options: { broken?: boole
   return { disk, waiting, settle }
 }
 
-describe('quick edits never lose a write (story 179)', () => {
+describe('quick edits never lose a write', () => {
   it('a favourite toggle and a rating pick fired back-to-back both reach the sidecar', async () => {
     const sidecar = fakeSidecar({ name: 'x' })
     const favourite = store().quickEdit(A, { favourite: true }, vi.fn())
@@ -430,5 +430,29 @@ describe('comment ops', () => {
     expect(result).toEqual({ status: 'refused', key: 'replays.comments.error.notFound' })
     expect(sidecarWrite).not.toHaveBeenCalled()
     expect(sidecar.disk.values.comments).toHaveLength(1)
+  })
+})
+
+describe('the overlay behind the replace dialog', () => {
+  it('a quick edit waiting for replace confirmation keeps showing the new value', async () => {
+    const sidecar = fakeSidecar({ rating: 2 }, { broken: true })
+    await sidecar.settle(store().quickEdit(A, { rating: 5 }, vi.fn()))
+    await flush()
+    await flush()
+
+    expect(store().drafts[A]?.replace).toBeDefined()
+    expect(effectiveQuickValues(store().quickPending[A], { rating: 2 }).rating).toBe(5)
+  })
+
+  it('cancelling the replace shows the stored value again', async () => {
+    const sidecar = fakeSidecar({ rating: 2 }, { broken: true })
+    await sidecar.settle(store().quickEdit(A, { rating: 5 }, vi.fn()))
+    await flush()
+    await flush()
+
+    store().cancelEdit(A)
+
+    expect(store().quickPending[A]).toBeUndefined()
+    expect(effectiveQuickValues(store().quickPending[A], { rating: 2 }).rating).toBe(2)
   })
 })

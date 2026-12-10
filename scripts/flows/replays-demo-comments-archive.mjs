@@ -15,10 +15,11 @@ import {
   writeReplaysCommentsArchiveFixture,
 } from '../lib/fixture.mjs'
 import { openDemos, openFolder, rowFor, waitForScan } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const REASON = 'Demos inside a zip cannot carry comments'
 
 const files = replaysTimelineEngineFiles()

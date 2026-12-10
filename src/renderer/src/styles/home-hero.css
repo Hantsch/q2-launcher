@@ -16,10 +16,10 @@
 /* --------------------------------------------------------------------------
    The carousel shell (story 083 D3)
    --------------------------------------------------------------------------
-   The hero's height (320px) and its closing rule are Tailwind utilities on the
-   component (`h-80 shrink-0 border-b`); what lives here is everything the
-   utilities cannot express - the stage/controls stacking, the 44px control hit
-   areas and the slide-change animation.
+   The hero's height (40% of the home pane, 240px floor) and its closing rule are Tailwind
+   utilities on the component (`h-2/5 min-h-60 shrink-0 border-b`); what lives here is everything the
+   utilities cannot express - the stage/controls stacking, the
+   control bar and the slide-change animation.
 
    Nothing here re-implements reduced motion: the enter animation reads
    `--dur-base`, which `:root[data-motion='reduced']` in `styles/index.css`
@@ -31,7 +31,7 @@
 .home-hero {
   /* One number for the control bar's height, inherited by the stage that has
      to keep clear of it - the two cannot drift apart. */
-  --home-hero-controls-h: 44px;
+  --home-hero-controls-h: 36px;
   position: relative;
   overflow: hidden;
 }
@@ -77,25 +77,6 @@
   align-items: center;
 }
 
-/* Every hero control - dot, prev, next, pause - is one 44px square. A 320px
-   hero has the room, so no touch-target deviation is needed here (unlike the
-   dense Controls/Settings grids); the visual mark inside stays small. */
-.home-hero-ctl {
-  display: inline-flex;
-  height: 44px;
-  width: 44px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink-dim);
-  transition: color var(--dur-fast) var(--ease-out-quart);
-}
-
-.home-hero-ctl:hover {
-  color: var(--color-ink);
-}
-
 .home-hero-dot-mark {
   height: 6px;
   width: 6px;
@@ -106,22 +87,14 @@
     box-shadow var(--dur-fast) var(--ease-out-quart);
 }
 
-.home-hero-ctl:hover .home-hero-dot-mark {
+.home-hero-dots button:hover .home-hero-dot-mark {
   background: var(--color-ink-muted);
 }
 
 /* The current slide is marked by more than colour: the dot grows a ring. */
-.home-hero-ctl[aria-current='true'] .home-hero-dot-mark {
+.home-hero-dots [aria-current='true'] .home-hero-dot-mark {
   background: var(--color-flame-500);
   box-shadow: 0 0 0 3px var(--color-flame-900);
-}
-
-.home-hero-counter {
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-dim);
 }
 
 .home-hero-slide {
@@ -270,18 +243,18 @@
 
 .home-hero-title {
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  letter-spacing: 0.04em;
+  font-size: var(--text-lg);
+  letter-spacing: var(--tracking-title);
   text-transform: uppercase;
   color: var(--color-ink);
 }
 
 .home-hero-body {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--color-ink-dim);
   /* Plain text only (no markdown, concept §6.2) — clamped so a long body never
-     pushes the buttons row out of the fixed 320px hero (concept §7). */
+     pushes the buttons row out of the capped hero (concept §7). */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -303,7 +276,7 @@
   gap: 4px;
   padding-left: 1.25em;
   list-style: decimal;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--color-ink-dim);
 }
@@ -325,28 +298,6 @@
   border: 1px solid var(--color-line);
   background: var(--color-panel);
   padding: 3px 8px;
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   color: var(--color-ink-dim);
-}
-
-/* Story 083 D4/AC7 Decisions: refresh is a hero control like the others (dots/prev/next/pause) -
-   44px-minimum pointer hit area, small visual mark (the chip) inside it. */
-.home-hero-stale-refresh {
-  display: inline-flex;
-  height: 44px;
-  min-width: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-line-strong);
-  background: var(--color-raised);
-  padding: 3px 8px;
-  font-size: 0.6875rem;
-  color: var(--color-ink);
-  transition: background-color var(--dur-fast) var(--ease-out-quart);
-}
-
-.home-hero-stale-refresh:hover {
-  background: var(--color-hover);
 }

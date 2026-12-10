@@ -5,7 +5,16 @@ import {
   storedExtraFolderSchema,
   type ReplaysExtraFolder,
 } from '@shared/modules/replays'
+import {
+  EXPORT_OPTIONS_DEFAULTS,
+  exportOptionsSchema,
+  validateExportNameTemplate,
+  type ExportOptions,
+} from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { hudOptionsSchema, type HudOptions } from '@shared/replays/player-api'
 import type { DemoListSort } from '@shared/replays/list-sort'
+import { DEFAULT_PLAYER_MODE, playerModeSchema, type PlayerMode } from '@shared/replays/player-mode'
 import {
   EMPTY_DEMO_LIST_FILTER,
   demoListFilterSchema,
@@ -41,6 +50,11 @@ export interface ReplaysState {
    * null until a session changed it. Mute is never remembered, only the level under it (story 237).
    */
   demoVolume: number | null
+  /** Which player plays a demo; missing or invalid loads as the default. */
+  playbackMode: PlayerMode
+  /** HUD options remembered per player mode; each mode falls back to its own defaults. */
+  hudOptions: Record<PlayerMode, HudOptions>
+  exportOptions: ExportOptions
 }
 
 const demoVolumeSchema = z.number().int().min(0).max(100)
@@ -157,7 +171,67 @@ export function parseReplaysState(raw: unknown): ReplaysState {
   )
   const demoVolume = demoVolumeResult.success ? demoVolumeResult.data : null
 
-  return { nameTemplates, extraFolders, listFilter, modWarning, listSort, demoVolume }
+  const playbackModeResult = playerModeSchema.safeParse(
+    (raw as { playbackMode?: unknown } | null)?.playbackMode,
+  )
+  const playbackMode = playbackModeResult.success ? playbackModeResult.data : DEFAULT_PLAYER_MODE
+
+  return {
+    nameTemplates,
+    extraFolders,
+    listFilter,
+    modWarning,
+    listSort,
+    demoVolume,
+    playbackMode,
+    hudOptions: parseHudOptions((raw as { hudOptions?: unknown } | null)?.hudOptions),
+    exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
+  }
+}
+
+/** Each mode is judged alone, so one broken object never resets the other mode's HUD. */
+function parseHudOptions(raw: unknown): Record<PlayerMode, HudOptions> {
+  const stored = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  const pick = (mode: PlayerMode): HudOptions => {
+    const parsed = hudOptionsSchema.safeParse(stored[mode])
+    return parsed.success ? parsed.data : { ...DEFAULT_HUD_OPTIONS[mode] }
+  }
+  return { engine: pick('engine'), integrated: pick('integrated') }
+}
+
+/** Each field is judged alone, so one stale value never resets the user's other export choices. */
+function parseExportOptions(raw: unknown): ExportOptions {
+  const out: ExportOptions = { ...EXPORT_OPTIONS_DEFAULTS }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out
+  const stored = raw as Record<string, unknown>
+  const shape = exportOptionsSchema.shape
+  const put = <K extends keyof ExportOptions>(key: K): void => {
+    const parsed = shape[key].safeParse(stored[key])
+    if (parsed.success) out[key] = parsed.data as ExportOptions[K]
+  }
+  for (const key of Object.keys(shape) as (keyof ExportOptions)[]) put(key)
+  if (!validateExportNameTemplate(out.nameTemplate).ok) {
+    out.nameTemplate = EXPORT_OPTIONS_DEFAULTS.nameTemplate
+  }
+  return out
+}
+
+/** Remembers the export options through the same section handle. */
+export function setExportOptions(state: StateStore, options: ExportOptions): void {
+  replaysState(state).update((live) => ({ ...live, exportOptions: { ...options } }))
+}
+
+/** Remembers the chosen player mode through the same section handle. */
+export function setPlaybackMode(state: StateStore, mode: PlayerMode): void {
+  replaysState(state).update((live) => ({ ...live, playbackMode: mode }))
+}
+
+/** Remembers one mode's HUD options through the same section handle. */
+export function setHudOptions(state: StateStore, mode: PlayerMode, options: HudOptions): void {
+  replaysState(state).update((live) => ({
+    ...live,
+    hudOptions: { ...live.hudOptions, [mode]: { ...options } },
+  }))
 }
 
 /** Remembers the level a demo session ended at; the same section handle every other slot writes through. */
@@ -177,6 +251,9 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     modWarning: { enabled: true, trustedMods: [] },
     listSort: null,
     demoVolume: null,
+    playbackMode: DEFAULT_PLAYER_MODE,
+    hudOptions: structuredClone(DEFAULT_HUD_OPTIONS),
+    exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
   }),
 }
 

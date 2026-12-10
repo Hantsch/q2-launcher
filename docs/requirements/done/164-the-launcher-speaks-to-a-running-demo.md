@@ -9,7 +9,7 @@ created: 2026-09-27
 
 The timeline ([[165]]) and the console field ([[166]]) need one thing from main: **send a command to
 the running engine, and learn where the playback is**. This story is that channel, behind one
-interface with a platform-specific implementation (concept `docs/concepts/demo-browser.md` §12.3,
+interface with a platform-specific implementation (concept `docs/systems/demo-browser.md` §12.3,
 DEMO-26, DEMO-27):
 
 - **Linux:** `+set sys_console 1`; commands on stdin, position read from stdout — over [[163]]'s

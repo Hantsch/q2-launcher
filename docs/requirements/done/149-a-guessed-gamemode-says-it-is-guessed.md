@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 Filtering by "duel" or "CTF" is one of the main reasons to have a demo library — but the demo
-content carries no `deathmatch`/`dmflags` (concept `docs/concepts/demo-browser.md` §6.3). So the
+content carries no `deathmatch`/`dmflags` (concept `docs/systems/demo-browser.md` §6.3). So the
 gamemode comes from the sidecar, from a file-name pattern, or from a **mod heuristic** — e.g. game
 dir `ctf` → CTF, an OpenTDM pattern hit → TDM, exactly two players → duel. A heuristic value is a
 guess, and the user sees it as one (§8.3, DEMO-13).
@@ -85,7 +85,7 @@ Order: D1 → D2. No IPC, no main, no renderer component changes.
 
 - **D1 — gamemode resolver, heuristic table, filter predicate (pure shared code) + tests.**
   Files: `src/shared/demos/gamemode.ts` (new), `src/shared/demos/gamemode.test.ts` (new),
-  `docs/concepts/demo-browser.md` (§8.3, §17.5). Mirror: `src/shared/servers/row-markers.ts`
+  `docs/systems/demo-browser.md` (§8.3, §17.5). Mirror: `src/shared/servers/row-markers.ts`
   (`deriveGamemode`: pure, never throws, unknown stays unknown) and
   `src/shared/servers/list-filter.ts` for the filter shape. `src/shared` rule: no `node:*`, no DOM,
   no electron.
@@ -169,7 +169,7 @@ Implemented the gamemode resolver as pure shared code: `src/shared/demos/gamemod
 (`resolveGamemode`, the ordered `GAMEMODE_HEURISTICS` table, `describeGamemode`,
 `gamemodeFilterMatches`/`gamemodeFilterOptions`, `GAMEMODE_I18N_KEYS`), wired into 148's
 `resolveEffectiveValues` gamemode field, plus the five `replays.gamemode.*` i18n strings.
-Concept `docs/concepts/demo-browser.md` §17 open point 5 resolved with the table.
+Concept `docs/systems/demo-browser.md` §17 open point 5 resolved with the table.
 
 Commit message: `149: a guessed gamemode says it is guessed`
 

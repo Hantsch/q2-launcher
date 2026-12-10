@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SidecarSaveResult } from '@shared/modules/replays'
 import type { Outcome } from '@shared/types/common'
 import { createSidecarStore, sha256Hex, type SidecarStoreFs } from './sidecar-store'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 // Story 147: a broken sidecar on disk is never replaced or deleted without a confirmation that
 // names the exact bytes being replaced; a valid or absent one saves exactly as in story 146.
@@ -12,11 +12,11 @@ describe('sidecar replace guard', () => {
   let dir: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-sidecar-guard-'))
+    dir = await makeTempDir('q2-launcher-sidecar-guard-')
   })
 
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   async function setup(sidecar?: string | Buffer) {

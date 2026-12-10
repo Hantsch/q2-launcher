@@ -25,8 +25,9 @@
 // same starting point AC1's own assertion checks.
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors `SHIPPED_NAME_PATTERNS` (`src/shared/replays/name-patterns.ts`) - the four shipped
  * patterns, in their defined order, with the exact stable ids that file documents as never-random. */

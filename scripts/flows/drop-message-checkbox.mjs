@@ -48,9 +48,10 @@
 //   toggle rewrite lost that). The final two steps put both toggles back: ammo off, and the message
 //   back on carrying the fixture's own text and channel, captured off the inline row before
 //   anything is changed. No `npm run ui:seed` needed between runs.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 const CATALOG_ID = 'dropWeapon:railgun'
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const TEST_MESSAGE = 'incoming!'
 
 async function waitForPressed(page, locator, expected, label) {

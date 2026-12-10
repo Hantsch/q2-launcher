@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 Q2PRO's `demo` command only loads from the Quake file system (concept
-`docs/concepts/demo-browser.md` §9.1). A demo in an extra folder, in another installation, inside a
+`docs/systems/demo-browser.md` §9.1). A demo in an extra folder, in another installation, inside a
 zip — or a `.gz` for an engine that cannot read it — has to be put where the playing installation
 can see it. The launcher does that with a **temporary copy** in `<gamedir>/demos/_launcher/` of the
 playing installation and removes it after the game exits; **the original is never touched** (§11.2,

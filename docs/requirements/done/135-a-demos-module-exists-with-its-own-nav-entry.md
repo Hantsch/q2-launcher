@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A user opens the launcher and sees a **"Demos"** entry in the primary navigation, at the same level
 as Library, Config and Servers — one place for every demo they have. Today that place does not
-exist; the demo browser concept (`docs/concepts/demo-browser.md`) describes everything it will
+exist; the demo browser concept (`docs/systems/demo-browser.md`) describes everything it will
 eventually do, but nothing is registered with the app yet.
 
 This story is the foundation only, the same way [[106]] was for the servers module: a module that

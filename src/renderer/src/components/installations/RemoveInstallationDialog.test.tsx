@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_LAUNCH_STATE } from '@shared/types'
 import { initI18n } from '../../i18n'
@@ -48,6 +48,10 @@ describe('RemoveInstallationDialog', () => {
 
     expect(screen.getByTestId('remove-dialog-entry-only-option')).toBeTruthy()
     expect(screen.getByTestId('remove-dialog-disk-option')).toBeTruthy()
+    const entryRadio = within(screen.getByTestId('remove-dialog-entry-only-option')).getByRole(
+      'radio',
+    ) as HTMLInputElement
+    expect(entryRadio.checked).toBe(true)
   })
 
   it('AC2: the disk confirm step names the rootPath and invokes nothing before its own confirm', async () => {
@@ -55,6 +59,13 @@ describe('RemoveInstallationDialog', () => {
 
     fireEvent.click(screen.getByTestId('remove-dialog-disk-option'))
 
+    expect(
+      (
+        within(screen.getByTestId('remove-dialog-disk-option')).getByRole(
+          'radio',
+        ) as HTMLInputElement
+      ).checked,
+    ).toBe(true)
     expect(screen.getByTestId('remove-dialog-disk-path').textContent).toBe('C:\\Games\\Q2')
     expect(invokeMock).not.toHaveBeenCalled()
 
@@ -99,10 +110,13 @@ describe('RemoveInstallationDialog', () => {
 
     render(createElement(RemoveInstallationDialog, { installationId: 'inst-1' }))
 
-    const diskOption = screen.getByTestId('remove-dialog-disk-option') as HTMLButtonElement
-    expect(diskOption.disabled).toBe(true)
+    const diskRadio = within(screen.getByTestId('remove-dialog-disk-option')).getByRole(
+      'radio',
+    ) as HTMLInputElement
+    expect(diskRadio.disabled).toBe(true)
+    expect(screen.getByTestId('remove-dialog-disk-option-reason').textContent).toBeTruthy()
 
-    fireEvent.click(diskOption)
+    fireEvent.click(screen.getByTestId('remove-dialog-disk-option'))
     expect(screen.queryByTestId('remove-dialog-disk-confirm-step')).toBeNull()
   })
 

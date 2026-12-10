@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { REPO_ROOT, UI_VERIFY_ROOT } from '../paths.mjs'
 import { variantUserDataDir } from '../harness.mjs'
 import { gzipSync } from 'node:zlib'
+import { transformSync } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import {
   DEFAULT_SETTINGS,
@@ -97,6 +98,11 @@ function writeStubEngine(root, executablePath, { lifetimeMs = 400, engine } = {}
     lifetimeMs,
     ...(engine ? { engine } : {}),
   })
+  // The stub requires this helper from its own directory, which is `root` in every branch below.
+  copyFileRetrying(
+    join(REPO_ROOT, 'scripts', 'lib', 'stub-control-seqs.cjs'),
+    join(root, 'stub-control-seqs.cjs'),
+  )
   if (process.platform === 'win32' && engine === 'r1q2') {
     // R1Q2's argv starts with `-nopathcheck`, which node.exe rejects as its own option, so the
     // `+set.js` trick cannot run it: a compiled wrapper hands the raw command line to node instead.
@@ -327,6 +333,94 @@ export function writeReplaysTimelineFixture() {
   }
 }
 
+// The `replays-integrated` variant: the timeline install with playback mode `integrated`, and the
+// WASM engine slot (`/engine/q2pro.js`) filled by the renderer's fake engine instead of the real build.
+export const REPLAYS_INTEGRATED_VARIANT = 'replays-integrated'
+
+const FAKE_ENGINE_SOURCE = join(
+  REPO_ROOT,
+  'src',
+  'renderer',
+  'src',
+  'modules',
+  'replays',
+  'integrated',
+  'fake-engine.ts',
+)
+
+/** Fills `dir` with the two names the engine route serves: the fake engine's transpiled module and an
+ * empty wasm (the fake never instantiates one). */
+export function writeFakeEngine(dir) {
+  // Synchronous on purpose: `writeFixture()` and every VARIANTS writer are, and Vite's
+  // `transformWithEsbuild` is async-only. `esbuild` is Vite's own dependency.
+  const { code } = transformSync(readFileSync(FAKE_ENGINE_SOURCE, 'utf8'), {
+    loader: 'ts',
+    format: 'esm',
+    target: 'es2022',
+  })
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'q2pro.js'), code)
+  writeFileSync(join(dir, 'q2pro.wasm'), '')
+}
+
+export function replaysIntegratedEngineDir() {
+  return join(UI_VERIFY_ROOT, 'fixture', 'replays-integrated-engine')
+}
+
+/** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine. */
+export function writeReplaysIntegratedFixture() {
+  const engineDir = replaysIntegratedEngineDir()
+  rmDirBestEffort(engineDir)
+  writeFakeEngine(engineDir)
+  const fixture = writeReplaysPlayFixture(REPLAYS_INTEGRATED_VARIANT, {
+    engineLifetimeMs: REPLAYS_TIMELINE_ENGINE_LIFETIME_MS,
+  })
+  const statePath = join(fixture.userDataDir, STATE_FILE)
+  const state = JSON.parse(readFileSync(statePath, 'utf8'))
+  state.replays = { ...state.replays, playbackMode: 'integrated' }
+  writeJson(statePath, state)
+  return { ...fixture, engineDir, env: { Q2L_UI_ENGINE_DIR: engineDir } }
+}
+
+export const REPLAYS_INTEGRATED_GZ_DEMO = 'play-gz.dm2.gz'
+
+export const REPLAYS_INTEGRATED_ZIP = 'pack-integrated.zip'
+
+export const REPLAYS_INTEGRATED_ZIP_ENTRY = 'zipped-integrated.dm2'
+
+/** The integrated fixture plus a gzipped demo and (when 7za is vendored) a zip with one demo, both in
+ * `baseq2/demos/`; `zipped` tells the flow whether the archive exists. */
+export function writeReplaysIntegratedPlayFixture() {
+  const fixture = writeReplaysIntegratedFixture()
+  const demosDir = join(fixture.installRoot, 'baseq2', 'demos')
+  writeFileSync(
+    join(demosDir, REPLAYS_INTEGRATED_GZ_DEMO),
+    gzipSync(demoBytesWithGameDir('baseq2')),
+  )
+  const zipped = vendoredExtractorExists()
+  if (zipped) {
+    const staging = join(bootstrapStagingDir(), 'replays-integrated-zip')
+    rmSync(staging, { recursive: true, force: true })
+    mkdirSync(staging, { recursive: true })
+    writeFileSync(join(staging, REPLAYS_INTEGRATED_ZIP_ENTRY), demoBytesWithGameDir('baseq2'))
+    execFileSync(
+      vendoredSevenZaPath(),
+      [
+        'a',
+        '-tzip',
+        '-mx1',
+        '-bso0',
+        '-bse0',
+        '-bd',
+        join(demosDir, REPLAYS_INTEGRATED_ZIP),
+        REPLAYS_INTEGRATED_ZIP_ENTRY,
+      ],
+      { cwd: staging, windowsHide: true },
+    )
+  }
+  return { ...fixture, zipped }
+}
+
 export const REPLAYS_COMMENTS_ZIP = 'pack-play.zip'
 
 export const REPLAYS_COMMENTS_ZIP_ENTRY = 'zipped.dm2'
@@ -358,8 +452,11 @@ export const REPLAYS_PLAY_MVD2_GZ_DEMO = 'tourney.mvd2.gz'
 
 export const REPLAYS_PLAY_MVD2_GAME_DIR = 'opentdm'
 
-export function writeReplaysPlayMvd2Fixture(variant) {
-  const result = writeReplaysPlayFixture(variant)
+export function writeReplaysPlayMvd2Fixture(
+  variant,
+  writeBase = () => writeReplaysPlayFixture(variant),
+) {
+  const result = writeBase()
   // The PFAU recording's header names game dir `opentdm`, so the Q2PRO install must have that mod.
   mkdirSync(join(result.installRoot, REPLAYS_PLAY_MVD2_GAME_DIR), { recursive: true })
   writeFileSync(
@@ -478,6 +575,22 @@ export function writeReplaysCopyInFixture(variant, mode = 'plain') {
       'a plain file where the directory should be\n',
       'utf8',
     )
+    if (process.platform !== 'win32') {
+      // Linux stages into Q2PRO's write dir when the game dir refuses; block that one too.
+      const q2proDemos = join(
+        variantUserDataDir(variant),
+        'harness-home',
+        '.q2pro',
+        'baseq2',
+        'demos',
+      )
+      mkdirSync(q2proDemos, { recursive: true })
+      writeFileSync(
+        join(q2proDemos, '_launcher'),
+        'a plain file where the directory should be\n',
+        'utf8',
+      )
+    }
   }
   return { ...result, extraFolder: folder }
 }

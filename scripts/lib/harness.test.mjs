@@ -1,8 +1,16 @@
-import { rmSync } from 'node:fs'
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron } from 'playwright'
 import { afterAll, describe, expect, test, vi } from 'vitest'
-import { closeAppOrKill, HarnessError, variantUserDataDir, withApp } from './harness.mjs'
+import { makeTempDirSync } from '../../src/test-support/temp-dir.ts'
+import {
+  closeAppOrKill,
+  ensureBuild,
+  HarnessError,
+  variantUserDataDir,
+  withApp,
+} from './harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { REPO_ROOT } from './paths.mjs'
 
 /**
@@ -30,7 +38,10 @@ afterAll(() => {
  * `assertInside(UI_VERIFY_ROOT, reportedUserDataDir, ...)`.
  */
 function makeFakeApp({ reportedUserDataDir }) {
+  const pageTimeout = vi.fn()
+  const contextTimeout = vi.fn()
   const page = {
+    setDefaultTimeout: pageTimeout,
     on: () => {},
     // `installCspViolationListener` refers to `window`/`document`, which do not exist in this Node
     // stub — but `launchApp()`'s own call site already tolerates a failure here
@@ -40,6 +51,10 @@ function makeFakeApp({ reportedUserDataDir }) {
     waitForLoadState: async () => undefined,
   }
   return {
+    page,
+    pageTimeout,
+    contextTimeout,
+    context: () => ({ setDefaultTimeout: contextTimeout }),
     process: () => ({
       on: () => {},
       stderr: { on: () => {} },
@@ -157,6 +172,28 @@ describe('the default launch dependency every real run uses', () => {
 
     expect(receivers).toHaveLength(1)
     expect(receivers[0]).toBe(_electron)
+  })
+})
+
+describe('a run is silent', () => {
+  test('every launch carries --mute-audio, before the extra launch args', async () => {
+    const launch = vi.fn(async () => {
+      throw new Error('stub launch — this test never expects a real window')
+    })
+    await expect(
+      withApp(
+        {
+          variant: TEST_VARIANT,
+          extraArgs: ['--lang=de-DE'],
+          deps: { launch, ensureBuild: vi.fn() },
+        },
+        async () => {},
+      ),
+    ).rejects.toThrow()
+
+    const [options] = launch.mock.calls[0]
+    expect(options.args).toContain('--mute-audio')
+    expect(options.args.indexOf('--mute-audio')).toBeLessThan(options.args.indexOf('--lang=de-DE'))
   })
 })
 
@@ -285,5 +322,101 @@ describe('a dev-build launch (no executablePath) still requires the build to exi
     const userDataArg = options.args.find((arg) => arg.startsWith('--user-data-dir='))
     expect(userDataArg).toBeDefined()
     expect(userDataArg.slice('--user-data-dir='.length)).toBe(variantUserDataDir(TEST_VARIANT))
+  })
+})
+
+describe('the flow wait budget', () => {
+  test('withApp gives the page and its context the flow wait budget as default timeout', async () => {
+    const fake = makeFakeApp({ reportedUserDataDir: variantUserDataDir('wait-budget') })
+    // evaluate calls in launch order: CSP listener, renderer check, CSP drain.
+    fake.page.evaluate = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({
+        origin: 'q2launcher://app',
+        csp: "script-src 'self'; style-src 'self';",
+      })
+      .mockResolvedValue([])
+    const launch = vi.fn(async () => fake)
+    await withApp(
+      { variant: 'wait-budget', deps: { launch, ensureBuild: vi.fn() } },
+      async () => undefined,
+    )
+    expect(fake.pageTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
+    expect(fake.contextTimeout).toHaveBeenCalledWith(FLOW_WAIT_BUDGET_MS)
+    expect(FLOW_WAIT_BUDGET_MS).toBeGreaterThanOrEqual(10_000)
+  })
+})
+
+describe('ensureBuild', () => {
+  const roots = []
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { recursive: true, force: true })
+  })
+
+  /** A root whose build is newer than its sources; `marker` null writes no build-mode file. */
+  function makeRoot(marker) {
+    const root = makeTempDirSync('q2l-ensure-build-')
+    roots.push(root)
+    for (const dir of ['src', join('out', 'main'), join('out', 'renderer')]) {
+      mkdirSync(join(root, dir), { recursive: true })
+    }
+    writeFileSync(join(root, 'src', 'a.ts'), '')
+    writeFileSync(join(root, 'out', 'main', 'index.js'), '')
+    writeFileSync(join(root, 'out', 'renderer', 'index.html'), '')
+    if (marker) writeMarker(root, marker)
+    const old = new Date(Date.now() - 60_000)
+    utimesSync(join(root, 'src', 'a.ts'), old, old)
+    return root
+  }
+
+  function writeMarker(root, mode) {
+    writeFileSync(join(root, 'out', 'main', 'build-mode.json'), JSON.stringify({ mode }))
+  }
+
+  function quiet() {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+  }
+
+  test('a release marker makes it rebuild with build:dev', () => {
+    quiet()
+    const root = makeRoot('production')
+    const runBuild = vi.fn(() => {
+      writeMarker(root, 'development')
+      return true
+    })
+    expect(() => ensureBuild({ root, runBuild, env: {} })).not.toThrow()
+    expect(runBuild).toHaveBeenCalledTimes(1)
+  })
+
+  test('a release marker is refused, naming the mode, when a parent owns the build', () => {
+    const root = makeRoot('production')
+    const runBuild = vi.fn(() => true)
+    expect(() => ensureBuild({ root, runBuild, env: { Q2L_BUILD_ENSURED: '1' } })).toThrow(
+      /production/,
+    )
+    expect(runBuild).not.toHaveBeenCalled()
+  })
+
+  test('a development build that is current is left alone', () => {
+    const root = makeRoot('development')
+    const runBuild = vi.fn(() => true)
+    ensureBuild({ root, runBuild, env: {} })
+    expect(runBuild).not.toHaveBeenCalled()
+  })
+
+  test('a missing marker counts as not development', () => {
+    quiet()
+    const root = makeRoot(null)
+    const runBuild = vi.fn(() => {
+      writeMarker(root, 'development')
+      return true
+    })
+    ensureBuild({ root, runBuild, env: {} })
+    expect(runBuild).toHaveBeenCalledTimes(1)
+    const strict = makeRoot(null)
+    expect(() => ensureBuild({ root: strict, env: { Q2L_BUILD_ENSURED: '1' } })).toThrow(
+      /no build-mode marker/,
+    )
   })
 })

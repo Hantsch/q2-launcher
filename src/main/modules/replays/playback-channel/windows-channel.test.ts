@@ -2,14 +2,11 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '../../../lib/logger'
@@ -30,6 +27,7 @@ import {
 } from './protocol'
 import type { PlaybackChannel } from './types'
 import { createWindowsChannel } from './windows-channel'
+import { makeTempDirSync, removeTempDir } from '../../../../test-support/temp-dir'
 
 /**
  * Records every completed rename (the channel's atomic write: a file becomes visible to the engine)
@@ -222,14 +220,14 @@ let open: PlaybackChannel[] = []
 
 beforeEach(() => {
   vi.useFakeTimers()
-  dir = mkdtempSync(join(tmpdir(), 'q2l-channel-'))
+  dir = makeTempDirSync('q2l-channel-')
 })
 
 afterEach(async () => {
   for (const ch of open) await ch.close()
   open = []
   vi.useRealTimers()
-  rmSync(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 function makeChannel(): { ch: PlaybackChannel; log: Logger } {
@@ -670,7 +668,7 @@ describe('createWindowsChannel', () => {
   })
 })
 
-describe('createWindowsChannel fullscreen (story 172)', () => {
+describe('createWindowsChannel fullscreen', () => {
   const SWITCH = buildEnterFullscreenLines({ switchMode: true })
   const FOLLOW = buildEnterFullscreenLines({ switchMode: false })
   const FULLSCREEN_ERROR = { ok: false, error: { key: 'replays.playback.error.fullscreen' } }
@@ -765,6 +763,70 @@ describe('createWindowsChannel fullscreen (story 172)', () => {
     expect(engine.state.executed).toEqual(['seek 10', 'seek 20', ...SWITCH, 'seek 40', 'seek 50'])
     expect(switches(engine.state.executed)).toBe(1)
     for (const seq of [1, 2, 3, 4, 5]) expect(engine.state.executions.get(seq)).toBe(1)
+  })
+
+  const userSample = (fullscreen: boolean): void =>
+    appendFileSync(
+      logPath(),
+      `${PREFIX}POS 0:01.0 FS ${fullscreen ? 1 : 0} P 0
+`,
+    )
+
+  it('a user Alt+Enter while a fullscreen switch is queued ends in fullscreen once', async () => {
+    const { ch } = makeChannel()
+    const onDisplay = withDisplayLog(ch)
+    await ch.start()
+    mkdirSync(join(dir, 'logs'), { recursive: true })
+    expect(ch.enterFullscreen().ok).toBe(true)
+    expect(ch.send('seek 20').ok).toBe(true)
+
+    // The game reports fullscreen before it ever ran the switch.
+    userSample(true)
+    vi.advanceTimersByTime(LOG_POLL_MS)
+    expect(ch.display()).toBe('fullscreen')
+    expect(onDisplay.mock.calls).toEqual([['fullscreen']])
+    // The switch is not lost; the command queued behind it is dropped, as ever.
+    expect(controlFile()).toBe(asFile(buildControlFile([1])))
+
+    const engine = createFakeEngine(dir)
+    engine.state.fullscreen = true
+    engine.run()
+    vi.advanceTimersByTime(1000)
+
+    expect(engine.state.executed).toEqual(SWITCH)
+    expect(engine.state.fullscreen).toBe(true)
+    expect(engine.state.stopped).toBe(true)
+    expect(ch.display()).toBe('fullscreen')
+    expect(onDisplay.mock.calls).toEqual([['fullscreen']])
+    expect(controlFile()).toBe(asFile(buildControlFile([])))
+    expect(commandFiles()).toEqual([])
+  })
+
+  it('a user Alt+Enter back to window while the switch is in flight reports the window mode', async () => {
+    const { ch } = makeChannel()
+    const onDisplay = withDisplayLog(ch)
+    await ch.start()
+    mkdirSync(join(dir, 'logs'), { recursive: true })
+    expect(ch.enterFullscreen().ok).toBe(true)
+
+    userSample(true)
+    vi.advanceTimersByTime(LOG_POLL_MS)
+    userSample(false)
+    vi.advanceTimersByTime(LOG_POLL_MS)
+    expect(ch.display()).toBe('stage')
+    expect(onDisplay.mock.calls).toEqual([['fullscreen'], ['stage']])
+    // The switch no longer waits in the control file: it cannot push the user back in.
+    expect(controlFile()).toBe(asFile(buildControlFile([])))
+
+    const engine = createFakeEngine(dir)
+    engine.run()
+    vi.advanceTimersByTime(1000)
+    expect(engine.state.fullscreen).toBe(false)
+    expect(engine.state.executed).toEqual([])
+    expect(ch.display()).toBe('stage')
+    expect(ch.send('seek 5').ok).toBe(true)
+    vi.advanceTimersByTime(500)
+    expect(engine.state.executed).toEqual(['seek 5'])
   })
 
   it('the channel returns to the stage only on a fresh FS 0 sample', async () => {

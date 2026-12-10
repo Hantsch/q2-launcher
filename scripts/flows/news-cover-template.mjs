@@ -7,7 +7,7 @@
 // below, honoured by `scripts/flow.mjs`) - so `npm run ui:flow -- news-cover-template` is enough.
 // Like every flow it never reseeds: run `npm run ui:seed` once after changing `scripts/lib/
 // fixture.mjs`. That variant seeds exactly one `cover` slide (no dots, no interval, nothing that
-// can rotate out from under a screenshot) plus a generated 2560x640 PNG in which no pixel is darker
+// can rotate out from under a screenshot) plus a generated 2560x512 PNG in which no pixel is darker
 // than `COVER_PROBE_MIN_CHANNEL`/255 - the whole point of AC2 is that the proof must not be able to
 // pass because the contributed image happened to be dark.
 //
@@ -32,11 +32,12 @@ import {
   NEWS_COVER_SLIDE_TITLE,
 } from '../lib/fixture.mjs'
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 /** The only fixture variant this flow can say anything about - see the header. */
 export const variant = 'news-cover'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** `WINDOW_MIN_WIDTH` (940, `src/shared/constants.ts`) is AC2's floor; 1280 is the app's default
  * width; 1920 is a normal wide desktop. Heights mirror `scripts/lib/screens.mjs`'s own pairs - the

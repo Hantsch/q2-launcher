@@ -2,6 +2,7 @@ import type { FeatureName } from './features'
 import type {
   AddExistingInstallationInput,
   AppInfo,
+  ThirdPartyComponent,
   DetectionProgress,
   DetectionResult,
   Installation,
@@ -90,6 +91,10 @@ export interface IpcInvokeMap {
   'app:getInfo': { req: void; res: AppInfo }
   'features:getUnlocked': { req: void; res: FeatureName[] }
   'app:openExternal': { req: string; res: Outcome<null> }
+  /** The third-party components this build ships, for the licence list. Story 317. */
+  'app:getThirdPartyComponents': { req: void; res: ThirdPartyComponent[] }
+  /** Opens a shipped component's licence text by component id. Story 317. */
+  'app:openLicence': { req: string; res: Outcome<null> }
   'app:revealPath': { req: string; res: Outcome<null> }
   /** Writes text to the OS clipboard. Story 075: the diagnostics report's copy action. */
   'app:copyText': { req: string; res: Outcome<null> }
@@ -116,6 +121,10 @@ export interface IpcInvokeMap {
   'window:toggleMaximize': { req: void; res: void }
   'window:close': { req: void; res: void }
   'window:getState': { req: void; res: WindowChromeState }
+  /** An export keeps rendering while the window is hidden; `active` brackets it (story 300). */
+  'window:exportThrottle': { req: { active: boolean }; res: void }
+  /** The integrated player's fullscreen and cinema modes take the whole display (story 309). */
+  'window:setFullScreen': { req: { enter: boolean }; res: void }
 
   // ---- settings -------------------------------------------------------------
   'settings:get': { req: void; res: LauncherSettings }
@@ -274,6 +283,8 @@ export const INVOKE_CHANNELS = [
   'app:getInfo',
   'features:getUnlocked',
   'app:openExternal',
+  'app:getThirdPartyComponents',
+  'app:openLicence',
   'app:revealPath',
   'app:copyText',
   'app:getReleaseNotes',
@@ -283,6 +294,8 @@ export const INVOKE_CHANNELS = [
   'window:toggleMaximize',
   'window:close',
   'window:getState',
+  'window:exportThrottle',
+  'window:setFullScreen',
   'settings:get',
   'settings:patch',
   'installations:list',

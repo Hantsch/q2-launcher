@@ -7,9 +7,28 @@ import { demoListFilterSchema, type DemoListFilter } from '../replays/list-filte
 import { DEMO_SORT_COLUMNS, type DemoListSort } from '../replays/list-sort'
 import type { BulkOutcome } from '../replays/bulk'
 import type { NameFacts } from '../replays/name-template'
+import { hudOptionsSchema, type HudOptions } from '../replays/hud-options-schema'
+import { playerModeSchema, type PlayerMode } from '../replays/player-mode'
+import {
+  exportOptionsSchema,
+  validateExportNameTemplate,
+  type ExportOptions,
+} from '../replays/export-options'
 import type { NameTemplatesView } from '../replays/name-templates'
 import { sidecarFieldsSchema, type SidecarFields } from '../replays/sidecar'
 import { timelineActionSchema } from '../replays/timeline'
+import {
+  replaysExportHandleSchema,
+  replaysExportOpenSchema,
+  replaysExportWriteSchema,
+  type ReplaysExportOpenResult,
+} from '../replays/export-sink'
+import {
+  replaysExportFfmpegOpenSchema,
+  replaysExportFfmpegPushSchema,
+  type ExportFfmpegState,
+} from '../replays/export-ffmpeg'
+import type { ForcedAudioTier } from '../replays/export-audio-flags'
 import { absolutePathSchema } from '../schemas'
 import type { CinemaAvailability } from '../replays/cinema'
 import type { DomainResult } from '../types'
@@ -60,6 +79,13 @@ export const REPLAYS_HANDLERS = {
    */
   listGetFilter: 'listFilter.read',
   listSetFilter: 'listFilter.write',
+  /** The persisted playback mode (engine or integrated). */
+  playbackModeRead: 'playbackMode.read',
+  playbackModeSet: 'playbackMode.set',
+  hudOptionsRead: 'hudOptions.read',
+  hudOptionsSet: 'hudOptions.set',
+  exportOptionsRead: 'exportOptions.read',
+  exportOptionsWrite: 'exportOptions.write',
   /** The missing-mod warning's persisted state. */
   modWarningRead: 'modWarning.read',
   modWarningSetEnabled: 'modWarning.setEnabled',
@@ -89,6 +115,32 @@ export const REPLAYS_HANDLERS = {
   demoFoldersRead: 'demoFolders.read',
   /** Plays a demo in Q2PRO (`+demo <file>`), id-addressed. */
   demoPlay: 'demo.play',
+  /** Pins the files the in-app engine may read and answers a token plus a manifest. */
+  integratedPrepare: 'integrated.prepare',
+  /** Asks for a save location and opens an export file; answers a handle, never a path. */
+  exportOpen: 'export.open',
+  /** Writes one chunk of an open export at a byte position, by handle. */
+  exportWrite: 'export.write',
+  /** Completes an export: the partial file replaces the picked target. */
+  exportFinish: 'export.finish',
+  /** Abandons an export and deletes its partial file. */
+  exportAbort: 'export.abort',
+  /** Asks for a save location and starts the bundled ffmpeg; answers a handle, never a path. */
+  exportFfmpegOpen: 'export.ffmpegOpen',
+  /** Pipes one in-order Matroska chunk into the running ffmpeg, by handle. */
+  exportFfmpegPush: 'export.ffmpegPush',
+  /** Closes ffmpeg's input and publishes the encoded file. */
+  exportFfmpegFinish: 'export.ffmpegFinish',
+  /** Kills ffmpeg and deletes the partial file. */
+  exportFfmpegAbort: 'export.ffmpegAbort',
+  /** Shows a finished export's file in the file manager, by its handle. */
+  exportReveal: 'export.reveal',
+  /** The audio tier forced for tests, or null; always null in release builds. */
+  exportAudioFlags: 'export.audioFlags',
+  /** Drops the active integrated session's token. */
+  integratedRelease: 'integrated.release',
+  /** Remembers the level the in-app player ended at (percent 0-100). */
+  integratedVolumeRemember: 'integrated.volumeRemember',
   /** Steers the running demo (pause, jump, seek, speed). */
   playbackTimeline: 'playback.timeline',
   /** Sets the running game's volume (`s_volume`), percent 0-100, plus the mute flag. */
@@ -636,6 +688,14 @@ export type ReplaysPlaybackCinemaPayload = z.infer<typeof replaysPlaybackCinemaS
 /** `playback.display.read` takes an empty object. */
 export const replaysPlaybackDisplayReadSchema = z.object({}).strict()
 
+export const replaysExportAudioFlagsSchema = z.object({}).strict()
+
+export interface ReplaysExportAudioFlags {
+  forceAudioTier: ForcedAudioTier | null
+  ffmpeg: ExportFfmpegState
+  forceVideoTier: 'ffmpeg' | null
+}
+
 /** What `demo.play` reports about the stage - `null` when no rect was sent. */
 export type ReplaysStageResult = DomainResult<Record<never, never>>
 export interface ReplaysDemoPlayResult {
@@ -646,6 +706,34 @@ export interface ReplaysDemoPlayResult {
 export const replaysDemoFoldersReadSchema = z
   .object({ installationId: z.string().min(1).max(512) })
   .strict()
+
+/** `integrated.prepare`'s payload: ids only - main finds every file itself. */
+export const replaysIntegratedPrepareSchema = z
+  .object({ demoId: replaysDemoIdSchema, installationId: z.string().min(1).max(512) })
+  .strict()
+
+export const replaysIntegratedReleaseSchema = z.object({ token: z.string().uuid() }).strict()
+
+export const replaysIntegratedVolumeRememberSchema = z
+  .object({ percent: z.number().int().min(0).max(100) })
+  .strict()
+
+export interface ReplaysIntegratedFile {
+  index: number
+  vpath: string
+  size: number
+}
+
+export interface ReplaysIntegratedPrepareResult {
+  token: string
+  gameDir: string
+  files: ReplaysIntegratedFile[]
+  demo: ReplaysIntegratedFile
+  /** The remembered playback level, percent 0-100. */
+  volumePercent: number
+}
+
+export type ReplaysIntegratedReleaseResult = void
 
 /**
  * `demo.play`'s payload: the demo id plus the installation the renderer believes it is playing in -
@@ -703,6 +791,20 @@ export interface ReplaysModWarning {
   trustedMods: string[]
 }
 
+export const playbackModeReadInputSchema = replaysNoInputSchema
+export const playbackModeSetInputSchema = z.object({ mode: playerModeSchema }).strict()
+export const hudOptionsReadInputSchema = replaysNoInputSchema
+export const hudOptionsSetInputSchema = z
+  .object({ mode: playerModeSchema, options: hudOptionsSchema })
+  .strict()
+export const exportOptionsReadInputSchema = replaysNoInputSchema
+export const exportOptionsWriteInputSchema = z
+  .object({
+    options: exportOptionsSchema.refine((o) => validateExportNameTemplate(o.nameTemplate).ok, {
+      path: ['nameTemplate'],
+    }),
+  })
+  .strict()
 export const modWarningReadInputSchema = replaysNoInputSchema
 export const modWarningResetTrustedInputSchema = replaysNoInputSchema
 export const modWarningSetEnabledInputSchema = z.object({ enabled: z.boolean() }).strict()
@@ -740,6 +842,12 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.listSetSort]: listSetSortInputSchema,
   [REPLAYS_HANDLERS.listGetFilter]: listGetFilterInputSchema,
   [REPLAYS_HANDLERS.listSetFilter]: listSetFilterInputSchema,
+  [REPLAYS_HANDLERS.playbackModeRead]: playbackModeReadInputSchema,
+  [REPLAYS_HANDLERS.playbackModeSet]: playbackModeSetInputSchema,
+  [REPLAYS_HANDLERS.hudOptionsRead]: hudOptionsReadInputSchema,
+  [REPLAYS_HANDLERS.hudOptionsSet]: hudOptionsSetInputSchema,
+  [REPLAYS_HANDLERS.exportOptionsRead]: exportOptionsReadInputSchema,
+  [REPLAYS_HANDLERS.exportOptionsWrite]: exportOptionsWriteInputSchema,
   [REPLAYS_HANDLERS.modWarningRead]: modWarningReadInputSchema,
   [REPLAYS_HANDLERS.modWarningSetEnabled]: modWarningSetEnabledInputSchema,
   [REPLAYS_HANDLERS.modWarningTrustMod]: modWarningTrustModInputSchema,
@@ -756,6 +864,19 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.folderRename]: replaysFolderRenameSchema,
   [REPLAYS_HANDLERS.demoFoldersRead]: replaysDemoFoldersReadSchema,
   [REPLAYS_HANDLERS.demoPlay]: replaysDemoPlaySchema,
+  [REPLAYS_HANDLERS.integratedPrepare]: replaysIntegratedPrepareSchema,
+  [REPLAYS_HANDLERS.integratedRelease]: replaysIntegratedReleaseSchema,
+  [REPLAYS_HANDLERS.exportOpen]: replaysExportOpenSchema,
+  [REPLAYS_HANDLERS.exportWrite]: replaysExportWriteSchema,
+  [REPLAYS_HANDLERS.exportFinish]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportAbort]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportReveal]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportFfmpegOpen]: replaysExportFfmpegOpenSchema,
+  [REPLAYS_HANDLERS.exportFfmpegPush]: replaysExportFfmpegPushSchema,
+  [REPLAYS_HANDLERS.exportFfmpegFinish]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportFfmpegAbort]: replaysExportHandleSchema,
+  [REPLAYS_HANDLERS.exportAudioFlags]: replaysExportAudioFlagsSchema,
+  [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
   [REPLAYS_HANDLERS.playbackStage]: replaysPlaybackStageSchema,
@@ -864,6 +985,18 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.listSetSort]: ReplaysHandler<'list.setSort', DemoListSort | null>
     [REPLAYS_HANDLERS.listGetFilter]: ReplaysHandler<'listFilter.read', DemoListFilter>
     [REPLAYS_HANDLERS.listSetFilter]: ReplaysHandler<'listFilter.write', DemoListFilter>
+    [REPLAYS_HANDLERS.playbackModeRead]: ReplaysHandler<'playbackMode.read', PlayerMode>
+    [REPLAYS_HANDLERS.playbackModeSet]: ReplaysHandler<'playbackMode.set', PlayerMode>
+    [REPLAYS_HANDLERS.hudOptionsRead]: ReplaysHandler<
+      'hudOptions.read',
+      Record<PlayerMode, HudOptions>
+    >
+    [REPLAYS_HANDLERS.hudOptionsSet]: ReplaysHandler<
+      'hudOptions.set',
+      Record<PlayerMode, HudOptions>
+    >
+    [REPLAYS_HANDLERS.exportOptionsRead]: ReplaysHandler<'exportOptions.read', ExportOptions>
+    [REPLAYS_HANDLERS.exportOptionsWrite]: ReplaysHandler<'exportOptions.write', ExportOptions>
     [REPLAYS_HANDLERS.modWarningRead]: ReplaysHandler<'modWarning.read', ReplaysModWarning>
     [REPLAYS_HANDLERS.modWarningSetEnabled]: ReplaysHandler<
       'modWarning.setEnabled',
@@ -886,6 +1019,31 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.folderRename]: ReplaysHandler<'folder.rename', ReplaysFolderRenameResult>
     [REPLAYS_HANDLERS.demoFoldersRead]: ReplaysHandler<'demoFolders.read', { folders: string[] }>
     [REPLAYS_HANDLERS.demoPlay]: ReplaysHandler<'demo.play', ReplaysDemoPlayResult>
+    [REPLAYS_HANDLERS.integratedPrepare]: ReplaysHandler<
+      'integrated.prepare',
+      ReplaysIntegratedPrepareResult
+    >
+    [REPLAYS_HANDLERS.integratedRelease]: ReplaysHandler<
+      'integrated.release',
+      ReplaysIntegratedReleaseResult
+    >
+    [REPLAYS_HANDLERS.integratedVolumeRemember]: ReplaysHandler<'integrated.volumeRemember', void>
+    [REPLAYS_HANDLERS.exportOpen]: ReplaysHandler<'export.open', ReplaysExportOpenResult>
+    [REPLAYS_HANDLERS.exportWrite]: ReplaysHandler<'export.write', void>
+    [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>
+    [REPLAYS_HANDLERS.exportAbort]: ReplaysHandler<'export.abort', void>
+    [REPLAYS_HANDLERS.exportReveal]: ReplaysHandler<'export.reveal', void>
+    [REPLAYS_HANDLERS.exportFfmpegOpen]: ReplaysHandler<
+      'export.ffmpegOpen',
+      ReplaysExportOpenResult
+    >
+    [REPLAYS_HANDLERS.exportFfmpegPush]: ReplaysHandler<'export.ffmpegPush', void>
+    [REPLAYS_HANDLERS.exportFfmpegFinish]: ReplaysHandler<'export.ffmpegFinish', void>
+    [REPLAYS_HANDLERS.exportFfmpegAbort]: ReplaysHandler<'export.ffmpegAbort', void>
+    [REPLAYS_HANDLERS.exportAudioFlags]: ReplaysHandler<
+      'export.audioFlags',
+      ReplaysExportAudioFlags
+    >
     [REPLAYS_HANDLERS.playbackTimeline]: ReplaysHandler<'playback.timeline', void>
     [REPLAYS_HANDLERS.playbackVolume]: ReplaysHandler<'playback.volume', void>
     [REPLAYS_HANDLERS.playbackConsoleSend]: ReplaysHandler<'playback.consoleSend', void>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DemoRow } from '@shared/modules/replays'
 import type { LocalizedMessage } from '@shared/types'
+import type { PlayerMode } from '@shared/replays/player-mode'
 import { demoPlayEligibility, type DemoPlayEligibility } from '@shared/replays/demo-play'
 import { useLauncher } from '../../store/useLauncher'
 import { playDemo } from './client'
+import { usePlaybackModeStore } from './playback-mode-store'
 import { usePlaybackStore, type StageRect } from './playback-store'
 
 const STAGE_MEASURE_FRAMES = 30
@@ -21,6 +23,8 @@ export interface DemoPlay {
    * `startAtS` seeks there once the engine reports its first position.
    */
   play(acknowledgeModMissing?: boolean, startAtS?: number): Promise<void>
+  /** Switches the persisted mode to engine and plays this demo there in the same click. */
+  playInEngineMode(): Promise<void>
 }
 
 /**
@@ -35,6 +39,10 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
   const activeInstallationId = useLauncher((state) => state.settings.activeInstallationId)
   const platform = useLauncher((state) => state.appInfo?.platform ?? '')
   const launchPhase = useLauncher((state) => state.launch.phase)
+  const mode = usePlaybackModeStore((state) => state.mode)
+  useEffect(() => {
+    void usePlaybackModeStore.getState().load()
+  }, [])
   const [error, setError] = useState<LocalizedMessage | null>(null)
   const [busy, setBusy] = useState(false)
   const gameRunning = launchPhase === 'starting' || launchPhase === 'running'
@@ -46,27 +54,48 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
 
   // Memoised so the result (and its `reason`) keeps its identity across unrelated re-renders - a
   // published action built from it stays stable instead of republishing every render.
-  const eligibility = useMemo(
-    () =>
-      demo === null
-        ? null
-        : demoPlayEligibility({ demo, installations, activeInstallationId, platform, gameRunning }),
-    [demo, installations, activeInstallationId, platform, gameRunning],
-  )
+  const eligibility = useMemo((): DemoPlayEligibility | null => {
+    if (demo === null) return null
+    return demoPlayEligibility({
+      demo,
+      mode,
+      installations,
+      activeInstallationId,
+      platform,
+      gameRunning,
+    })
+  }, [demo, mode, installations, activeInstallationId, platform, gameRunning])
 
-  async function play(acknowledgeModMissing = false, startAtS?: number): Promise<void> {
+  async function run(
+    runMode: PlayerMode,
+    acknowledgeModMissing = false,
+    startAtS?: number,
+  ): Promise<void> {
     if (demo === null || eligibility === null) return
-    const target = acknowledgeModMissing
-      ? demoPlayEligibility({
-          demo,
-          installations,
-          activeInstallationId,
-          platform,
-          gameRunning,
-          acknowledgeModMissing: true,
-        })
-      : eligibility
+    const target =
+      acknowledgeModMissing || runMode !== mode
+        ? demoPlayEligibility({
+            demo,
+            mode: runMode,
+            installations,
+            activeInstallationId,
+            platform,
+            gameRunning,
+            ...(acknowledgeModMissing ? { acknowledgeModMissing: true } : {}),
+          })
+        : eligibility
     if (!target.ok) return
+    if (runMode === 'integrated') {
+      // No engine launch and no IPC to main: the session's integrated player loads the demo.
+      usePlaybackStore.getState().beginSession(demo.fileName, demo.durationMs, {
+        id: demo.id,
+        archived: demo.archiveEntry !== null,
+        kind: 'integrated',
+        installationId: target.installationId,
+        ...(startAtS !== undefined ? { startAtS } : {}),
+      })
+      return
+    }
     setError(null)
     setBusy(true)
     const playback = usePlaybackStore.getState()
@@ -125,5 +154,18 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
     }
   }
 
-  return { eligibility, busy, error, play }
+  async function playInEngineMode(): Promise<void> {
+    usePlaybackStore.getState().endSession()
+    await usePlaybackModeStore.getState().set('engine')
+    if (usePlaybackModeStore.getState().mode !== 'engine') return
+    await run('engine')
+  }
+
+  return {
+    eligibility,
+    busy,
+    error,
+    play: (acknowledgeModMissing, startAtS) => run(mode, acknowledgeModMissing, startAtS),
+    playInEngineMode,
+  }
 }

@@ -37,6 +37,8 @@ import { DASHBOARD_MODULES } from './dashboard-modules'
 /** Mirrors `components/dnd/SortableList.tsx`'s own sensor configuration: a plain click must not
  * start a drag, so the pointer has to travel this far first. */
 const DRAG_ACTIVATION_DISTANCE_PX = 8
+// A module constant: dnd-kit memoises a sensor on its options object.
+const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }
 
 /** The real distance between the top edges of two adjacent rows - the row itself plus the grid's
  * gap. See `GRID_GAP_PX`'s doc comment for why the gap cannot be dropped from this. */
@@ -137,9 +139,7 @@ export function Dashboard() {
   const isArranging = arrangeMode && !isNarrow
   const columnPitch = width / GRID_COLUMNS
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-  )
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_SENSOR_OPTIONS))
 
   // Seeds once: a layout the user already committed (`layoutRef` set) outranks a late first read.
   const loadedLayout = useModuleQuery(async () => getHomeLayout()).data

@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 13/13] web: capture takes the sound per step
+
+The launcher's video export pulls the sound of each step with q2l_audio_take and needs exactly 48 * ms frames per step of ms msec, nothing painted before the capture and nothing mixed ahead. Capture begin therefore also saves and forces s_khz 48 and s_mixahead 0, and switches the DMA driver to capture with q2l_audio_capture(1) as its last statement: that drops everything painted so far, including what the queued-seek flush inside begin mixed, and puts the play position on s_paintedtime, so the first step paints only its own frames. Capture end switches the driver back before it restores the cvars. s_khz is a sound cvar: forcing a value other than the running one queues snd_restart on the next step, which takes the driver out of capture, so the host boots the engine at 48 kHz.
+---
+ inc/client/sound/dma.h |  2 ++
+ src/unix/q2l_step.c    | 20 ++++++++++++++++++++
+ 2 files changed, 22 insertions(+)
+
+diff --git a/inc/client/sound/dma.h b/inc/client/sound/dma.h
+index 685481f..89e7755 100644
+--- a/inc/client/sound/dma.h
++++ b/inc/client/sound/dma.h
+@@ -53,4 +53,6 @@ extern cvar_t   *s_khz;
+ void snddma_web_step(unsigned msec);
+ void snddma_web_settle(void);
+ int snddma_web_paint_to(int endtime);
++// Called by q2l_capture_begin (on) and q2l_capture_end (off).
++void q2l_audio_capture(int on);
+ #endif
+diff --git a/src/unix/q2l_step.c b/src/unix/q2l_step.c
+index f0cab55..685e706 100644
+--- a/src/unix/q2l_step.c
++++ b/src/unix/q2l_step.c
+@@ -86,6 +86,13 @@ static const struct {
+     // cl.time, so every step would render the same picture. Applied through
+     // CL_CheckForPause, which carries cl_paused over to sv_paused.
+     { "cl_paused", "0" },
++    // The rate the host encodes at; a step of ms msec paints exactly 48 * ms
++    // frames. s_khz is a sound cvar: a value other than the running one queues
++    // snd_restart, which drops the driver out of capture. (story 305)
++    { "s_khz", "48" },
++    // While capturing the driver paints exactly up to the step's end, so no
++    // frames are mixed ahead of the stepped clock.
++    { "s_mixahead", "0" },
+ };
+ 
+ static struct {
+@@ -192,6 +199,13 @@ EMSCRIPTEN_KEEPALIVE void q2l_capture_begin(int seed, int width, int height)
+     // Begin moves the clock and may run a seek: publish now, or a host reading
+     // q2l_state before the first step sees the frame before the capture.
+     q2l_write_state();
++
++#if USE_SNDDMA
++    // Last: switching the driver to capture drops everything painted so far,
++    // so nothing begin ran (the queued seek) reaches the host, and the first
++    // step paints only its own frames. (story 305)
++    q2l_audio_capture(1);
++#endif
+ }
+ 
+ EMSCRIPTEN_KEEPALIVE void q2l_capture_end(void)
+@@ -205,6 +219,12 @@ EMSCRIPTEN_KEEPALIVE void q2l_capture_end(void)
+         return;
+     }
+ 
++#if USE_SNDDMA
++    // Off first: from here on the host's play position drives the mixer
++    // again, under the restored sound cvars. (story 305)
++    q2l_audio_capture(0);
++#endif
++
+     for (i = 0; i < q_countof(q2l_capture_cvars); i++)
+         Cvar_Set(q2l_capture_cvars[i].name, q2l_capture.cvars[i]);
+     CL_CheckForPause();

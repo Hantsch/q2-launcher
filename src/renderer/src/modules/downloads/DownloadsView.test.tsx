@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
 import { makeJob } from '../../../../test-support/fixtures'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
 import type { ArchiveCacheStatus } from '@shared/modules/downloads'
@@ -180,6 +180,33 @@ describe('DownloadsView', () => {
     expect(screen.queryByTestId('downloads-job-job-3')).toBeNull()
   })
 
+  it('progress-only job updates do not re-read the failure log; a job turning failed re-reads it once', async () => {
+    useLauncher.setState({ jobs: [makeJob({ id: 'job-1', status: 'running' })] })
+    render(createElement(DownloadsView))
+    await waitFor(() => expect(getDownloadFailures).toHaveBeenCalledTimes(1))
+
+    for (let step = 1; step <= 5; step += 1) {
+      const bytesDone = step * 100_000
+      act(() => {
+        useLauncher.setState({
+          jobs: [
+            makeJob({
+              id: 'job-1',
+              status: 'running',
+              progress: { ratio: bytesDone / 1_000_000, bytesDone, bytesTotal: 1_000_000 },
+            }),
+          ],
+        })
+      })
+    }
+    expect(getDownloadFailures).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      useLauncher.setState({ jobs: [makeJob({ id: 'job-1', status: 'failed' })] })
+    })
+    await waitFor(() => expect(getDownloadFailures).toHaveBeenCalledTimes(2))
+  })
+
   it('AC3: the cache size renders as a KeyValue', async () => {
     useLauncher.setState({ jobs: [] })
 
@@ -191,6 +218,25 @@ describe('DownloadsView', () => {
         screen.getByText(formatBytes(stubCacheStatus.totalBytes), { exact: false }),
       ).toBeTruthy(),
     )
+  })
+
+  it('an empty cache reads 0 B · 0 archives', async () => {
+    getArchiveCacheStatus.mockResolvedValueOnce({
+      ok: true as const,
+      value: { totalBytes: 0, itemCount: 0 },
+    })
+    render(createElement(DownloadsView))
+
+    expect(await screen.findByText('0 B · 0 archives')).toBeTruthy()
+    expect(screen.queryByText((_, el) => el?.textContent?.trim() === '-')).toBeNull()
+  })
+
+  it('the cache size shows a skeleton while it loads, never a dash', () => {
+    getArchiveCacheStatus.mockImplementationOnce(() => new Promise(() => {}))
+    const { container } = render(createElement(DownloadsView))
+
+    expect(container.querySelector('.animate-pulse')).toBeTruthy()
+    expect(screen.queryByText((_, el) => el?.textContent?.trim() === '-')).toBeNull()
   })
 
   it('zero jobs renders EmptyState', async () => {

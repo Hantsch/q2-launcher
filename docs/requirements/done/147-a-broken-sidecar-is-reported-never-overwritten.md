@@ -11,7 +11,7 @@ A sidecar ([[146]]) is a plain file next to the demo: the user may edit it by ha
 version may have written it, a sync tool may have mangled it. Whatever is in there is the user's
 data. The launcher reads it **defensively**: a sidecar it cannot read is shown as an error on the
 demo — never silently dropped, never overwritten unless the user explicitly saves (concept
-`docs/concepts/demo-browser.md` §8.1, DEMO-12).
+`docs/systems/demo-browser.md` §8.1, DEMO-12).
 
 ## Acceptance Criteria
 

@@ -15,8 +15,9 @@ import {
   INSTALL_REMOVE_STORE_NAME,
   installationRootPath,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const PROFILE_NAME = 'Imported Profile'
 const PROFILE_FILE_NAME = 'Imported-Profile.cfg'
 // latin-1 bytes above 0x7f and a CRLF: a copy that re-encodes or normalises would not survive.

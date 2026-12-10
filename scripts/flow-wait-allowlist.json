@@ -1,0 +1,189 @@
+{
+  "flows/controls-subcategory.mjs": {
+    "literal": 3
+  },
+  "flows/custom-action-row.mjs": {
+    "literal": 1
+  },
+  "flows/grenade-rows-take-a-key.mjs": {
+    "sleep": 1
+  },
+  "flows/home-dashboard-arrange.mjs": {
+    "sleep": 2
+  },
+  "flows/home-hero-carousel.mjs": {
+    "sleep": 4
+  },
+  "flows/mods-detail.mjs": {
+    "literal": 1
+  },
+  "flows/name-dialog-enter-once.mjs": {
+    "literal": 5
+  },
+  "flows/news-cover-template.mjs": {
+    "sleep": 1
+  },
+  "flows/replays-cinema-enter.mjs": {
+    "literal": 1,
+    "sleep": 2
+  },
+  "flows/replays-cinema-fullscreen.mjs": {
+    "literal": 1
+  },
+  "flows/replays-cinema-unavailable.mjs": {
+    "literal": 1
+  },
+  "flows/replays-cinema.mjs": {
+    "literal": 3
+  },
+  "flows/replays-clip-record.mjs": {
+    "elapsed": 1
+  },
+  "flows/replays-console-command.mjs": {
+    "literal": 1
+  },
+  "flows/replays-copy-in-sweep.mjs": {
+    "literal": 1
+  },
+  "flows/replays-demo-comments-archive.mjs": {
+    "literal": 1
+  },
+  "flows/replays-demo-comments.mjs": {
+    "literal": 2,
+    "sleep": 1
+  },
+  "flows/replays-extra-folders.mjs": {
+    "literal": 1
+  },
+  "flows/replays-fullscreen.mjs": {
+    "literal": 3,
+    "sleep": 3
+  },
+  "flows/replays-hud-options.mjs": {
+    "literal": 1
+  },
+  "flows/replays-integrated-canvas.mjs": {
+    "literal": 2
+  },
+  "flows/replays-integrated-cinema.mjs": {
+    "sleep": 1
+  },
+  "flows/replays-integrated-timeline.mjs": {
+    "literal": 2
+  },
+  "flows/replays-mod-install.mjs": {
+    "literal": 1
+  },
+  "flows/replays-mod-warning.mjs": {
+    "literal": 1
+  },
+  "flows/replays-play-integrated.mjs": {
+    "literal": 3
+  },
+  "flows/replays-play-mvd2-integrated.mjs": {
+    "literal": 1
+  },
+  "flows/replays-play-mvd2.mjs": {
+    "literal": 1
+  },
+  "flows/replays-play-q2pro.mjs": {
+    "literal": 1
+  },
+  "flows/replays-play-r1q2.mjs": {
+    "literal": 2
+  },
+  "flows/replays-playback-mode.mjs": {
+    "literal": 1
+  },
+  "flows/replays-stage-follow.mjs": {
+    "literal": 1,
+    "sleep": 4
+  },
+  "flows/replays-stage-overlays.mjs": {
+    "literal": 1,
+    "sleep": 1
+  },
+  "flows/replays-stage-unavailable.mjs": {
+    "literal": 2
+  },
+  "flows/replays-stage-view-leave.mjs": {
+    "literal": 1,
+    "sleep": 1
+  },
+  "flows/replays-stage-x11-unreachable.mjs": {
+    "literal": 2
+  },
+  "flows/replays-stage.mjs": {
+    "literal": 2,
+    "sleep": 2
+  },
+  "flows/replays-stop.mjs": {
+    "literal": 7,
+    "sleep": 1
+  },
+  "flows/replays-timeline-optimistic.mjs": {
+    "literal": 5,
+    "sleep": 4
+  },
+  "flows/replays-timeline.mjs": {
+    "literal": 2,
+    "sleep": 1
+  },
+  "flows/replays-volume.mjs": {
+    "literal": 3,
+    "sleep": 1
+  },
+  "flows/servers-actionbar-join.mjs": {
+    "literal": 1
+  },
+  "flows/servers-double-click-join.mjs": {
+    "sleep": 1
+  },
+  "flows/servers-join.mjs": {
+    "literal": 1
+  },
+  "flows/servers-keyboard-nav.mjs": {
+    "sleep": 2
+  },
+  "flows/servers-lan-no-scan-while-playing.mjs": {
+    "sleep": 1
+  },
+  "flows/servers-watchlist.mjs": {
+    "literal": 2
+  },
+  "flows/settings-section-rename-add-cvar.mjs": {
+    "literal": 3
+  },
+  "flows/tabs-keyboard.mjs": {
+    "literal": 3
+  },
+  "flows/unlock-code.mjs": {
+    "literal": 2
+  },
+  "lib/fixture/replays-play.mjs": {
+    "literal": 1
+  },
+  "lib/flow-common.mjs": {
+    "literal": 1
+  },
+  "lib/harness.mjs": {
+    "literal": 2
+  },
+  "lib/replays-copy-in.mjs": {
+    "literal": 2,
+    "sleep": 1
+  },
+  "lib/run-lock.mjs": {
+    "sleep": 2,
+    "elapsed": 2
+  },
+  "lib/servers-flow.mjs": {
+    "literal": 4
+  },
+  "lib/session.mjs": {
+    "literal": 1
+  },
+  "lib/state-json.mjs": {
+    "literal": 1
+  }
+}

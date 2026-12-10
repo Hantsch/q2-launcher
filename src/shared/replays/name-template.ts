@@ -152,16 +152,15 @@ function isShorthand(name: string): name is (typeof NAME_TEMPLATE_SHORTHANDS)[nu
   return (NAME_TEMPLATE_SHORTHANDS as readonly string[]).includes(name)
 }
 
-type RawPiece = { kind: 'literal'; text: string } | { kind: 'token'; name: string }
+export type RawPiece = { kind: 'literal'; text: string } | { kind: 'token'; name: string }
 
-/**
- * Compiles and validates a template. Validation order: empty, brace structure, unknown tokens,
- * misplaced extension, duplicates, adjacent text tokens, nothing captured, incomplete date, time
- * without date — the first failing rule is reported.
- */
-export function compileNameTemplate(text: string): CompileNameTemplateResult {
-  if (text === '') return refuse(NAME_TEMPLATE_ERROR.empty)
-
+/** Splits `text` into literal and `{token}` pieces; refuses an unclosed or stray brace with its position. */
+export function splitTemplatePieces(
+  text: string,
+): DomainResult<
+  { pieces: RawPiece[] },
+  'replays.nameTemplate.error.unclosedBrace' | 'replays.nameTemplate.error.strayBrace'
+> {
   const pieces: RawPiece[] = []
   let literal = ''
   let i = 0
@@ -184,6 +183,20 @@ export function compileNameTemplate(text: string): CompileNameTemplateResult {
     }
   }
   if (literal !== '') pieces.push({ kind: 'literal', text: literal })
+  return { ok: true, pieces }
+}
+
+/**
+ * Compiles and validates a template. Validation order: empty, brace structure, unknown tokens,
+ * misplaced extension, duplicates, adjacent text tokens, nothing captured, incomplete date, time
+ * without date — the first failing rule is reported.
+ */
+export function compileNameTemplate(text: string): CompileNameTemplateResult {
+  if (text === '') return refuse(NAME_TEMPLATE_ERROR.empty)
+
+  const split = splitTemplatePieces(text)
+  if (!split.ok) return split
+  const pieces = split.pieces
 
   for (const p of pieces) {
     if (

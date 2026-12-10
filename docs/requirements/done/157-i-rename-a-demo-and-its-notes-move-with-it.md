@@ -9,7 +9,7 @@ created: 2026-09-27
 
 `2026-09-26-2130-q2dm1.dm2` tells nobody anything; `final-vs-tom.dm2` does. A user renames a demo
 from the launcher, and its sidecar ([[146]]) is renamed with it, so the notes never get separated
-from the file (concept `docs/concepts/demo-browser.md` §3, §8.1, DEMO-14). From the user's point of
+from the file (concept `docs/systems/demo-browser.md` §3, §8.1, DEMO-14). From the user's point of
 view it is one step: either both are renamed, or neither is.
 
 The rename target is the second renderer-supplied value that touches the filesystem (§14): a

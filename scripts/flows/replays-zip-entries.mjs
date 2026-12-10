@@ -23,8 +23,9 @@ import {
   writeReplaysZipPackArchive,
 } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 // Regression note (sprint S26 gate): `pack.zip` used to be built unconditionally by
 // `scripts/lib/fixture.mjs`'s `writeReplaysDemosFixture()`, straight into the shared `populated`

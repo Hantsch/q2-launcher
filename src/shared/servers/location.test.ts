@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { countryName, isPrivateIPv4 } from './location'
 
 describe('isPrivateIPv4', () => {
@@ -41,5 +41,32 @@ describe('countryName', () => {
   it('returns the English name and falls back to the code', () => {
     expect(countryName('DE', 'en')).toBe('Germany')
     expect(countryName('not a code', 'en')).toBe('not a code')
+  })
+})
+
+describe('countryName caching', () => {
+  it('constructs Intl.DisplayNames once per locale', () => {
+    const Real = Intl.DisplayNames
+    const spy = vi.spyOn(Intl, 'DisplayNames').mockImplementation(function (
+      ...args: ConstructorParameters<typeof Real>
+    ) {
+      return new Real(...args)
+    } as unknown as typeof Real)
+    try {
+      for (let i = 0; i < 100; i++) expect(countryName('DE', 'fr')).toBe('Allemagne')
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(countryName('DE', 'de')).toBe('Deutschland')
+      expect(spy).toHaveBeenCalledTimes(2)
+      expect(countryName('DE', 'fr')).toBe('Allemagne')
+      expect(spy).toHaveBeenCalledTimes(2)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('returns the code for an invalid locale without breaking other locales', () => {
+    expect(countryName('DE', 'not a locale')).toBe('DE')
+    expect(countryName('DE', 'not a locale')).toBe('DE')
+    expect(countryName('DE', 'en')).toBe('Germany')
   })
 })

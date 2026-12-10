@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { DownloadsErrorKey } from '@shared/modules/downloads'
 import type { ModInstallRecord } from '@shared/modules/mods'
 import { fail, ok, type Installation } from '@shared/types'
-import type { BinaryArch } from '../../lib/fs-utils'
+import { moveFile, type BinaryArch } from '../../lib/fs-utils'
 import { makeJobRunner } from '../../../test-support/job-runner'
 import { getExtractDir } from '../../services/package-staging'
 import type { StagePackageInput, StagePackageResult } from '../../services/package-staging'
@@ -21,6 +21,37 @@ import {
   startModUpdate,
   type ModUpdateDeps,
 } from './update-job'
+
+/**
+ * Runs once, after `planRemoval` has resolved and checked every recorded path and before the update
+ * touches the disk: the window in which a folder can be swapped for a link the plan never saw.
+ */
+let afterPlanning: (() => Promise<void>) | undefined
+
+vi.mock('../../lib/fs-utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/fs-utils')>()
+  return {
+    ...actual,
+    moveFile: vi.fn(actual.moveFile),
+    hashFile: vi.fn(async (path: string) => {
+      // Staged files are hashed too; only a hash of an installed file means planning is done.
+      const hook = path.startsWith(gameDir) ? afterPlanning : undefined
+      if (hook) afterPlanning = undefined
+      await hook?.()
+      return actual.hashFile(path)
+    }),
+  }
+})
+
+/** Arms {@link afterPlanning} once staging is over, so the start-time preflight does not trigger it. */
+function armAfterStaging(deps: ModUpdateDeps, hook: () => Promise<void>): void {
+  const stage = deps.stage
+  deps.stage = async (input) => {
+    const staged = await stage(input)
+    if (input.index === 1) afterPlanning = hook
+    return staged
+  }
+}
 
 type Tree = Record<string, string>
 type StageSpec = { files: Tree } | { fail: string }
@@ -82,13 +113,14 @@ const oldRecord = (): ModInstallRecord => ({
   files: Object.entries(OLD_FILES).map(([path, content]) => fileOf(path, content)),
 })
 
+const tmpDir = installTempDir('q2l-mod-update-')
 let tmp: string
 let root: string
 let userData: string
 let gameDir: string
 
 beforeEach(async () => {
-  tmp = await mkdtemp(join(tmpdir(), 'q2l-mod-update-'))
+  tmp = tmpDir()
   root = join(tmp, 'quake2')
   userData = join(tmp, 'userData')
   gameDir = join(root, 'fixturemod')
@@ -98,7 +130,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await rm(tmp, { recursive: true, force: true })
+  afterPlanning = undefined
+  vi.mocked(moveFile).mockClear()
 })
 
 async function writeTree(base: string, tree: Tree): Promise<void> {
@@ -296,6 +329,24 @@ describe('startModUpdate', () => {
     expect(await stagingLeft()).toEqual({})
   })
 
+  it('an update swaps the files of a mod whose game dir is reached through a junction', async () => {
+    const link = join(tmp, 'linked-quake2')
+    await symlink(root, link, 'junction')
+    root = link
+    const h = harness({
+      arch: 'x86_64',
+      stages: [{ files: { 'gamex86_64.dll': 'lib-v2' } }, { files: { 'pak0.pak': 'new-pak' } }],
+    })
+
+    const outcome = await h.run()
+
+    expect(outcome.status).toBe('succeeded')
+    expect(await readTree(gameDir)).toEqual({ 'gamex86_64.dll': 'lib-v2', 'pak0.pak': 'new-pak' })
+    expect(h.records()[0]!.files).toEqual(
+      expect.arrayContaining([fileOf('pak0.pak', 'new-pak'), fileOf('gamex86_64.dll', 'lib-v2')]),
+    )
+  })
+
   it('update removes obsolete recorded files and keeps unrecorded ones', async () => {
     // The user's own files: one beside the obsolete map, one at the root, one at a path 2.0 ships.
     const userFiles: Tree = {
@@ -333,6 +384,43 @@ describe('startModUpdate', () => {
     expect(await readTree(gameDir)).toEqual({ 'pak0.pak': 'new-pak' })
   })
 
+  it('refuses a recorded path whose folder is swapped for a link above the game dir after planning', async () => {
+    const h = harness({
+      arch: 'x86_64',
+      stages: [{ files: { 'gamex86_64.dll': 'lib-v2' } }, { files: { 'pak0.pak': 'new-pak' } }],
+    })
+    armAfterStaging(h.deps, async () => {
+      await rm(join(gameDir, 'maps'), { recursive: true })
+      await symlink(tmp, join(gameDir, 'maps'), 'junction')
+      await writeFile(join(tmp, 'old.bsp'), OLD_FILES['maps/old.bsp']!)
+    })
+
+    const outcome = await h.run()
+
+    expect(outcome.status).toBe('failed')
+    expect(await readFile(join(tmp, 'old.bsp'), 'utf8')).toBe('old-map')
+    // Refused before the file is moved, not moved and then rolled back.
+    expect(vi.mocked(moveFile).mock.calls.map(([from]) => basename(from))).not.toContain('old.bsp')
+    expect(h.records()).toEqual([oldRecord()])
+  })
+
+  it('refuses a new path whose folder is swapped for a link above the game dir after planning', async () => {
+    const h = harness({
+      arch: 'x86_64',
+      stages: [
+        { files: { 'gamex86_64.dll': 'lib-v2' } },
+        { files: { 'pak0.pak': 'new-pak', 'models/new.md2': 'new-model' } },
+      ],
+    })
+    armAfterStaging(h.deps, () => symlink(tmp, join(gameDir, 'models'), 'junction'))
+
+    const outcome = await h.run()
+
+    expect(outcome.status).toBe('failed')
+    await expect(readFile(join(tmp, 'new.md2'), 'utf8')).rejects.toThrow()
+    expect(h.records()).toEqual([oldRecord()])
+  })
+
   it('a verify or extract failure leaves the old files and record', async () => {
     for (const key of ['downloads.error.verificationFailed', 'downloads.error.extractionFailed']) {
       const before = await readTree(root)
@@ -364,6 +452,61 @@ describe('startModUpdate', () => {
     const outcome = await h.run()
     expect(outcome).toEqual({ status: 'failed', key: 'mods.error.writeFailed' })
     expect(h.finished()).toEqual([{ status: 'failed', error: { key: 'mods.error.writeFailed' } }])
+    expect(await readTree(gameDir)).toEqual({ ...OLD_FILES, 'maps/': '' })
+    expect(h.installations.setModuleData).not.toHaveBeenCalled()
+    expect(h.records()).toEqual([oldRecord()])
+    expect(await slotLeft()).toEqual({})
+    expect(await readTree(root)).not.toHaveProperty(`${MOD_BACKUP_DIR_NAME}/`)
+    expect(await stagingLeft()).toEqual({})
+  })
+
+  it('a rollback that cannot put a file back keeps the backup slot', async () => {
+    const h = harness({
+      stages: [{ files: { 'a-new.txt': 'n', 'pak0.pak': 'new-pak', 'zz.pak': 'z' } }],
+    })
+    h.writeGuard.runWrite.mockImplementationOnce(async (_i, jobId, _s, fn) => {
+      await rm(join(getExtractDir(userData, `${jobId}-0`), 'zz.pak'))
+      await fn()
+    })
+    const realMove = vi.mocked(moveFile).getMockImplementation()!
+    // Only the way back out of the slot fails, and only for one file.
+    vi.mocked(moveFile).mockImplementation(async (from, to) => {
+      if (from.includes(MOD_BACKUP_DIR_NAME) && basename(from) === 'readme.txt')
+        throw new Error('locked')
+      return realMove(from, to)
+    })
+    let outcome
+    try {
+      outcome = await h.run()
+    } finally {
+      vi.mocked(moveFile).mockImplementation(realMove)
+    }
+    expect(outcome).toEqual({ status: 'failed', key: 'mods.error.writeFailed' })
+    expect(h.records()).toEqual([oldRecord()])
+    // The slot still holds the only copy of the file that could not go back; the rest did.
+    const slot = await slotLeft()
+    expect(Object.entries(slot).filter(([, content]) => content !== '')).toEqual([
+      [expect.stringMatching(/readme\.txt$/), 'readme-v1'],
+    ])
+    expect(await readTree(gameDir)).toEqual({
+      'maps/': '',
+      'maps/old.bsp': 'old-map',
+      'pak0.pak': 'old-pak',
+    })
+    expect(await stagingLeft()).toEqual({})
+  })
+
+  it('an update aborted mid-write ends cancelled with the old files and record', async () => {
+    const h = harness({
+      stages: [{ files: { 'a-new.txt': 'n', 'pak0.pak': 'new-pak', 'zz.pak': 'z' } }],
+    })
+    h.writeGuard.runWrite.mockImplementationOnce(async (_i, jobId, _s, fn) => {
+      h.jobs.cancel(jobId)
+      await fn()
+    })
+    const outcome = await h.run()
+    expect(outcome.status).toBe('cancelled')
+    expect(h.finished()).toEqual([{ status: 'cancelled' }])
     expect(await readTree(gameDir)).toEqual({ ...OLD_FILES, 'maps/': '' })
     expect(h.installations.setModuleData).not.toHaveBeenCalled()
     expect(h.records()).toEqual([oldRecord()])

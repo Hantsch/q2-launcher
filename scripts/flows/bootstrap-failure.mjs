@@ -77,8 +77,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Three small downloads/extracts, failing at the assemble step - well short of a healthy run's
  * budget (no large discard payload in this variant, no revalidation before the failure). */
 const JOB_TIMEOUT_MS = 60_000

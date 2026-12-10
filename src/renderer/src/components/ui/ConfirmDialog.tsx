@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
 import { Modal } from './Modal'
@@ -32,6 +32,7 @@ export function ConfirmDialog({
   testIds,
 }: ConfirmDialogProps) {
   const { t } = useTranslation()
+  const cancelRef = useRef<HTMLButtonElement>(null)
 
   return (
     <Modal
@@ -41,9 +42,16 @@ export function ConfirmDialog({
       onClose={onClose}
       closeLabel={t('common.action.close')}
       preventClose={busy}
+      initialFocus={tone === 'danger' ? cancelRef : undefined}
       footer={
         <>
-          <Button variant="ghost" disabled={busy} onClick={onClose} data-testid={testIds?.cancel}>
+          <Button
+            ref={cancelRef}
+            variant="ghost"
+            disabled={busy}
+            onClick={onClose}
+            data-testid={testIds?.cancel}
+          >
             {t('common.action.cancel')}
           </Button>
           <Button

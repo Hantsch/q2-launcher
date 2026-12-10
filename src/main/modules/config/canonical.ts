@@ -51,6 +51,7 @@ async function contentOf(filePath: string): Promise<string | null> {
   try {
     return await readFile(filePath, 'latin1')
   } catch {
+    // the file may be missing or unreadable, so it has no content to match
     return null
   }
 }
@@ -234,9 +235,10 @@ export async function writeCanonicalProfileFile(
   profile: ConfigProfile,
   fileName: string,
   liveProfileIds?: ReadonlySet<string>,
+  writeFile: typeof writeTargetFile = writeTargetFile,
 ): Promise<WriteCanonicalProfileFileResult> {
   const targetPath = await moveCanonicalProfileFile(baseDir, profile, fileName, liveProfileIds)
-  const outcome = await writeTargetFile(targetPath, renderProfileFile(profile))
+  const outcome = await writeFile(targetPath, renderProfileFile(profile))
   return { path: targetPath, outcome }
 }
 

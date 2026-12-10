@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { BulkOutcome } from '@shared/replays/bulk'
 import type { Outcome } from '@shared/types/common'
 import { createDemoBulkTags } from './demo-bulk-tags'
@@ -13,14 +13,14 @@ let scanning: boolean
 let paths: Record<string, string>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-bulk-tags-'))
+  dir = await makeTempDir('q2-launcher-bulk-tags-')
   archiveIds = new Set()
   scanning = false
   paths = {}
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 async function demo(id: string, sidecar?: string): Promise<string> {

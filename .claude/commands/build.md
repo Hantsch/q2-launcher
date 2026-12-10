@@ -5,7 +5,7 @@ model: sonnet
 effort: medium
 ---
 
-<!-- ai-scrum:managed 4.7.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.13.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Implement the story with ID **$1**. If **$2** is `--full`, the full regression gate runs
@@ -15,8 +15,8 @@ and the closing report says the full one is still pending.
 ## Project profile
 
 Read `.claude/ai-scrum.md` first — paths, verify commands, acceptance policy,
-`changelog-path`, doc language and the files every agent must read before coding all come
-from there. If it is missing,
+`changelog-path`, `changelog-style`, `commit-style`, `release-branch`, doc language and the
+files every agent must read before coding all come from there. If it is missing,
 stop and say: run `/ai-scrum:setup` (ai-scrum plugin) first. Below, `<requirements>` means
 `requirements-path` from the profile.
 
@@ -179,6 +179,13 @@ finishes or quietly stops with nothing in the working tree to show for it.
        the perf lane's file or category, which `test` excludes.
      - the profile's `test-support` paths from `.claude/ai-scrum.md`, verbatim (`none`
        included),
+     - **for a D that changes what the user sees** (it names an archetype, a reference or
+       components, or touches UI files) and a profile with `design-system` set: that path and
+       the D's design lines, with the instruction to read the document's rules for the archetype
+       and its reference **before writing code**, to build only from its components and tokens
+       (a missing component goes into the kit, never into the screen's own styles), and — if the
+       screen can be rendered in its session — to compare it with the reference before
+       returning, saying so in its result if it could not,
      - for `deliverable-hard`, the risk justification from `## Model Hints`,
      - the instruction to read and honour `CLAUDE.md` plus every file listed under
        `## Context to read before coding` in `.claude/ai-scrum.md` **before writing code**,
@@ -235,6 +242,10 @@ finishes or quietly stops with nothing in the working tree to show for it.
    `missing from the run`. Its report is your verification result; you do not re-run anything
    to check it. The bullets below are its brief:
    - Run `build` (and `lint`/`typecheck`, if set) from the profile's `## Verify` section.
+   - **Design scan:** if the profile sets `design-scan` and the story changed UI files, run it
+     once with `{files}` = those files. A hit on a line the story changed or added (compare
+     `git diff -U0 HEAD`) is red — that screen was built past the design system. A hit on an
+     untouched line of a touched file is listed in the report, not blocking.
    - **Unit/integration tests:** run `test-story` if the profile sets it — the tests affected
      by this story's uncommitted changes. If it is missing or `none`, run the full `test`
      instead, as before. Run either one when tests exist or were touched.
@@ -342,6 +353,12 @@ finishes or quietly stops with nothing in the working tree to show for it.
            depends on the real clock, zone, temp path or a file a clean checkout lacks,
        (e) copied shapes: a block the diff adds that already exists elsewhere in the tree
            (search for its distinctive line) is a finding, with the existing location,
+       (f) **the design system**, if the profile sets `design-system` (give the reviewer that
+           path) and the diff changes what the user sees: each UI deliverable builds from the
+           document — the archetype it names and its reference, the component the document's
+           map names for each need, tokens instead of literal values, no own styling for a kit
+           control, no browser dialog, text a user or an agent wrote through the rich-text
+           component. Each break is a finding with the document's rule id,
      - the agent proposes no fixes and changes no files — it returns a verdict
        (PASS/FAIL/UNCLEAR) + a findings list (`file:line` + one line of reasoning).
    - **Handle findings:** fix confirmed ones (a fix is a delegated D like any other, with the
@@ -376,8 +393,17 @@ finishes or quietly stops with nothing in the working tree to show for it.
    reason.
 8. **Fill `## Done`:**
    - Short summary (2–5 lines): what was done.
-   - Commit message (1–2 lines, keywords are enough — no full sentence needed; story ID
-     first, e.g. `042: finish team-based combat`).
+   - **Change type**, exactly one line, machine-readable: `Change type: <type>` — `feat` (the
+     user can do something new), `fix` (something the user hit works again), `perf`, or, when
+     nothing changes for the user, `refactor` / `test` / `docs` / `build` / `ci` / `chore`;
+     `feat!` / `fix!` when users must change something after updating. It decides the release:
+     `/release-check` derives the expected bump from it, and only `feat`, `fix` and `perf`
+     release anything, so a story that changes nothing for the user is never `feat` or `fix`.
+   - Commit message (1–2 lines, keywords are enough — no full sentence needed). Its subject
+     follows `commit-style`: `plain` (also when missing) puts the story ID first,
+     `042: finish team-based combat`; `conventional` puts the change type first and the ID as
+     scope, `feat(042): finish team-based combat` — that is what a release script reading
+     Conventional-Commit types needs to plan the right version.
    - Verification: build/test/lint/e2e status + review outcome, and **which gate ran** —
      the narrow one (with the `test-story` / `e2e-story` commands as actually run, or the
      full suites they fell back to) and, with `--full`, the full one; **the AC → test mapping
@@ -393,12 +419,25 @@ finishes or quietly stops with nothing in the working tree to show for it.
      pasted output, no narrative of the build.
 9. Check all `## Acceptance Criteria` and tick the ones that are met.
 9b. **If `changelog-path` is set in the profile:** every user-facing feature or fix in this
-    story gets an entry there, under `# Features` or `# Fixes` of the **current** version
-    section — appended, never restructuring an earlier one. Short, punchy, a little funny, in
-    `doc-language`; what the user can now do, not how it was built. Tests, refactors and
-    internal changes get no entry, because they change nothing for the user. A story with no
-    user-facing change adds nothing at all — an empty entry is worse than none. When
-    `changelog-path` is `none`, skip this step entirely.
+    story (change type `feat`, `fix`, `perf`) gets an entry there, **in the open block** — the
+    place the release reads its notes from. Where that is, is `changelog-style`:
+    - `unreleased` (missing: `unreleased` if the file has an `Unreleased` heading): under the
+      `Unreleased` heading (`## Unreleased`, `## [Unreleased]`, `# Unreleased`), which the
+      release script promotes to the new version. Use the subheadings the file already uses
+      there (`### Added` / `### Fixed`, `# Features` / `# Fixes`); none → plain bullets. No
+      heading yet → create it above the first version section. Never into a version section.
+    - `version-section`: the topmost version section — but only if it is not published yet.
+      **Published** means its heading exists on `origin/<release-branch>` (`git show
+      origin/<release-branch>:<changelog-path>`) or a tag names its version. Published → open a
+      new section above it, in the file's own shape (heading, date line, `# Features` /
+      `# Fixes`), with the next version: minor for a `feat`, patch for a `fix`, from the
+      published one.
+    **A published section is never touched** — not appended to, not reworded: its notes have
+    shipped, and a line added there claims a version had a change it never had. Appended,
+    never restructuring. Short, punchy, a little funny, in `doc-language`; what the user can now
+    do, not how it was built. Tests, refactors and internal changes get no entry, because they
+    change nothing for the user. A story with no user-facing change adds nothing at all — an
+    empty entry is worse than none. When `changelog-path` is `none`, skip this step entirely.
 10. Set `status: done` once verification (step 5) is green, the review (step 6) is through
     and, with `--full`, the full gate (step 6b) is green or its failures are pre-existing.
     **That is the whole gate** — there is no user acceptance round to wait for, and a story is

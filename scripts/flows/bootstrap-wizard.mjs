@@ -81,8 +81,11 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { INSTALLED_ENGINE_FILE } from '../lib/fixture/engine-marker.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
+const IS_WINDOWS = process.platform === 'win32'
 /** The whole job: three throttled downloads, three 7za spawns, assemble, two revalidations. */
 const JOB_TIMEOUT_MS = 90_000
 
@@ -129,7 +132,10 @@ export async function setup() {
       // parent of the real fixture target - the flow types the target's own name into the
       // folder-name field to land on it. The second entry repeats for any further
       // pick, so the write-dir remedy button cannot exhaust the list.
-      Q2L_UI_PICK_FOLDER: [bootstrapProgramFilesProbePath(), dirname(targetPath)].join(delimiter),
+      Q2L_UI_PICK_FOLDER: [
+        ...(IS_WINDOWS ? [bootstrapProgramFilesProbePath()] : []),
+        dirname(targetPath),
+      ].join(delimiter),
     },
   }
 }
@@ -201,75 +207,81 @@ export default async function bootstrapWizard({ page, shot, step }) {
   const pathField = page.getByTestId('bootstrap-target-path-input').locator('input')
   const next = page.getByRole('button', { name: 'Next' })
 
-  step('pick a Program Files target (first stubbed folder pick)')
-  await browse.click({ timeout: TIMEOUT_MS })
+  // `%ProgramFiles%` is a Windows concept: `computeTargetVerdict` reads only that variable, so the
+  // warning cannot appear elsewhere and the first stubbed pick is not queued off Windows (see `prepare`).
+  if (IS_WINDOWS) {
+    step('pick a Program Files target (first stubbed folder pick)')
+    await browse.click({ timeout: TIMEOUT_MS })
 
-  step('assert the Program Files warning, its write-dir remedy and its acknowledge (AC2)')
-  // The warning is waited on before the field is read: the click only kicks off
-  // `installations:pickFolder`, and the verdict that produces this warning is a second round trip.
-  const programFilesWarning = page.getByTestId('bootstrap-target-programfiles-warning')
-  await programFilesWarning.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    step('assert the Program Files warning, its write-dir remedy and its acknowledge (AC2)')
+    // The warning is waited on before the field is read: the click only kicks off
+    // `installations:pickFolder`, and the verdict that produces this warning is a second round trip.
+    const programFilesWarning = page.getByTestId('bootstrap-target-programfiles-warning')
+    await programFilesWarning.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
-  const programFilesPath = bootstrapProgramFilesProbePath()
-  const shownProgramFilesPath = await pathField.inputValue()
-  if (shownProgramFilesPath !== programFilesPath) {
-    throw new Error(
-      `expected the target field to show ${JSON.stringify(programFilesPath)}, got ${JSON.stringify(shownProgramFilesPath)}`,
-    )
-  }
+    const programFilesPath = bootstrapProgramFilesProbePath()
+    const shownProgramFilesPath = await pathField.inputValue()
+    if (shownProgramFilesPath !== programFilesPath) {
+      throw new Error(
+        `expected the target field to show ${JSON.stringify(programFilesPath)}, got ${JSON.stringify(shownProgramFilesPath)}`,
+      )
+    }
 
-  const shownFinalPath = (await page.getByTestId('bootstrap-target-final-path').innerText()).trim()
-  if (shownFinalPath !== programFilesPath) {
-    throw new Error(
-      `expected the warning to apply to the final path ${JSON.stringify(programFilesPath)}, got ${JSON.stringify(shownFinalPath)}`,
-    )
-  }
+    const shownFinalPath = (
+      await page.getByTestId('bootstrap-target-final-path').innerText()
+    ).trim()
+    if (shownFinalPath !== programFilesPath) {
+      throw new Error(
+        `expected the warning to apply to the final path ${JSON.stringify(programFilesPath)}, got ${JSON.stringify(shownFinalPath)}`,
+      )
+    }
 
-  const programFilesText = await programFilesWarning.innerText()
-  if (!/write access/i.test(programFilesText)) {
-    throw new Error(
-      `expected the Program Files warning to name the write-access consequence, got: ${JSON.stringify(programFilesText)}`,
-    )
-  }
-  // The `set-write-dir` remedy AC2 asks to be "offered". Asserted as present rather than clicked:
-  // clicking it now genuinely threads the picked path into `StartBootstrapInput.writeDirPath`
-  // (`BootstrapWizard.tsx`, `bootstrap/job.ts`) and is covered by `job.test.ts`'s unit test
-  // instead - a click here would consume a queued `Q2L_UI_PICK_FOLDER` entry this flow still
-  // needs for its own later target re-pick, since that stub's list does not repeat until
-  // exhausted once, only its last entry does (see the stub's own doc comment).
-  await programFilesWarning
-    .getByRole('button', { name: 'Choose a different folder…' })
-    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    const programFilesText = await programFilesWarning.innerText()
+    if (!/write access/i.test(programFilesText)) {
+      throw new Error(
+        `expected the Program Files warning to name the write-access consequence, got: ${JSON.stringify(programFilesText)}`,
+      )
+    }
+    // The `set-write-dir` remedy AC2 asks to be "offered". Asserted as present rather than clicked:
+    // clicking it now genuinely threads the picked path into `StartBootstrapInput.writeDirPath`
+    // (`BootstrapWizard.tsx`, `bootstrap/job.ts`) and is covered by `job.test.ts`'s unit test
+    // instead - a click here would consume a queued `Q2L_UI_PICK_FOLDER` entry this flow still
+    // needs for its own later target re-pick, since that stub's list does not repeat until
+    // exhausted once, only its last entry does (see the stub's own doc comment).
+    await programFilesWarning
+      .getByRole('button', { name: 'Choose a different folder…' })
+      .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
-  step('assert Next stays disabled until the Program Files warning is acknowledged (AC2)')
-  if (await next.isEnabled()) {
-    throw new Error('Next was enabled with the Program Files warning unacknowledged (AC2)')
-  }
-  // `Checkbox` (`components/ui/controls.tsx`) hides its real `<input type="checkbox">` with
-  // `sr-only` and paints a `<span>`, so the click has to land on the wrapping `<label>` - the same
-  // thing a user clicks - rather than on the invisible input.
-  await page
-    .getByTestId('bootstrap-target-programfiles-acknowledge')
-    .locator('label')
-    .click({ timeout: TIMEOUT_MS })
-
-  // A real, unelevated `%ProgramFiles%` is also genuinely not writable by this test's own user
-  // account, so `computeTargetVerdict`'s independent `notWritable` fact is legitimately true here
-  // too, alongside `programFiles` - both warnings are correct at once for this exact path, and the
-  // wizard gates Next on every warning it shows (`BootstrapWizard.tsx`'s
-  // `targetWarningsAcknowledged`), not only on the one this flow originally expected.
-  const notWritableWarning = page.getByTestId('bootstrap-target-notwritable-warning')
-  if (await notWritableWarning.count()) {
-    await notWritableWarning
-      .getByTestId('bootstrap-target-notwritable-acknowledge')
+    step('assert Next stays disabled until the Program Files warning is acknowledged (AC2)')
+    if (await next.isEnabled()) {
+      throw new Error('Next was enabled with the Program Files warning unacknowledged (AC2)')
+    }
+    // `Checkbox` (`components/ui/controls.tsx`) hides its real `<input type="checkbox">` with
+    // `sr-only` and paints a `<span>`, so the click has to land on the wrapping `<label>` - the same
+    // thing a user clicks - rather than on the invisible input.
+    await page
+      .getByTestId('bootstrap-target-programfiles-acknowledge')
       .locator('label')
       .click({ timeout: TIMEOUT_MS })
-  }
 
-  if (!(await next.isEnabled())) {
-    throw new Error('Next stayed disabled after acknowledging the Program Files warning (AC2)')
+    // A real, unelevated `%ProgramFiles%` is also genuinely not writable by this test's own user
+    // account, so `computeTargetVerdict`'s independent `notWritable` fact is legitimately true here
+    // too, alongside `programFiles` - both warnings are correct at once for this exact path, and the
+    // wizard gates Next on every warning it shows (`BootstrapWizard.tsx`'s
+    // `targetWarningsAcknowledged`), not only on the one this flow originally expected.
+    const notWritableWarning = page.getByTestId('bootstrap-target-notwritable-warning')
+    if (await notWritableWarning.count()) {
+      await notWritableWarning
+        .getByTestId('bootstrap-target-notwritable-acknowledge')
+        .locator('label')
+        .click({ timeout: TIMEOUT_MS })
+    }
+
+    if (!(await next.isEnabled())) {
+      throw new Error('Next stayed disabled after acknowledging the Program Files warning (AC2)')
+    }
+    await shot('target-programfiles-warning')
   }
-  await shot('target-programfiles-warning')
 
   // --- AC3: a non-empty target lists its contents and can be continued ---------------------------
   step('pick the parent of the real fixture target (second stubbed folder pick)')
@@ -293,6 +305,9 @@ export default async function bootstrapWizard({ page, shot, step }) {
     throw new Error(
       `expected the target field to show ${JSON.stringify(parentDir)}, got ${JSON.stringify(shownPath)}`,
     )
+  }
+  if (!IS_WINDOWS && (await page.getByTestId('bootstrap-target-programfiles-warning').count())) {
+    throw new Error('a Program Files warning appeared on a platform that has no Program Files')
   }
   if (await page.getByTestId('bootstrap-target-nonempty-warning').count()) {
     throw new Error('the proposed subfolder was reported as non-empty')
@@ -482,7 +497,10 @@ export default async function bootstrapWizard({ page, shot, step }) {
   if (strays.length > 0) {
     throw new Error(`forbidden directories found under the target: ${JSON.stringify(strays)} (AC8)`)
   }
-  for (const expected of ['q2pro.exe', BOOTSTRAP_TARGET_LOOSE_FILE]) {
+  for (const expected of [
+    INSTALLED_ENGINE_FILE[process.platform === 'win32' ? 'win32' : 'linux'],
+    BOOTSTRAP_TARGET_LOOSE_FILE,
+  ]) {
     if (!tree.files.includes(expected)) {
       throw new Error(
         `expected ${expected} in the target root, found ${JSON.stringify(tree.files)}`,

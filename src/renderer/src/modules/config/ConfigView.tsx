@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CollectionPage } from '../../components/ui/CollectionPage'
 import type { ConfigProfile } from '@shared/modules/config'
 import { cn } from '../../lib/cn'
 import { useLauncher } from '../../store/useLauncher'
@@ -52,8 +53,8 @@ export function ConfigView() {
   // mount. A failed read leaves the stored list as it was.
   useEffect(() => {
     let cancelled = false
-    void loadProfiles().then(() => {
-      if (!cancelled) setListLoaded(true)
+    void loadProfiles().then((outcome) => {
+      if (!cancelled && outcome.ok && outcome.applied) setListLoaded(true)
     })
     return () => {
       cancelled = true
@@ -207,26 +208,26 @@ export function ConfigView() {
   return (
     <div
       className={cn(
-        'h-full scrollbar-gutter-stable',
-        isRawFill ? 'flex flex-col overflow-hidden' : 'overflow-y-auto',
+        'h-full',
+        screen === 'detail' && 'scrollbar-gutter-stable',
+        screen === 'detail' && (isRawFill ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'),
       )}
     >
-      <div
-        className={cn(
-          'mx-auto max-w-[92rem] px-8',
-          // `pt-2` and the detail wrapper's `space-y-1` are budgeted against the 30-visible-editor-
-          // line floor (`scripts/flows/config-header-geometry.mjs`); the list screen has no header
-          // or strip to be consistent with and keeps its own rhythm.
-          screen === 'detail'
-            ? cn('pt-2', isRawFill ? 'flex flex-1 min-h-0 flex-col pb-0' : 'pb-8')
-            : 'space-y-6 py-8',
-        )}
-      >
-        {screen === 'list' && (
+      {screen === 'list' && (
+        <CollectionPage>
           <ConfigListScreen onOpen={openProfile} onCreate={() => setShowCreate(true)} />
-        )}
+        </CollectionPage>
+      )}
 
-        {screen === 'detail' && selected && (
+      {screen === 'detail' && selected && (
+        <div
+          className={cn(
+            // The detail screen's `pt-2` and `space-y-1` are budgeted against the 30-visible-editor-
+            // line floor (`scripts/flows/config-header-geometry.mjs`).
+            'mx-auto max-w-[92rem] px-8 pt-2',
+            isRawFill ? 'flex flex-1 min-h-0 flex-col pb-0' : 'pb-8',
+          )}
+        >
           <ProfileChangesProvider profile={selected} key={selected.id}>
             <ProfileDraftProvider profile={selected}>
               {/* The raw-text draft lives next to the structured change set, not inside it: one
@@ -279,8 +280,8 @@ export function ConfigView() {
               </RawDraftProvider>
             </ProfileDraftProvider>
           </ProfileChangesProvider>
-        )}
-      </div>
+        </div>
+      )}
 
       {showCreate && (
         <CreateProfileDialog

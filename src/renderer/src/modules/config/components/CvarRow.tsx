@@ -13,30 +13,8 @@ import {
 } from '@shared/config/catalog/cvar-facts'
 import { effectiveDefaultFor, isChanged, normalizeCvarValue } from '../lib/cvar-rows'
 import { cn } from '../../../lib/cn'
-import { Input, Select } from '../../../components/ui/controls'
+import { Input, Select, Slider } from '../../../components/ui/controls'
 import { Badge, type BadgeTone } from '../../../components/ui/primitives'
-
-/**
- * Mirrors `FIELD_BASE` from `controls.tsx`. Kept local rather than exported
- * from there: `controls.tsx` is shared-component surface, and a numeric/
- * slider control is this module's own (see CLAUDE.md - a feature is a
- * module, never an edit to the shell).
- */
-const NUMERIC_FIELD =
-  'h-9 w-full rounded-sm border border-line-strong bg-void/60 px-2.5 text-sm text-ink numeric ' +
-  'placeholder:text-ink-faint focus:border-flame-600 focus:outline-none ' +
-  'transition-colors duration-[--dur-fast] disabled:opacity-50'
-
-/**
- * `NUMERIC_FIELD` with `w-full` swapped for a fixed `w-16` - the slider's numeric companion field
- * needs a narrow, non-growing width so the `<input type="range">` next to it can actually claim the
- * remaining flex space. `cn` (`lib/cn.ts`) is plain clsx with no tailwind-merge dedup, so appending
- * `w-16` after `NUMERIC_FIELD`'s own `w-full` in a className string does not override it - both
- * classes survive in the compiled CSS and `w-full` wins by stylesheet position, collapsing the range
- * input to 0px. Built from `NUMERIC_FIELD` via substring replace rather than a
- * hand-copied second literal, so the two constants cannot drift on the non-width styling.
- */
-const SLIDER_NUMERIC_FIELD = NUMERIC_FIELD.replace('w-full', 'w-16 shrink-0')
 
 const NOTE_TONE: Record<'info' | 'warning' | 'error', BadgeTone> = {
   info: 'flame',
@@ -59,9 +37,8 @@ interface RowFlag {
   text: string
 }
 
-/** Fixed dense-row grid: label · control · value (story 021; the reset column was removed in
- * story 048). */
-const ROW_GRID = 'grid-cols-[minmax(0,1fr)_250px_108px]'
+/** Fixed dense-row grid: label block · one control. Value detail lives in the label block's meta line. */
+const ROW_GRID = 'grid-cols-[minmax(0,1fr)_14rem]'
 
 export interface CvarRowProps {
   def: CvarDef
@@ -316,7 +293,13 @@ export function CvarRow({
           <span id={labelId} className="truncate text-sm text-ink">
             {t(def.labelKey)}
           </span>
-          <span className="shrink-0 font-mono text-[11px] text-ink-faint">{def.name}</span>
+          <span className="shrink-0 font-mono text-2xs text-ink-faint">{def.name}</span>
+          <span
+            className="numeric min-w-0 truncate text-2xs text-ink-faint"
+            title={absentOn !== null ? absentLabel : valueDetailTitle}
+          >
+            {absentOn !== null ? absentLabel : valueDetail}
+          </span>
           {edited && (
             // Story 0490: the left border alone is colour-only, so every unsaved row also
             // carries a shape-based glyph with its own translated `aria-label` - the border stays as
@@ -339,7 +322,7 @@ export function CvarRow({
         <p className="text-xs leading-snug text-ink-muted">{t(def.descriptionKey)}</p>
       </div>
 
-      <div className="min-w-0">
+      <div className={cn('min-w-0', isToggle && 'flex justify-end')}>
         {isToggle ? (
           <ToggleControl
             checked={normalizeCvarValue(def, currentValue) === '1'}
@@ -361,31 +344,12 @@ export function CvarRow({
         )}
       </div>
 
-      <div className="min-w-0 text-right text-xs leading-tight">
-        {absentOn !== null ? (
-          // No effective value and no default: the engine in scope never
-          // registers this cvar, so there is nothing here it would apply.
-          <div className="truncate text-ink-faint" title={absentLabel}>
-            {absentLabel}
-          </div>
-        ) : (
-          <>
-            <div className="numeric truncate text-ink" title={currentValue} data-selectable>
-              {currentValue}
-            </div>
-            <div className="numeric truncate text-ink-faint" title={valueDetailTitle}>
-              {valueDetail}
-            </div>
-          </>
-        )}
-      </div>
-
       {flags.map((flag) => (
-        <div key={flag.key} className="col-span-3 flex items-start gap-2 pt-0.5 pb-1">
+        <div key={flag.key} className="col-span-2 flex items-start gap-2 pt-0.5 pb-1">
           <Badge tone={flag.tone} className="mt-px shrink-0">
             {flag.badge}
           </Badge>
-          <p className="min-w-0 text-[11.5px] leading-snug text-ink-dim">{flag.text}</p>
+          <p className="min-w-0 text-xs leading-snug text-ink-dim">{flag.text}</p>
         </div>
       ))}
     </div>
@@ -433,7 +397,7 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
     >
       <div className="min-w-0">
         <div className="flex items-baseline gap-2">
-          <span id={labelId} className="truncate font-mono text-[13px] text-ink">
+          <span id={labelId} className="truncate font-mono text-xs text-ink">
             {name}
           </span>
           {edited && (
@@ -446,6 +410,9 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
               <PencilLine aria-hidden className="size-3" />
             </span>
           )}
+          <span className="min-w-0 truncate text-2xs text-ink-faint" title={noFacts}>
+            {noFacts}
+          </span>
         </div>
       </div>
 
@@ -453,15 +420,10 @@ export function PlainCvarRow({ name, value, edited, onChange }: PlainCvarRowProp
         <Input
           aria-labelledby={labelId}
           type="text"
+          size="sm"
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-      </div>
-
-      <div className="min-w-0 text-right text-xs leading-tight">
-        <div className="truncate text-ink-faint" title={noFacts}>
-          {noFacts}
-        </div>
       </div>
     </div>
   )
@@ -510,7 +472,7 @@ function formatRange(min: number | undefined, max: number | undefined): string {
  * (`components/ui/controls.tsx`) always renders its own label/hint row,
  * which would duplicate the row's label column here. Mirrors `Switch`'s
  * visual markup locally rather than editing the shell primitive for one
- * caller (same rationale as `NUMERIC_FIELD` above).
+ * caller (same rationale as the shared `Switch` having its own label row).
  */
 function ToggleControl({
   checked,
@@ -580,6 +542,7 @@ function CvarControl({
         id={controlId}
         aria-labelledby={labelledBy}
         options={options}
+        size="sm"
         value={displayValue}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
@@ -594,46 +557,34 @@ function CvarControl({
 
     if (def.kind === 'slider' && min !== undefined && max !== undefined) {
       return (
-        <div className="flex items-center gap-2.5">
-          <input
-            id={controlId}
-            aria-labelledby={labelledBy}
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={Number(displayValue) || min}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            className="h-1.5 min-w-0 flex-1 accent-flame-500 disabled:opacity-50"
-          />
-          <input
-            aria-label={t('config.cvar.currentValue')}
-            type="number"
-            min={min}
-            max={max}
-            step={step}
-            value={displayValue}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            className={SLIDER_NUMERIC_FIELD}
-          />
-        </div>
+        <Slider
+          id={controlId}
+          aria-labelledby={labelledBy}
+          size="sm"
+          min={min}
+          max={max}
+          step={step}
+          value={displayValue}
+          disabled={disabled}
+          onChange={onChange}
+          className="w-full"
+        />
       )
     }
 
     return (
-      <input
+      <Input
         id={controlId}
         aria-labelledby={labelledBy}
         type="number"
+        size="sm"
+        className="numeric"
         min={min}
         max={max}
         step={step}
         value={displayValue}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className={NUMERIC_FIELD}
       />
     )
   }
@@ -643,6 +594,7 @@ function CvarControl({
       id={controlId}
       aria-labelledby={labelledBy}
       type="text"
+      size="sm"
       value={displayValue}
       placeholder={effectiveDefault}
       disabled={disabled}

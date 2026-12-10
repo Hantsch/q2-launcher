@@ -1,0 +1,49 @@
+[
+  {
+    "id": "q2pro",
+    "name": "Q2PRO",
+    "license": "GPL-2.0-or-later",
+    "licenseFile": "q2pro/COPYING",
+    "sourceUrl": "https://github.com/Hantsch/q2-launcher/releases/download/v{version}/q2pro-engine-source-{version}.tar.gz",
+    "cleared": false,
+    "gatedOnClearance": false,
+    "clearedRef": "docs/licensing/integrated-player.md#l1"
+  },
+  {
+    "id": "mediabunny",
+    "name": "Mediabunny",
+    "license": "MPL-2.0",
+    "licenseFile": "mediabunny/LICENSE",
+    "sourceUrl": "https://github.com/Vanilagy/mediabunny",
+    "cleared": false,
+    "gatedOnClearance": false,
+    "clearedRef": "docs/licensing/integrated-player.md#l7"
+  },
+  {
+    "id": "aac-encoder",
+    "name": "@mediabunny/aac-encoder",
+    "license": "MPL-2.0",
+    "licenseFile": "aac-encoder/LICENSE",
+    "cleared": false,
+    "gatedOnClearance": true,
+    "clearedRef": "docs/licensing/integrated-player.md#l4"
+  },
+  {
+    "id": "aac-encoder-ffmpeg",
+    "name": "FFmpeg AAC encoder",
+    "license": "LGPL-2.1-or-later",
+    "licenseFile": "aac-encoder/COPYING.LGPLv2.1",
+    "cleared": false,
+    "gatedOnClearance": true,
+    "clearedRef": "docs/licensing/integrated-player.md#l4"
+  },
+  {
+    "id": "ffmpeg",
+    "name": "ffmpeg",
+    "license": "GPL-2.0-or-later",
+    "licenseFile": "ffmpeg/LICENSE",
+    "cleared": false,
+    "gatedOnClearance": true,
+    "clearedRef": "docs/licensing/integrated-player.md#l5"
+  }
+]

@@ -11,10 +11,11 @@ import {
   setMultiFilter,
   waitForFinishedAtChange,
 } from '../lib/servers-flow.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-quick-filters'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 
 /** Binds one loopback responder with full control over its `gamename`/`mapname`/`maxclients`/

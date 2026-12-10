@@ -8,13 +8,15 @@
 // pattern verbatim (copied, not imported - `scripts/*.mjs` never imports another flow file, same
 // discipline as that file's own header comment about not importing `src/` TypeScript).
 import { createSocket } from 'node:dgram'
+import { resize } from '../lib/harness.mjs'
 import { SERVERS_DISABLED_SOURCES, writePopulatedFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-row-markers'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 
 /** Binds one loopback responder. `extraInfoFlags` is appended verbatim to the `info`/`status`
@@ -113,7 +115,99 @@ async function assertAbsent(page, testId, label) {
   if (count > 0) throw new Error(`expected ${label} (${testId}) to be absent`)
 }
 
-export default async function serversRowMarkers({ page, step, shot }) {
+/** Row, list-scroller and detail-pane geometry in one evaluate; every rect is a plain object. */
+async function readListGeometry(page) {
+  return page.evaluate(() => {
+    const rect = (el) => {
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height }
+    }
+    const visible = (testId) => {
+      const el = document.querySelector(`[data-testid="${testId}"]`)
+      return !!el && el.getClientRects().length > 0
+    }
+    const rows = [...document.querySelectorAll('[role="button"][data-testid^="servers-row-"]')].map(
+      (el) => {
+        const address = el.getAttribute('data-testid').slice('servers-row-'.length)
+        const nameCell = el.firstElementChild
+        const addressSpan = [...el.querySelectorAll('span')].find(
+          (span) => span.textContent === address,
+        )
+        return {
+          address,
+          row: rect(el),
+          name: rect(nameCell),
+          addressSpan: rect(addressSpan),
+          copy: rect(document.querySelector(`[data-testid="servers-row-copy-${address}"]`)),
+          waiting: rect(document.querySelector(`[data-testid="servers-row-waiting-${address}"]`)),
+        }
+      },
+    )
+    const scroller = document.querySelector('[data-testid="servers-list-column"] > div:last-child')
+    const empty = document.querySelector('[data-testid="servers-detail-empty"]')
+    let pane = empty
+    while (pane && pane.tabIndex !== 0) pane = pane.parentElement
+    return {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      rows,
+      scroller: scroller && {
+        scrollWidth: scroller.scrollWidth,
+        clientWidth: scroller.clientWidth,
+      },
+      empty: rect(empty),
+      pane: rect(pane),
+      shown: {
+        rowLocation: visible('servers-row-location'),
+        rowPing: visible('servers-row-ping'),
+        sortLocation: visible('servers-sort-location'),
+        sortPing: visible('servers-sort-ping'),
+        sortMod: visible('servers-sort-mod'),
+        sortMap: visible('servers-sort-map'),
+      },
+    }
+  })
+}
+
+const intersects = (a, b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
+
+function assertListGeometry(g, where, wide) {
+  if (g.rows.length === 0) throw new Error(`${where}: no server rows`)
+  for (const r of g.rows) {
+    if (r.name.width < 128)
+      throw new Error(`${where}: ${r.address} name cell ${r.name.width}px < 128`)
+    if (!r.addressSpan || r.addressSpan.width <= 0) {
+      throw new Error(`${where}: ${r.address} address has no width`)
+    }
+    if (r.row.height < 56) throw new Error(`${where}: ${r.address} row ${r.row.height}px < 56`)
+    if (r.copy && r.waiting && intersects(r.copy, r.waiting)) {
+      throw new Error(`${where}: ${r.address} copy button overlaps the waiting marker`)
+    }
+  }
+  if (g.scroller.scrollWidth > g.scroller.clientWidth) {
+    throw new Error(
+      `${where}: list scrolls sideways (${g.scroller.scrollWidth} > ${g.scroller.clientWidth})`,
+    )
+  }
+  const { empty, pane } = g
+  if (!empty || !pane) throw new Error(`${where}: detail pane or its empty state is missing`)
+  if (Math.abs(pane.width - 320) > 1)
+    throw new Error(`${where}: detail pane ${pane.width}px, want 320`)
+  const inside = (inner, outer) =>
+    inner.x >= outer.x - 0.5 && inner.right <= outer.right + 0.5 && inner.y >= outer.y - 0.5
+  if (!inside(empty, pane) || empty.right > g.innerWidth || empty.bottom > g.innerHeight) {
+    throw new Error(`${where}: detail empty state outside the pane or window`)
+  }
+  const s = g.shown
+  const expectWide = { rowLocation: wide, rowPing: wide, sortLocation: wide, sortPing: wide }
+  for (const [key, want] of Object.entries(expectWide)) {
+    if (s[key] !== want) throw new Error(`${where}: ${key} visible=${s[key]}, want ${want}`)
+  }
+  if (!wide && (s.sortMod || s.sortMap)) throw new Error(`${where}: mod/map headers still visible`)
+}
+
+export default async function serversRowMarkers({ page, app, step, shot }) {
   step('navigate to the Servers view')
   await page.getByTestId('nav-servers').click({ timeout: TIMEOUT_MS })
   const refreshAll = page.getByTestId('servers-refresh')
@@ -180,6 +274,17 @@ export default async function serversRowMarkers({ page, step, shot }) {
   await assertAbsent(page, `servers-row-waiting-${serverB.address}`, "B's waiting marker")
   await assertAbsent(page, `servers-row-waiting-${serverC.address}`, "C's waiting marker")
   await shot('after-first-refresh')
+
+  step('every row keeps its name, address and copy button clear at 1280x800 and 940x620')
+  for (const [size, wide] of [
+    [{ width: 1280, height: 800 }, true],
+    [{ width: 940, height: 620 }, false],
+  ]) {
+    await resize(app, size)
+    const where = `${size.width}x${size.height}`
+    assertListGeometry(await readListGeometry(page), where, wide)
+  }
+  await resize(app, { width: 1280, height: 800 })
 
   step("close D's responder, then refresh again")
   await closeResponder(serverD)

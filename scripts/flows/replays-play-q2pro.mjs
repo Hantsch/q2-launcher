@@ -18,10 +18,11 @@ import {
   writeReplaysPlayFixture,
 } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-play'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Flows never reseed their fixture, so this one writes its own (like `servers-join.mjs`). */
 export async function setup() {
@@ -100,7 +101,7 @@ export default async function replaysPlayQ2pro({ page, step, shot }) {
       ? `+demo ${REPLAYS_PLAY_CTF_DEMO} +exec q2l_loop.cfg`
       : `+demo ${REPLAYS_PLAY_CTF_DEMO}`
   const trimmed = (line ?? '').trimEnd()
-  const geometryAt = trimmed.search(/ \+set vid_geometry \d+x\d+\+-?\d+\+-?\d+ /)
+  const geometryAt = trimmed.search(/ \+set vid_geometry \d+x\d+[+-]\d+[+-]\d+ /)
   const okOrder =
     trimmed.includes(
       ` +set game ctf ${head} +set q2l_session 1 +set con_notifylines 0 +set scr_chathud 1 +set in_grab 2 `,

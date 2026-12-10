@@ -51,10 +51,11 @@
 import { SERVERS_DISABLED_SOURCES, writePopulatedFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-scoped-refresh'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Generous headroom around the seeded scan budget (`timeoutMs: 500`/`retries: 0` against three
  * live, instantly-answering loopback responders) - mirrors `servers-no-scan-while-playing.mjs`'s own
  * `SCAN_SETTLE_TIMEOUT_MS`. */

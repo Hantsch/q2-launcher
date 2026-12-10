@@ -28,6 +28,7 @@ import {
 } from '@shared/ipc-schemas'
 import { inspectInstallation } from '../services/inspector'
 import { listMaps } from '../services/map-list'
+import { JOB_INSTALLATION_BUSY } from '../services/job-runner'
 import { resolveVendoredExtractor } from '../services/package-staging'
 import { detectRunners, steamUnavailableReason } from '../services/runners'
 import type { AppContext } from '../context'
@@ -46,6 +47,8 @@ export function registerInstallationsIpc(app: AppContext): void {
   })
 
   handleOutcome('installations:remove', removeInstallationInputSchema, async (input) => {
+    // The service itself stays unguarded: a bootstrap job's cancel clean-up removes its own installation.
+    if (app.jobRunner.isInstallationBusy(input.id)) return fail(JOB_INSTALLATION_BUSY)
     return app.installations.remove(input)
   })
 

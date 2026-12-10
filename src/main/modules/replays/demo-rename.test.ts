@@ -1,18 +1,7 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-  utimes,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { serializeSidecar, type SidecarFields } from '@shared/replays/sidecar'
 import type { Outcome } from '@shared/types/common'
 import { createDemoRename, type DemoRenameFs } from './demo-rename'
@@ -54,14 +43,13 @@ let root: string
 let dir: string
 
 beforeEach(async () => {
-  // Canonical: scan ids hash the realpath, and a Windows runner's tmpdir() is an 8.3 short path.
-  root = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-replays-rename-')))
+  root = await makeTempDir('q2-launcher-replays-rename-')
   dir = join(root, 'demos')
   await mkdir(dir, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 const realFs: DemoRenameFs = {
@@ -158,7 +146,7 @@ function errorKey(outcome: Outcome<unknown>): string | undefined {
   return outcome.ok ? undefined : outcome.error.key
 }
 
-describe('demo rename (story 157)', () => {
+describe('demo rename', () => {
   it('renames a demo and its sidecar', async () => {
     const t = await setup({
       'Final.dm2': 'demo',

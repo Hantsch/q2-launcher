@@ -23,8 +23,9 @@ import {
 } from '../lib/fixture.mjs'
 
 import { openAllDemos, openFolder } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 // Same regression note as `replays-zip-entries.mjs`: `pack.zip` is built/removed by this flow
 // alone, so every other flow reading the shared fixture folder stays archive-free at rest.

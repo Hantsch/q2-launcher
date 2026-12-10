@@ -13,7 +13,7 @@ created: 2026-09-27
 **Conditional story.** It is built only if the spike [[133]] ends in **no-go** for cfg polling. If
 [[133]] ends in **go**, this story is withdrawn with a note pointing at [[133]]'s recorded result.
 
-The concept (`docs/concepts/demo-browser.md` §12.3, DEMO-27) does not accept a Linux-only timeline:
+The concept (`docs/systems/demo-browser.md` §12.3, DEMO-27) does not accept a Linux-only timeline:
 Windows is ~80% of users. The fallback it names is a small native helper that attaches to the Q2PRO
 process's console (`AttachConsole` + `WriteConsoleInput`), types the launcher's commands into it and
 relays the engine's console output — at least the playback position — back to the launcher. It is a

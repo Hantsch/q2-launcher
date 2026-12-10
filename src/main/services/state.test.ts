@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -19,6 +17,7 @@ import { installTempDir } from '../../test-support/temp-dir'
 const STATE_KEYS = ['schemaVersion', 'settings', 'installations']
 
 describe('StateStore persistence', () => {
+  const dir = installTempDir('q2l-state-persist-')
   let filePath: string
   const renameSpy = vi.mocked(rename)
   const jobsSpec: StateSectionSpec<{ concurrentJobs: number }> = {
@@ -32,15 +31,12 @@ describe('StateStore persistence', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     renameSpy.mockClear()
-    filePath = join(tmpdir(), `q2-launcher-state-persist-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
   })
 
   afterEach(async () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('a burst of ten updates produces one write', async () => {
@@ -87,11 +83,12 @@ describe('StateStore persistence', () => {
 })
 
 describe('StateStore updateSlice', () => {
+  const dir = installTempDir('q2l-state-update-slice-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-update-slice-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
     await state.settle()
@@ -99,9 +96,7 @@ describe('StateStore updateSlice', () => {
   })
 
   afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
+    await state.settle()
   })
 
   it('updateSlice hands the callback the live value and keeps sibling keys', () => {
@@ -286,16 +281,6 @@ describe('StateStore sections', () => {
     const written = await readState()
     expect(Object.keys(written).filter((key) => !STATE_KEYS.includes(key))).toEqual([])
     expect(state.section(notesSpec()).get()).toEqual({ items: ['default'] })
-  })
-})
-
-describe('architecture doc', () => {
-  it('ARCHITECTURE.md states the slice-mutator rule', async () => {
-    const doc = await readFile(join(__dirname, '../../../docs/ARCHITECTURE.md'), 'utf8')
-    const section = doc.split(/^## /m).find((s) => s.startsWith('State and persistence')) ?? ''
-
-    expect(section).toContain('updateSlice')
-    expect(section).toMatch(/Never read\s+->\s+spread\s+->\s+set/)
   })
 })
 

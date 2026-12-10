@@ -24,6 +24,7 @@ import {
   vendoredExtractorExists,
   writeModsUpdateFixture,
 } from '../lib/fixture.mjs'
+import { pollUntil } from '../lib/flow-common.mjs'
 import { JOB_TIMEOUT_MS, openMods, TIMEOUT_MS } from '../lib/mods-install-flow.mjs'
 
 export const variant = 'populated'
@@ -62,15 +63,6 @@ const records = (state = readStateJson(variantUserDataDir('populated'))) => {
   )
 }
 const recordOf = (dir) => records().find((r) => r.gameDir === dir)
-async function waitUntil(fn, ms) {
-  const end = Date.now() + ms
-  while (Date.now() < end) {
-    if (await fn()) return true
-    await new Promise((r) => setTimeout(r, 200))
-  }
-  return false
-}
-
 export default async function modUpdate({ page, shot, step }) {
   step('open Mods of the fixture installation')
   await openMods(page, INSTALL_MODS_UPDATE_NAME)
@@ -120,7 +112,9 @@ export default async function modUpdate({ page, shot, step }) {
 
   step('AC3/AC4: Update opentdm (no changed files, no dialog)')
   await page.getByTestId('mods-detail-update-opentdm').click({ timeout: TIMEOUT_MS })
-  const done = await waitUntil(() => existsSync(path('opentdm/new-only.txt')), JOB_TIMEOUT_MS)
+  await pollUntil(() => existsSync(path('opentdm/new-only.txt')), 'opentdm/new-only.txt to exist', {
+    timeoutMs: JOB_TIMEOUT_MS,
+  })
   await waitForStateJson(
     variantUserDataDir('populated'),
     (state) => records(state).find((r) => r.gameDir === 'opentdm')?.version === 'v1.1.0',
@@ -130,8 +124,7 @@ export default async function modUpdate({ page, shot, step }) {
   check('no dialog was asked for', (await page.getByRole('dialog').count()) === 0)
   check(
     'gamedir holds the new version bytes',
-    done &&
-      Object.entries(modsUpdateNewOpentdmFiles).every(([n, b]) => same(bytesAt(`opentdm/${n}`), b)),
+    Object.entries(modsUpdateNewOpentdmFiles).every(([n, b]) => same(bytesAt(`opentdm/${n}`), b)),
   )
   check('old-only.txt is gone', !existsSync(path('opentdm/old-only.txt')))
   check(
@@ -147,7 +140,7 @@ export default async function modUpdate({ page, shot, step }) {
     JSON.stringify(rec),
   )
   await status('opentdm').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  await waitUntil(
+  await pollUntil(
     async () =>
       /^installed/i.test(
         (
@@ -156,7 +149,7 @@ export default async function modUpdate({ page, shot, step }) {
             .catch(() => '')
         ).trim(),
       ),
-    10_000,
+    "opentdm's status to read installed",
   )
   const installedText = await status('opentdm').innerText()
   check('the tile shows installed again', /^installed/i.test(installedText.trim()), installedText)

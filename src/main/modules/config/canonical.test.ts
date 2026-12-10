@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { ConfigProfile } from '@shared/modules/config'
 import { OWNERSHIP_MARKER, renderProfileFile, sentinelLine } from '@shared/config/render/render'
 import { pathExists } from '../../lib/fs-utils'
@@ -18,11 +18,11 @@ const HAND_WRITTEN = 'bind mouse2 "+attack"\nset name "player"\n'
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-canonical-'))
+  dir = await makeTempDir('q2-launcher-canonical-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 function profile(overrides: Partial<ConfigProfile> = {}): ConfigProfile {

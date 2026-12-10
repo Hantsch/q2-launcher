@@ -19,8 +19,9 @@
 //   dashboard-tile-<moduleId>   DashboardTile.tsx - one per placed tile, keyed by its moduleId
 import { resize, variantUserDataDir } from '../lib/harness.mjs'
 import { STATE_WRITE_GRACE_MS, readStateJson, waitForStateJson } from '../lib/state-json.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** Mirrors src/shared/modules/home.ts's `GRID_COLUMNS`/`NARROW_THRESHOLD_PX` - duplicated as a
  * literal rather than imported, the same reason every other `.mjs` script in this repo duplicates a
@@ -535,8 +536,8 @@ export default async function homeDashboardArrange({ page, app, shot, step }) {
     await shot('pointer-drop-invalid-ghost')
   })
 
-  // Mirrors en.json's `home.dashboard.status.invalidDrop`, which interpolates the pure engine's own
-  // refusal reason - the user is told WHY while still dragging (AC5), not just that it went red.
+  // The home locale's `home.dashboard.status.invalidDrop` (modules/home/locale/en.json)
+  // interpolates the pure engine's own refusal reason - the user is told WHY while still dragging (AC5).
   if (!invalidStatus.includes('cannot go there')) {
     throw new Error(
       `expected the status line to explain the refusal while dragging, got ${JSON.stringify(invalidStatus)}`,

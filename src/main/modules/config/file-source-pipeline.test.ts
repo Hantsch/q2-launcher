@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import {
   CONFIG_HANDLERS,
   type ConfigProfile,
@@ -85,7 +85,7 @@ let dir: string
 let stores: StateStore[]
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-file-source-pipeline-'))
+  dir = await makeTempDir('q2-launcher-file-source-pipeline-')
   userDataBox.current = join(dir, 'userData')
   stores = []
   await mkdir(userDataBox.current, { recursive: true })
@@ -93,7 +93,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const store of stores) await store.settle()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 function installation(overrides: Partial<Installation> = {}): Installation {
@@ -703,7 +703,7 @@ describe('a canonical file deleted outside the launcher', () => {
 // 5. AC8's one-time migration of a pre-042 profile.
 // ---------------------------------------------------------------------------
 
-describe('AC8 migration of a pre-042 profile', () => {
+describe('migration of a profile written before the file-source format', () => {
   /** A `state.json` record as it would have been before this story: no `fileHash`, no `fileSeenAt`,
    * no `dirty`, no `fileState`. */
   function pre043Record(): ConfigProfile {
@@ -857,7 +857,7 @@ describe('rebuild from the file with the sentinel id', () => {
 // 7. The whole cycle over every 042 fixture: nothing lost, fixed point holds.
 // ---------------------------------------------------------------------------
 
-describe('write -> external edit -> re-read -> render over every 042 fixture', () => {
+describe('write -> external edit -> re-read -> render over every file-source fixture', () => {
   // Story 052 D2/D3: no fixture is excluded here any more. "Keyless catalogue entry" - an entry
   // with no key whose command is exactly its catalogue default - used to render to nothing at all
   // (no alias line, no bind line, no anchor line) and was therefore listed as a named limitation

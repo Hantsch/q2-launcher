@@ -5,7 +5,8 @@
 // config-unassigned-banner / config-unassigned-assign (UnassignedProfileBanner.tsx),
 // config-profile-row (ConfigView list), the assignments popover is the `panel-raised` ancestor of an
 // installation row (AssignmentsMenu.tsx).
-const TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const BANNER_TEXT = 'No installation uses this config'
 const MARKER_TEXT = 'Not assigned'
 

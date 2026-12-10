@@ -9,7 +9,7 @@ created: 2026-09-27
 
 "Is this the full 20-minute match or a 30-second clip?" — a user deciding what to watch needs a
 demo's length in the list, and the timeline ([[165]]) needs it to draw a seek bar (concept
-`docs/concepts/demo-browser.md` §6.3, DEMO-6).
+`docs/systems/demo-browser.md` §6.3, DEMO-6).
 
 The demo header does not store a duration. Q2PRO emits 10 Hz demo frames, so duration ≈
 `svc_frame` count × 100 ms. An exact count needs decoding every message (messages carry no length of
@@ -196,7 +196,7 @@ complete }`. Never throws, every loop advances.
 
 - [x] **D4 — main streaming reader + real-fixture tests + concept.**
       Files: `src/main/lib/demo-bytes.ts` (add `readDemoDuration`; leave 136/137's functions
-      unchanged), `src/main/lib/demo-bytes.test.ts` (add a `describe` block), `docs/concepts/demo-browser.md`.
+      unchanged), `src/main/lib/demo-bytes.test.ts` (add a `describe` block), `docs/systems/demo-browser.md`.
       Mirror the gzip-sniffing stream path 136 built in `readDemoPrefix`.
       Spec: `readDemoDuration(path): Promise<FrameCountResult>` — `createReadStream` (64 KiB
       `highWaterMark`); gzip by magic `1f 8b` → pipe through `createGunzip()`; the first 4
@@ -259,7 +259,7 @@ streaming block-buffer core (`frame-count.ts`), a `.dm2` counter with a hand-por
 message sizer (`dm2-frames.ts` + writer), an `.mvd2` counter for the same core (`mvd2-frames.ts` +
 writer), a pure `m:ss`/`h:mm:ss`/`unknown` duration formatter (`duration-format.ts`), and a main-process
 streaming reader (`demo-bytes.ts`'s `readDemoDuration`) that gzip-sniffs, format-sniffs by content and
-never rejects. Concept `docs/concepts/demo-browser.md` §6.3/§17.4 rewritten as resolved.
+never rejects. Concept `docs/systems/demo-browser.md` §6.3/§17.4 rewritten as resolved.
 
 Commit message: `138: compute exact demo duration by streaming frame count`
 

@@ -91,7 +91,7 @@ export function DemoDragZone({ children, onMove }: DemoDragZoneProps) {
         {dragging !== null && (
           <div
             data-testid="replays-drag-overlay"
-            className="max-w-xs truncate rounded border border-flame-500 bg-raised px-3 py-1.5 text-xs text-ink shadow-lg"
+            className="max-w-xs truncate rounded-md border border-flame-500 bg-raised px-3 py-1.5 text-xs text-ink shadow-popover"
           >
             {dragging}
           </div>

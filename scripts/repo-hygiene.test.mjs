@@ -1,19 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
 import yaml from 'js-yaml'
 import vitestConfig from '../vitest.config.ts'
+import docsConfig from '../vitest.docs.config.ts'
 
 /**
  * Repo-wide line-ending and formatting invariants, read from the real repo (story 226): every
@@ -93,14 +86,34 @@ describe('line endings and formatting', () => {
   })
 })
 
+describe('no game data in the repo', () => {
+  test.skipIf(!IS_WORK_TREE_ROOT)('no game data pak is tracked', () => {
+    expect(git(['ls-files', '*.pak', '*.pkz']).trim()).toBe('')
+  })
+})
+
 describe('no patched dependencies', () => {
   test('no patch-package, no patches dir, engines cover markAsUncloneable', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
     expect(existsSync(fileURLToPath(new URL('../patches', import.meta.url)))).toBe(false)
     expect(pkg.scripts.postinstall).toBeUndefined()
     expect(JSON.stringify(pkg)).not.toContain('patch-package')
-    // jsdom 30 and undici 8 (dev) need Node >=22.19; CI pins 22.22.2 in .node-version (story 271).
-    expect(pkg.engines.node).toBe('>=22.22.2')
+    // Electron 43 bundles Node 24.22.1; jsdom 30 and undici 8 (dev) need >=22.19.
+    expect(pkg.engines.node).toBe('>=24.22.1')
+  })
+
+  // Measured with `ELECTRON_RUN_AS_NODE=1 npx electron -p process.versions.node`; re-measure on an Electron major bump.
+  const ELECTRON_NODE = { electronMajor: 43, node: '24.22.1' }
+
+  test('the pinned Node is the Node Electron bundles', () => {
+    const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')
+    const pkg = JSON.parse(read('package.json'))
+    const lock = JSON.parse(read('package-lock.json'))
+    const major = (version) => Number.parseInt(version.replace(/^[^\d]*/, ''), 10)
+    expect(major(lock.packages['node_modules/electron'].version)).toBe(ELECTRON_NODE.electronMajor)
+    expect(read('.node-version').trim()).toBe(ELECTRON_NODE.node)
+    expect(pkg.engines.node).toBe(`>=${ELECTRON_NODE.node}`)
+    expect(major(pkg.devDependencies['@types/node'])).toBe(major(ELECTRON_NODE.node))
   })
 })
 
@@ -124,16 +137,8 @@ describe('dependency floors', () => {
 describe('dependency automation', () => {
   const readRepo = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-  test('dependabot runs weekly with minor/patch grouped and majors separate', () => {
-    const config = yaml.load(readRepo('../.github/dependabot.yml'))
-    expect(config.version).toBe(2)
-    expect(config.updates).toHaveLength(1)
-    const [update] = config.updates
-    expect(update['package-ecosystem']).toBe('npm')
-    expect(update.schedule.interval).toBe('weekly')
-    const groups = Object.values(update.groups)
-    expect(groups.some((g) => [...g['update-types']].sort().join() === 'minor,patch')).toBe(true)
-    expect(groups.some((g) => g['update-types']?.includes('major'))).toBe(false)
+  test('dependency updates are done in the project, not by a bot', () => {
+    expect(existsSync(new URL('../.github/dependabot.yml', import.meta.url))).toBe(false)
   })
 
   test('the ci audit step blocks a PR', () => {
@@ -142,10 +147,6 @@ describe('dependency automation', () => {
     expect(audit).toBeDefined()
     expect(audit.name).toBe('Audit')
     expect(audit['continue-on-error']).toBeUndefined()
-  })
-
-  test('the roadmap carries no Vite pin follow-up', () => {
-    expect(readRepo('../docs/ROADMAP.md')).not.toContain('Vite is pinned to 7.x')
   })
 })
 
@@ -178,6 +179,61 @@ describe('test discovery', () => {
 
     expect(orphanTestFiles(paths, vitestConfig.test.include)).toEqual(['scripts/foo.test.cjs'])
   })
+
+  test.skipIf(!IS_WORK_TREE_ROOT)(
+    'every docs-lane test file runs in check:docs and not in npm test',
+    () => {
+      const docsFiles = git(['ls-files'])
+        .split('\n')
+        .filter((path) => /\.docs\.test\.[cm]?[jt]sx?$/.test(path))
+
+      for (const path of docsFiles) {
+        expect(
+          docsConfig.test.include.some((glob) => matchesGlob(path, glob)),
+          `${path} is not in the docs config include`,
+        ).toBe(true)
+        expect(
+          vitestConfig.test.exclude.some((glob) => matchesGlob(path, glob)),
+          `${path} is not excluded from the base config`,
+        ).toBe(true)
+      }
+    },
+  )
+
+  test.skipIf(!IS_WORK_TREE_ROOT)('no unit test starts the engine lane', () => {
+    const tracked = git(['ls-files']).split('\n').filter(Boolean)
+    const testFiles = tracked.filter((path) => /\.test\.[cm]?[jt]sx?$/.test(path))
+    const lane = /test-engine\.mjs|golden\/main\.mjs|engine-window\.mjs/
+
+    // This file names the lane in its own pattern.
+    const importers = testFiles.filter(
+      (path) =>
+        !path.endsWith('repo-hygiene.test.mjs') &&
+        lane.test(readFileSync(join(REPO_ROOT, path), 'utf8')),
+    )
+    expect(importers).toEqual([])
+
+    const goldenDir = join(REPO_ROOT, 'scripts/engine/golden')
+    const golden = existsSync(goldenDir)
+      ? readdirSync(goldenDir, { recursive: true }).map(
+          (f) => `scripts/engine/golden/${String(f).replaceAll('\\', '/')}`,
+        )
+      : []
+    const included = golden.filter(
+      (path) =>
+        vitestConfig.test.include.some((glob) => matchesGlob(path, glob)) &&
+        !(vitestConfig.test.exclude ?? []).some((glob) => matchesGlob(path, glob)),
+    )
+    expect(included).toEqual([])
+  })
+
+  test('check:docs fails when either the link checker or the docs lane fails', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    const script = pkg.scripts['check:docs']
+
+    expect(script).toMatch(/^node scripts\/check-docs\.mjs && .*--config vitest\.docs\.config\.ts/)
+    expect(script).not.toContain('--passWithNoTests')
+  })
 })
 
 describe('flows wait on conditions', () => {
@@ -192,8 +248,6 @@ describe('flows wait on conditions', () => {
     'scripts/flows/replays-bulk-delete.mjs',
     'scripts/flows/replays-bulk-one-selected.mjs',
     'scripts/flows/replays-demo-context-menu.mjs',
-    'scripts/flows/replays-demo-file-actions.mjs',
-    'scripts/flows/replays-detail-always-shown.mjs',
     'scripts/flows/replays-folder-drag-move.mjs',
     'scripts/flows/replays-multi-select.mjs',
     'scripts/flows/replays-name-templates.mjs',
@@ -201,6 +255,9 @@ describe('flows wait on conditions', () => {
     'scripts/flows/servers-no-scan-while-playing.mjs',
     'scripts/lib/servers-lan-flow.mjs',
   ])
+
+  // The scan module names the API it detects; it never calls it.
+  const WAIT_SCAN_MODULE = 'scripts/lib/flow-wait-scan.mjs'
 
   const filesWithFixedSleeps = (root) => {
     const found = []
@@ -212,6 +269,7 @@ describe('flows wait on conditions', () => {
         if (entry.isDirectory()) walk(rel)
         else if (
           entry.name.endsWith('.mjs') &&
+          rel !== WAIT_SCAN_MODULE &&
           readFileSync(join(root, rel), 'utf8').includes('waitForTimeout')
         ) {
           found.push(rel)
@@ -224,7 +282,7 @@ describe('flows wait on conditions', () => {
   }
 
   test('a flow with one fixed sleep is reported', () => {
-    const root = mkdtempSync(join(tmpdir(), 'sleep-ratchet-'))
+    const root = makeTempDirSync('sleep-ratchet-')
     try {
       mkdirSync(join(root, 'scripts', 'flows'), { recursive: true })
       writeFileSync(
@@ -248,5 +306,63 @@ describe('flows wait on conditions', () => {
     const sleeping = filesWithFixedSleeps(REPO_ROOT)
 
     expect(LEGACY_SLEEP_ALLOWLIST.filter((f) => !sleeping.includes(f))).toEqual([])
+  })
+})
+
+describe('one owner for the build check', () => {
+  // ensureBuild() rebuilds a missing, stale or production out/, and under ui:flows only the parent
+  // may rebuild; a script with its own existence check would skip both rules.
+  const BUILD_CHECK_OWNERS = Object.freeze(['scripts/lib/harness.mjs'])
+  const CHECKS_A_FILE = /\b(?:existsSync|statSync)\(/
+  const BUILT_OUT_PATH = /join\([^)]*'out'\s*,\s*'(?:main|renderer)'/
+
+  const scriptsCheckingTheBuild = (root) => {
+    const found = []
+    const walk = (relDir) => {
+      for (const entry of readdirSync(join(root, relDir), { withFileTypes: true })) {
+        const rel = `${relDir}/${entry.name}`
+        if (entry.isDirectory()) {
+          if (entry.name !== 'node_modules') walk(rel)
+          continue
+        }
+        if (!entry.name.endsWith('.mjs') || entry.name.endsWith('.test.mjs')) continue
+        if (BUILD_CHECK_OWNERS.includes(rel)) continue
+        const source = readFileSync(join(root, rel), 'utf8')
+        if (CHECKS_A_FILE.test(source) && BUILT_OUT_PATH.test(source)) found.push(rel)
+      }
+    }
+    walk('scripts')
+    return found.sort()
+  }
+
+  test('a script with its own out/ existence check is reported', () => {
+    const root = makeTempDirSync('build-check-owner-')
+    try {
+      mkdirSync(join(root, 'scripts', 'lib'), { recursive: true })
+      writeFileSync(
+        join(root, 'scripts', 'verify.mjs'),
+        [
+          "const MAIN_ENTRY = join(REPO_ROOT, 'out', 'main', 'index.js')",
+          'if (existsSync(MAIN_ENTRY)) run()',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(root, 'scripts', 'reference.mjs'),
+        "if (existsSync(join(REPO_ROOT, 'out', 'renderer', 'design.html'))) run()\n",
+      )
+      writeFileSync(
+        join(root, 'scripts', 'lib', 'harness.mjs'),
+        "const MAIN_ENTRY = join('out', 'main', 'index.js')\nexistsSync(MAIN_ENTRY)\n",
+      )
+
+      expect(scriptsCheckingTheBuild(root)).toEqual(['scripts/reference.mjs', 'scripts/verify.mjs'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test('only the harness checks for a built out/', () => {
+    expect(scriptsCheckingTheBuild(REPO_ROOT)).toEqual([])
   })
 })

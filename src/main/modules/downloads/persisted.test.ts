@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { access, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { DEFAULT_DOWNLOADS_SETTINGS, type DownloadFailure } from '@shared/modules/downloads'
 import type { DownloadDiagnostics } from '@shared/modules/downloads'
 import { StateStore } from '../../services/state'
@@ -13,7 +13,7 @@ import { downloadsState, parseDownloadFailures, parseDownloadsSettings } from '.
  * `parseConfigProfiles`'s "forgiving, never throws" contract - a corrupt value falls back to
  * `DEFAULT_DOWNLOADS_SETTINGS` instead of throwing.
  */
-describe('parseDownloadsSettings (story 071 D1)', () => {
+describe('parseDownloadsSettings', () => {
   it('loads defaults when the key is absent', () => {
     expect(parseDownloadsSettings(undefined)).toEqual(DEFAULT_DOWNLOADS_SETTINGS)
   })
@@ -70,7 +70,7 @@ describe('parseDownloadsSettings (story 071 D1)', () => {
 })
 
 // Story 075 D1 (AC6).
-describe('parseDownloadFailures - diagnostics (story 075 D1)', () => {
+describe('parseDownloadFailures - diagnostics', () => {
   const baseRow = {
     id: 'f1',
     jobId: 'job-1',
@@ -193,20 +193,15 @@ describe('parseDownloadFailures - diagnostics (story 075 D1)', () => {
   })
 })
 
-describe('StateStore downloads settings (story 072 D2)', () => {
+describe('StateStore downloads settings', () => {
+  const tempDir = installTempDir('q2-launcher-state-downloads-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-downloads-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('starts with the defaults', () => {
@@ -270,20 +265,15 @@ describe('StateStore downloads settings (story 072 D2)', () => {
   })
 })
 
-describe('StateStore downloadFailures (story 073 D1)', () => {
+describe('StateStore downloadFailures', () => {
+  const tempDir = installTempDir('q2-launcher-state-download-failures-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-download-failures-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   function failure(overrides: Partial<DownloadFailure> = {}): DownloadFailure {

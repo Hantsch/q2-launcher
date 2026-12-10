@@ -32,10 +32,18 @@ export function isPrivateIPv4(ip: string): boolean {
   )
 }
 
+// Constructing Intl.DisplayNames is the expensive part and a row asks for it on every render.
+const regionNames = new Map<string, Intl.DisplayNames>()
+
 /** Localised country name; the code itself when the runtime does not know it. */
 export function countryName(code: string, locale: string): string {
   try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+    let names = regionNames.get(locale)
+    if (!names) {
+      names = new Intl.DisplayNames([locale], { type: 'region' })
+      regionNames.set(locale, names)
+    }
+    return names.of(code) ?? code
   } catch {
     return code
   }

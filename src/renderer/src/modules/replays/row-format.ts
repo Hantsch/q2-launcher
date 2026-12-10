@@ -50,6 +50,10 @@ export function sidesText(
     .join(' vs ')
 }
 
+/** One formatter per locale: constructing an `Intl.DateTimeFormat` is expensive and this runs for
+ * every mounted demo row on every render. */
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
 /**
  * Formats a demo's effective date (ms since epoch) as a localised date + short time. A non-finite
  * or missing value (the "unknown" case `resolveEffectiveValues` reports as `{ value: null }`)
@@ -59,9 +63,12 @@ export function sidesText(
 export function formatDemoDate(ms: number | null | undefined, locale: string): string | null {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return null
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-      new Date(ms),
-    )
+    let formatter = dateFormatters.get(locale)
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+      dateFormatters.set(locale, formatter)
+    }
+    return formatter.format(new Date(ms))
   } catch {
     return null
   }

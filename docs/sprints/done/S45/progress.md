@@ -1,0 +1,69 @@
+- 2026-12-04 17:26:12 · 332 333 334 337 343 · refine · started
+- 2026-12-04 17:36:04 · 332 · build · started
+- 2026-12-04 17:36:24 · 332 · D1 Servers list name column · started
+- 2026-12-04 17:39:00 · 332 · D1 Servers list name column · done
+- 2026-12-04 17:39:06 · 332 · D2 Demos list name column · started
+- 2026-12-04 17:48:16 · 332 · D2 Demos list name column · done
+- 2026-12-04 17:48:16 · 332 · D3 Docs · started
+- 2026-12-04 17:49:29 · 332 · D3 Docs · done
+- 2026-12-04 17:49:29 · 332 · verify · started
+- 2026-12-04 18:25:01 · 332 · verify · blocked: 21 flows red after missing build:dev, re-running
+- 2026-12-04 18:42:07 · 332 · verify · done
+- 2026-12-04 18:42:07 · 332 · review 1 · started
+- 2026-12-04 18:43:37 · 332 · review 1 · done
+- 2026-12-04 18:43:37 · 332 · story · done
+- 2026-12-04 18:43:52 · 333 · build · started
+- 2026-12-04 18:44:19 · 333 · D1 Hero cap and kit controls · started
+- 2026-12-04 18:45:38 · 333 · D1 Hero cap and kit controls · done
+- 2026-12-04 18:45:38 · 333 · D2 Tiles fit first view · started
+- 2026-12-04 18:47:11 · 333 · D2 Tiles fit first view · done
+- 2026-12-04 18:47:21 · 333 · D3 Docs · started
+- 2026-12-04 18:47:32 · 333 · D3 Docs · done
+- 2026-12-04 18:47:32 · 333 · verify · started
+- 2026-12-04 18:54:12 · 333 · verify · blocked: i18n snapshot stale, home-first-view no-overflow red (config-profiles-tile-list scrolls), fixing
+- 2026-12-04 18:58:02 · 333 · verify · started (re-run after fixes)
+- 2026-12-04 19:11:54 · 333 · verify · done
+- 2026-12-04 19:11:54 · 333 · review 1 · started
+- 2026-12-04 19:15:01 · 333 · review 1 · done
+- 2026-12-04 19:15:07 · 333 · story · done
+- 2026-12-04 19:15:16 · 334 · build · started
+- 2026-12-04 19:15 · 334 · D1 ModsView states and frame · started
+- 2026-12-04 19:15 · 334 · D2 tile glow token and detail select · started
+- 2026-12-04 19:17 · 334 · D2 tile glow token and detail select · done
+- 2026-12-04 19:18 · 334 · D1 ModsView states and frame · done
+- 2026-12-04 19:19 · 334 · verify · started
+- 2026-12-04 19:27 · 334 · verify · running e2e slices
+- 2026-12-04 19:48 · 334 · verify · done
+- 2026-12-04 19:48 · 334 · review 1 · started
+- 2026-12-04 19:53 · 334 · review 1 · done
+- 2026-12-04 19:53 · 334 · story · done
+- 2026-12-04 19:53:32 · 337 · build · started
+- 2026-12-04 19:54 · 337 · D1 SectionHeader and SelectableRow join the kit · started
+- 2026-12-04 19:55 · 337 · D1 SectionHeader and SelectableRow join the kit · done
+- 2026-12-04 19:55 · 337 · D2 collection frame and flow · started
+- 2026-12-04 19:57 · 337 · D2 collection frame and flow · done
+- 2026-12-04 19:57 · 337 · D3 profile rows and panels · started
+- 2026-12-04 20:02 · 337 · D3 profile rows and panels · done
+- 2026-12-04 20:02 · 337 · verify · started
+- 2026-12-04 20:20 · 337 · verify · done
+- 2026-12-04 20:20 · 337 · review 1 · started
+- 2026-12-04 20:22 · 337 · review 1 · done
+- 2026-12-04 20:22:24 · 337 · story · done
+- 2026-12-04 20:22:36 · 343 · build · started
+- 2026-12-04 20:24:20 · 343 · D1 CollectionPage kit frame · started
+- 2026-12-04 20:24:21 · 343 · D2 SectionHeader already in kit (337) · done
+- 2026-12-04 20:25:48 · 343 · D1 CollectionPage kit frame · done
+- 2026-12-04 20:25:54 · 343 · D3 Downloads collection width and cache line · started
+- 2026-12-04 20:27:05 · 343 · D3 Downloads collection width and cache line · done
+- 2026-12-04 20:27:05 · 343 · D4 Assets frame, EmptyState, highlights · started
+- 2026-12-04 20:28:37 · 343 · D4 Assets frame, EmptyState, highlights · done
+- 2026-12-04 20:28:40 · 343 · verify · started
+- 2026-12-04 20:38:52 · 343 · verify · fix axe scroll region, rerun
+- 2026-12-04 20:42:39 · 343 · verify · done
+- 2026-12-04 20:42:39 · 343 · review 1 · started
+- 2026-12-04 20:44:34 · 343 · review 1 · done
+- 2026-12-04 20:44:44 · 343 · story · done
+- 2026-12-04 20:44:58 · gate · short-suites · started
+- 2026-12-04 20:45:01 · gate · e2e-all · started
+- 2026-12-04 21:24:16 · gate · verify-linux · started
+- 2026-12-05 06:17:28 · gate · attribution news-feed, downloads-tab fix check · started

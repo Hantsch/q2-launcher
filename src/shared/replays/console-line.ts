@@ -7,6 +7,7 @@
  * no electron.
  */
 import { z } from 'zod'
+import { fail, ok, type Outcome } from '../types'
 
 export const CONSOLE_LINE_MAX = 255
 
@@ -52,4 +53,18 @@ export function validateConsoleLine(raw: string): ValidateConsoleLineResult {
   const parsed = consoleLineSchema.safeParse(raw)
   if (parsed.success) return { ok: true, line: parsed.data }
   return { ok: false, reason: parsed.error.issues[0].message as ConsoleLineReason }
+}
+
+/**
+ * A console line the launcher may hand to the game: non-empty, no control characters. `"`, `;`, `$`
+ * and `//` are legal console syntax - the line only ever sits alone in its own cfg (Windows) or on
+ * stdin (Linux), never inside a quoted string.
+ */
+export function checkLine(line: string): Outcome<void> {
+  if (line.length === 0) return fail('replays.playback.error.invalidCommand')
+  for (let i = 0; i < line.length; i++) {
+    const code = line.charCodeAt(i)
+    if (code < 0x20 || code === 0x7f) return fail('replays.playback.error.invalidCommand')
+  }
+  return ok(undefined)
 }

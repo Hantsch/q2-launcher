@@ -1,9 +1,10 @@
+import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir, makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { REPLAYS_HANDLERS, REPLAYS_SIDECAR_WRITING_HANDLERS } from '@shared/modules/replays'
 import { getModuleManifest, ok } from '@shared/types'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
@@ -21,7 +22,8 @@ import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import { fail } from '@shared/types/common'
 import { WRONG_INSTALLATION } from './demo-play'
 import { discoveryHomeDir, replaysModule, scanHoldMs } from './index'
-import { replaysState } from './persisted'
+import { rememberDemoVolume, replaysState } from './persisted'
+import { SESSION_CVARS_PENDING_FILE, nodeCvarRestoreFs } from './session-cvar-restore'
 
 /** Lets a test hold `canonicalizePath` (the last await in `extraFolders.add`) open. */
 const canonicalizeGate = vi.hoisted(() => ({ wait: null as Promise<void> | null }))
@@ -151,11 +153,11 @@ describe('replays module', () => {
     let dir: string
 
     beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-index-'))
+      dir = await makeTempDir('q2-launcher-replays-index-')
     })
 
     afterEach(async () => {
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(dir)
     })
 
     // Story 160 D2: module setup sweeps leftover staged copies, fire-and-forget.
@@ -221,21 +223,22 @@ describe('replays module', () => {
   })
 
   describe('demoFolders.read handler', () => {
-    const installation = {
+    const rootDir = installTempDir('q2-launcher-demo-folders-')
+    const installation = () => ({
       id: 'a',
       name: 'a',
-      rootPath: join(tmpdir(), 'q2-launcher-demo-folders-root'),
+      rootPath: join(rootDir(), 'root'),
       gameDirs: ['baseq2'],
       engineKind: 'q2pro',
       recordedEngineKind: undefined,
       writeDirPath: undefined,
-    }
+    })
 
     async function invokeRead(installationId: string): Promise<unknown> {
       const registry = new MainModuleRegistry()
       await registry.register(
         replaysModule,
-        fakeAppContext({ state: stubState, installations: installationsOf([installation]) }),
+        fakeAppContext({ state: stubState, installations: installationsOf([installation()]) }),
       )
       return registry.invoke({
         moduleId: 'replays',
@@ -247,7 +250,7 @@ describe('replays module', () => {
     it('a known installation answers the demos folders of its game dirs', async () => {
       const outcome = (await invokeRead('a')) as { ok: boolean; value: { folders: string[] } }
       expect(outcome.ok).toBe(true)
-      expect(outcome.value.folders).toContain(join(installation.rootPath, 'baseq2', 'demos'))
+      expect(outcome.value.folders).toContain(join(installation().rootPath, 'baseq2', 'demos'))
     })
 
     it('an unknown installation id is refused with the wrong-installation key', async () => {
@@ -255,23 +258,22 @@ describe('replays module', () => {
     })
   })
 
-  describe('extraFolders.* handlers (story 142 D2)', () => {
+  describe('extraFolders.* handlers', () => {
     let filePath: string
     let state: StateStore
     let dir: string
 
+    const stateDir = installTempDir('q2-launcher-replays-index-state-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-state-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-index-extra-'))
+      dir = await makeTempDir('q2-launcher-replays-index-extra-')
     })
 
     afterEach(async () => {
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(dir)
     })
 
     it('extra folders added through the handler survive a new StateStore on the same file', async () => {
@@ -347,13 +349,15 @@ describe('replays module', () => {
    * harness as the `extraFolders.*` block above, mirroring
    * `src/main/modules/servers/index.test.ts`'s `list.*Sort` handlers block exactly.
    */
-  describe('list.*Sort handlers (story 152 D2)', () => {
+  describe('list.*Sort handlers', () => {
     let filePath: string
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-list-sort-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-list-sort-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -366,9 +370,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -409,13 +410,15 @@ describe('replays module', () => {
    * Story 153 D3: the `listFilter.read`/`listFilter.write` handlers - same real-`StateStore`
    * round-trip harness as the `list.*Sort handlers` block above.
    */
-  describe('listFilter.* handlers (story 153 D3)', () => {
+  describe('listFilter.* handlers', () => {
     let filePath: string
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-list-filter-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-list-filter-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -428,9 +431,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -479,13 +479,15 @@ describe('replays module', () => {
     })
   })
 
-  describe('modWarning.* handlers (story 182 D1)', () => {
+  describe('modWarning.* handlers', () => {
     let filePath: string
     let state: StateStore
     let registry: MainModuleRegistry
 
+    const stateDir = installTempDir('q2-launcher-replays-index-mod-warning-')
+
     beforeEach(async () => {
-      filePath = join(tmpdir(), `q2-launcher-replays-index-mod-warning-${randomUUID()}.json`)
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
       registry = new MainModuleRegistry()
@@ -500,9 +502,6 @@ describe('replays module', () => {
 
     afterEach(async () => {
       await state.settle()
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
     })
 
     function invoke(type: string, payload?: unknown): Promise<unknown> {
@@ -546,6 +545,55 @@ describe('replays module', () => {
       })
     })
 
+    it('playbackMode handlers persist the mode across a reload', async () => {
+      expect(await invoke(REPLAYS_HANDLERS.playbackModeRead)).toEqual({ ok: true, value: 'engine' })
+      expect(await invoke(REPLAYS_HANDLERS.playbackModeSet, { mode: 'integrated' })).toEqual({
+        ok: true,
+        value: 'integrated',
+      })
+
+      await state.settle()
+      const reloaded = new StateStore(filePath, { migrations: 'none' })
+      await reloaded.load()
+      expect(replaysState(reloaded).get().playbackMode).toBe('integrated')
+    })
+
+    it('playbackMode.set rejects a mode outside the enum', async () => {
+      expect(await invoke(REPLAYS_HANDLERS.playbackModeSet, { mode: 'bogus' })).toEqual({
+        ok: false,
+        error: { key: 'ipc.error.invalidPayload' },
+      })
+    })
+
+    it('HUD options persist across a reload', async () => {
+      const options = {
+        draw2d: 0,
+        chatHud: false,
+        crosshair: false,
+        demoBar: true,
+        showPause: true,
+      }
+      const stored = await invoke(REPLAYS_HANDLERS.hudOptionsSet, { mode: 'integrated', options })
+      expect(stored).toEqual({
+        ok: true,
+        value: { engine: DEFAULT_HUD_OPTIONS.engine, integrated: options },
+      })
+      expect(await invoke(REPLAYS_HANDLERS.hudOptionsRead)).toEqual(stored)
+
+      await state.settle()
+      const reloaded = new StateStore(filePath, { migrations: 'none' })
+      await reloaded.load()
+      expect(replaysState(reloaded).get().hudOptions.integrated).toEqual(options)
+    })
+
+    it('a HUD options write with an unknown field is rejected', async () => {
+      const options = { ...DEFAULT_HUD_OPTIONS.engine, bogus: 1 }
+      expect(await invoke(REPLAYS_HANDLERS.hudOptionsSet, { mode: 'engine', options })).toEqual({
+        ok: false,
+        error: { key: 'ipc.error.invalidPayload' },
+      })
+    })
+
     it('modWarning.trustMod rejects an unsafe game dir', async () => {
       for (const gameDir of ['..', '.', '', 'a/b', 'a\\b', 'C:\\x', 'x'.repeat(65), 'ctf mod']) {
         expect(await invoke(REPLAYS_HANDLERS.modWarningTrustMod, { gameDir })).toEqual({
@@ -557,23 +605,22 @@ describe('replays module', () => {
     })
   })
 
-  describe('sidecar handlers (story 146)', () => {
+  describe('sidecar handlers', () => {
     let dir: string
     let filePath: string
     let state: StateStore
 
+    const stateDir = installTempDir('q2-launcher-replays-sidecar-state-')
+
     beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-sidecar-'))
-      filePath = join(tmpdir(), `q2-launcher-replays-sidecar-state-${randomUUID()}.json`)
+      dir = await makeTempDir('q2-launcher-replays-sidecar-')
+      filePath = join(stateDir(), 'state.json')
       state = new StateStore(filePath, { migrations: 'none' })
       await state.load()
     })
 
     afterEach(async () => {
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-      await rm(filePath, { force: true })
-      await rm(`${filePath}.tmp`, { force: true })
-      await rm(`${filePath}.bak`, { force: true })
+      await removeTempDir(dir)
     })
 
     /** Polls `index.read` until the scan started by `scan.start` has produced at least one row -
@@ -615,6 +662,8 @@ describe('replays module', () => {
         launch: {
           isRunning: () => false,
           isPlaybackRunning: () => false,
+          onStateChange: () => () => undefined,
+          onBeforePlaybackRelease: () => () => undefined,
         } as unknown as AppContext['launch'],
         userDataDir: dir,
       })
@@ -671,14 +720,14 @@ describe('replays module', () => {
         // path assigns this demo a `kind: 'archive-entry'` resolved file, same as
         // `discovery.test.ts`'s "zip expansion" case.
         const extractor = resolveExtractorPath({ isPackaged: false })
-        const zipSrc = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-zip-src-'))
+        const zipSrc = await makeTempDir('q2-launcher-replays-zip-src-')
         await writeFile(join(zipSrc, 'archived.dm2'), 'archived-bytes')
         execFileSync(
           extractor.path,
           ['a', '-tzip', '-y', '-spd', '--', join(demosDir, 'pack.zip'), 'archived.dm2'],
           { cwd: zipSrc },
         )
-        await rm(zipSrc, { recursive: true, force: true })
+        await removeTempDir(zipSrc)
 
         const installation = {
           id: 'inst-1',
@@ -696,6 +745,8 @@ describe('replays module', () => {
           launch: {
             isRunning: () => false,
             isPlaybackRunning: () => false,
+            onStateChange: () => () => undefined,
+            onBeforePlaybackRelease: () => () => undefined,
           } as unknown as AppContext['launch'],
           userDataDir: dir,
         })
@@ -767,6 +818,8 @@ describe('replays module', () => {
         launch: {
           isRunning: () => false,
           isPlaybackRunning: () => false,
+          onStateChange: () => () => undefined,
+          onBeforePlaybackRelease: () => () => undefined,
         } as unknown as AppContext['launch'],
         userDataDir: dir,
       })
@@ -812,6 +865,33 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.folderRename]: { folder: { sourceKey: 'x', path: ['a'] }, name: 'b' },
         [REPLAYS_HANDLERS.demoFoldersRead]: { installationId: 'nope' },
         [REPLAYS_HANDLERS.demoPlay]: { demoId: 'nope', installationId: 'nope' },
+        [REPLAYS_HANDLERS.integratedPrepare]: { demoId: 'nope', installationId: 'nope' },
+        [REPLAYS_HANDLERS.integratedRelease]: { token: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.integratedVolumeRemember]: { percent: 40 },
+        [REPLAYS_HANDLERS.exportOpen]: { demoId: 'nope', suggestedName: 'clip.mp4' },
+        [REPLAYS_HANDLERS.exportWrite]: {
+          handle: '00000000-0000-4000-8000-000000000000',
+          position: 0,
+          bytes: new Uint8Array([1]),
+        },
+        [REPLAYS_HANDLERS.exportFinish]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportAbort]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportReveal]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportFfmpegOpen]: {
+          demoId: 'd1',
+          suggestedName: 'a.mp4',
+          fps: 60,
+          videoBps: 1,
+          audioBps: 1,
+        },
+        [REPLAYS_HANDLERS.exportFfmpegPush]: {
+          handle: '00000000-0000-4000-8000-000000000000',
+          seq: 0,
+          bytes: new Uint8Array([1]),
+        },
+        [REPLAYS_HANDLERS.exportFfmpegFinish]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportFfmpegAbort]: { handle: '00000000-0000-4000-8000-000000000000' },
+        [REPLAYS_HANDLERS.exportAudioFlags]: {},
         [REPLAYS_HANDLERS.playbackTimeline]: { kind: 'togglePause' },
         [REPLAYS_HANDLERS.playbackVolume]: { percent: 70, muted: false },
         [REPLAYS_HANDLERS.playbackConsoleSend]: { line: 'echo hi' },
@@ -823,6 +903,15 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.listSetSort]: { sort: null },
         [REPLAYS_HANDLERS.listGetFilter]: undefined,
         [REPLAYS_HANDLERS.listSetFilter]: { filter: EMPTY_DEMO_LIST_FILTER },
+        [REPLAYS_HANDLERS.playbackModeRead]: undefined,
+        [REPLAYS_HANDLERS.playbackModeSet]: { mode: 'engine' },
+        [REPLAYS_HANDLERS.hudOptionsRead]: undefined,
+        [REPLAYS_HANDLERS.hudOptionsSet]: {
+          mode: 'engine',
+          options: DEFAULT_HUD_OPTIONS.engine,
+        },
+        [REPLAYS_HANDLERS.exportOptionsRead]: undefined,
+        [REPLAYS_HANDLERS.exportOptionsWrite]: { options: EXPORT_OPTIONS_DEFAULTS },
         [REPLAYS_HANDLERS.modWarningRead]: undefined,
         [REPLAYS_HANDLERS.modWarningSetEnabled]: { enabled: true },
         [REPLAYS_HANDLERS.modWarningTrustMod]: { gameDir: 'opentdm' },
@@ -849,7 +938,7 @@ describe('replays module', () => {
     })
   })
 
-  describe('sidecar error i18n (story 146)', () => {
+  describe('sidecar error i18n', () => {
     it('sidecar error keys resolve to specific English text', () => {
       const sidecar = (en as { replays: { sidecar: { error: Record<string, string> } } }).replays
         .sidecar.error
@@ -882,15 +971,15 @@ describe('replays module', () => {
     })
   })
 
-  describe('scanHoldMs (story 151 D2)', () => {
+  describe('scanHoldMs', () => {
     let userData: string
 
     beforeEach(async () => {
-      userData = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-scan-hold-'))
+      userData = await makeTempDir('q2-launcher-replays-scan-hold-')
     })
 
     afterEach(async () => {
-      await rm(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(userData)
     })
 
     it('is 0 outside the harness, reads the file under it, and ignores garbage', async () => {
@@ -942,12 +1031,12 @@ describe('replays module lifecycle', () => {
   beforeEach(async () => {
     // The Windows channel needs no engine pipes, so a play gets as far as `playing` with a fake launch.
     restorePlatform = stubPlatform('win32')
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-lifecycle-'))
+    dir = await makeTempDir('q2-launcher-replays-lifecycle-')
   })
 
   afterEach(async () => {
     restorePlatform()
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   /** A context whose launch service and main window count the listeners still subscribed. */
@@ -958,6 +1047,7 @@ describe('replays module lifecycle', () => {
     const demosDir = join(dir, 'baseq2', 'demos')
     await mkdir(demosDir, { recursive: true })
     await writeFile(join(demosDir, 'x.dm2'), 'x')
+    await writeFile(join(dir, 'baseq2', 'pak0.pak'), 'pak')
     const state = new StateStore(join(dir, 'state.json'), { migrations: 'none' })
     await state.load()
     state.patchSettings({ activeInstallationId: 'inst-1' })
@@ -1024,7 +1114,20 @@ describe('replays module lifecycle', () => {
           installationId: 'inst-1',
         })
     }
-    return { app, live, liveCinemaAndStage, playback, launchArgs, game, exit }
+    /** The launch service reports the game of `inst-1` running under `pid`. */
+    const run = (pid: number): void => {
+      for (const listener of [...stateListeners])
+        (listener as (s: { phase: string; installationId: string; pid: number }) => void)({
+          phase: 'running',
+          installationId: 'inst-1',
+          pid,
+        })
+    }
+    /** The launcher lets go of the playback session (quit), as `releasePlaybackSession` announces it. */
+    const release = (): void => {
+      for (const listener of [...releaseListeners]) (listener as () => void)()
+    }
+    return { app, live, liveCinemaAndStage, playback, launchArgs, game, exit, run, release }
   }
 
   /** Scans, then plays the one demo, so every lazily-taken subscription is live. */
@@ -1065,8 +1168,9 @@ describe('replays module lifecycle', () => {
 
   it('registering the module twice leaves exactly one live subscription each', async () => {
     const { app, live, playback } = await countingContext()
-    // The play's own subscription plus playback-stop's, which is only taken by a stop.
-    const one = { launchState: 2, playbackRelease: 1, mainWindow: 1 }
+    // The play's own subscription plus playback-stop's, which is only taken by a stop, plus the
+    // session cvar restore's pid and release listeners.
+    const one = { launchState: 3, playbackRelease: 2, mainWindow: 1 }
     const none = { launchState: 0, playbackRelease: 0, mainWindow: 0 }
 
     const first = await registerAndPlay(app)
@@ -1139,6 +1243,78 @@ describe('replays module lifecycle', () => {
     on: () => () => undefined,
   })
 
+  it('releasing a staged session hands the engine its original stage values', async () => {
+    await mkdir(join(dir, 'baseq2'), { recursive: true })
+    await writeFile(
+      join(dir, 'baseq2', 'q2config.cfg'),
+      'seta vid_fullscreen "1"\nseta vid_geometry "1024x768+0+0"\n',
+    )
+    const { app, game, release } = await countingContext({ mainWindow: windowOn(1) })
+    const written: string[] = []
+    Object.assign(app.launch, {
+      getPlaybackSession: () => ({ write: (text: string) => written.push(text) > 0 }),
+    })
+    game.keepRunning = true
+    const registry = await registerAndPlay(app, { x: 10, y: 20, width: 640, height: 360 })
+
+    release()
+    expect(written).toHaveLength(1)
+    const [line] = written
+    expect(line.endsWith('\n')).toBe(true)
+    const commands = line.trimEnd().split('; ')
+    expect(commands).toContain('set vid_fullscreen "1"')
+    expect(commands).toContain('set vid_geometry "1024x768+0+0"')
+    // A name the config did not carry goes back to the engine's own default.
+    expect(commands).toContain('reset s_volume')
+    await registry.disposeAll()
+  })
+
+  it('releasing a staged session leaves the config and the pending record untouched', async () => {
+    const configPath = join(dir, 'baseq2', 'q2config.cfg')
+    await mkdir(join(dir, 'baseq2'), { recursive: true })
+    await writeFile(configPath, 'seta vid_fullscreen "1"\nseta vid_geometry "1024x768+0+0"\n')
+    const { app, game, release } = await countingContext({ mainWindow: windowOn(1) })
+    Object.assign(app.launch, { getPlaybackSession: () => ({ write: () => true }) })
+    game.keepRunning = true
+    const registry = await registerAndPlay(app, { x: 10, y: 20, width: 640, height: 360 })
+    const pendingPath = join(dir, SESSION_CVARS_PENDING_FILE)
+    const configBefore = await readFile(configPath, 'utf8')
+    const pendingBefore = await readFile(pendingPath, 'utf8')
+
+    release()
+
+    // The restore waits for the game to be gone; the engine still owns the file until then.
+    expect(await readFile(configPath, 'utf8')).toBe(configBefore)
+    expect(await readFile(pendingPath, 'utf8')).toBe(pendingBefore)
+    await registry.disposeAll()
+  })
+
+  it("a staged session's pending snapshot records the running game's pid", async () => {
+    const { app, game, run } = await countingContext({ mainWindow: windowOn(1) })
+    game.keepRunning = true
+    const registry = await registerAndPlay(app, { x: 10, y: 20, width: 640, height: 360 })
+    const pendingPath = join(dir, SESSION_CVARS_PENDING_FILE)
+    // Reading the file while it is replaced would fail that rename on Windows (EPERM), so the read
+    // waits for the pid write's own rename to settle.
+    const renamed: Array<Promise<void>> = []
+    const rename = nodeCvarRestoreFs.rename
+    const spy = vi.spyOn(nodeCvarRestoreFs, 'rename').mockImplementation((from, to) => {
+      const done = rename(from, to)
+      if (to === pendingPath) renamed.push(done)
+      return done
+    })
+    try {
+      run(4242)
+      await vi.waitFor(() => expect(renamed).toHaveLength(1))
+      await renamed[0]
+      const pending = JSON.parse(await readFile(pendingPath, 'utf8')) as { pid?: number }
+      expect(pending.pid).toBe(4242)
+    } finally {
+      spy.mockRestore()
+    }
+    await registry.disposeAll()
+  })
+
   it('stage geometry comes from the window snapshot and the displays service', async () => {
     const { app, launchArgs } = await countingContext({
       mainWindow: windowOn(1),
@@ -1175,6 +1351,41 @@ describe('replays module lifecycle', () => {
       await invoke(REPLAYS_HANDLERS.demoPlay, { demoId: row.id, installationId: 'inst-1' }),
     ).toEqual({ ok: true, value: { stage: null } })
     expect(launchArgs[1].join(' ')).toContain('+set s_volume 0.4 +demo')
+    await registry.disposeAll()
+  })
+
+  it('prepare answers the remembered demo volume, else 70', async () => {
+    const { app } = await countingContext()
+    const registry = await registerAndPlay(app)
+    const invoke = (type: string, payload?: unknown) =>
+      registry.invoke({ moduleId: 'replays', type, payload })
+    const listed = await invoke(REPLAYS_HANDLERS.indexRead)
+    const [row] = (listed.ok ? listed.value : []) as Array<{ id: string }>
+    const prepare = async () => {
+      const prepared = await invoke(REPLAYS_HANDLERS.integratedPrepare, {
+        demoId: row.id,
+        installationId: 'inst-1',
+      })
+      return prepared.ok ? (prepared.value as { volumePercent: number }).volumePercent : prepared
+    }
+    expect(await prepare()).toBe(70)
+    rememberDemoVolume(app.state, 25)
+    expect(await prepare()).toBe(25)
+    await registry.disposeAll()
+  })
+
+  it('volumeRemember stores the level', async () => {
+    const { app } = await countingContext()
+    const registry = new MainModuleRegistry()
+    await registry.register(replaysModule, app)
+    expect(
+      await registry.invoke({
+        moduleId: 'replays',
+        type: REPLAYS_HANDLERS.integratedVolumeRemember,
+        payload: { percent: 35 },
+      }),
+    ).toEqual(ok(undefined))
+    expect(replaysState(app.state).get().demoVolume).toBe(35)
     await registry.disposeAll()
   })
 

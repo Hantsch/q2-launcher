@@ -1,241 +1,39 @@
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en as enBundle } from '../../../renderer/src/i18n/bundle'
 import { engineKindSchema } from '@shared/schemas'
-import { replaysDemoPlaySchema, type DiscoveredDemo } from '@shared/modules/replays'
-import { ok, type Installation, type LaunchInput, type LaunchState } from '@shared/types'
-import { canonicalizePath } from '../../lib/fs-utils'
+import { replaysDemoPlaySchema } from '@shared/modules/replays'
+import { type LaunchInput } from '@shared/types'
 import { buildLaunchArgs } from '../../services/launch-plan'
 import { StateStore } from '../../services/state'
-import {
-  createDemoPlay,
-  engineIoFromSession,
-  launcherSweepDirs,
-  SESSION_RESTORE_CVARS,
-  type DemoPlayLaunch,
-} from './demo-play'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { SESSION_RESTORE_CVARS, engineIoFromSession, launcherSweepDirs } from './demo-play'
+import { notifySessionArgs } from './playback-channel/protocol'
+import { createCvarRestore } from './session-cvar-restore'
 import type { PlaybackControl } from './playback-control'
-import { stageLaunchArgs, type StageAvailability } from './stage'
 import { LAUNCHER_DIR_NAME } from './demo-staging'
 import { replaysState } from './persisted'
-import { createCvarRestore } from './session-cvar-restore'
-import { limitsFor } from '@shared/config/syntax/engine-limits'
+import {
+  BASE_DEMO,
+  CTF_DEMO,
+  ctfFiles,
+  demo,
+  fakeControl,
+  harness,
+  homeDir,
+  q2proRoot,
+  r1q2Root,
+  setupDirs,
+  siblingRoot,
+  teardownDirs,
+  tmp,
+  type Setup,
+} from './demo-play.test-helpers'
 
-/**
- * Story 159 D2: `demo.play` in main. Real temp folders on disk (containment is a realpath question,
- * so it is tested against a real filesystem), a fake launch service standing in for `LaunchService`.
- */
-
-let tmp: string
-let q2proRoot: string
-let siblingRoot: string
-let r1q2Root: string
-let homeDir: string
-
-function installation(overrides: Partial<Installation>): Installation {
-  return {
-    id: 'test',
-    name: 'Test',
-    rootPath: 'unset',
-    engineKind: 'q2pro',
-    executablePath: 'unset',
-    launchArgs: [],
-    activeGameDir: '',
-    activeMap: '',
-    source: 'manual',
-    status: 'ok',
-    checks: [],
-    gameDirs: ['baseq2', 'ctf'],
-    favorite: false,
-    sortOrder: 0,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    totalPlaytimeSeconds: 0,
-    ...overrides,
-  }
-}
-
-function demo(
-  overrides: Partial<DiscoveredDemo> & Pick<DiscoveredDemo, 'id' | 'fileName'>,
-): DiscoveredDemo {
-  return {
-    format: 'dm2',
-    gzip: false,
-    source: {
-      kind: 'installation',
-      installationId: 'q2pro-a',
-      installationName: 'Q2PRO',
-      gameDir: 'baseq2',
-    },
-    archiveEntry: null,
-    map: 'q2dm1',
-    unparsableReason: null,
-    readable: true,
-    unreadable: null,
-    gameDir: null,
-    pov: null,
-    players: [],
-    durationMs: null,
-    roster: null,
-    fileTime: { birthtimeMs: 0, mtimeMs: 0 },
-    folder: [],
-    nameFacts: null,
-    ...overrides,
-  }
-}
-
-function fakeLaunch(initiallyRunning = false) {
-  const listeners = new Set<(state: LaunchState) => void>()
-  const state = { running: initiallyRunning, exitBeforeResolve: false }
-  const unsubscribe = vi.fn()
-  const launch = {
-    isRunning: () => state.running,
-    start: vi.fn(async (input: LaunchInput) => {
-      state.running = !state.exitBeforeResolve
-      return ok<LaunchState>({
-        phase: state.running ? 'running' : 'exited',
-        installationId: input.installationId,
-      })
-    }),
-    onStateChange: vi.fn((listener: (s: LaunchState) => void) => {
-      listeners.add(listener)
-      return () => {
-        unsubscribe()
-        listeners.delete(listener)
-      }
-    }),
-  } satisfies DemoPlayLaunch
-  const emit = (next: LaunchState): void => {
-    state.running = next.phase === 'starting' || next.phase === 'running'
-    for (const listener of [...listeners]) listener(next)
-  }
-  return { launch, state, emit, unsubscribe, listenerCount: () => listeners.size }
-}
-
-interface Setup {
-  demos: DiscoveredDemo[]
-  files: Record<string, { absolutePath: string; archiveEntry: DiscoveredDemo['archiveEntry'] }>
-  active?: string
-  running?: boolean
-  /** Story 160: the staging context's platform - `linux` gives a Q2PRO installation a write dir. */
-  contextPlatform?: NodeJS.Platform
-  /** Engine of the active installation (`q2pro-a`); defaults to q2pro. */
-  activeEngine?: Installation['engineKind']
-  activeDetectedEngines?: Installation['detectedEngines']
-  /** Story 164 D4: the platform `demo.play` runs on, and an optional playback control. */
-  platform?: string
-  playback?: PlaybackControl
-  /** Story 170 D2 */
-  stageAvail?: StageAvailability
-  geometry?: string | null
-  /** Story 170 D3 */
-  cvarRestore?: {
-    snapshot: (configPath: string, options?: { wholeFile?: true }) => Promise<void>
-    restore: () => Promise<void>
-  }
-  /** Story 171 D2 */
-  onStageSession?: (start: {
-    geometry: string
-    rect: { x: number; y: number; width: number; height: number }
-  }) => () => void
-  /** The level the last demo session ended at; null when none was remembered. */
-  demoVolume?: number | null
-}
-
-function harness({
-  demos,
-  files,
-  active = 'q2pro-a',
-  running = false,
-  contextPlatform = 'win32',
-  activeEngine = 'q2pro',
-  activeDetectedEngines,
-  platform = 'win32',
-  playback,
-  stageAvail = { available: true },
-  geometry = '800x600+10+20',
-  cvarRestore,
-  onStageSession,
-  demoVolume = null,
-}: Setup) {
-  const fake = fakeLaunch(running)
-  const sessions = { begin: vi.fn(), end: vi.fn() }
-  const installations = [
-    installation({
-      id: 'q2pro-a',
-      rootPath: q2proRoot,
-      engineKind: activeEngine,
-      detectedEngines: activeDetectedEngines,
-    }),
-    installation({ id: 'q2pro-other', rootPath: siblingRoot }),
-    installation({ id: 'r1q2-b', rootPath: r1q2Root, engineKind: 'r1q2' }),
-  ]
-  const player = createDemoPlay({
-    readDemos: async () => demos,
-    resolveFile: (id) => files[id],
-    installations: () => installations,
-    activeInstallationId: () => active,
-    platform,
-    playback,
-    stageAvailability: () => stageAvail,
-    toGeometry: () => geometry,
-    cvarRestore,
-    onStageSession,
-    demoVolume: () => demoVolume,
-    launch: fake.launch,
-    sessions,
-    discoveryContext: () => ({
-      platform: contextPlatform,
-      homeDir: homeDir,
-      zipDeps: { extractorPath: join(tmp, 'no-7za.exe'), extractorExists: false },
-    }),
-  })
-  return { ...fake, sessions, installations, play: player.play }
-}
-
-const CTF_DEMO = demo({
-  id: 'ctf',
-  fileName: 'x.dm2',
-  gameDir: 'ctf',
-  source: {
-    kind: 'installation',
-    installationId: 'q2pro-a',
-    installationName: 'Q2PRO',
-    gameDir: 'ctf',
-  },
-})
-const BASE_DEMO = demo({ id: 'base', fileName: 'b.dm2' })
-
-beforeEach(async () => {
-  tmp = await canonicalizePath(await mkdtemp(join(tmpdir(), 'demo-play-')))
-  q2proRoot = join(tmp, 'Quake2')
-  siblingRoot = join(tmp, 'Quake2-other')
-  r1q2Root = join(tmp, 'R1Q2')
-  homeDir = join(tmp, 'home')
-  // `Demos` on purpose: the folder is found case-insensitively, as discovery does.
-  await mkdir(join(q2proRoot, 'ctf', 'Demos'), { recursive: true })
-  await mkdir(join(q2proRoot, 'baseq2', 'demos'), { recursive: true })
-  await mkdir(join(siblingRoot, 'baseq2', 'demos'), { recursive: true })
-  await mkdir(join(r1q2Root, 'baseq2', 'demos'), { recursive: true })
-  await writeFile(join(q2proRoot, 'ctf', 'Demos', 'x.dm2'), 'demo')
-  await writeFile(join(q2proRoot, 'baseq2', 'demos', 'b.dm2'), 'demo')
-  await writeFile(join(siblingRoot, 'baseq2', 'demos', 'evil.dm2'), 'demo')
-  await writeFile(join(r1q2Root, 'baseq2', 'demos', 'r.dm2'), 'demo')
-})
-
-afterEach(async () => {
-  await rm(tmp, { recursive: true, force: true })
-})
-
-function ctfFiles(): Setup['files'] {
-  return {
-    ctf: { absolutePath: join(q2proRoot, 'ctf', 'Demos', 'x.dm2'), archiveEntry: null },
-    base: { absolutePath: join(q2proRoot, 'baseq2', 'demos', 'b.dm2'), archiveEntry: null },
-  }
-}
+beforeEach(setupDirs)
+afterEach(teardownDirs)
 
 describe('demo.play with a mod the installation does not list', () => {
   it('is refused as a warning until the user acknowledges it, then plays', async () => {
@@ -275,6 +73,37 @@ describe('demo.play with a mod the installation does not list', () => {
   })
 })
 
+describe('demo.play with a mod game dir that does not exist', () => {
+  it('playing a demo whose mod game dir is missing is refused with a reason and stages nothing', async () => {
+    const ghost = demo({
+      id: 'ghost',
+      fileName: 'g.dm2',
+      gameDir: 'ghostmod',
+      source: {
+        kind: 'installation',
+        installationId: 'q2pro-a',
+        installationName: 'Q2PRO',
+        gameDir: 'baseq2',
+      },
+    })
+    await writeFile(join(q2proRoot, 'baseq2', 'demos', 'g.dm2'), 'demo')
+    const h = harness({
+      demos: [ghost],
+      files: {
+        ghost: { absolutePath: join(q2proRoot, 'baseq2', 'demos', 'g.dm2'), archiveEntry: null },
+      },
+    })
+
+    expect(await h.play('ghost', 'q2pro-a', { acknowledgeModMissing: true })).toEqual({
+      ok: false,
+      error: { key: 'replays.play.error.gameDirMissing', params: { mod: 'ghostmod' } },
+    })
+    expect(h.launch.start).not.toHaveBeenCalled()
+    expect(existsSync(join(q2proRoot, 'ghostmod'))).toBe(false)
+    expect(existsSync(join(q2proRoot, 'baseq2', 'demos', LAUNCHER_DIR_NAME))).toBe(false)
+  })
+})
+
 describe('demo.play with a saved mod', () => {
   it('a demo launches with its own mod when the saved mod differs', async () => {
     await mkdir(join(q2proRoot, 'opentdm', 'demos'), { recursive: true })
@@ -309,7 +138,7 @@ describe('demo.play with a saved mod', () => {
   })
 })
 
-describe('demo.play with a trusted mod (story 182 D1)', () => {
+describe('demo.play with a trusted mod', () => {
   it('a mod-missing play without acknowledgement is refused even when the mod is trusted', async () => {
     // The trust list is renderer-side convenience: main never reads it, so a stored trust entry
     // cannot turn a mod-missing play into an unacknowledged one.
@@ -354,7 +183,7 @@ describe('demo.play with a trusted mod (story 182 D1)', () => {
   })
 })
 
-describe('demo.play engine guard (story 161 D1)', () => {
+describe('demo.play engine guard', () => {
   it('an installation with neither Q2PRO nor R1Q2 never gets a demo launch', async () => {
     const others = engineKindSchema.options.filter((kind) => kind !== 'q2pro' && kind !== 'r1q2')
     expect(others.length).toBeGreaterThan(0)
@@ -477,7 +306,7 @@ describe('demo.play engine guard (story 161 D1)', () => {
   })
 })
 
-describe('demo.play (story 159 D2)', () => {
+describe('demo.play', () => {
   it('a q2pro launch is exactly +set game and +demo, never demomap', async () => {
     const h = harness({ demos: [CTF_DEMO, BASE_DEMO], files: ctfFiles() })
     const q2pro = h.installations[0]
@@ -679,7 +508,7 @@ describe('demo.play (story 159 D2)', () => {
   })
 })
 
-describe('demo.play from elsewhere (story 160 D2)', () => {
+describe('demo.play from elsewhere', () => {
   /** A demo from the sibling installation: not in place for `q2pro-a`, so it is played from a copy. */
   const ELSEWHERE = demo({
     id: 'away',
@@ -833,36 +662,7 @@ describe('demo.play from elsewhere (story 160 D2)', () => {
   })
 })
 
-function fakeControl() {
-  return {
-    prepare: vi.fn(async () => ({
-      argsBeforeDemo: ['+before'],
-      argsAfterDemo: ['+exec', 'after.cfg'],
-    })),
-    attach: vi.fn(async () => undefined),
-    cancel: vi.fn(async () => undefined),
-    send: vi.fn(),
-    currentFormat: vi.fn(() => null),
-    enterFullscreen: vi.fn(),
-    onDisplayChange: vi.fn(() => () => undefined),
-    onStateChange: vi.fn(() => () => undefined),
-    display: vi.fn(() => ({
-      fullscreen: false,
-      cinema: false,
-      speed: 1,
-      cinemaAvailability: { available: true as const },
-      stageNotice: null,
-    })),
-    emitDisplay: vi.fn(),
-    setSpeed: vi.fn(),
-    setVolume: vi.fn(),
-    takeChangedVolume: vi.fn(() => null),
-    settled: vi.fn(() => Promise.resolve()),
-    dispose: vi.fn(() => Promise.resolve()),
-  } satisfies PlaybackControl
-}
-
-describe('demo.play playback channel (story 164 D4)', () => {
+describe('demo.play playback channel', () => {
   it('channel args wrap +demo so +demo precedes +exec', async () => {
     for (const platform of ['win32', 'linux']) {
       const playback = fakeControl()
@@ -946,7 +746,7 @@ describe('demo.play playback channel (story 164 D4)', () => {
   })
 })
 
-describe('demo.play on the stage (story 170 D2)', () => {
+describe('demo.play on the stage', () => {
   const STAGE = { x: 1, y: 2, width: 640, height: 360 }
   const STAGE_ARGS = [
     '+set',
@@ -1109,7 +909,7 @@ describe('demo.play on the stage (story 170 D2)', () => {
   })
 })
 
-describe('demo.play stage cvar restore (story 170 D3)', () => {
+describe('demo.play stage cvar restore', () => {
   const STAGE = { x: 1, y: 2, width: 640, height: 360 }
   const restorer = () => ({
     snapshot: vi.fn(async () => undefined),
@@ -1211,262 +1011,131 @@ describe('demo.play stage cvar restore (story 170 D3)', () => {
   })
 })
 
-describe('demo.play session volume', () => {
-  const configPath = (): string => join(q2proRoot, 'baseq2', 'q2config.cfg')
+describe('demo.play HUD options', () => {
+  const HIDDEN = { ...DEFAULT_HUD_OPTIONS.engine, chatHud: false, crosshair: false }
   const argsOf = (h: ReturnType<typeof harness>): string[] =>
     (h.launch.start.mock.calls[0] as unknown as [LaunchInput])[0].extraArgs ?? []
-  /** The three args right before `+demo`. */
-  const beforeDemo = (h: ReturnType<typeof harness>): string[] => {
-    const args = argsOf(h)
-    const at = args.indexOf('+demo')
-    return args.slice(at - 3, at)
+  /** Index of `+set <name> <value>` on a command line, -1 when absent. */
+  const setAt = (args: readonly string[], name: string, value: string): number =>
+    args.findIndex((arg, i) => arg === '+set' && args[i + 1] === name && args[i + 2] === value)
+  const channel = () => {
+    const playback = fakeControl()
+    playback.prepare.mockImplementation(async () => ({
+      argsBeforeDemo: notifySessionArgs(),
+      argsAfterDemo: ['+exec', 'after.cfg'],
+    }))
+    return playback
   }
 
-  it('a play launches with +set s_volume at the remembered volume', async () => {
-    await writeFile(configPath(), 'seta s_volume "0.2"\n')
-    const playback = fakeControl()
-    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback, demoVolume: 40 })
-    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
-    expect(beforeDemo(h)).toEqual(['+set', 's_volume', '0.4'])
-    expect(playback.prepare).toHaveBeenCalledWith(expect.objectContaining({ volumePercent: 40 }))
-  })
-
-  it("without a remembered volume it starts at the config's s_volume, else 0.7", async () => {
-    // The engine execs its config top to bottom, so the last line is the game's own level.
-    await writeFile(configPath(), 'seta s_volume "0.2"\r\nset s_volume "0.35"\r\n')
-    const fromConfig = fakeControl()
-    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback: fromConfig })
-    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
-    expect(beforeDemo(h)).toEqual(['+set', 's_volume', '0.35'])
-    expect(fromConfig.prepare).toHaveBeenCalledWith(expect.objectContaining({ volumePercent: 35 }))
-
-    await rm(configPath())
-    const fresh = fakeControl()
-    const first = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback: fresh })
-    expect((await first.play('base', 'q2pro-a')).ok).toBe(true)
-    expect(beforeDemo(first)).toEqual(['+set', 's_volume', '0.7'])
-    expect(fresh.prepare).toHaveBeenCalledWith(expect.objectContaining({ volumePercent: 70 }))
-  })
-
-  it("s_volume's archived line is restored after the game exits (also when nothing was remembered)", async () => {
-    const elsewhere = demo({
-      id: 'away',
-      fileName: 'evil.dm2',
-      source: {
-        kind: 'installation',
-        installationId: 'q2pro-other',
-        installationName: 'Other',
-        gameDir: 'baseq2',
-      },
+  it("remembered HUD options launch as +set after the session's chat HUD line", async () => {
+    const h = harness({
+      demos: [BASE_DEMO],
+      files: ctfFiles(),
+      playback: channel(),
+      hudOptions: HIDDEN,
     })
-    const cases = [
-      {
-        path: 'in place',
-        demoId: 'base',
-        demos: [BASE_DEMO],
-        remembered: null,
-        before: 'set name "p"\nseta s_volume "0.3"\n',
-      },
-      {
-        path: 'staged copy',
-        demoId: 'away',
-        demos: [elsewhere],
-        remembered: 60,
-        before: 'set name "p"\n',
-      },
-    ]
-    for (const c of cases) {
-      await writeFile(configPath(), c.before)
-      const real = createCvarRestore({
-        names: SESSION_RESTORE_CVARS,
-        pendingPath: join(tmp, `pending-${c.demoId}.json`),
-      })
-      let restored: Promise<void> = Promise.resolve()
-      const cvarRestore = { snapshot: real.snapshot, restore: () => (restored = real.restore()) }
-      const h = harness({
-        demos: c.demos,
-        files: {
-          ...ctfFiles(),
-          away: {
-            absolutePath: join(siblingRoot, 'baseq2', 'demos', 'evil.dm2'),
-            archiveEntry: null,
-          },
-        },
-        playback: fakeControl(),
-        cvarRestore,
-        demoVolume: c.remembered,
-      })
-      expect((await h.play(c.demoId, 'q2pro-a')).ok, c.path).toBe(true)
-      // On its way out the game archives the level the user left it at.
-      await writeFile(configPath(), 'set name "p"\nseta s_volume "0.9"\n')
-      h.emit({ phase: 'exited', installationId: 'q2pro-a' })
-      await restored
-      expect(await readFile(configPath(), 'latin1'), c.path).toBe(c.before)
-    }
-  })
-})
+    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
+    const args = argsOf(h)
+    expect(setAt(args, 'crosshair', '0')).toBeGreaterThanOrEqual(0)
+    const sessionChat = setAt(args, 'scr_chathud', '1')
+    expect(sessionChat).toBeGreaterThanOrEqual(0)
+    // The engine applies +sets in order: the remembered value must be the later one.
+    expect(setAt(args, 'scr_chathud', '0')).toBeGreaterThan(sessionChat)
+    expect(setAt(args, 'scr_chathud', '0')).toBeLessThan(args.indexOf('+demo'))
 
-describe('demo.play in an R1Q2 installation', () => {
-  const STAGE = { x: 1, y: 2, width: 640, height: 360 }
-  const R1Q2_DEMO = demo({
-    id: 'r',
-    fileName: 'r.dm2',
-    protocol: 34,
-    source: {
-      kind: 'installation',
-      installationId: 'r1q2-b',
-      installationName: 'R1Q2',
-      gameDir: 'baseq2',
-    },
-  })
-  const r1q2Files = (): Setup['files'] => ({
-    ...ctfFiles(),
-    r: { absolutePath: join(r1q2Root, 'baseq2', 'demos', 'r.dm2'), archiveEntry: null },
-  })
-  const r1q2Config = (): string =>
-    join(r1q2Root, 'baseq2', limitsFor('r1q2')?.writtenConfigName ?? 'unknown')
-  const restorer = () => ({
-    snapshot: vi.fn(async (_configPath: string, _options?: { wholeFile?: true }) => undefined),
-    restore: vi.fn(async () => undefined),
-  })
-  const startOf = (h: ReturnType<typeof harness>): [LaunchInput, unknown] =>
-    h.launch.start.mock.calls[0] as unknown as [LaunchInput, unknown]
-  const ORIGINAL = Buffer.from('bind x "say hi"\r\nset name "me"', 'latin1')
-
-  it('an r1q2 demo in place launches r1q2 with exactly +demomap and the file', async () => {
-    for (const platform of ['win32', 'linux']) {
-      const h = harness({ demos: [R1Q2_DEMO], files: r1q2Files(), active: 'r1q2-b', platform })
-      expect(await h.play('r', 'r1q2-b'), platform).toEqual({ ok: true, value: { stage: null } })
-      const [input, options] = startOf(h)
-      expect(input, platform).toEqual({
-        installationId: 'r1q2-b',
-        gameDir: 'baseq2',
-        extraArgs: ['+demomap', 'r.dm2'],
-      })
-      expect(options, platform).toEqual({ demo: true })
-      expect(h.sessions.begin, platform).toHaveBeenCalledWith('r')
-    }
+    const noChannel = harness({ demos: [BASE_DEMO], files: ctfFiles(), hudOptions: HIDDEN })
+    expect((await noChannel.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(noChannel)).toEqual([
+      '+set',
+      'scr_chathud',
+      '0',
+      '+set',
+      'crosshair',
+      '0',
+      '+demo',
+      'b.dm2',
+    ])
   })
 
-  it('an r1q2 demo from elsewhere plays its staged copy with +demomap', async () => {
-    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), active: 'r1q2-b' })
-    expect((await h.play('base', 'r1q2-b')).ok).toBe(true)
-    const [input] = startOf(h)
-    const args = input.extraArgs ?? []
-    expect(args).toHaveLength(2)
-    expect(args[0]).toBe('+demomap')
-    expect(args[1]?.startsWith(`${LAUNCHER_DIR_NAME}/`)).toBe(true)
-    const copy = join(r1q2Root, 'baseq2', 'demos', args[1] ?? '')
-    expect(existsSync(copy)).toBe(true)
-    h.emit({ phase: 'exited', installationId: 'r1q2-b' })
-    await vi.waitFor(() => expect(existsSync(copy)).toBe(false))
-  })
-
-  it('an r1q2 launch carries no channel, volume or stage args and refuses the stage with the r1q2 reason', async () => {
-    for (const platform of ['win32', 'linux']) {
-      const playback = fakeControl()
-      const onStageSession = vi.fn(() => () => undefined)
-      const h = harness({
-        demos: [R1Q2_DEMO],
-        files: r1q2Files(),
-        active: 'r1q2-b',
-        platform,
-        playback,
-        onStageSession,
-        demoVolume: 40,
-      })
-      expect(await h.play('r', 'r1q2-b', { stage: STAGE }), platform).toEqual({
-        ok: true,
-        value: { stage: { ok: false, reasonKey: 'replays.stage.unavailable.r1q2' } },
-      })
-      expect(playback.prepare, platform).toHaveBeenCalledWith({
-        gameDirPath: join(r1q2Root, 'baseq2'),
-        durationMs: R1Q2_DEMO.durationMs,
-        format: 'dm2',
-        engine: 'r1q2',
-      })
-      const [input, options] = startOf(h)
-      expect(input.extraArgs, platform).toEqual(['+demomap', 'r.dm2'])
-      // Never piped: the engine-less session has nothing to read or write.
-      expect(options, platform).toEqual({ demo: true })
-      expect(playback.attach, platform).toHaveBeenCalledWith(undefined)
-      expect(onStageSession, platform).not.toHaveBeenCalled()
-    }
-  })
-
-  it('an r1q2 launch snapshots the whole config before spawn and restores it once the game ends', async () => {
-    const cvarRestore = restorer()
-    const h = harness({ demos: [R1Q2_DEMO], files: r1q2Files(), active: 'r1q2-b', cvarRestore })
-    expect((await h.play('r', 'r1q2-b')).ok).toBe(true)
-    expect(cvarRestore.snapshot.mock.calls).toEqual([[r1q2Config(), { wholeFile: true }]])
-    expect(cvarRestore.snapshot.mock.invocationCallOrder[0]).toBeLessThan(
-      h.launch.start.mock.invocationCallOrder[0] ?? 0,
-    )
-    expect(cvarRestore.restore).not.toHaveBeenCalled()
-    h.emit({ phase: 'exited', installationId: 'q2pro-other' })
-    expect(cvarRestore.restore).not.toHaveBeenCalled()
-    h.emit({ phase: 'exited', installationId: 'r1q2-b' })
-    h.emit({ phase: 'exited', installationId: 'r1q2-b' })
-    expect(cvarRestore.restore).toHaveBeenCalledTimes(1)
-  })
-
-  it('an r1q2 launch that never starts or throws still puts the config back', async () => {
-    for (const failure of ['refused', 'thrown'] as const) {
-      await writeFile(r1q2Config(), ORIGINAL)
-      const pendingPath = join(tmp, 'userData', `${failure}.pending.json`)
-      const cvarRestore = createCvarRestore({ names: [], pendingPath })
-      const h = harness({ demos: [R1Q2_DEMO], files: r1q2Files(), active: 'r1q2-b', cvarRestore })
-      h.launch.start.mockImplementationOnce(async () => {
-        // The process got far enough to rewrite its config before the launch gave up.
-        await writeFile(r1q2Config(), 'bind x "kill"\n')
-        if (failure === 'thrown') throw new Error('spawn failed')
-        return { ok: false, error: { key: 'launch.error.x' } } as never
-      })
-      if (failure === 'thrown') await expect(h.play('r', 'r1q2-b')).rejects.toThrow('spawn failed')
-      else expect((await h.play('r', 'r1q2-b')).ok, failure).toBe(false)
-      expect((await readFile(r1q2Config())).equals(ORIGINAL), failure).toBe(true)
-      expect(existsSync(pendingPath), failure).toBe(false)
-    }
-  })
-
-  it('a crashed r1q2 session puts the config back byte for byte', async () => {
-    await writeFile(r1q2Config(), ORIGINAL)
-    const pendingPath = join(tmp, 'userData', 'crash.pending.json')
-    const cvarRestore = createCvarRestore({ names: [], pendingPath })
-    const h = harness({ demos: [R1Q2_DEMO], files: r1q2Files(), active: 'r1q2-b', cvarRestore })
-    expect((await h.play('r', 'r1q2-b')).ok).toBe(true)
-    expect(existsSync(pendingPath)).toBe(true)
-    await writeFile(r1q2Config(), 'bind x "kill"\nset cl_maxfps "999"\n')
-    h.emit({ phase: 'failed', installationId: 'r1q2-b', error: { key: 'launch.error.x' } } as never)
-    await vi.waitFor(() => expect(existsSync(pendingPath)).toBe(false))
-    expect((await readFile(r1q2Config())).equals(ORIGINAL)).toBe(true)
-  })
-
-  it('a Q2PRO launch is unchanged', async () => {
-    const playback = fakeControl()
-    const cvarRestore = restorer()
-    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback, cvarRestore })
-    expect((await h.play('base', 'q2pro-a', { stage: STAGE })).ok).toBe(true)
-    expect(playback.prepare).toHaveBeenCalledWith({
-      gameDirPath: join(q2proRoot, 'baseq2'),
-      durationMs: BASE_DEMO.durationMs,
-      format: 'dm2',
-      volumePercent: 70,
-    })
-    const [input, options] = startOf(h)
-    expect(input.extraArgs).toEqual([
+  it('default HUD options add nothing to the command line', async () => {
+    const h = harness({ demos: [BASE_DEMO], files: ctfFiles(), playback: fakeControl() })
+    expect((await h.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(h)).toEqual([
       '+before',
       '+set',
       's_volume',
       '0.7',
-      ...stageLaunchArgs('800x600+10+20'),
       '+demo',
       'b.dm2',
       '+exec',
       'after.cfg',
     ])
-    expect(options).toEqual({ demo: true })
-    // Line-wise: the snapshot carries no whole-file option.
-    expect(cvarRestore.snapshot.mock.calls).toEqual([[join(q2proRoot, 'baseq2', 'q2config.cfg')]])
+
+    const noChannel = harness({ demos: [BASE_DEMO], files: ctfFiles() })
+    expect((await noChannel.play('base', 'q2pro-a')).ok).toBe(true)
+    expect(argsOf(noChannel)).toEqual(['+demo', 'b.dm2'])
+  })
+
+  it('an R1Q2 launch carries no HUD args', async () => {
+    for (const playback of [fakeControl(), undefined]) {
+      const h = harness({
+        demos: [BASE_DEMO],
+        files: ctfFiles(),
+        active: 'r1q2-b',
+        playback,
+        hudOptions: { ...HIDDEN, draw2d: 0, demoBar: false },
+      })
+      expect((await h.play('base', 'r1q2-b')).ok).toBe(true)
+      const args = argsOf(h)
+      expect(args[0]).toBe('+demomap')
+      expect(args).not.toContain('+set')
+    }
+  })
+
+  it("an engine session restores the HUD cvars it changed to the config's earlier values", async () => {
+    expect(SESSION_RESTORE_CVARS).toEqual(
+      expect.arrayContaining(['scr_draw2d', 'crosshair', 'scr_demobar', 'scr_showpause']),
+    )
+    expect(new Set(SESSION_RESTORE_CVARS).size).toBe(SESSION_RESTORE_CVARS.length)
+
+    const configPath = join(q2proRoot, 'baseq2', 'q2config.cfg')
+    const before = 'set name "p"\nseta crosshair "3"\nseta scr_chathud "1"\n'
+    for (const playback of [channel(), undefined]) {
+      const label = playback ? 'channel' : 'no channel'
+      await writeFile(configPath, before)
+      const real = createCvarRestore({
+        names: SESSION_RESTORE_CVARS,
+        pendingPath: join(tmp, `pending-hud-${label}.json`),
+      })
+      let restored: Promise<void> = Promise.resolve()
+      const snapshot = vi.fn(real.snapshot)
+      const cvarRestore = { snapshot, restore: () => (restored = real.restore()) }
+      const h = harness({
+        demos: [BASE_DEMO],
+        files: ctfFiles(),
+        playback,
+        cvarRestore,
+        hudOptions: {
+          draw2d: 0,
+          chatHud: false,
+          crosshair: false,
+          demoBar: false,
+          showPause: false,
+        },
+      })
+      expect((await h.play('base', 'q2pro-a')).ok, label).toBe(true)
+      expect(snapshot.mock.invocationCallOrder[0], label).toBeLessThan(
+        h.launch.start.mock.invocationCallOrder[0] ?? 0,
+      )
+      // On its way out the game archives the session's HUD values.
+      await writeFile(
+        configPath,
+        'set name "p"\nseta crosshair "0"\nseta scr_chathud "0"\nseta scr_draw2d "0"\n' +
+          'seta scr_demobar "0"\nseta scr_showpause "0"\n',
+      )
+      h.emit({ phase: 'exited', installationId: 'q2pro-a' })
+      await restored
+      expect(await readFile(configPath, 'latin1'), label).toBe(before)
+    }
   })
 })

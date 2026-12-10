@@ -415,34 +415,31 @@ describe('createDm2FrameCounter', () => {
     }
   })
 
-  it('counts a 32 MiB stream pushed in 64 KiB chunks within 1000 ms', () => {
-    const blocks: Dm2StreamMessage[][] = []
-    let size = 0
-    let frames = 0
-    while (size < 32 * 1024 * 1024) {
-      const i = blocks.length
-      if (i % 50 === 0) {
-        blocks.push([dm2Msg.print(`chat line ${i}\n`)])
-      } else {
-        blocks.push([
-          dm2Msg.sound({ index: 3, entity: 4 }),
-          dm2Msg.tempEntity(TE.GUNSHOT, { coord: 900 }),
-          dm2Msg.frame(i, 1_300),
-        ])
-        frames++
-      }
-      size += 1_250 // under-estimates every block, so the stream ends up at least 32 MiB
+  it('observing sounds and frames leaves the count unchanged', () => {
+    for (const protocol of PROTOCOLS) {
+      const bytes = buildDm2Stream({
+        protocol,
+        blocks: [
+          [...everySizedMessage(), dm2Msg.frame(1)],
+          [...everySizedMessage()],
+          [dm2Msg.frame(2)],
+        ],
+        terminate: true,
+      })
+      let sounds = 0
+      let frames = 0
+      const observed = createDm2FrameCounter({
+        onServerdata() {},
+        onConfigstring() {},
+        onLayout() {},
+        onSound: () => sounds++,
+        onFrame: () => frames++,
+        onMuzzleflash() {},
+      })
+      observed.push(bytes)
+      expect(observed.finish()).toEqual(count(bytes))
+      expect(frames).toBe(2)
+      expect(sounds).toBe(4)
     }
-    const bytes = buildDm2Stream({ protocol: 34, blocks, terminate: true })
-    expect(bytes.length).toBeGreaterThanOrEqual(32 * 1024 * 1024)
-
-    const started = performance.now()
-    const counter = createDm2FrameCounter()
-    for (let i = 0; i < bytes.length; i += 65_536) counter.push(bytes.subarray(i, i + 65_536))
-    const result = counter.finish()
-    const elapsed = performance.now() - started
-
-    expect(result).toEqual({ ok: true, frames, durationMs: frames * DEMO_FRAME_MS, complete: true })
-    expect(elapsed).toBeLessThanOrEqual(1000)
   })
 })

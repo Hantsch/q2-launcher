@@ -1,0 +1,89 @@
+- 2026-12-09 09:59 · refine · 338 348 349 350 342 339 340 · started
+- 2026-12-09 10:06 · refine · 338 348 349 350 342 339 340 · done
+- 2026-12-09 10:06 · 338 · build · started
+- 2026-12-09 10:06 · 338 · D1 modal initial focus · started
+- 2026-12-09 10:07 · 338 · D1 modal initial focus · done
+- 2026-12-09 10:07 · 338 · D2 flow destructive-confirm-focus · started
+- 2026-12-09 10:09 · 338 · D2 flow destructive-confirm-focus · done
+- 2026-12-09 10:09 · 338 · verify · started
+- 2026-12-09 10:10 · 338 · verify · done
+- 2026-12-09 10:10 · 338 · review 1 · started
+- 2026-12-09 10:12 · 338 · review 1 · done
+- 2026-12-09 10:12 · 338 · story · done
+- 2026-12-09 10:12 · 348 · build · started
+- 2026-12-09 10:12 · 348 · D1 flow wait budget · started
+- 2026-12-09 10:13 · 348 · D1 flow wait budget · done
+- 2026-12-09 10:13 · 348 · D2 migrate 8s waits · started
+- 2026-12-09 10:15 · 348 · D2 migrate 8s waits · done
+- 2026-12-09 10:15 · 348 · D3 flow wait scan · started
+- 2026-12-09 10:19 · 348 · D3 flow wait scan · done
+- 2026-12-09 10:19 · 348 · verify · started
+- 2026-12-09 10:24 · 348 · verify · blocked: repo-hygiene fixed-sleep scan flags flow-wait-scan.mjs, format:check red; fixing
+- 2026-12-09 10:26 · 348 · verify · started (re-run: hygiene fix, 8 flow slices)
+- 2026-12-09 10:34 · 348 · verify · blocked: AC4 flow lane unobservable (180s call cap), see story
+- 2026-12-09 10:34 · 348 · story · blocked: AC4 flow lane unobserved
+- 2026-12-09 10:35 · 350 · build · started
+- 2026-12-09 10:35 · 350 · D1 run lock library · started
+- 2026-12-09 10:41 · 350 · D1 run lock library · done
+- 2026-12-09 10:41 · 350 · D2 wiring, entry test, docs · started
+- 2026-12-09 10:42 · 350 · D2 wiring, entry test, docs · done
+- 2026-12-09 10:42 · 350 · D1 fix waiter owner race · started
+- 2026-12-09 10:43 · 350 · D1 fix waiter owner race · done
+- 2026-12-09 10:43 · 350 · verify · started
+- 2026-12-09 10:46 · 350 · verify · blocked: check:runner wait-scan, test-kit temp dirs, format
+- 2026-12-09 10:46 · 350 · D3 fix runner checks · started
+- 2026-12-09 10:49 · 350 · D3 fix runner checks · done
+- 2026-12-09 10:49 · 350 · verify · done
+- 2026-12-09 10:49 · 350 · review 1 · started
+- 2026-12-09 10:51 · 350 · review 1 · done
+- 2026-12-09 10:51 · 350 · story · done
+- 2026-12-09 10:51 · 342 · build · started
+- 2026-12-09 10:51 · 342 · D1 ChoiceCard kit part · started
+- 2026-12-09 10:53 · 342 · D1 ChoiceCard kit part · done
+- 2026-12-09 10:53 · 342 · D2 remove + icon picker · started
+- 2026-12-09 10:55 · 342 · D2 remove + icon picker · done
+- 2026-12-09 10:55 · 342 · D3 bootstrap + retail upgrade · started
+- 2026-12-09 10:58 · 342 · D3 bootstrap + retail upgrade · done
+- 2026-12-09 10:58 · 342 · verify · started
+- 2026-12-09 11:05 · 342 · verify · done
+- 2026-12-09 11:05 · 342 · review 1 · started
+- 2026-12-09 11:06 · 342 · review 1 · done
+- 2026-12-09 11:06 · 342 · review 1 fixes · started
+- 2026-12-09 11:09 · 342 · review 1 fixes · done
+- 2026-12-09 11:09 · 342 · verify 2 · started
+- 2026-12-09 11:13 · 342 · verify 2 · done
+- 2026-12-09 11:13 · 342 · story · done
+- 2026-12-09 11:13 · 339 · build · started
+- 2026-12-09 11:14 · 339 · D1 SegmentedControl tab look · started
+- 2026-12-09 11:16 · 339 · D1 SegmentedControl tab look · done
+- 2026-12-09 11:16 · 339 · D2 flame-fill flow steps · started
+- 2026-12-09 11:17 · 339 · D2 flame-fill flow steps · done
+- 2026-12-09 11:17 · 339 · verify · started
+- 2026-12-09 11:18 · 339 · verify · done
+- 2026-12-09 11:18 · 339 · review 1 · started
+- 2026-12-09 11:20 · 339 · review 1 · done
+- 2026-12-09 11:20 · 339 · story · done
+- 2026-12-09 11:20 · 340 · build · started
+- 2026-12-09 11:20 · 340 · D1 Kit Slider + danger menu item · started
+- 2026-12-09 11:24 · 340 · D1 Kit Slider + danger menu item · done
+- 2026-12-09 11:24 · 340 · D2 Cvar rows · started
+- 2026-12-09 11:32 · 340 · D2 Cvar rows · done
+- 2026-12-09 11:32 · 340 · D3 Settings tab panel · started
+- 2026-12-09 11:37 · 340 · D3 Settings tab panel · done
+- 2026-12-09 11:37 · 340 · D4 Controls row menu · started
+- 2026-12-09 11:42 · 340 · D4 Controls row menu · done
+- 2026-12-09 11:42 · 340 · D5 Bound slot look · started
+- 2026-12-09 11:45 · 340 · D5 Bound slot look · done
+- 2026-12-09 11:45 · 340 · verify · started
+- 2026-12-09 11:50 · 340 · verify · blocked: design-scan SettingsTab:749, flow-select areas row 22
+- 2026-12-09 11:51 · 340 · verify · done
+- 2026-12-09 11:51 · 340 · review 1 · started
+- 2026-12-09 11:55 · 340 · review 1 · done
+- 2026-12-09 11:55 · 340 · story · done
+- 2026-12-09 11:56 · gate · check:runner · started
+- 2026-12-09 11:59 · gate · check:runner · done
+- 2026-12-09 11:59 · gate · e2e-all · started
+- 2026-12-09 11:59 · gate · e2e-all · started
+- 2026-12-09 12:26 · gate · e2e-all · done · 203/206, custom-action-row red
+- 2026-12-09 12:26 · 340 · gate fix · started
+- 2026-12-09 12:28 · 340 · gate fix · done

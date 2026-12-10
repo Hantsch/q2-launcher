@@ -9,7 +9,6 @@ import {
   buildEnterFullscreenLines,
   buildLoopCfg,
   buildStopFile,
-  checkLine,
   encodeControlCommand,
   LOOP_WAIT_FRAMES,
   linuxLaunchArgs,
@@ -122,27 +121,6 @@ describe('parseDemoPos', () => {
   it('rejects garbage', () => {
     for (const bad of ['', 'abc', '1', '1:2.4', '1:02', '1:02.', '::'])
       expect(parseDemoPos(bad)).toBeNull()
-  })
-})
-
-describe('checkLine', () => {
-  it('accepts console commands', () => {
-    for (const l of ['seek +10', 'seek 50%', 'cmd chase 3', 'pause; timescale 2'])
-      expect(checkLine(l).ok).toBe(true)
-  })
-  it('accepts quotes, semicolons and dollar signs as legal console syntax', () => {
-    for (const l of ['say "x"', 'bind x "+attack"', 'echo a; echo b', 'echo $cl_demopos // c']) {
-      expect(checkLine(l)).toEqual({ ok: true, value: undefined })
-    }
-  })
-
-  it('rejects empty, newlines and control characters', () => {
-    for (const l of ['', 'a\nb', 'a\rb', '\u0007', 'a\u007fb']) {
-      expect(checkLine(l)).toEqual({
-        ok: false,
-        error: { key: 'replays.playback.error.invalidCommand' },
-      })
-    }
   })
 })
 

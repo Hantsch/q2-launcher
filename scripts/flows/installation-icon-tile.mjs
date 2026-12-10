@@ -1,4 +1,5 @@
 import { libraryCard, railTile } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 // Story 067 D5 acceptance flow: the rail, library card and action bar all show a real icon once
 // one is set on an installation, an iconless installation keeps its two-letter code tile, the
 // icon adds no accessible-name change (AC8), and no icon at all never touches IPC (AC9).
@@ -39,7 +40,7 @@ import { libraryCard, railTile } from '../lib/flow-common.mjs'
 // reach: an iconless installation's tile renders pixel-for-pixel as its code tile, no `<img>`, no
 // layout placeholder, on the real built app.
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const SHIPPED_NAME = 'Fixture Favorite Install'
 const CUSTOM_NAME = 'Fixture WriteDir Install'

@@ -6,7 +6,9 @@ import type { DownloadFailure } from '@shared/modules/downloads'
 import { useLauncher } from '../../store/useLauncher'
 import { useModuleMutation, useModuleQuery } from '../../lib/useModuleQuery'
 import { formatBytes } from '../../lib/format'
-import { EmptyState, KeyValue, Panel, SectionLabel } from '../../components/ui/primitives'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { CollectionPage } from '../../components/ui/CollectionPage'
+import { EmptyState, KeyValue, Panel, SectionLabel, Skeleton } from '../../components/ui/primitives'
 import {
   dismissDownloadFailure,
   getArchiveCacheStatus,
@@ -50,10 +52,14 @@ export function DownloadsView() {
   const [fadingIds, setFadingIds] = useState<ReadonlySet<string>>(new Set())
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set())
 
-  // the failure log has no push channel - it is refetched on mount and whenever the `jobs`
-  // store slice changes, since a failure always coincides with a `jobs:changed` broadcast
-  // (Decisions (Sprint)).
-  const failuresQuery = useModuleQuery(getDownloadFailures, { deps: [jobs] })
+  // the failure log has no push channel - it is refetched on mount and whenever the set of
+  // failed jobs changes: a failure always coincides with a job turning `failed`, while the
+  // `jobs` slice itself changes identity on every progress tick (Decisions (Sprint)).
+  const failedJobIds = jobs
+    .filter((job) => job.status === 'failed')
+    .map((job) => job.id)
+    .join(',')
+  const failuresQuery = useModuleQuery(getDownloadFailures, { deps: [failedJobIds] })
   const failures: DownloadFailure[] = failuresQuery.data ?? []
   const { setData: setFailures } = failuresQuery
   const dismissMutation = useModuleMutation(dismissDownloadFailure)
@@ -127,62 +133,82 @@ export function DownloadsView() {
   const dismissedFailures = failures.filter((failure) => failure.dismissedAt)
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-gutter-stable">
-      <div className="mx-auto max-w-3xl space-y-4 p-6">
-        <header className="space-y-1">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.downloads')}
-          </h1>
-          <p className="text-xs text-ink-muted">{t('module.downloads.description')}</p>
-        </header>
+    <CollectionPage>
+      <PageHeader
+        title={t('common.label.downloads')}
+        subtitle={t('module.downloads.description')}
+      />
 
-        <Panel className="space-y-2 p-4">
-          <SectionLabel>{t('downloads.cache.title')}</SectionLabel>
-          <KeyValue label={t('common.label.size')}>
-            {cacheStatus
-              ? t('module.downloads.settings.cacheSize.value', {
-                  size: formatBytes(cacheStatus.totalBytes),
-                  count: cacheStatus.itemCount,
-                })
-              : '-'}
-          </KeyValue>
-        </Panel>
-
-        <div className="space-y-2">
-          <SectionLabel>{t('downloads.jobs.title')}</SectionLabel>
-          {visibleJobs.length === 0 ? (
-            <Panel>
-              <EmptyState
-                icon={<Download className="size-6" />}
-                title={t('downloads.jobs.empty.title')}
-                body={t('downloads.jobs.empty.body')}
-              />
-            </Panel>
+      <Panel className="space-y-2 p-4">
+        <SectionLabel>{t('downloads.cache.title')}</SectionLabel>
+        <KeyValue label={t('common.label.size')}>
+          {cacheStatus ? (
+            t('downloads.cache.value', {
+              size: formatBytes(cacheStatus.totalBytes),
+              count: cacheStatus.itemCount,
+            })
+          ) : cacheQuery.state === 'error' ? (
+            t('downloads.cache.unreadable')
           ) : (
+            <Skeleton className="inline-block h-3 w-28" />
+          )}
+        </KeyValue>
+      </Panel>
+
+      <div className="space-y-2">
+        <SectionLabel>{t('downloads.jobs.title')}</SectionLabel>
+        {visibleJobs.length === 0 ? (
+          <Panel>
+            <EmptyState
+              icon={<Download className="size-6" />}
+              title={t('downloads.jobs.empty.title')}
+              body={t('downloads.jobs.empty.body')}
+            />
+          </Panel>
+        ) : (
+          <ul className="space-y-2">
+            {visibleJobs.map((job) => (
+              <li key={job.id}>
+                <JobRow
+                  job={job}
+                  fading={fadingIds.has(job.id)}
+                  onCancel={(jobId) => void cancelJob(jobId)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {failures.length > 0 && (
+        <div className="space-y-2">
+          <SectionLabel>{t('downloads.failures.title')}</SectionLabel>
+          {undismissedFailures.length > 0 && (
             <ul className="space-y-2">
-              {visibleJobs.map((job) => (
-                <li key={job.id}>
-                  <JobRow
-                    job={job}
-                    fading={fadingIds.has(job.id)}
-                    onCancel={(jobId) => void cancelJob(jobId)}
+              {undismissedFailures.map((failure) => (
+                <li key={failure.id}>
+                  <FailureLogEntry
+                    failure={failure}
+                    dismissed={false}
+                    onDismiss={handleDismissFailure}
+                    onRestore={handleRestoreFailure}
+                    appInfo={appInfo}
                   />
                 </li>
               ))}
             </ul>
           )}
-        </div>
-
-        {failures.length > 0 && (
-          <div className="space-y-2">
-            <SectionLabel>{t('downloads.failures.title')}</SectionLabel>
-            {undismissedFailures.length > 0 && (
-              <ul className="space-y-2">
-                {undismissedFailures.map((failure) => (
+          {dismissedFailures.length > 0 && (
+            <details className="group rounded-md border border-line">
+              <summary className="stencil cursor-pointer list-none px-3 py-2 select-none">
+                {t('downloads.failures.dismissed.summary', { count: dismissedFailures.length })}
+              </summary>
+              <ul className="space-y-2 p-3 pt-0">
+                {dismissedFailures.map((failure) => (
                   <li key={failure.id}>
                     <FailureLogEntry
                       failure={failure}
-                      dismissed={false}
+                      dismissed
                       onDismiss={handleDismissFailure}
                       onRestore={handleRestoreFailure}
                       appInfo={appInfo}
@@ -190,30 +216,10 @@ export function DownloadsView() {
                   </li>
                 ))}
               </ul>
-            )}
-            {dismissedFailures.length > 0 && (
-              <details className="group rounded-md border border-line">
-                <summary className="stencil cursor-pointer list-none px-3 py-2 select-none">
-                  {t('downloads.failures.dismissed.summary', { count: dismissedFailures.length })}
-                </summary>
-                <ul className="space-y-2 p-3 pt-0">
-                  {dismissedFailures.map((failure) => (
-                    <li key={failure.id}>
-                      <FailureLogEntry
-                        failure={failure}
-                        dismissed
-                        onDismiss={handleDismissFailure}
-                        onRestore={handleRestoreFailure}
-                        appInfo={appInfo}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+            </details>
+          )}
+        </div>
+      )}
+    </CollectionPage>
   )
 }

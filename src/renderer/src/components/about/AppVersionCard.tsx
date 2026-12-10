@@ -26,7 +26,7 @@ export function AppVersionCard({ className, ...rest }: HTMLAttributes<HTMLDivEle
       <div className="space-y-1">
         <SectionLabel>{t('settings.about.currentVersion')}</SectionLabel>
         <p className="flex items-baseline gap-2 text-ink">
-          <span className="font-display text-lg tracking-[0.06em] uppercase">{t('app.name')}</span>
+          <span className="font-display text-lg tracking-title uppercase">{t('app.name')}</span>
           <span
             className="numeric text-2xl font-medium"
             data-testid="settings-version-number"

@@ -4,6 +4,7 @@
 // Fixture: `writeServersLanFixture()` - favourite (stub A), manual (dead) and the stub http-list
 // source (stub B). The LAN target is a responder in none of those, listed TWICE in
 // `Q2L_UI_LAN_TARGETS` (harness-only, replaces interface enumeration) to prove de-duplication.
+import { flameFilledCount } from '../lib/flame-fill.mjs'
 import { SERVERS_MANUAL_SERVER_ADDRESS, writeServersLanFixture } from '../lib/fixture.mjs'
 import {
   ONLINE_RESPONDERS,
@@ -57,6 +58,14 @@ export default async function serversLanMode({ page, step, shot }) {
 
   step('AC1: the browser opens on Online')
   await assertMode(page, 'online')
+
+  step('the page header has no flame-filled control; PLAY is the one flame action')
+  const flameCount = await flameFilledCount(page.getByTestId('page-header'))
+  if (flameCount !== 0)
+    throw new Error(
+      `servers-lan-mode: expected no flame-filled control in the header, saw ${flameCount}`,
+    )
+  await page.getByTestId('actionbar-play').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
   step('online scan: favourite + list rows, no LAN-only row')
   await refreshAndWait(page)

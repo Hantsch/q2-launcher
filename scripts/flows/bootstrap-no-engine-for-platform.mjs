@@ -28,11 +28,12 @@
 //   dialog role="dialog" aria-label  components/ui/Modal.tsx - `AddExistingDialog`'s own title
 import { startNoEngineForPlatformFixtureServer } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** The exact `bootstrapWizard.engine.empty.platformTitle`/`platformBody` strings
- * (`src/renderer/src/i18n/locales/en.json`) - asserted against the literal, not merely "some text
+ * (`src/renderer/src/modules/downloads/locale/en.json`) - asserted against the literal, not merely "some text
  * changed", so a future wording edit here fails loudly rather than silently drifting from the copy
  * a real user would read. */
 const EXPECTED_TITLE = 'No engine for this platform yet'

@@ -35,7 +35,7 @@ export function AutorecordSetting({
   const available = state.kind === 'available' && reason === ''
 
   return (
-    <div className="rounded-sm border border-line bg-raised/60 px-3 py-1">
+    <div>
       <Switch
         testId="config-autorecord-switch"
         checked={state.kind === 'available' && state.on}

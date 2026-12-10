@@ -1,7 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { readBspTitle } from './bsp-title'
 
 function buildBsp(entities: Buffer, opts: { ident?: string; version?: number } = {}): Buffer {
@@ -20,16 +20,10 @@ const worldspawn = (message: string) =>
   )
 
 describe('readBspTitle', () => {
-  let dir: string
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-bsp-'))
-  })
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true })
-  })
+  const dir = installTempDir('q2-launcher-bsp-')
 
   async function write(name: string, bytes: Buffer) {
-    const path = join(dir, name)
+    const path = join(dir(), name)
     await writeFile(path, bytes)
     return path
   }
@@ -85,8 +79,8 @@ describe('readBspTitle', () => {
     expect(await readBspTitle(await write('n.bsp', negative))).toBeUndefined()
 
     expect(await readBspTitle(await write('s.bsp', Buffer.from('IBSP')))).toBeUndefined()
-    expect(await readBspTitle(join(dir, 'missing.bsp'))).toBeUndefined()
-    expect(await readBspTitle(dir)).toBeUndefined()
+    expect(await readBspTitle(join(dir(), 'missing.bsp'))).toBeUndefined()
+    expect(await readBspTitle(dir())).toBeUndefined()
   })
 
   it('a huge entity lump is read only up to the cap', async () => {

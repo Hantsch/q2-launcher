@@ -68,7 +68,7 @@ export function InstallationRail() {
       style={{ width: 'var(--rail-w)' }}
       aria-label={t('rail.label')}
     >
-      <SectionLabel className="text-[9px] tracking-[0.22em]">{t('rail.label')}</SectionLabel>
+      <SectionLabel className="text-2xs tracking-label">{t('rail.label')}</SectionLabel>
 
       <ul className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto px-2 py-1">
         {installations.map((installation) => (
@@ -203,7 +203,7 @@ function RailTile({
       {/* Active marker, bleeding into the rail edge like a plugged-in cartridge. Sits inside the
           list's padding: the list scrolls, so anything further out is clipped. */}
       {active && (
-        <span className="absolute top-1/2 -left-2 h-10 w-1 -translate-y-1/2 rounded-r-sm bg-flame-500 shadow-[0_0_10px_rgb(255_138_31/0.8)]" />
+        <span className="absolute top-1/2 -left-2 h-10 w-1 -translate-y-1/2 rounded-r-sm bg-flame-500 shadow-flame" />
       )}
 
       <InstallationTile
@@ -304,12 +304,12 @@ function RailCard({ installation }: { installation: Installation }) {
         <span className={cn('text-xs', tone.text)}>{t(tone.labelKey)}</span>
       </div>
 
-      <p className="numeric truncate text-[11px] text-ink-muted" title={installation.rootPath}>
+      <p className="numeric truncate text-2xs text-ink-muted" title={installation.rootPath}>
         {shortenPath(installation.rootPath, 40)}
       </p>
 
       {installation.gameDirs.length > 0 && (
-        <p className="text-[11px] text-ink-muted">
+        <p className="text-2xs text-ink-muted">
           {t('installation.mods', { count: installation.gameDirs.length })}
         </p>
       )}

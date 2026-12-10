@@ -1,13 +1,14 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'vitest'
-import { checkDocs, fixDocs } from './check-docs.mjs'
+import { makeTempDirSync } from '../src/test-support/temp-dir.ts'
+import { checkDocs, checkFormat, fixDocs, fixFormat } from './check-docs.mjs'
 
 const roots = []
 
 function fixture(files) {
-  const root = mkdtempSync(path.join(tmpdir(), 'check-docs-'))
+  const root = makeTempDirSync('check-docs-')
   roots.push(root)
   const all = {
     'package.json': '{"version":"1.2.3"}',
@@ -19,6 +20,10 @@ function fixture(files) {
     mkdirSync(path.dirname(full), { recursive: true })
     writeFileSync(full, content)
   }
+  copyFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.prettierrc.json'),
+    path.join(root, '.prettierrc.json'),
+  )
   return root
 }
 
@@ -72,10 +77,31 @@ describe('check-docs', () => {
   })
 })
 
-describe('the repo itself', () => {
-  test("the repo's docs have no broken links and README matches package.json", () => {
-    const result = checkDocs(path.resolve(import.meta.dirname, '..'))
-    expect(result.brokenLinks).toEqual([])
-    expect(result.versionMismatch).toBeNull()
+describe('check-docs formatting', () => {
+  const messy = '# T\n\n* a\n* b\n\n|a|b|\n|-|-|\n|longer cell|x|\n'
+
+  test('an unformatted doc under docs/ is reported, including ROADMAP and TECH-DEBT', async () => {
+    const root = fixture({
+      'docs/ROADMAP.md': messy,
+      'docs/TECH-DEBT.md': messy,
+      'docs/sprints/S99/review.md': messy,
+      'docs/ok.md': '# T\n\n- a\n',
+    })
+    expect((await checkFormat(root)).sort()).toEqual([
+      'docs/ROADMAP.md',
+      'docs/TECH-DEBT.md',
+      'docs/sprints/S99/review.md',
+    ])
+  })
+
+  test('a doc listed in .prettierignore is not reported', async () => {
+    const root = fixture({ 'docs/skip.md': messy, '.prettierignore': 'docs/skip.md\n' })
+    expect(await checkFormat(root)).toEqual([])
+  })
+
+  test('--fix formats an unformatted doc so the check passes', async () => {
+    const root = fixture({ 'docs/a.md': messy })
+    expect(await fixFormat(root)).toEqual(['docs/a.md'])
+    expect(await checkFormat(root)).toEqual([])
   })
 })

@@ -1,11 +1,11 @@
 import { execFileSync, type ChildProcess } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { stubPlatform } from '../../../test-support/platform'
 import { resolveExtractorPath } from './7za-path'
 import { findRepoRoot } from '../resource-path'
@@ -63,29 +63,24 @@ class FakeChild extends EventEmitter {
  * spawns real child processes and writes real files, so it must never touch a real installation
  * or the repo's own `resources/bin`.
  */
-let dir: string
+const dir = installTempDir('q2-launcher-extractor-')
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-extractor-'))
+beforeEach(() => {
   spawnCalls.length = 0
   spawnOverride.current = null
 })
 
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
-})
-
 describe('extraction refuses an unverified file', () => {
   it('throws when the archive was not produced by markVerified()', () => {
-    const forged = { verified: false, path: join(dir, 'archive.zip') } as unknown as ReturnType<
+    const forged = { verified: false, path: join(dir(), 'archive.zip') } as unknown as ReturnType<
       typeof markVerified
     >
 
     expect(() =>
       extractArchive({
         archive: forged,
-        extractDir: join(dir, 'extract'),
-        extractorPath: join(dir, '7za.exe'),
+        extractDir: join(dir(), 'extract'),
+        extractorPath: join(dir(), '7za.exe'),
         extractorExists: false,
       }),
     ).toThrow(TypeError)
@@ -96,9 +91,9 @@ describe('extraction refuses an unverified file', () => {
     // accepted, not that extraction succeeds (that's covered separately below).
     expect(() =>
       extractArchive({
-        archive: markVerified(join(dir, 'archive.zip')),
-        extractDir: join(dir, 'extract'),
-        extractorPath: join(dir, '7za.exe'),
+        archive: markVerified(join(dir(), 'archive.zip')),
+        extractDir: join(dir(), 'extract'),
+        extractorPath: join(dir(), '7za.exe'),
         extractorExists: false,
       }),
     ).not.toThrow()
@@ -107,9 +102,9 @@ describe('extraction refuses an unverified file', () => {
 
 describe('7za is spawned with the vendored absolute path and a fixed argument shape', () => {
   it('7za is spawned with the vendored absolute path and a fixed argument shape', async () => {
-    const extractorPath = join(dir, 'vendored', 'bin', '7za.exe')
-    const extractDir = join(dir, 'extract')
-    const archivePath = join(dir, 'archive.zip')
+    const extractorPath = join(dir(), 'vendored', 'bin', '7za.exe')
+    const extractDir = join(dir(), 'extract')
+    const archivePath = join(dir(), 'archive.zip')
 
     const child = new FakeChild()
     spawnOverride.current = () => child.asChildProcess()
@@ -141,9 +136,9 @@ describe('7za is spawned with the vendored absolute path and a fixed argument sh
 
   it('fails immediately with extractorMissing and never spawns when the binary is absent', async () => {
     const { result } = extractArchive({
-      archive: markVerified(join(dir, 'archive.zip')),
-      extractDir: join(dir, 'extract'),
-      extractorPath: join(dir, 'does-not-exist', '7za.exe'),
+      archive: markVerified(join(dir(), 'archive.zip')),
+      extractDir: join(dir(), 'extract'),
+      extractorPath: join(dir(), 'does-not-exist', '7za.exe'),
       extractorExists: false,
     })
 
@@ -156,7 +151,7 @@ describe('7za is spawned with the vendored absolute path and a fixed argument sh
     // A file that exists but is not a real 7za.exe: spawns, then exits non-zero (or errors),
     // proving the non-zero-exit path without needing the real vendored binary.
     const fakeBinary =
-      process.platform === 'win32' ? join(dir, 'fake-7za.cmd') : join(dir, 'fake-7za.sh')
+      process.platform === 'win32' ? join(dir(), 'fake-7za.cmd') : join(dir(), 'fake-7za.sh')
     await writeFile(
       fakeBinary,
       process.platform === 'win32' ? '@exit /b 1\n' : '#!/bin/sh\nexit 1\n',
@@ -166,8 +161,8 @@ describe('7za is spawned with the vendored absolute path and a fixed argument sh
     }
 
     const { result } = extractArchive({
-      archive: markVerified(join(dir, 'archive.zip')),
-      extractDir: dir,
+      archive: markVerified(join(dir(), 'archive.zip')),
+      extractDir: dir(),
       extractorPath: fakeBinary,
       extractorExists: true,
     })
@@ -199,9 +194,9 @@ describe('progress parsing', () => {
 
     const ratios: Array<number | undefined> = []
     const { result } = extractArchive({
-      archive: markVerified(join(dir, 'archive.zip')),
-      extractDir: join(dir, 'extract'),
-      extractorPath: join(dir, '7za.exe'),
+      archive: markVerified(join(dir(), 'archive.zip')),
+      extractDir: join(dir(), 'extract'),
+      extractorPath: join(dir(), '7za.exe'),
       extractorExists: true,
       onProgress: (ratio) => ratios.push(ratio),
     })
@@ -220,21 +215,56 @@ describe('progress parsing', () => {
   })
 })
 
+describe('7za output pipes are always drained', () => {
+  function start(onProgress?: (ratio: number | undefined) => void) {
+    const child = new FakeChild()
+    spawnOverride.current = () => child.asChildProcess()
+    const { result } = extractArchive({
+      archive: markVerified(join(dir(), 'archive.zip')),
+      extractDir: join(dir(), 'extract'),
+      extractorPath: join(dir(), '7za.exe'),
+      extractorExists: true,
+      ...(onProgress ? { onProgress } : {}),
+    })
+    return { child, result }
+  }
+
+  it('without onProgress both stdout and stderr are flowing', async () => {
+    const { child, result } = start()
+    expect(child.stdout.readableFlowing).toBe(true)
+    expect(child.stderr.readableFlowing).toBe(true)
+    child.emit('exit', 0)
+    await result
+  })
+
+  it('with onProgress stderr is flowing and stdout still delivers its lines', async () => {
+    const ratios: Array<number | undefined> = []
+    const { child, result } = start((ratio) => ratios.push(ratio))
+    expect(child.stderr.readableFlowing).toBe(true)
+    child.stdout.write(' 40%\n')
+    child.stdout.end()
+    await new Promise((resolve) => child.stdout.once('end', resolve))
+    child.emit('exit', 0)
+    await result
+    expect(ratios).toEqual([0.4])
+  })
+})
+
 describe('real-archive extraction (only when the vendored binary is present)', () => {
   const realBinary = resolveExtractorPath({ isPackaged: false })
 
   it.skipIf(!realBinary.exists)(
     'extracts a real archive with the vendored 7-Zip binary',
     async () => {
-      const archiveSourceDir = join(dir, 'source')
-      const extractDir = join(dir, 'extract')
+      const archiveSourceDir = join(dir(), 'source')
+      const extractDir = join(dir(), 'extract')
       await mkdir(archiveSourceDir, { recursive: true })
       await mkdir(extractDir, { recursive: true })
 
       const payloadPath = join(archiveSourceDir, 'hello.txt')
       await writeFile(payloadPath, 'hello from a real 7za extraction test\n')
 
-      const archivePath = join(dir, 'archive.zip')
+      const archivePath = join(dir(), 'archive.zip')
       execFileSync(realBinary.path, ['a', '-tzip', '-y', archivePath, payloadPath], {
         cwd: archiveSourceDir,
       })
@@ -261,14 +291,14 @@ describe('real-archive extraction (only when the vendored binary is present)', (
   )
 
   it.skipIf(!realBinary.exists)('kill() aborts a real extraction in progress', async () => {
-    const extractDir = join(dir, 'extract-kill')
+    const extractDir = join(dir(), 'extract-kill')
     await mkdir(extractDir, { recursive: true })
 
     // A tiny valid archive is enough - we only need the process to exist long enough to kill it.
-    const archiveSourceDir = join(dir, 'source-kill')
+    const archiveSourceDir = join(dir(), 'source-kill')
     await mkdir(archiveSourceDir, { recursive: true })
     await writeFile(join(archiveSourceDir, 'a.txt'), 'a')
-    const archivePath = join(dir, 'kill.zip')
+    const archivePath = join(dir(), 'kill.zip')
     execFileSync(realBinary.path, ['a', '-tzip', '-y', archivePath, 'a.txt'], {
       cwd: archiveSourceDir,
     })
@@ -293,7 +323,7 @@ describe('7za-path resolution', () => {
     // reports rather than throws" contract, not the binary-name branch.
     const restorePlatform = stubPlatform('win32')
     try {
-      const result = resolveExtractorPath({ isPackaged: false, repoRoot: dir })
+      const result = resolveExtractorPath({ isPackaged: false, repoRoot: dir() })
       expect(result.exists).toBe(false)
       expect(result.path.endsWith('7za.exe')).toBe(true)
     } finally {
@@ -307,7 +337,7 @@ describe('7za-path resolution', () => {
     // asserting a value nothing exercises.
     const restorePlatform = stubPlatform('linux')
     try {
-      const result = resolveExtractorPath({ isPackaged: false, repoRoot: dir })
+      const result = resolveExtractorPath({ isPackaged: false, repoRoot: dir() })
       expect(result.path.endsWith('7zz')).toBe(true)
     } finally {
       restorePlatform()
@@ -320,8 +350,8 @@ describe('7za-path resolution', () => {
     // platform the suite actually runs on.
     const restorePlatform = stubPlatform('win32')
     try {
-      const result = resolveExtractorPath({ isPackaged: true, resourcesPath: dir })
-      expect(result.path).toBe(join(dir, 'bin', '7za.exe'))
+      const result = resolveExtractorPath({ isPackaged: true, resourcesPath: dir() })
+      expect(result.path).toBe(join(dir(), 'bin', '7za.exe'))
     } finally {
       restorePlatform()
     }
@@ -351,7 +381,7 @@ describe('7za-path resolution', () => {
     })
 
     beforeEach(async () => {
-      fakeRepo = join(dir, 'fake-repo')
+      fakeRepo = join(dir(), 'fake-repo')
       await mkdir(join(fakeRepo, 'out', 'main'), { recursive: true })
       await mkdir(join(fakeRepo, 'src', 'main', 'modules', 'downloads'), { recursive: true })
       await mkdir(join(fakeRepo, 'resources', 'bin'), { recursive: true })

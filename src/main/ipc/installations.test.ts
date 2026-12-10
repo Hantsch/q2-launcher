@@ -1,11 +1,12 @@
 import type { IpcMainInvokeEvent } from 'electron'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { INVOKE_CHANNELS } from '@shared/ipc'
 import type { Installation } from '@shared/types'
 import type { AppContext } from '../context'
+import { bindRegisteredChannels } from '../../test-support/ipc'
 
 /**
  * Story 103 D6: `installations:listRunners`, registered by the real `registerInstallationsIpc`
@@ -74,6 +75,7 @@ async function setup(
     },
   } as unknown as AppContext
   registerInstallationsIpc(app)
+  await bindRegisteredChannels()
   return registered.get(channel)!
 }
 
@@ -93,21 +95,15 @@ describe('installations channels', () => {
 })
 
 describe('installations:listMaps', () => {
-  let root: string
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2-launcher-list-maps-'))
-  })
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
-  })
+  const root = installTempDir('q2-launcher-list-maps-')
 
   it("lists the maps of the installation's mod", async () => {
-    await mkdir(join(root, 'baseq2', 'maps'), { recursive: true })
-    await writeFile(join(root, 'baseq2', 'maps', 'q2dm1.bsp'), 'x')
-    await mkdir(join(root, 'ctf', 'maps'), { recursive: true })
-    await writeFile(join(root, 'ctf', 'maps', 'ctf1.bsp'), 'x')
+    await mkdir(join(root(), 'baseq2', 'maps'), { recursive: true })
+    await writeFile(join(root(), 'baseq2', 'maps', 'q2dm1.bsp'), 'x')
+    await mkdir(join(root(), 'ctf', 'maps'), { recursive: true })
+    await writeFile(join(root(), 'ctf', 'maps', 'ctf1.bsp'), 'x')
     const fn = await setup(
-      [{ ...fixtureInstallation('inst-1'), rootPath: root }],
+      [{ ...fixtureInstallation('inst-1'), rootPath: root() }],
       'installations:listMaps',
     )
 
@@ -330,5 +326,38 @@ describe('installations:listRunners', () => {
 
     expect(result).toEqual({ ok: false, error: { key: 'ipc.error.invalidPayload' } })
     expect(detectRunnersMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('installations:remove', () => {
+  async function setupRemove(busy: boolean) {
+    const { registerInstallationsIpc } = await import('./installations')
+    const remove = vi.fn(async () => ({ ok: true, value: undefined }))
+    const app = {
+      isPackaged: false,
+      installations: { remove },
+      jobRunner: { isInstallationBusy: (id: string) => busy && id === 'inst-1' },
+    } as unknown as AppContext
+    registerInstallationsIpc(app)
+    await bindRegisteredChannels()
+    return { fn: registered.get('installations:remove')!, remove }
+  }
+
+  it('is refused while a job targets the installation, leaving it untouched', async () => {
+    const { fn, remove } = await setupRemove(true)
+
+    const result = await fn(fakeEvent, { id: 'inst-1', deleteFromDisk: true })
+
+    expect(result).toMatchObject({ ok: false, error: { key: 'jobs.error.installationBusy' } })
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('removes normally when no job targets the installation', async () => {
+    const { fn, remove } = await setupRemove(false)
+
+    const result = await fn(fakeEvent, { id: 'inst-1', deleteFromDisk: true })
+
+    expect(result).toMatchObject({ ok: true })
+    expect(remove).toHaveBeenCalledTimes(1)
   })
 })

@@ -10,7 +10,7 @@ created: 2026-09-27
 In fullscreen the engine covers the launcher, and the timeline ([[165]]) is out of reach. So the same
 actions — pause, jump back/forward, speed up/down — are **bindable commands in the config profile's
 Controls tab**, and work in-game because they are engine commands (concept
-`docs/concepts/demo-browser.md` §3, §12.2, DEMO-28). The user binds them there; **the launcher never
+`docs/systems/demo-browser.md` §3, §12.2, DEMO-28). The user binds them there; **the launcher never
 rebinds keys on its own** — visible and permanent instead of silently changed. Q2PRO's
 `scr_demobar` shows the position in-game.
 

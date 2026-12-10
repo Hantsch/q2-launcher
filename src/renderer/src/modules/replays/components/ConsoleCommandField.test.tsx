@@ -10,10 +10,9 @@ vi.hoisted(() => {
   ;(globalThis as unknown as { q2: unknown }).q2 = { invoke: vi.fn(), on: vi.fn(() => () => {}) }
 })
 
-const consoleSend = vi.fn()
+const sendConsole = vi.fn()
 vi.mock('../client', (importOriginal) =>
   mockClient<typeof import('../client')>(importOriginal, {
-    consoleSend: (...args: unknown[]) => consoleSend(...args),
     playbackTimeline: vi.fn(),
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
@@ -34,14 +33,15 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  consoleSend.mockResolvedValue({ ok: true, value: undefined })
+  sendConsole.mockResolvedValue(null)
+  usePlaybackStore.setState({ sendConsole })
 })
 
 afterEach(() => {
   cleanup()
   useLauncher.setState({ appInfo: null })
   usePlaybackStore.getState().endSession()
-  consoleSend.mockReset()
+  sendConsole.mockReset()
 })
 
 function begin(): void {
@@ -53,7 +53,7 @@ const input = (): HTMLInputElement =>
 const send = (): HTMLButtonElement =>
   screen.getByTestId('replays-console-send') as HTMLButtonElement
 
-describe('ConsoleCommandField (story 166 D4)', () => {
+describe('ConsoleCommandField', () => {
   it('with controls unavailable the field is visible, disabled and shows the reason', () => {
     begin()
     act(() =>
@@ -76,7 +76,7 @@ describe('ConsoleCommandField (story 166 D4)', () => {
     render(createElement(ConsoleCommandField))
     fireEvent.change(input(), { target: { value: 'say héllo' } })
     fireEvent.keyDown(input(), { key: 'Enter' })
-    expect(consoleSend).not.toHaveBeenCalled()
+    expect(sendConsole).not.toHaveBeenCalled()
     const reason = screen.getByTestId('replays-console-reason')
     expect(reason.textContent).toBe('Only plain ASCII characters are allowed.')
     expect(input().getAttribute('aria-describedby')).toBe(reason.id)
@@ -90,7 +90,7 @@ describe('ConsoleCommandField (story 166 D4)', () => {
     expect(screen.queryByTestId('replays-console-reason')).toBeNull()
     fireEvent.change(input(), { target: { value: 'fov 110' } })
     fireEvent.keyDown(input(), { key: 'Enter' })
-    expect(consoleSend).toHaveBeenCalledWith('fov 110')
+    expect(sendConsole).toHaveBeenCalledWith('fov 110')
     await waitFor(() => expect(input().value).toBe(''))
   })
 
@@ -100,7 +100,7 @@ describe('ConsoleCommandField (story 166 D4)', () => {
     expect(section.getAttribute('aria-hidden')).toBe('true')
     expect(section.hasAttribute('inert')).toBe(true)
     expect(container.textContent).not.toContain('no demo is playing')
-    expect(consoleSend).not.toHaveBeenCalled()
+    expect(sendConsole).not.toHaveBeenCalled()
   })
 
   it('a finished demo hides the field', () => {
@@ -120,7 +120,7 @@ describe('ConsoleCommandField (story 166 D4)', () => {
 
   it('a main failure keeps the text and shows the reason', async () => {
     begin()
-    consoleSend.mockResolvedValue({ ok: false, error: { key: 'replays.console.error.noSession' } })
+    sendConsole.mockResolvedValue({ key: 'replays.console.error.noSession' })
     render(createElement(ConsoleCommandField))
     fireEvent.change(input(), { target: { value: 'fov 110' } })
     fireEvent.click(send())
@@ -128,7 +128,7 @@ describe('ConsoleCommandField (story 166 D4)', () => {
     expect(input().value).toBe('fov 110')
   })
 
-  describe('stage input hint (story 173 D4)', () => {
+  describe('stage input hint', () => {
     const hint = (): HTMLElement | null => screen.queryByTestId('replays-console-stage-hint')
     const platform = (p: string): void =>
       useLauncher.setState({ appInfo: { platform: p } as never })

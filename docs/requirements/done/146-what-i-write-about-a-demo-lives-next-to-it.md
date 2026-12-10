@@ -10,7 +10,7 @@ created: 2026-09-27
 A user annotates a demo — "final vs X, the rail at 4:10", who played on which side, a few tags, a
 star and a rating. That knowledge belongs to the file, not to the launcher: it is stored as a small
 **sidecar next to the demo**, so it travels when the demo is copied or zipped and is never locked in
-an app database (concept `docs/concepts/demo-browser.md` §8.1, DEMO-10, DEMO-11). **The filesystem is
+an app database (concept `docs/systems/demo-browser.md` §8.1, DEMO-10, DEMO-11). **The filesystem is
 the master.**
 
 This story is the sidecar's storage: its schema, reading, and writing through a main-side handler.

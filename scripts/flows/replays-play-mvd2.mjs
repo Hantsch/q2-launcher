@@ -11,10 +11,11 @@ import {
   writeReplaysPlayMvd2Fixture,
 } from '../lib/fixture.mjs'
 import { openDemos, openFolder, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-play-mvd2'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const LAUNCH_TIMEOUT_MS = 15_000
 
 export async function setup() {
@@ -33,7 +34,23 @@ async function waitForLog(logPath, substring) {
   }
 }
 
-async function playAndCheck(page, logPath, fileName) {
+// The engine-mode timeline keeps the player picker visible but unusable, and says why in text.
+async function expectPovUnavailable(page) {
+  const pov = page.getByTestId('replays-timeline-pov')
+  await pov.waitFor({ state: 'visible', timeout: LAUNCH_TIMEOUT_MS })
+  if ((await pov.getAttribute('aria-disabled')) !== 'true')
+    throw new Error('replays-play-mvd2: the player picker must be aria-disabled in engine mode')
+  await pov.click({ timeout: TIMEOUT_MS, force: true })
+  if ((await page.locator('[role="menu"]').count()) !== 0)
+    throw new Error('replays-play-mvd2: the player picker must not open in engine mode')
+  const reason = page.getByTestId('replays-timeline-pov-reason')
+  await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const text = ((await reason.textContent()) ?? '').trim()
+  if (text !== 'Choosing a player needs integrated mode.')
+    throw new Error(`replays-play-mvd2: the picker reason reads ${JSON.stringify(text)}`)
+}
+
+async function playAndCheck(page, logPath, fileName, checkPov = false) {
   await rowFor(page, fileName).first().click({ timeout: TIMEOUT_MS })
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   await play.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
@@ -49,6 +66,7 @@ async function playAndCheck(page, logPath, fileName) {
     }
   })
   await play.click({ timeout: TIMEOUT_MS })
+  if (checkPov) await expectPovUnavailable(page)
   const log = await waitForLog(logPath, `+demo ${fileName}`)
   const line = log
     .split(/\r?\n/)
@@ -108,6 +126,6 @@ export default async function replaysPlayMvd2({ page, step }) {
   }
 
   step('an mvd2 and an mvd2.gz play in Q2PRO with +set game and +demo')
-  await playAndCheck(page, logPath, REPLAYS_PLAY_MVD2_DEMO)
+  await playAndCheck(page, logPath, REPLAYS_PLAY_MVD2_DEMO, true)
   await playAndCheck(page, logPath, REPLAYS_PLAY_MVD2_GZ_DEMO)
 }

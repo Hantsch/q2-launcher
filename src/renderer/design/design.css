@@ -1,0 +1,6 @@
+/*
+  The reference page's stylesheet: the app's own tokens and surfaces, plus the reference's sources.
+  The app stylesheet scans src/renderer/src only, so no class used here reaches a release build.
+*/
+@import '../src/styles/index.css';
+@source './**/*.{ts,tsx}';

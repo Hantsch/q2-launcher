@@ -7,7 +7,7 @@ import {
   type ServerSortColumn,
 } from '@shared/servers/list-sort'
 import { cn } from '../../lib/cn'
-import { SERVER_LIST_GRID } from './list-grid'
+import { SERVER_COLUMN_VISIBILITY, SERVER_LIST_GRID } from './list-grid'
 
 export interface ServerListHeaderProps {
   sort: ServerListSort | null
@@ -41,7 +41,7 @@ export function ServerListHeader({ sort, onSort }: ServerListHeaderProps) {
             aria-pressed={isActive}
             data-testid={`servers-sort-${column}`}
             className={cn(
-              'stencil flex h-9 items-center gap-1 transition-colors duration-[--dur-fast] hover:text-ink',
+              'stencil flex h-9 w-full items-center gap-1 transition-colors duration-[--dur-fast] hover:text-ink',
               index === 0 || column === 'location' ? 'justify-start' : 'justify-end',
               isActive && 'text-flame-300',
             )}
@@ -57,11 +57,22 @@ export function ServerListHeader({ sort, onSort }: ServerListHeaderProps) {
         )
         // The copy-address action column right after `name` has no sortable data of its own, so it
         // gets a blank header cell rather than a sort button.
-        return index === 0 ? (
-          <Fragment key={column}>
+        if (index === 0) {
+          return (
+            <Fragment key={column}>
+              {button}
+              <span aria-hidden="true" />
+            </Fragment>
+          )
+        }
+        const visibility =
+          column === 'location' || column === 'mod' || column === 'map' || column === 'ping'
+            ? SERVER_COLUMN_VISIBILITY[column]
+            : undefined
+        return visibility ? (
+          <div key={column} className={visibility}>
             {button}
-            <span aria-hidden="true" />
-          </Fragment>
+          </div>
         ) : (
           <Fragment key={column}>{button}</Fragment>
         )

@@ -1,0 +1,67 @@
+- 2026-12-03T11:51:03 · refine · 331 336 344 341 335 · started
+- 2026-12-03T11:56:23 · 331 · build · started
+- 2026-12-03 11:56 · 331 · D1 title bar fits 940 · started
+- 2026-12-03 11:58 · 331 · D1 title bar fits 940 · blocked: PARTIAL, 1024 step red; re-dispatching once
+- 2026-12-03 11:58 · 331 · D1 title bar fits 940 (retry) · started
+- 2026-12-03 12:00 · 331 · D1 title bar fits 940 (retry) · done
+- 2026-12-03 12:00 · 331 · verify · started
+- 2026-12-03 12:09 · 331 · verify · blocked: affected-flow slices exceed call limit; running named flow alone
+- 2026-12-03 12:11 · 331 · verify · blocked: affected slices not observable (call moved to background at 180s)
+- 2026-12-03 12:11 · 331 · review 1 · started
+- 2026-12-03 12:14 · 331 · review 1 · done
+- 2026-12-03 12:14 · 331 · story · blocked: e2e-story affected slices not observable
+- 2026-12-03T12:14:37 · 336 · build · started
+- 2026-12-03 12:14 · 336 · D1 PageHeader in kit · started
+- 2026-12-03 12:18 · 336 · D1 PageHeader in kit · done
+- 2026-12-03 12:18 · 336 · D2 column screens · started
+- 2026-12-03 12:21 · 336 · D2 column screens · done
+- 2026-12-03 12:21 · 336 · D3 strip screens · started
+- 2026-12-03 12:26 · 336 · D3 strip screens · done
+- 2026-12-03 12:26 · 336 · verify · started
+- 2026-12-03 12:30 · 336 · verify · narrow: unit/lint/build green; affected e2e exceeded ceiling, running named flows
+- 2026-12-03 12:45 · 336 · verify · done
+- 2026-12-03 12:45 · 336 · review 1 · started
+- 2026-12-03 12:46 · 336 · review 1 · done
+- 2026-12-03 12:46 · 336 · story · done
+- 2026-12-03T12:47:01 · 344 · build · started
+- 2026-12-03 12:47 · 344 · D1 Tokens and kit · started
+- 2026-12-03 12:50 · 344 · D1 Tokens and kit · done
+- 2026-12-03 12:50 · 344 · D2 Shell chrome and style sheets · started
+- 2026-12-03 12:50 · 344 · D3 Config home mods servers · started
+- 2026-12-03 12:50 · 344 · D4 Downloads and views · started
+- 2026-12-03 12:51 · 344 · D2 Shell chrome and style sheets · done
+- 2026-12-03 12:51 · 344 · D3 Config home mods servers · done
+- 2026-12-03 12:51 · 344 · D4 Downloads and views · done
+- 2026-12-03 12:51 · 344 · D5 Replays, ratchet test, docs · started
+- 2026-12-03 12:53 · 344 · D5 Replays, ratchet test, docs · done
+- 2026-12-03 12:53 · 344 · verify · started
+- 2026-12-03 13:02 · 344 · verify · blocked: DropToggles.test
+- 2026-12-03 13:17 · 344 · verify · done
+- 2026-12-03 13:17 · 344 · review 1 · started
+- 2026-12-03 13:19 · 344 · review 1 · done
+- 2026-12-03 13:19 · 344 · story · done
+- 2026-12-03T13:19:43 · 341 · build · started
+- 2026-12-03 13:20 · 341 · D1 titles on 18px step (remaining: doc, test, changelog) · started
+- 2026-12-03 13:22 · 341 · D1 titles on 18px step (remaining: doc, test, changelog) · done
+- 2026-12-03 13:22 · 341 · verify · started
+- 2026-12-03 13:26 · 341 · verify · done
+- 2026-12-03 13:26 · 341 · review 1 · started
+- 2026-12-03 13:27 · 341 · review 1 · done
+- 2026-12-03 13:29 · 341 · story · done
+- 2026-12-03T13:29:34 · 335 · build · started
+- 2026-12-03 13:30 · 335 · D1 Kit sizes · started
+- 2026-12-03 13:32 · 335 · D1 Kit sizes · done
+- 2026-12-03 13:32 · 335 · D2 Shell/Library/Servers/Config call sites · started
+- 2026-12-03 13:32 · 335 · D3 Replays call sites · started
+- 2026-12-03 13:34 · 335 · D2 Shell/Library/Servers/Config call sites · done
+- 2026-12-03 13:34 · 335 · D3 Replays call sites · done
+- 2026-12-03 13:34 · 335 · D4 Cvar rows + guards · started
+- 2026-12-03 13:38 · 335 · D4 Cvar rows + guards · done
+- 2026-12-03 13:38 · 335 · verify · started
+- 2026-12-03 13:52 · 335 · verify · done (affected shards inconclusive; flows by name, replays remainder pending)
+- 2026-12-03 13:53 · 335 · review 1 · started
+- 2026-12-03 13:58 · 335 · review 1 · done
+- 2026-12-03 13:58 · 335 · story · done
+- 2026-12-03T13:58:51 · gate · short suites · started
+- 2026-12-03T14:20:37 · gate · short suites · started (retry, Node 24.22.1)
+- 2026-12-03T14:28:39 · gate · e2e-all · started

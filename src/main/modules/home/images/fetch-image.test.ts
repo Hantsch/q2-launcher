@@ -1,7 +1,6 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +12,7 @@ import {
   type FetchImageOptions,
 } from './fetch-image'
 import { newsImageFileName } from '../../../lib/news-image-paths'
+import { installTempDir } from '../../../../test-support/temp-dir'
 
 /**
  * Story 084 D2 - integration, on purpose, exactly like `lib/net/fetcher.test.ts` and
@@ -31,9 +31,10 @@ let origin: string
 const routes = new Map<string, Handler>()
 const hits = new Map<string, number>()
 const openResponses = new Set<ServerResponse>()
+const tempDir = installTempDir('q2-launcher-fetch-image-')
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-fetch-image-'))
+  dir = tempDir()
   cacheDir = join(dir, 'news-images')
   await mkdir(cacheDir, { recursive: true })
   routes.clear()
@@ -62,7 +63,6 @@ afterEach(async () => {
   for (const res of openResponses) res.destroy()
   server.closeAllConnections()
   await new Promise<void>((resolve) => server.close(() => resolve()))
-  await rm(dir, { recursive: true, force: true })
 })
 
 const PATH = '/slide.png'

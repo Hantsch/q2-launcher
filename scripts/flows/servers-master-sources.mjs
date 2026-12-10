@@ -47,14 +47,15 @@ import { join } from 'node:path'
 import { REPO_ROOT } from '../lib/paths.mjs'
 import { waitForRowCount } from '../lib/servers-flow.mjs'
 import { variantUserDataDir, withApp } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SOURCE_ROWS = {
   selector: '[data-testid="servers-sources-list"] [data-testid^="servers-source-row-"]',
   exact: true,
 }
 
-/** Mirrors `module.servers.settings.type.*` (`src/renderer/src/i18n/locales/en.json`). */
+/** The English text of `module.servers.settings.type.*` (`src/renderer/src/modules/servers/locale/en.json`). */
 const TYPE_LABEL = { 'udp-master': 'UDP master', 'http-list': 'HTTP list' }
 
 /**

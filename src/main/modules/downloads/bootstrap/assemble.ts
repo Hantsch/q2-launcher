@@ -1,8 +1,9 @@
-import { cp, mkdir, readdir, stat } from 'node:fs/promises'
+import { chmod, cp, mkdir, readdir, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { RETAIL_PAK_SIZES } from '@shared/constants'
 import { ENGINE_DEFINITIONS, type EngineKind } from '@shared/types'
 import { resolveRelaxed } from '../../../lib/fs-utils'
+import { isWindows } from '../../../lib/platform'
 
 /**
  * Assembles a clean `baseq2` installation out of the
@@ -71,6 +72,12 @@ export interface AssembleFileEntry {
    * entry, whose "present but wrong version" case must not silently copy unverified data.
    */
   expectedSizeBytes?: number
+  /**
+   * The copy is given mode `0o755`: archive extraction need not keep the execute bit, and off
+   * Windows `looksExecutable` reads the installation's client as executable only by that bit.
+   * Never set on a Windows-layout entry (story 328).
+   */
+  executable?: boolean
 }
 
 export interface BuildAssemblePlanInput {
@@ -117,6 +124,11 @@ export interface BuildAssemblePlanInput {
    * back to the default target (story 273).
    */
   engineExecutable?: string
+  /**
+   * Whether the engine block uses the Windows package layout (`.exe` client, `.dll` game module).
+   * Defaults to the host's (`isWindows()`); a parameter so one host can plan both layouts.
+   */
+  windowsLayout?: boolean
 }
 
 /** The engine target: `engineExecutable` when it is one of the definition's executables. */
@@ -221,8 +233,33 @@ function buildFolderGameDataEntries(names: string[]): AssembleFileEntry[] {
     }))
 }
 
-/** The Q2PRO-specific entries. */
-function buildQ2proEngineEntries(engineExecutable?: string): AssembleFileEntry[] {
+/** The Q2PRO-specific entries, in the Windows or the Linux package's layout. */
+function buildQ2proEngineEntries(
+  engineExecutable: string | undefined,
+  windowsLayout: boolean,
+): AssembleFileEntry[] {
+  // Ships alongside the engine binary and game module in both packages. Not required - its
+  // absence doesn't make the installation unplayable, just missing a menu asset.
+  const menu: AssembleFileEntry = {
+    from: ['baseq2/q2pro.menu'],
+    to: 'baseq2/q2pro.menu',
+    role: 'engine',
+    required: false,
+  }
+
+  if (!windowsLayout) {
+    return [
+      { from: ['q2pro'], to: 'q2pro', role: 'engine', required: true, executable: true },
+      {
+        from: ['baseq2/gamex86_64.so'],
+        to: 'baseq2/gamex86_64.so',
+        role: 'engine',
+        required: true,
+      },
+      menu,
+    ]
+  }
+
   // Not `executables[0]`: that order is the detection preference (`q2pro64.exe` first), while the
   // bootstrap has always installed the client as `q2pro.exe` and must keep doing so (story 273).
   const q2pro = ENGINE_DEFINITIONS.find((engine) => engine.kind === 'q2pro')
@@ -241,9 +278,7 @@ function buildQ2proEngineEntries(engineExecutable?: string): AssembleFileEntry[]
       role: 'engine',
       required: true,
     },
-    // Ships alongside the engine binary and DLL in the same package. Not required - its absence
-    // doesn't make the installation unplayable, just missing a menu asset.
-    { from: ['baseq2/q2pro.menu'], to: 'baseq2/q2pro.menu', role: 'engine', required: false },
+    menu,
   ]
 }
 
@@ -340,7 +375,10 @@ export function buildAssemblePlan(
 
   switch (input.engine) {
     case 'q2pro':
-      return [...gameData, ...buildQ2proEngineEntries(input.engineExecutable)]
+      return [
+        ...gameData,
+        ...buildQ2proEngineEntries(input.engineExecutable, input.windowsLayout ?? isWindows()),
+      ]
     case 'r1q2':
       return [...gameData, ...buildR1q2EngineEntries(input.engineExecutable)]
     default:
@@ -394,6 +432,8 @@ export interface AssembleInstallationInput {
    * unaffected by this filter.
    */
   restrictTo?: { roles?: AssembleFileRole[]; targets?: string[] }
+  /** Forwarded to `buildAssemblePlan` - see its own doc comment. */
+  windowsLayout?: boolean
 }
 
 /**
@@ -465,6 +505,7 @@ async function findSource(
         await stat(absolutePath)
         return { absolutePath, relativePath, packageId: source.packageId }
       } catch {
+        // ENOENT: the file is not in this source, try the next one
         continue
       }
     }
@@ -489,6 +530,7 @@ async function expandGlobDir(
         const names = await readdir(absoluteDir)
         return { absoluteDir, relativePath: dirRelativePath, names, packageId: source.packageId }
       } catch {
+        // ENOENT/ENOTDIR: the directory is not in this source, try the next one
         continue
       }
     }
@@ -514,6 +556,7 @@ export async function assembleInstallation(
     folderPakNames,
     restrictTo,
     engineExecutable,
+    windowsLayout,
   } = input
   const copiedFiles: string[] = []
   const missingRequired: { role: AssembleFileRole; from: string[] }[] = []
@@ -552,6 +595,7 @@ export async function assembleInstallation(
     dataSource,
     folderPakNames,
     engineExecutable,
+    windowsLayout,
   })
   const plan =
     restrictTo === undefined
@@ -600,6 +644,7 @@ export async function assembleInstallation(
     // renderer/user-picked) would land as a symlink at `dest`, still pointing at the original -
     // not the independent copy that is promised. Forced true so the target is always real bytes.
     await cp(source.absolutePath, dest, { dereference: true })
+    if (entry.executable === true) await chmod(dest, 0o755)
     copiedFiles.push(entry.to)
   }
 

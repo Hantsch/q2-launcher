@@ -3,6 +3,93 @@
     "module": {
       "description": "Browse, tag and watch your Quake II demos."
     },
+    "clip": {
+      "start": "Clip",
+      "recording": "Recording {{time}}",
+      "limitReached": "The clip reached its length limit and was saved."
+    },
+    "export": {
+      "trigger": "Export video…",
+      "title": "Export video",
+      "start": "Start",
+      "preparing": "Preparing the export…",
+      "done": "Done",
+      "reveal": "Show in folder",
+      "markOption": "{{time}} — {{text}}",
+      "range": {
+        "label": "Range",
+        "whole": "Whole demo",
+        "fromCurrent": "From current position",
+        "betweenComments": "Between two comment marks",
+        "fromTo": "From – to",
+        "marksUnavailable": "Not available: this demo needs at least two comments to pick a range between marks.",
+        "startMark": "Start mark",
+        "endMark": "End mark",
+        "fromSeconds": "From (seconds)",
+        "toSeconds": "To (seconds)"
+      },
+      "resolution": { "label": "Resolution" },
+      "fps": { "label": "Frame rate", "option": "{{value}} fps" },
+      "aspect": { "label": "Aspect ratio" },
+      "sound": { "label": "Sound" },
+      "hud": {
+        "label": "On-screen display",
+        "asPlayback": "As in playback",
+        "off": "No on-screen display",
+        "noStatusbar": "No status bar"
+      },
+      "quality": {
+        "label": "Quality",
+        "small": "Small",
+        "standard": "Standard",
+        "high": "High",
+        "option": "{{name}} ({{mbit}} Mbit/s)"
+      },
+      "speed": { "label": "Speed" },
+      "fileName": { "label": "File name", "hint": "Saved as {{name}}" },
+      "progress": {
+        "frameOnly": "frame {{frame}}",
+        "framesOf": "{{frame}} / {{total}}",
+        "percent": "Progress",
+        "eta": "Time left",
+        "encoder": "Encoder",
+        "audioEncoder": "Sound encoder"
+      },
+      "encoder": {
+        "webcodecs": "H.264 ({{profile}}, {{acceleration}})",
+        "ffmpeg": "VP9 via ffmpeg"
+      },
+      "audioEncoder": {
+        "webcodecs": "AAC (system)",
+        "polyfill": "AAC (built-in)",
+        "ffmpeg": "AAC (ffmpeg)"
+      },
+      "cancelled": "The export was cancelled.",
+      "timelineLocked": "Timeline locked while exporting",
+      "unavailable": {
+        "onLinux": "Not available on Linux: {{reason}}",
+        "noH264": "This system has no H.264 video encoder.",
+        "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
+        "preset": "Your encoder does not accept this quality."
+      },
+      "error": {
+        "unknownHandle": "This export is no longer open. Start it again.",
+        "unknownDemo": "That demo is no longer in the library.",
+        "diskFull": "The disk is full. The partial video was deleted.",
+        "writeFailed": "The video could not be written. The partial file was deleted.",
+        "openFailed": "The video file could not be created there. Choose another location.",
+        "finishFailed": "The video could not be saved to its final name. The partial file was deleted.",
+        "encodeFailed": "The video could not be encoded. The partial file was deleted.",
+        "ffmpegDisabled": "Exporting through ffmpeg is turned off.",
+        "ffmpegMissing": "The ffmpeg binary was not found. Run npm run fetch:ffmpeg to install it (developer flag).",
+        "outOfOrder": "The video data arrived out of order. Start the export again.",
+        "gpuLost": "The graphics device was reset during the export. The partial video was deleted.",
+        "resolution": "The export size must be between 320×240 and 3840×2160, with even width and height.",
+        "commentMissing": "One of the chosen comments no longer exists. Pick the range again.",
+        "emptyRange": "The chosen range is shorter than one frame. Pick a longer range.",
+        "noAudioEncoder": "No AAC encoder is available on this system, so the video is exported without sound."
+      }
+    },
     "planned": {
       "intro": "A demo library is on the way: find, describe and play back every demo you've recorded.",
       "highlight": {
@@ -19,7 +106,8 @@
       "enabled": "Warn when a demo's mod is not installed",
       "trustedHeading": "Remembered mods",
       "trustedEmpty": "No mods remembered - every missing mod asks once.",
-      "reset": "Forget remembered mods"
+      "reset": "Forget remembered mods",
+      "error": "Could not remember this mod. Try again or cancel."
     },
     "extraFolders": {
       "heading": "Extra demo folders",
@@ -86,6 +174,8 @@
       "pause": "Pause",
       "back": "Back 10 seconds",
       "forward": "Forward 10 seconds",
+      "stepBack": "Step back one frame",
+      "stepForward": "Step forward one frame",
       "cinema": {
         "label": "Cinema controls",
         "enter": "Cinema mode",
@@ -154,13 +244,81 @@
       "error": {
         "notFound": "This demo is no longer in the list — rescan to update it.",
         "fileMissing": "This demo's file is no longer on disk — rescan to update the list.",
+        "gameDirMissing": "The mod folder {{mod}} does not exist in this installation.",
         "copyDirNotWritable": "Can't write a temporary copy to {{path}}. Nothing was started.",
         "archiveEntry": "Can't read this demo out of its archive ({{code}}). Nothing was started."
       }
     },
+    "integrated": {
+      "canvasLabel": "Demo playback, 3D view",
+      "loading": "Loading demo…",
+      "playInEngineMode": "Play in engine mode",
+      "error": {
+        "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
+        "engineOutdated": "The built-in engine is out of date. Rebuild or reinstall the launcher.",
+        "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
+        "loadFailed": "The demo could not be loaded into the launcher.",
+        "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
+        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
+        "superseded": "Another playback was prepared in the meantime. Try again.",
+        "demoCorrupt": "This demo file is damaged and cannot be played further.",
+        "missingData": "Integrated playback is missing {{file}}. Play this demo in engine mode.",
+        "outOfMemory": "Integrated playback ran out of memory. Play this demo in engine mode.",
+        "engine": "The demo stopped with an engine error: {{detail}}"
+      }
+    },
+    "player": {
+      "live": {
+        "map": "Map: {{map}}",
+        "mapPov": "Map: {{map}} · POV: {{name}}",
+        "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}"
+      },
+      "pov": {
+        "label": "Watch player"
+      },
+      "hud": {
+        "label": "HUD",
+        "draw2d": "2D HUD",
+        "statusBar": "Status bar",
+        "statusBarNeeds2d": "Turn on the 2D HUD first",
+        "crosshair": "Crosshair",
+        "chatHud": "Chat HUD",
+        "demoBar": "Demo bar",
+        "showPause": "Pause overlay"
+      },
+      "mode": {
+        "label": "Playback",
+        "engine": "Engine window",
+        "integrated": "Integrated (experimental)",
+        "lockedWhilePlaying": "Stop the demo to switch"
+      },
+      "unavailable": {
+        "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
+        "formatIntegrated": "This demo format plays in engine mode.",
+        "povEngineMode": "Choosing a player needs integrated mode.",
+        "povNeedsMvd2": "Only MVD2 demos carry other players' views.",
+        "stepEngineMode": "Frame steps are only available in integrated mode.",
+        "liveInfoEngineMode": "Live player info is only available in integrated mode.",
+        "exportEngineMode": "Export is only available in integrated mode.",
+        "clipEngineMode": "Clip recording is only available in integrated mode.",
+        "seekR1q2": "Not available in R1Q2: seeking needs Q2PRO.",
+        "speedR1q2": "Not available in R1Q2: playback speed needs Q2PRO.",
+        "volumeR1q2": "Not available in R1Q2: demo volume needs Q2PRO.",
+        "hudR1q2": "Not available in R1Q2: HUD options need Q2PRO."
+      },
+      "error": {
+        "notImplemented": "This is not available in the player yet.",
+        "invalidCommand": "The player cannot carry out this command.",
+        "notSeekableYet": "The demo has not reported its position yet — try again in a moment.",
+        "busyExporting": "The player is busy exporting a video.",
+        "stepWhilePlaying": "Pause the demo to step frame by frame.",
+        "povNeedsMvd2": "Switching the point of view needs an MVD2 demo.",
+        "hudOption": "That HUD option is not available."
+      }
+    },
     "playback": {
       "unavailable": {
-        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, console commands, fullscreen and cinema need Q2PRO."
+        "r1q2": "Not available in R1Q2: pausing, speed, seeking, the position, volume, HUD options, console commands, fullscreen and cinema need Q2PRO."
       },
       "error": {
         "noSession": "No demo is playing, so there is nothing to control.",
@@ -525,6 +683,7 @@
       "players": {
         "side": "Side {{n}}",
         "pov": "POV",
+        "watching": "Watching",
         "spectators": "Spectators ({{count}})"
       },
       "stats": {
@@ -572,6 +731,7 @@
     "requestFailed": "The X server rejected a request",
     "connectionLost": "The X server connection was lost",
     "protocolError": "Could not understand the X server",
-    "noXResource": "The X server lacks the Resource extension"
+    "noXResource": "The X server lacks the Resource extension",
+    "authFamilyUnsupported": "The X server needs an authorisation method ({{family}}) the launcher does not support"
   }
 }

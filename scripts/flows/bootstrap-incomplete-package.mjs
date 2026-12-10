@@ -33,8 +33,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /**
  * This job still runs all three real downloads+extracts (engine, demo, point-release) before the
  * missing-required check fires on the assemble pass - reuses `bootstrap-wizard.mjs`'s own full job

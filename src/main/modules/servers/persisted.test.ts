@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
@@ -13,11 +11,12 @@ import {
   type ServersState,
 } from '@shared/modules/servers'
 import { StateStore } from '../../services/state'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { homeState } from '../home/persisted'
 import { parseServersState, serversState } from './persisted'
 
 // Story 110 D2.
-describe('parseServersState (story 110 D2)', () => {
+describe('parseServersState', () => {
   const validSource1 = {
     id: 's1',
     type: 'udp-master',
@@ -485,20 +484,17 @@ describe('parseServersState (story 110 D2)', () => {
 })
 
 describe('serversState', () => {
+  const dir = installTempDir('q2-launcher-state-servers-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-servers-${randomUUID()}.json`)
+    filePath = join(dir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
   })
 
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
-  })
+  afterEach(async () => {})
 
   it('starts with the default servers state', () => {
     expect(serversState(state).get()).toEqual(DEFAULT_SERVERS_STATE)

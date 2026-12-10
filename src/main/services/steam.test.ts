@@ -1,22 +1,35 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { stubPlatform } from '../../test-support/platform'
+import { installTempDir } from '../../test-support/temp-dir'
 import { readSteamAppId } from './steam'
 
-let dir: string
+const tempDir = installTempDir('q2-launcher-steam-')
+let restorePlatform: (() => void) | undefined
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-steam-'))
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+afterEach(() => {
+  restorePlatform?.()
+  restorePlatform = undefined
 })
 
 describe('readSteamAppId', () => {
+  it('readSteamAppId matches a differently cased installdir on darwin', async () => {
+    restorePlatform = stubPlatform('darwin')
+    const steamappsDir = join(tempDir(), 'steamapps')
+    const installRoot = join(steamappsDir, 'common', 'Quake 2')
+    await mkdir(installRoot, { recursive: true })
+    await writeFile(
+      join(steamappsDir, 'appmanifest_2320.acf'),
+      '"AppState"\n{\n\t"appid"\t\t"2320"\n\t"installdir"\t\t"QUAKE 2"\n}\n',
+      'utf8',
+    )
+
+    await expect(readSteamAppId(installRoot)).resolves.toBe('2320')
+  })
+
   it('reads the appid from the manifest whose installdir matches the folder', async () => {
-    const steamappsDir = join(dir, 'steamapps')
+    const steamappsDir = join(tempDir(), 'steamapps')
     const commonDir = join(steamappsDir, 'common')
     const installRoot = join(commonDir, 'Quake 2')
     await mkdir(installRoot, { recursive: true })
@@ -31,12 +44,12 @@ describe('readSteamAppId', () => {
 
   it('a folder with no matching manifest has no appid', async () => {
     // Outside steamapps/common entirely.
-    const unrelated = join(dir, 'some', 'other', 'path')
+    const unrelated = join(tempDir(), 'some', 'other', 'path')
     await mkdir(unrelated, { recursive: true })
     await expect(readSteamAppId(unrelated)).resolves.toBeUndefined()
 
     // Inside steamapps/common, but no manifest's installdir matches.
-    const steamappsDir = join(dir, 'steamapps')
+    const steamappsDir = join(tempDir(), 'steamapps')
     const commonDir = join(steamappsDir, 'common')
     const installRoot = join(commonDir, 'Quake 2')
     await mkdir(installRoot, { recursive: true })

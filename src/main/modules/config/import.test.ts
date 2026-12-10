@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import {
   CONFIG_HANDLERS,
   type ConfigAction,
@@ -64,13 +64,13 @@ const log = scopedLogger('config-import-test')
 let root: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'q2-launcher-import-handlers-'))
+  root = await makeTempDir('q2-launcher-import-handlers-')
   userDataBox.current = join(root, 'userData')
   vi.mocked(readImportableFiles).mockClear()
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 async function write(relativePath: string, content: string): Promise<void> {

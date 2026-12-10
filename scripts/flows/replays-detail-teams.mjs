@@ -11,8 +11,9 @@ import {
 } from '../lib/fixture.mjs'
 import { assertNoAxeViolations } from '../lib/flow-axe.mjs'
 import { openDemosRoot, rowFor } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export const variant = REPLAYS_TEAMS_VARIANT
 

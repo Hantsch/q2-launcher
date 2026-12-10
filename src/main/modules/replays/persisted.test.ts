@@ -1,18 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
+import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
 import { StateStore } from '../../services/state'
 import { parseReplaysState, replaysState } from './persisted'
+import { installTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 140 D2: `parseReplaysState`'s forgiving parse of the `replays` state key - mirrors
  * `parseServersState`'s envelope/row-level-drop convention (see that describe block above).
  */
-describe('parseReplaysState (story 140 D2)', () => {
+describe('parseReplaysState', () => {
   it('a missing `replays` key yields the default, empty name-templates state', () => {
     const result = parseReplaysState(undefined)
     expect(result).toEqual({
@@ -22,6 +24,9 @@ describe('parseReplaysState (story 140 D2)', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
+      playbackMode: 'engine',
+      hudOptions: DEFAULT_HUD_OPTIONS,
+      exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
 
@@ -95,6 +100,9 @@ describe('parseReplaysState (story 140 D2)', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
+      playbackMode: 'engine',
+      hudOptions: DEFAULT_HUD_OPTIONS,
+      exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
   })
 
@@ -220,20 +228,15 @@ describe('parseReplaysState modWarning', () => {
   })
 })
 
-describe('replays state section (story 142 D1)', () => {
+describe('replays state section', () => {
   let filePath: string
   let state: StateStore
+  const dir = installTempDir('q2-launcher-state-replays-')
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-replays-${randomUUID()}.json`)
+    filePath = join(dir(), `state-${randomUUID()}.json`)
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('replays state round-trips through state.json and touches no other key', async () => {
@@ -267,6 +270,56 @@ describe('replays state section (story 142 D1)', () => {
 
     expect(replaysState(reloaded).get().extraFolders).toEqual([])
     expect(doc.schemaVersion).toBe(STATE_SCHEMA_VERSION)
+  })
+})
+
+describe('parseReplaysState playbackMode', () => {
+  it('playbackMode parses forgivingly', () => {
+    expect(parseReplaysState({}).playbackMode).toBe('engine')
+    expect(parseReplaysState({ playbackMode: 'integrated' }).playbackMode).toBe('integrated')
+    for (const bad of ['bogus', 3, null])
+      expect(parseReplaysState({ playbackMode: bad }).playbackMode, String(bad)).toBe('engine')
+    const sort = { column: 'players', direction: 'desc' }
+    const mixed = parseReplaysState({ playbackMode: 'bogus', demoVolume: 40, listSort: sort })
+    expect(mixed.playbackMode).toBe('engine')
+    expect(mixed.demoVolume).toBe(40)
+    expect(mixed.listSort).toEqual(sort)
+  })
+})
+
+describe('parseReplaysState hudOptions', () => {
+  it('HUD options parse forgivingly per mode', () => {
+    expect(parseReplaysState({}).hudOptions).toEqual(DEFAULT_HUD_OPTIONS)
+    const engine = { ...DEFAULT_HUD_OPTIONS.engine, draw2d: 0, crosshair: false }
+    const broken = parseReplaysState({
+      hudOptions: { engine, integrated: { draw2d: 9, extra: true } },
+    })
+    expect(broken.hudOptions.integrated).toEqual(DEFAULT_HUD_OPTIONS.integrated)
+    expect(broken.hudOptions.engine).toEqual(engine)
+    for (const bad of ['x', 7, null, [1]])
+      expect(parseReplaysState({ hudOptions: bad }).hudOptions, String(bad)).toEqual(
+        DEFAULT_HUD_OPTIONS,
+      )
+  })
+})
+
+describe('parseReplaysState exportOptions', () => {
+  it('an unreadable stored exportOptions falls back to the defaults', () => {
+    for (const bad of ['x', 7, null, [1, 2]])
+      expect(parseReplaysState({ exportOptions: bad }).exportOptions, String(bad)).toEqual(
+        EXPORT_OPTIONS_DEFAULTS,
+      )
+  })
+
+  it('one bad export option field keeps the others', () => {
+    const got = parseReplaysState({
+      exportOptions: { resolution: '720p', fps: 24, speed: 2, nameTemplate: '{nope}' },
+    }).exportOptions
+    expect(got).toEqual({
+      ...EXPORT_OPTIONS_DEFAULTS,
+      resolution: '720p',
+      speed: 2,
+    })
   })
 })
 

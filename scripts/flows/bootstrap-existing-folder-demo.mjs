@@ -45,8 +45,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Pass 1 runs a real engine download + extraction + folder copy, same budget
  * `bootstrap-existing-folder.mjs` gives its own (single) job. */
 const JOB_TIMEOUT_MS = 90_000

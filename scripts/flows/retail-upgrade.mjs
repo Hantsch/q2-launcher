@@ -72,7 +72,7 @@
 // buttons (D4's own note in the story: "the agent that built D4 did not necessarily add explicit
 // new data-testids") - each is a plain `IconButton` whose only identifying trait is its translated
 // `aria-label`, so this flow selects all three by that accessible name
-// (`IMPORT_RETAIL_LABEL` below, mirroring `src/renderer/src/i18n/locales/en.json`'s
+// (`IMPORT_RETAIL_LABEL` below, the English text in `src/renderer/src/i18n/locales/en.shell.json`:
 // `installation.action.importRetail`), scoped per surface (`<aside>` for the rail,
 // `footer` for the action bar, the library row for the library card) the same way
 // `scripts/flows/installation-icon-tile.mjs` and `scripts/flows/engine-badge-surfaces.mjs` already
@@ -82,7 +82,7 @@
 //   retail-upgrade-no-sources                 .../RetailUpgradeDialog.tsx - AC3's empty state
 //   retail-upgrade-source-list                .../RetailUpgradeDialog.tsx
 //   retail-upgrade-source-item[data-index]    .../RetailUpgradeDialog.tsx - one per row
-//   retail-upgrade-source-item-unverified     .../RetailUpgradeDialog.tsx - AC6's rejection reason
+//   retail-upgrade-source-item-reason         .../RetailUpgradeDialog.tsx - AC6's rejection reason
 //   retail-upgrade-confirm / -dismiss / -error .../RetailUpgradeDialog.tsx
 //   bootstrap-running-step                    .../bootstrap/RunningStep.tsx - reused as-is, `data-status`
 //   demo-badge                                components/ui/DemoBadge.tsx - must vanish (AC5)
@@ -98,15 +98,16 @@ import {
   writeBootstrapStoreSources,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The real ~197 MB (but sparse/truncated, never real bytes) copy into a staging directory plus two
  * `rename`s and two `inspectInstallation()` revalidations - `bootstrap-retail-import.mjs` budgets
  * 90s for the same-sized copy alongside a real engine download/extraction; this job has neither of
  * those, but the budget stays generous rather than cutting it close. */
 const JOB_TIMEOUT_MS = 60_000
 
-/** Mirrors `src/renderer/src/i18n/locales/en.json`'s `installation.action.importRetail`. */
+/** The English text of `installation.action.importRetail` in `src/renderer/src/i18n/locales/en.shell.json`. */
 const IMPORT_RETAIL_LABEL = 'Import retail data…'
 
 /** Module-scoped: `setup()` writes it, the flow body below reads it back to name the two fixture
@@ -336,15 +337,15 @@ export default async function retailUpgrade({ page, app, shot, step }) {
   assertRowNames(await unverifiedRow.innerText(), 'GOG', unverified.rootPath)
   assertRowNames(await verifiedRow.innerText(), 'Steam', verified.rootPath)
 
-  if (!(await unverifiedRow.isDisabled())) {
+  if (!(await unverifiedRow.locator('input[type="radio"]').isDisabled())) {
     throw new Error(
       'the wrong-size (GOG) source was selectable - AC6 requires it listed but not choosable',
     )
   }
-  if ((await unverifiedRow.getAttribute('aria-pressed')) !== 'false') {
+  if (await unverifiedRow.locator('input[type="radio"]').isChecked()) {
     throw new Error('the unverified source row reported itself as selected (AC6)')
   }
-  const reason = await page.getByTestId('retail-upgrade-source-item-unverified').innerText()
+  const reason = await page.getByTestId('retail-upgrade-source-item-reason').innerText()
   if (!/pak0\.pak/i.test(reason) || !/retail/i.test(reason)) {
     throw new Error(
       `expected the rejection reason to name pak0.pak and the retail size, got: ${JSON.stringify(reason)} (AC6)`,
@@ -354,7 +355,7 @@ export default async function retailUpgrade({ page, app, shot, step }) {
 
   step('AC2: choose the verified source and start the upgrade')
   await verifiedRow.click({ timeout: TIMEOUT_MS })
-  if ((await verifiedRow.getAttribute('aria-pressed')) !== 'true') {
+  if (!(await verifiedRow.locator('input[type="radio"]').isChecked())) {
     throw new Error('clicking the verified source row did not select it (AC2)')
   }
   const confirm = page.getByTestId('retail-upgrade-confirm')

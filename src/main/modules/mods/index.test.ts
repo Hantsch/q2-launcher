@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDirSync } from '../../../test-support/temp-dir'
 import { MODS_HANDLERS, type ModInstallChoice, type ModsListResult } from '@shared/modules/mods'
 import type { Outcome } from '@shared/types'
 import type { AppContext } from '../../context'
@@ -266,7 +266,7 @@ describe('mods module mapPresence', () => {
   })
 })
 
-describe('mods module update (story 194)', () => {
+describe('mods module update', () => {
   const record = (over: Record<string, unknown> = {}) => ({
     catalogId: 'rogue',
     gameDir: 'rogue',
@@ -335,7 +335,7 @@ describe('mods module update (story 194)', () => {
   })
 
   it('the list reports update-available without touching the gamedir', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'q2l-mods-'))
+    const root = makeTempDirSync('q2l-mods-')
     mkdirSync(join(root, 'rogue'))
     mkdirSync(join(root, 'xatrix'))
     const file = join(root, 'rogue', 'pak0.pak')

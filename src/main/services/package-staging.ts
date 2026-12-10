@@ -96,6 +96,23 @@ export function asExtractionErrorKey(key: string): DownloadsErrorKey {
     : 'downloads.error.extractionFailed'
 }
 
+// Every network chunk would otherwise become a job-list broadcast to every window.
+const PROGRESS_STEPS = 200
+
+function throttledProgress(
+  sizeBytes: number,
+  forward: (receivedBytes: number) => void,
+): (progress: { receivedBytes: number }) => void {
+  const minStep = sizeBytes / PROGRESS_STEPS
+  let last: number | null = null
+  return ({ receivedBytes }) => {
+    if (last !== null && Math.abs(receivedBytes - last) < minStep && receivedBytes !== sizeBytes)
+      return
+    last = receivedBytes
+    forward(receivedBytes)
+  }
+}
+
 export async function stagePackage(input: StagePackageInput): Promise<StagePackageResult> {
   const { source, signal } = input
   const download = input.download ?? downloadPackage
@@ -115,7 +132,7 @@ export async function stagePackage(input: StagePackageInput): Promise<StagePacka
     signal,
     ...(input.verify ? { verify: input.verify } : {}),
     ...(input.onProgress
-      ? { onProgress: ({ receivedBytes }) => input.onProgress?.(receivedBytes) }
+      ? { onProgress: throttledProgress(source.sizeBytes, input.onProgress) }
       : {}),
     ...input.options,
   })

@@ -1,0 +1,67 @@
+{
+  "mode": "play",
+  "serverSockets": "stubbed",
+  "timeToPlayingMs": 180,
+  "firstPlayingState": {
+    "version": 1,
+    "frame_seq": 10,
+    "demo_state": 2,
+    "position_ms": 200,
+    "frames_read": 2,
+    "file_progress": 0.00037945318035781384,
+    "paused": 0,
+    "seeking": 0,
+    "speed": 1,
+    "pov_client": 0,
+    "stats": [100, 100, 50, 0],
+    "error_seq": 0,
+    "map": "q2dm1",
+    "pov_name": "lamb shanker",
+    "error": ""
+  },
+  "picture": {
+    "lumaMean": 19.9,
+    "lumaStddev": 26.5,
+    "distinctColours": 901
+  },
+  "endState": {
+    "version": 1,
+    "frame_seq": 495,
+    "demo_state": 2,
+    "position_ms": 8300,
+    "frames_read": 83,
+    "file_progress": 0.010932276025414467,
+    "paused": 0,
+    "seeking": 0,
+    "speed": 1,
+    "pov_client": 0,
+    "stats": [100, 100, 50, 0],
+    "error_seq": 0,
+    "map": "q2dm1",
+    "pov_name": "lamb shanker",
+    "error": ""
+  },
+  "serverLines": ["q2l: NET_Config(NET_SERVER) stubbed, loopback only"],
+  "mvdLines": [
+    "[dem0] -=- Reading from demos/PFAU_20221127-053327_q2dm1.mvd2",
+    "q2l: NET_Config(NET_SERVER) stubbed, loopback only",
+    "----- MVD_GameInit -----",
+    "Requesting connection... 1",
+    "Connected to loopback (protocol 36).",
+    "[MVD] Player entered the channel"
+  ],
+  "demoStateTransitions": [
+    {
+      "at": 1796356373502,
+      "demo_state": "playing",
+      "frames_read": 2,
+      "map": "q2dm1"
+    }
+  ],
+  "engineError": null,
+  "cspViolations": [],
+  "wasmSha256": "acc746908186bc42f07daa949d47e5e57f34062674e7222790444cb4fe685b20",
+  "wasmBytes": 1021318,
+  "electronVersion": "43.8.4",
+  "failures": []
+}

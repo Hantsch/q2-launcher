@@ -1,0 +1,198 @@
+{
+  "unit": "mvdseek takes seconds (Com_ParseTimespec: plain number = seconds, +/- relative); one demo frame = 100 ms",
+  "initial": {
+    "position_ms": 25100,
+    "frames_read": 251,
+    "paused": 0,
+    "seeking": 0,
+    "pov_client": 0,
+    "pov_name": "lamb shanker",
+    "demo_state": 2
+  },
+  "seek": [
+    {
+      "command": "mvdseek +30",
+      "before": {
+        "position_ms": 8300,
+        "frames_read": 83,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "lines": [""],
+      "after0": {
+        "position_ms": 8300,
+        "frames_read": 83,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after5": {
+        "position_ms": 38700,
+        "frames_read": 387,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after20": {
+        "position_ms": 40200,
+        "frames_read": 402,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      }
+    },
+    {
+      "command": "mvdseek -20",
+      "before": {
+        "position_ms": 40200,
+        "frames_read": 402,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "lines": [""],
+      "after0": {
+        "position_ms": 40200,
+        "frames_read": 402,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after5": {
+        "position_ms": 20600,
+        "frames_read": 206,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after20": {
+        "position_ms": 22100,
+        "frames_read": 221,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      }
+    }
+  ],
+  "pause": {
+    "paused": {
+      "lines": [""],
+      "positions": [
+        22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100,
+        22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100, 22100,
+        22100, 22100, 22100, 22100
+      ],
+      "advanceMs": 0
+    },
+    "resumed": {
+      "lines": [""],
+      "positions": [
+        22200, 22300, 22400, 22500, 22600, 22700, 22800, 22900, 23000, 23100, 23200, 23300, 23400,
+        23500, 23600, 23700, 23800, 23900, 24000, 24100, 24200, 24300, 24400, 24500, 24600, 24700,
+        24800, 24900, 25000, 25100
+      ],
+      "advanceMs": 3000
+    }
+  },
+  "pov": {
+    "playersLines": [""],
+    "tried": ["1", "2"],
+    "follow": {
+      "command": "follow 2",
+      "before": {
+        "position_ms": 27100,
+        "frames_read": 271,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "lines": [""],
+      "after0": {
+        "position_ms": 27100,
+        "frames_read": 271,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 0,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after5": {
+        "position_ms": 27600,
+        "frames_read": 276,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 2,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after20": {
+        "position_ms": 29100,
+        "frames_read": 291,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 2,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      }
+    },
+    "chase": {
+      "command": "chase",
+      "before": {
+        "position_ms": 29100,
+        "frames_read": 291,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 2,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "lines": [""],
+      "after0": {
+        "position_ms": 29100,
+        "frames_read": 291,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 2,
+        "pov_name": "lamb shanker",
+        "demo_state": 2
+      },
+      "after5": {
+        "position_ms": 29600,
+        "frames_read": 296,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 20,
+        "pov_name": "[MVDSPEC]",
+        "demo_state": 2
+      },
+      "after20": {
+        "position_ms": 31100,
+        "frames_read": 311,
+        "paused": 0,
+        "seeking": 0,
+        "pov_client": 20,
+        "pov_name": "[MVDSPEC]",
+        "demo_state": 2
+      }
+    }
+  }
+}

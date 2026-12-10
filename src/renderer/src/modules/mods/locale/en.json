@@ -1,5 +1,6 @@
 {
   "mods": {
+    "loading": "Loading mods…",
     "view": {
       "selectedInstallation": "Selected installation"
     },
@@ -7,6 +8,7 @@
       "body": "Select an installation to see its mods."
     },
     "empty": {
+      "action": "Check again",
       "title": "No mods in this installation",
       "body": "This installation has no game directories besides baseq2."
     },

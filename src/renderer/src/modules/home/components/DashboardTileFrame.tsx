@@ -103,7 +103,7 @@ export function DashboardTileFrame(props: DashboardTileFrameProps): ReactNode {
       data-tile-state={props.state}
       className={cn('flex min-h-0 flex-1 flex-col gap-3', className)}
     >
-      <h2 className="min-w-0 shrink-0 truncate font-display text-xs tracking-[0.08em] text-ink-dim uppercase">
+      <h2 className="min-w-0 shrink-0 truncate font-display text-xs tracking-label text-ink-dim uppercase">
         {title}
       </h2>
       <div className="flex min-h-0 flex-1 flex-col">{renderTileFrameState(props, t)}</div>

@@ -21,6 +21,7 @@ function header(overrides: Partial<Dm2Header> & { roster?: DemoRoster | null } =
     levelName: 'The Edge',
     map: 'q2dm1',
     pov: 'Ranger',
+    playernum: 0,
     players: ['Ranger', 'Slayer'],
     largestBlockBytes: 100,
     bytesConsumed: 100,

@@ -213,7 +213,7 @@ export function writeNewsImagesFixture() {
 // deliberately hostile instead: every pixel of it is at least `COVER_PROBE_MIN_CHANNEL`/255 bright,
 // so ANY contrast measured behind the text can only have come from the scrim.
 //
-// The bytes are generated here rather than checked in, for two reasons: a 2560x640 near-white PNG
+// The bytes are generated here rather than checked in, for two reasons: a 2560x512 near-white PNG
 // is dead weight in git for a file only the harness ever reads, and generating it keeps the
 // fixture's own "no `Date.now()`, byte-identical on every reseed" promise (`deflateSync` over the
 // same raw bytes is deterministic). `sharp` - which `scripts/generate-news-images.mjs` uses for the
@@ -221,11 +221,13 @@ export function writeNewsImagesFixture() {
 // so the encoder below is a minimal synchronous PNG writer instead (8-bit truecolour, one IDAT, no
 // interlacing - the whole of what this one image needs).
 
-/** The `cover` template's recommended source size (story 095 Decisions: 2560x640, 4:1). Exported so
- * the flow can assert the `<img>`'s natural size is really this, rather than trusting it. */
+/** The probe's source size: 5:1, deliberately wider than the template's recommended 4:1 so the
+ * crossover width (natural aspect x slide height, ~1015px at 940 and ~1085px at 1280) falls between
+ * the narrowest slide (854px) and the default one (1194px) and the flow exercises the left-cropping
+ * half of AC1. Exported so the flow can assert the `<img>`'s natural size is really this. */
 export const COVER_PROBE_IMAGE_WIDTH = 2560
 
-export const COVER_PROBE_IMAGE_HEIGHT = 640
+export const COVER_PROBE_IMAGE_HEIGHT = 512
 
 /** No pixel in the generated image is darker than this in any channel (0-255). The flow prints it
  * and re-proves it against the *rendered* pixels, where the image shows through past the scrim. */

@@ -1,23 +1,25 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { cn } from '../../lib/cn'
+import { selectedTint } from './selection'
 
-type ButtonVariant = 'primary' | 'neutral' | 'ghost' | 'danger' | 'link'
+type ButtonVariant = 'primary' | 'neutral' | 'ghost' | 'danger' | 'link' | 'selected'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-flame-500 text-flame-ink border-flame-300 hover:bg-flame-400 active:translate-y-px shadow-[0_1px_0_rgb(255_255_255/0.3)_inset]',
+    'bg-flame-500 text-flame-ink border-flame-300 hover:bg-flame-400 active:translate-y-px shadow-edge',
   neutral: 'bg-raised text-ink border-line-strong hover:bg-hover active:bg-active',
   ghost: 'bg-transparent text-ink-dim border-transparent hover:bg-hover hover:text-ink',
   danger: 'bg-transparent text-danger border-danger/40 hover:bg-danger/10',
   link: 'bg-transparent text-flame-300 border-transparent hover:text-flame-200 hover:underline px-0',
+  selected: `${selectedTint} border-transparent`,
 }
 
 const SIZES: Record<ButtonSize, string> = {
   sm: 'h-7 px-2.5 text-xs gap-1.5',
   md: 'h-9 px-3.5 text-sm gap-2',
   // Matches `.btn-play`'s 3.25rem height, for controls that sit in a row with a PlayButton.
-  lg: 'h-13 px-5 text-base gap-2',
+  lg: 'h-13 px-5 text-sm gap-2',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -26,6 +28,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode
   trailingIcon?: ReactNode
   fullWidth?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({
@@ -37,10 +40,12 @@ export function Button({
   className,
   children,
   type = 'button',
+  ref,
   ...rest
 }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-sm border font-medium whitespace-nowrap',

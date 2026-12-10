@@ -1,24 +1,17 @@
 import { existsSync } from 'node:fs'
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  realpath,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
+import { isWindows } from '../../../lib/platform'
+import { stubPlatform } from '../../../../test-support/platform'
 import { BASE_GAME_DIR } from '@shared/constants'
 import type { EngineBackupInfo, ManifestPackage } from '@shared/modules/downloads'
 import type { Installation, Job } from '@shared/types'
 import { downloadPackage } from '../../../lib/net/fetcher'
 import type { StageDownloadFn } from '../../../services/package-staging'
-import { InstallationsService } from '../../../services/installations'
+import type { InstallationsService } from '../../../services/installations'
+import { makeInstallationsService } from '../../../../test-support/installations'
 import { JobRunner } from '../../../services/job-runner'
 import { makeJobRunner } from '../../../../test-support/job-runner'
 import type { ManifestSource } from '../bootstrap/ports'
@@ -120,12 +113,24 @@ const PINNED_PACKAGE: ManifestPackage = {
   contents: [],
 }
 
+const tempDir = installTempDir('q2-launcher-engine-update-')
+// Read before any test stubs the platform.
+const hostIsWindows = isWindows()
+let restorePlatform: () => void
+
+beforeEach(() => {
+  // The fixtures are the Windows layout and the engine layout follows the host.
+  restorePlatform = stubPlatform('win32')
+})
+
+afterEach(() => restorePlatform())
+
 let dir: string
 let installRoot: string
 let userDataPath: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-engine-update-')))
+  dir = tempDir()
   installRoot = join(dir, 'Quake II')
   userDataPath = join(dir, 'userData')
   await mkdir(userDataPath, { recursive: true })
@@ -134,7 +139,6 @@ beforeEach(async () => {
 afterEach(async () => {
   fsFailures.rename.clear()
   fsFailures.mkdir.clear()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 async function writeTree(root: string, files: Record<string, string>): Promise<void> {
@@ -218,11 +222,7 @@ async function harness(
       return service.validate(id)
     },
   })
-  const service = new InstallationsService({
-    state: fakeState(),
-    onChange: () => {},
-    onSettingsChange: () => {},
-  })
+  const service = makeInstallationsService({ state: fakeState() })
 
   const added = await service.addExisting({ rootPath: installRoot, source: 'manual' })
   if (!added.ok) throw new Error(`fixture installation was rejected: ${added.error.key}`)
@@ -406,6 +406,28 @@ describe('the engine update job', () => {
 
     expect(await contentsOf(installRoot, 'q2pro64.exe')).toBe(NEW_FILES['q2pro.exe'])
     expect(existsSync(join(installRoot, 'q2pro.exe'))).toBe(false)
+  })
+
+  it('an engine update marks the Linux engine binary executable', async () => {
+    const test = await harness({
+      staged: { q2pro: 'linux engine', [`${BASE_GAME_DIR}/gamex86_64.so`]: 'linux game module' },
+    })
+    // The installation is detected under the Windows layout; only the update runs as Linux.
+    const restoreLinux = stubPlatform('linux')
+    try {
+      const started = await startEngineUpdate(test.deps, { installationId: test.installation.id })
+      expect(started.ok).toBe(true)
+      if (!started.ok) return
+      await started.value.settled
+
+      expect(await contentsOf(installRoot, 'q2pro')).toBe('linux engine')
+      // Windows has no execute bit for `stat` to report; elsewhere it is what makes `q2pro` launchable.
+      if (!hostIsWindows) {
+        expect((await stat(join(installRoot, 'q2pro'))).mode & 0o111).not.toBe(0)
+      }
+    } finally {
+      restoreLinux()
+    }
   })
 
   it('the recorded engine version afterwards is the one written to disk', async () => {

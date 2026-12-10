@@ -1,0 +1,311 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 16/16] web: q2l bridge MVD control and players
+
+q2l_state_t version 2 appends the playable formats, whether an MVD demo plays, the server socket counters and the MVD player list. While an MVD demo plays, pause and seek run mvdpause and mvdseek, q2l_set_pov follows a player, and the followed player comes from the MVD server's follow target.
+---
+ inc/server/server.h     |   2 +
+ meson.build             |   2 +-
+ src/server/mvd/client.c |  22 +++++++
+ src/unix/q2l_bridge.c   | 136 +++++++++++++++++++++++++++++++++++++---
+ 4 files changed, 153 insertions(+), 9 deletions(-)
+
+diff --git a/inc/server/server.h b/inc/server/server.h
+index 15a86ba..fda2207 100644
+--- a/inc/server/server.h
++++ b/inc/server/server.h
+@@ -45,8 +45,10 @@ void SV_RestartFilesystem(void);
+ 
+ #if USE_MVD_CLIENT && USE_CLIENT
+ bool MVD_GetDemoStatus(float *progress, bool *paused, int *framenum);
++int MVD_GetLocalTarget(char *name, size_t size);
+ #else
+ #define MVD_GetDemoStatus(progress, paused, framenum)   false
++#define MVD_GetLocalTarget(name, size)                  -1
+ #endif
+ 
+ #if USE_SAVEGAMES
+diff --git a/meson.build b/meson.build
+index 51fb3f5..7b4bddd 100644
+--- a/meson.build
++++ b/meson.build
+@@ -685,7 +685,7 @@ if web
+     '-sALLOW_MEMORY_GROWTH=1',
+     '-sINITIAL_MEMORY=128MB',
+     '-sMAXIMUM_MEMORY=2GB',
+-    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state,_q2l_capture_begin,_q2l_capture_end,_q2l_render_size',
++    '-sEXPORTED_FUNCTIONS=_main,_q2l_step,_q2l_seed,_q2l_frames_rendered,_q2l_audio_take,_q2l_audio_consumed,_q2l_audio_capture,_malloc,_free,_q2l_resize,_emscripten_pause_main_loop,_emscripten_resume_main_loop,_q2l_console,_q2l_demo_eof,_q2l_init,_q2l_frame,_q2l_play_demo,_q2l_set_paused,_q2l_seek,_q2l_set_speed,_q2l_set_volume,_q2l_set_cvar,_q2l_state,_q2l_set_pov,_q2l_capture_begin,_q2l_capture_end,_q2l_render_size',
+     '-sEXPORTED_RUNTIME_METHODS=FS,cwrap,ccall,callMain,HEAPU8,HEAP16',
+     '-sINVOKE_RUN=0',
+     '--profiling-funcs',
+diff --git a/src/server/mvd/client.c b/src/server/mvd/client.c
+index 9868653..8cf7f05 100644
+--- a/src/server/mvd/client.c
++++ b/src/server/mvd/client.c
+@@ -451,6 +451,28 @@ bool MVD_GetDemoStatus(float *progress, bool *paused, int *framenum)
+         *framenum = mvd->framenum;
+     return true;
+ }
++
++// The player the local (loopback) spectator follows, by the MVD server's own
++// follow target: the slot index of mvd->players, with its name copied to name.
++// -1 when it follows nobody or the dummy observer.
++int MVD_GetLocalTarget(char *name, size_t size)
++{
++    mvd_client_t *client;
++    mvd_t *mvd;
++
++    FOR_EACH_MVD(mvd) {
++        FOR_EACH_MVDCL(client, mvd) {
++            if (!NET_IsLocalAddress(&client->cl->netchan.remote_address))
++                continue;
++            if (!client->target || client->target == mvd->dummy)
++                return -1;
++            if (name)
++                Q_strlcpy(name, client->target->name, size);
++            return client->target - mvd->players;
++        }
++    }
++    return -1;
++}
+ #endif
+ 
+ /*
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+index 7a2844f..7acce07 100644
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -40,6 +40,22 @@ with this program; if not, write to the Free Software Foundation, Inc.,
+ extern cvar_t *timescale;
+ extern cvar_t *fixedtime;
+ 
++// Defined in net.c for the web build.
++extern unsigned q2l_net_stub_calls;
++extern unsigned q2l_net_real_opens;
++
++#define Q2L_MAX_PLAYERS 32
++
++typedef struct {
++    int32_t client_num;
++    char name[32];
++} q2l_player_t;
++
++_Static_assert(offsetof(q2l_player_t, client_num) == 0, "player client_num");
++_Static_assert(offsetof(q2l_player_t, name) == 4, "player name");
++_Static_assert(sizeof(q2l_player_t) == 36, "q2l_player_t size");
++
++// Version 2 appends after error; every version 1 offset is unchanged.
+ typedef struct {
+     uint32_t version;
+     uint32_t frame_seq;
+@@ -56,6 +72,12 @@ typedef struct {
+     char map[64];
+     char pov_name[32];
+     char error[256];
++    uint32_t formats;
++    int32_t mvd;
++    uint32_t net_stub_calls;
++    uint32_t net_real_opens;
++    int32_t player_count;
++    q2l_player_t players[32];
+ } q2l_state_t;
+ 
+ _Static_assert(offsetof(q2l_state_t, version) == 0, "version");
+@@ -73,7 +95,14 @@ _Static_assert(offsetof(q2l_state_t, error_seq) == 48, "error_seq");
+ _Static_assert(offsetof(q2l_state_t, map) == 52, "map");
+ _Static_assert(offsetof(q2l_state_t, pov_name) == 116, "pov_name");
+ _Static_assert(offsetof(q2l_state_t, error) == 148, "error");
+-_Static_assert(sizeof(q2l_state_t) == 404, "q2l_state_t size");
++_Static_assert(offsetof(q2l_state_t, formats) == 404, "formats");
++_Static_assert(offsetof(q2l_state_t, mvd) == 408, "mvd");
++_Static_assert(offsetof(q2l_state_t, net_stub_calls) == 412, "net_stub_calls");
++_Static_assert(offsetof(q2l_state_t, net_real_opens) == 416, "net_real_opens");
++_Static_assert(offsetof(q2l_state_t, player_count) == 420, "player_count");
++_Static_assert(offsetof(q2l_state_t, players) == 424, "players");
++_Static_assert(sizeof(q2l_state_t) == 1576, "q2l_state_t size");
++_Static_assert(Q2L_MAX_PLAYERS == q_countof(((q2l_state_t *)0)->players), "players");
+ 
+ enum {
+     Q2L_DEMO_NONE,
+@@ -89,7 +118,16 @@ enum {
+     Q2L_SEEK_PERCENT
+ };
+ 
+-static q2l_state_t q2l_st = { .version = 1 };
++#define Q2L_FORMAT_DM2     (1u << 0)
++#define Q2L_FORMAT_MVD2    (1u << 1)
++
++#if USE_MVD_CLIENT
++#define Q2L_FORMATS (Q2L_FORMAT_DM2 | Q2L_FORMAT_MVD2)
++#else
++#define Q2L_FORMATS Q2L_FORMAT_DM2
++#endif
++
++static q2l_state_t q2l_st = { .version = 2, .formats = Q2L_FORMATS };
+ 
+ static bool q2l_initialized;
+ 
+@@ -106,6 +144,41 @@ static struct {
+     double value;
+ } q2l_seek_req;
+ 
++// An MVD demo is the one playing. A .dm2 (cls.demo.playback) never is, so
++// every .dm2 control keeps its own path. (story 319)
++static bool q2l_mvd_playing(void)
++{
++    return !q2l_error_mark && !cls.demo.playback &&
++        MVD_GetDemoStatus(NULL, NULL, NULL);
++}
++
++// A followable player of the MVD: a named slot that is not the watcher's own
++// (the [MVDSPEC] dummy the loopback client is connected as).
++static bool q2l_is_mvd_player(int client_num)
++{
++    return client_num >= 0 && client_num < MAX_CLIENTS &&
++        client_num != cl.clientNum && cl.clientinfo[client_num].name[0];
++}
++
++static void q2l_write_players(q2l_state_t *s)
++{
++    s->player_count = 0;
++    memset(s->players, 0, sizeof(s->players));
++
++    if (!s->mvd)
++        return;
++
++    for (int i = 0; i < MAX_CLIENTS && s->player_count < Q2L_MAX_PLAYERS; i++) {
++        q2l_player_t *p;
++
++        if (!q2l_is_mvd_player(i))
++            continue;
++        p = &s->players[s->player_count++];
++        p->client_num = i;
++        Q_strlcpy(p->name, cl.clientinfo[i].name, sizeof(p->name));
++    }
++}
++
+ void q2l_write_state(void)
+ {
+     q2l_state_t *s = &q2l_st;
+@@ -115,6 +188,7 @@ void q2l_write_state(void)
+     // The refresh counter, not a call counter: a call that skipped the refresh
+     // published no new picture. (story 300)
+     s->frame_seq = com_framesRendered;
++    s->mvd = 0;
+ 
+     if (q2l_error_mark)
+         s->demo_state = Q2L_DEMO_ERROR;
+@@ -150,7 +224,7 @@ void q2l_write_state(void)
+         bool mvd_paused;
+         int framenum;
+ 
+-        if (!q2l_error_mark && !cls.demo.playback &&
++        if (q2l_mvd_playing() &&
+             MVD_GetDemoStatus(&progress, &mvd_paused, &framenum)) {
+             if (cls.state == ca_active && cls.serverAddress.type == NA_LOOPBACK)
+                 s->demo_state = Q2L_DEMO_PLAYING;
+@@ -160,14 +234,29 @@ void q2l_write_state(void)
+             s->position_ms = framenum * 100;
+             s->file_progress = progress;
+             s->paused = mvd_paused;
++            s->mvd = 1;
+         }
+     }
+ #endif
+ 
+-    if (pov >= 0 && pov < MAX_CLIENTS)
++    s->net_stub_calls = q2l_net_stub_calls;
++    s->net_real_opens = q2l_net_real_opens;
++
++    q2l_write_players(s);
++
++    if (s->mvd) {
++        // The followed player is the MVD server's follow target for this
++        // loopback client, name included; cl.frame.clientNum only changes when
++        // the server delta-sends it with a frame. (story 319)
++        pov = MVD_GetLocalTarget(s->pov_name, sizeof(s->pov_name));
++        s->pov_client = pov;
++        if (pov < 0)
++            s->pov_name[0] = 0;
++    } else if (pov >= 0 && pov < MAX_CLIENTS) {
+         Q_strlcpy(s->pov_name, cl.clientinfo[pov].name, sizeof(s->pov_name));
+-    else
++    } else {
+         s->pov_name[0] = 0;
++    }
+ 
+     s->stats[0] = cl.frame.ps.stats[STAT_HEALTH];
+     s->stats[1] = cl.frame.ps.stats[STAT_ARMOR];
+@@ -180,6 +269,9 @@ void q2l_write_state(void)
+ static void q2l_run_pending_seek(void)
+ {
+     char cmd[64];
++    // An MVD demo seeks on its server; mvdseek takes the same seconds and
++    // percent forms as seek. (story 319)
++    const char *verb = q2l_mvd_playing() ? "mvdseek" : "seek";
+     int frames;
+ 
+     if (!q2l_seek_req.pending)
+@@ -194,7 +286,7 @@ static void q2l_run_pending_seek(void)
+     q2l_seek_req.pending = false;
+ 
+     if (q2l_seek_req.mode == Q2L_SEEK_PERCENT) {
+-        Q_snprintf(cmd, sizeof(cmd), "seek %g%%",
++        Q_snprintf(cmd, sizeof(cmd), "%s %g%%", verb,
+                    Q_clipf(q2l_seek_req.value, 0, 100));
+     } else {
+         // Bounded so the timespec arithmetic in CL_Seek_f cannot overflow.
+@@ -202,11 +294,11 @@ static void q2l_run_pending_seek(void)
+ 
+         if (q2l_seek_req.mode == Q2L_SEEK_ABSOLUTE) {
+             frames = max(frames, 0);
+-            Q_snprintf(cmd, sizeof(cmd), "seek %d.%d", frames / 10, frames % 10);
++            Q_snprintf(cmd, sizeof(cmd), "%s %d.%d", verb, frames / 10, frames % 10);
+         } else {
+             if (!frames)
+                 return;
+-            Q_snprintf(cmd, sizeof(cmd), "seek %c%d.%d", frames < 0 ? '-' : '+',
++            Q_snprintf(cmd, sizeof(cmd), "%s %c%d.%d", verb, frames < 0 ? '-' : '+',
+                        abs(frames) / 10, abs(frames) % 10);
+         }
+     }
+@@ -355,10 +447,38 @@ EMSCRIPTEN_KEEPALIVE void q2l_seek(int mode, double value)
+ // the host's to set.
+ EMSCRIPTEN_KEEPALIVE void q2l_set_paused(int paused)
+ {
++#if USE_MVD_CLIENT
++    // mvdpause toggles, so it runs only when the MVD server's paused state
++    // differs from the request. (story 319)
++    if (q2l_mvd_playing()) {
++        bool mvd_paused;
++
++        if (MVD_GetDemoStatus(NULL, &mvd_paused, NULL) && mvd_paused != !!paused)
++            Cmd_ExecuteString(&cmd_buffer, "mvdpause");
++        return;
++    }
++#endif
++
+     Cvar_Set("cl_paused", paused ? "2" : "0");
+     CL_CheckForPause();
+ }
+ 
++// The MVD server follows a player on the loopback client's own command, the
++// way the console's forwarded `follow` does. (story 319)
++EMSCRIPTEN_KEEPALIVE void q2l_set_pov(int client_num)
++{
++    char cmd[32];
++
++    if (!q2l_mvd_playing() || !q2l_is_mvd_player(client_num)) {
++        Com_WPrintf("q2l_set_pov: %d is not a player of the playing MVD demo\n",
++                    client_num);
++        return;
++    }
++
++    Q_snprintf(cmd, sizeof(cmd), "follow %d", client_num);
++    CL_ClientCommand(cmd);
++}
++
+ EMSCRIPTEN_KEEPALIVE void q2l_set_speed(float speed)
+ {
+     Cvar_SetValue(timescale, speed, FROM_CODE);

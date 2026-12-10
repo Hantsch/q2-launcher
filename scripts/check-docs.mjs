@@ -1,10 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import * as prettier from 'prettier'
 
 /**
  * Docs checker: every relative `.md` link in CLAUDE.md, README.md, CONTRIBUTING.md and docs/**\/*.md
  * resolves to a file, and README's `**Status: ... (x.y.z)...**` line carries package.json's version.
+ * It also checks prettier formatting of those docs.
  * `node scripts/check-docs.mjs [--fix]` prints findings and exits 1 if any remain.
  */
 
@@ -265,12 +267,49 @@ export function fixDocs(root) {
   return { fixed, unresolved }
 }
 
-function main() {
+async function prettierOptions(root, file) {
+  const ignored = (
+    await prettier.getFileInfo(file, { ignorePath: path.join(root, '.prettierignore') })
+  ).ignored
+  if (ignored) return null
+  return { ...(await prettier.resolveConfig(file)), filepath: file }
+}
+
+const rel = (root, file) => path.relative(root, file).split(path.sep).join('/')
+
+export async function checkFormat(root) {
+  const bad = []
+  for (const file of docFiles(root)) {
+    const options = await prettierOptions(root, file)
+    if (options && !(await prettier.check(readFileSync(file, 'utf8'), options))) {
+      bad.push(rel(root, file))
+    }
+  }
+  return bad
+}
+
+export async function fixFormat(root) {
+  const fixed = []
+  for (const file of docFiles(root)) {
+    const options = await prettierOptions(root, file)
+    if (!options) continue
+    const src = readFileSync(file, 'utf8')
+    const out = await prettier.format(src, options)
+    if (out !== src) {
+      writeFileSync(file, out)
+      fixed.push(rel(root, file))
+    }
+  }
+  return fixed
+}
+
+async function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   if (process.argv.includes('--fix')) {
     const { fixed, unresolved } = fixDocs(root)
     for (const f of fixed) console.log(`fixed ${f.file}: ${f.target} -> ${f.to}`)
     for (const u of unresolved) console.log(`unresolved ${u.file}: ${u.target}`)
+    for (const f of await fixFormat(root)) console.log(`formatted ${f}`)
   }
   if (process.argv.includes('--overdue')) {
     const debtFile = path.join(root, 'docs', 'TECH-DEBT.md')
@@ -288,7 +327,11 @@ function main() {
       `README version ${versionMismatch.readme ?? '(missing Status line)'} != package.json ${versionMismatch.pkg}`,
     )
   }
-  process.exit(brokenLinks.length > 0 || versionMismatch || techDebtErrors.length > 0 ? 1 : 0)
+  const unformatted = await checkFormat(root)
+  for (const f of unformatted) console.log(`not formatted: ${f}`)
+  const failed =
+    brokenLinks.length > 0 || versionMismatch || techDebtErrors.length > 0 || unformatted.length > 0
+  process.exit(failed ? 1 : 0)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main()

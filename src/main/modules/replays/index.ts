@@ -1,6 +1,7 @@
 import type { ReplaysStageRect } from '@shared/modules/replays'
 import { fail, ok, type LaunchState } from '@shared/types'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
@@ -10,8 +11,11 @@ import {
   type ReplaysContract,
   type ExtraFoldersResult,
 } from '@shared/modules/replays'
+import { DEV_MODULES } from '@shared/dev-modules'
+import { forcedAudioTier } from '@shared/replays/export-audio-flags'
+import { ffmpegExportState, forcedVideoTier } from '@shared/replays/export-ffmpeg'
 import { EMPTY_DEMO_LIST_FILTER, normalizeDemoListFilter } from '@shared/replays/list-filter'
-import type { UiHarness } from '../../lib/ui-harness'
+import { uiHarnessIntegratedDataLimit, type UiHarness } from '../../lib/ui-harness'
 import { defineModule } from '../define-module'
 import type { MainModule } from '../types'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
@@ -21,6 +25,11 @@ import {
   createDemoPlay,
   launcherSweepDirs,
 } from './demo-play'
+import { createExportSink, exportSaveFilters } from './export-sink'
+import { createFfmpegExport, nodeExportFfmpegFs, nodeFfmpegSpawn } from './export-ffmpeg'
+import { executableFileName } from '../../lib/platform'
+import { resolveResourcePath } from '../../lib/resource-path'
+import { createIntegratedSession } from './integrated-session'
 import { isDirectory } from '../../lib/fs-utils'
 import { createDemoBulkTags } from './demo-bulk-tags'
 import { createDemoFileOps } from './demo-file-ops'
@@ -36,8 +45,14 @@ import { createDemoFileActions } from './file-actions'
 import { REPLAYS_INDEX_CACHE_FILE, ReplaysIndexCache } from './index-cache'
 import { createCinemaController } from './cinema-controller'
 import { cinemaAvailability, displayGeometry, resolveOnPrimary } from './cinema'
-import { createPlaybackControl } from './playback-control'
-import { stageAvailability, stageGeometry, stageWindowKeeper, type StageRect } from './stage'
+import { createPlaybackControl, DEFAULT_VOLUME_PERCENT } from './playback-control'
+import {
+  stageAvailability,
+  stageGeometry,
+  stageWindowKeeper,
+  x11ConnectEnv,
+  type StageRect,
+} from './stage'
 import { connectX11 } from './x11/connection'
 import { createX11StageWindow } from './x11/stage-window'
 import {
@@ -51,7 +66,13 @@ import { createPlaybackTimeline } from './playback-timeline'
 import { createPlaybackConsole } from './playback-console'
 import { createPlaybackStop } from './playback-stop'
 import { createPlaybackSessions } from './playback-sessions'
-import { rememberDemoVolume, replaysState } from './persisted'
+import {
+  rememberDemoVolume,
+  replaysState,
+  setExportOptions,
+  setHudOptions,
+  setPlaybackMode,
+} from './persisted'
 import { createReplaysScanService, nameMatcherFor, readDemoFacts } from './scan-service'
 import { SESSION_CVARS_PENDING_FILE, createCvarRestore } from './session-cvar-restore'
 import { createSidecarStore } from './sidecar-store'
@@ -113,6 +134,7 @@ export async function scanHoldMs({ harness, userData }: ScanHoldMsOptions): Prom
   try {
     raw = await readFile(join(userData, 'harness-replays-scan-hold-ms'), 'utf8')
   } catch {
+    // ENOENT: the harness hold file is optional
     return 0
   }
   const trimmed = raw.trim()
@@ -276,10 +298,31 @@ export const replaysModule: MainModule = {
     const cvarRestore = createCvarRestore({
       names: SESSION_RESTORE_CVARS,
       pendingPath: join(app.userDataDir, SESSION_CVARS_PENDING_FILE),
+      onWaiting: (pid) => log.info(`stage cvar restore waits for game pid ${pid} to exit`),
     })
     void cvarRestore
       .applyPending()
       .catch((error: unknown) => log.warn(`stage cvar restore at start failed: ${String(error)}`))
+    onDispose(() => cvarRestore.dispose())
+    // A launcher quit leaves the game running (story 163), and it archives its cvars when it exits -
+    // possibly after the next launcher start. The pid lets that start's restore wait for the exit;
+    // the last console line makes the engine archive the originals itself. Only a piped (Linux)
+    // session is told: the Windows file channel is torn down with the release, before the engine's
+    // next poll could run the line, so there the pid is the only guarantee (story 321). Taken at
+    // setup, before playback-control subscribes on its first play: listeners run in registration
+    // order, and closing the Linux channel turns `sys_console` off, after which stdin is not read.
+    const offSessionPid = app.launch.onStateChange((state) => {
+      if (state.phase !== 'running' || state.pid === undefined) return
+      cvarRestore
+        .recordPid(state.pid)
+        .catch((error: unknown) => log.warn(`recording the session pid failed: ${String(error)}`))
+    })
+    onDispose(offSessionPid)
+    const offSessionRelease = app.launch.onBeforePlaybackRelease(() => {
+      const line = cvarRestore.originalsLine()
+      if (line !== null) app.launch.getPlaybackSession()?.write(`${line}\n`)
+    })
+    onDispose(offSessionRelease)
 
     // Story 170: the stage rect (CSS px) as the engine's physical `vid_geometry`. Story 171: the
     // follower passes the observer's content bounds (the last un-minimized ones) instead of asking.
@@ -320,10 +363,17 @@ export const replaysModule: MainModule = {
       const offLaunch = app.launch.onStateChange(adopt)
       const keeper = createX11StageWindow({
         connect: () =>
-          connectX11({ env: app.env, readFile: (path) => readFile(path), hostname: hostname() }),
+          connectX11({
+            env: x11ConnectEnv(app.env, app.harness.read('Q2L_UI_X11_DISPLAY')),
+            readFile: (path) => readFile(path),
+            hostname: hostname(),
+            onStrayError: (e) =>
+              log.warn(`x11 error ${e.code} on ${e.request} (seq ${e.sequence})`),
+          }),
         pid: () => pid,
-        onFailure: (cause) => {
-          log.warn(`stage keeper gave up: ${cause}`)
+        onAboveApplied: () => app.cinemaWindow.raise(),
+        onFailure: (cause, params) => {
+          log.warn(`stage keeper gave up: ${cause}${params ? ` ${JSON.stringify(params)}` : ''}`)
           stageNotice = { key: 'replays.stage.notOnTop.x11' }
           playbackControl.emitDisplay()
         },
@@ -383,7 +433,9 @@ export const replaysModule: MainModule = {
       hasSession: () => playbackControl.currentFormat() !== null,
       enterFullscreen: () => playbackControl.enterFullscreen(),
       emitDisplay: () => playbackControl.emitDisplay(),
-      ...(x11Keeper ? { raiseOverlay: () => app.cinemaWindow.raise() } : {}),
+      raiseOverlay: () => {
+        if (x11Keeper) app.cinemaWindow.raise()
+      },
     })
     onDispose(() => cinema.dispose())
 
@@ -444,7 +496,18 @@ export const replaysModule: MainModule = {
       onStageSession: (start) =>
         x11Keeper ? beginKeptSession(start, stageFollow.begin) : stageFollow.begin(start),
       demoVolume: () => replaysState(app.state).get().demoVolume,
+      hudOptions: () => replaysState(app.state).get().hudOptions.engine,
     })
+
+    const integratedSession = createIntegratedSession({
+      readDemos: () => scanService.read(),
+      resolveFile: (id) => scanService.resolveFile(id),
+      installations: () => app.installations.list(),
+      activeInstallationId: () => app.state.settings().activeInstallationId,
+      discoveryContext,
+      limitBytes: uiHarnessIntegratedDataLimit(app.harness),
+    })
+    app.engineData.provide((token, index) => integratedSession.resolve(token, index))
 
     handle(REPLAYS_HANDLERS.overviewRead, async () => ok(await scanService.overview()))
     handle(REPLAYS_HANDLERS.scanStart, async () => ok(await scanService.start()))
@@ -516,6 +579,86 @@ export const replaysModule: MainModule = {
       }),
     )
 
+    handle(REPLAYS_HANDLERS.integratedPrepare, async (payload) => {
+      const prepared = await integratedSession.prepare(payload.demoId, payload.installationId)
+      if (!prepared.ok) return prepared
+      const { token, gameDir, files, demo } = prepared.value
+      return ok({
+        token,
+        gameDir,
+        files,
+        demo,
+        volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT,
+      })
+    })
+    // The renderer names a demo by id and gets a handle back; the picked path stays in main.
+    const exportSink = createExportSink({
+      pickSaveFile: (name, container) =>
+        app.dialog.pickSaveFile({ defaultName: name, filters: exportSaveFilters(container) }),
+      demoKnown: (id) => Promise.resolve(scanService.resolveFile(id) !== undefined),
+      reveal: (p) => app.os.showItemInFolder(p),
+    })
+    onDispose(() => exportSink.abortAll())
+    handle(REPLAYS_HANDLERS.exportOpen, (payload) => exportSink.open(payload))
+    handle(REPLAYS_HANDLERS.exportWrite, (payload) => exportSink.write(payload))
+    handle(REPLAYS_HANDLERS.exportFinish, (payload) => exportSink.finish(payload))
+    handle(REPLAYS_HANDLERS.exportAbort, (payload) => exportSink.abort(payload))
+    handle(REPLAYS_HANDLERS.exportReveal, (payload) => exportSink.reveal(payload))
+    const ffmpegEnabled = DEV_MODULES && app.harness.read('Q2L_EXPORT_FFMPEG') === '1'
+    const ffmpegBinary = resolveResourcePath(
+      { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
+      'bin',
+      executableFileName('ffmpeg'),
+    )
+    const ffmpeg = createFfmpegExport({
+      spawn: nodeFfmpegSpawn,
+      fs: nodeExportFfmpegFs,
+      binaryPath: ffmpegBinary,
+      enabled: ffmpegEnabled,
+      log: (m) => log.warn(m),
+    })
+    onDispose(() => ffmpeg.abortAll())
+    handle(REPLAYS_HANDLERS.exportFfmpegOpen, async (payload) => {
+      if (!ffmpegEnabled) return fail('replays.export.error.ffmpegDisabled')
+      if (scanService.resolveFile(payload.demoId) === undefined) {
+        return fail('replays.export.error.unknownDemo')
+      }
+      const target = await app.dialog.pickSaveFile({
+        defaultName: payload.suggestedName,
+        filters: [{ name: 'MP4', extensions: ['mp4'] }],
+      })
+      if (target === null) return ok({ cancelled: true as const })
+      const opened = await ffmpeg.open(target, {
+        fps: payload.fps,
+        videoBps: payload.videoBps,
+        audioBps: payload.audioBps,
+      })
+      return opened.ok ? ok({ handle: opened.value.handle }) : opened
+    })
+    handle(REPLAYS_HANDLERS.exportFfmpegPush, (payload) =>
+      ffmpeg.push(payload.handle, payload.seq, payload.bytes),
+    )
+    handle(REPLAYS_HANDLERS.exportFfmpegFinish, (payload) => ffmpeg.finish(payload.handle))
+    handle(REPLAYS_HANDLERS.exportFfmpegAbort, (payload) => ffmpeg.abort(payload.handle))
+    handle(REPLAYS_HANDLERS.exportAudioFlags, () =>
+      ok({
+        forceAudioTier: forcedAudioTier(
+          app.harness.read('Q2L_EXPORT_FORCE_AUDIO_TIER'),
+          DEV_MODULES,
+        ),
+        ffmpeg: ffmpegExportState(ffmpegEnabled, existsSync(ffmpegBinary)),
+        forceVideoTier: forcedVideoTier(app.harness.read('Q2L_EXPORT_FORCE_TIER'), DEV_MODULES),
+      }),
+    )
+    handle(REPLAYS_HANDLERS.integratedRelease, (payload) =>
+      integratedSession.release(payload.token),
+    )
+
+    handle(REPLAYS_HANDLERS.integratedVolumeRemember, (payload) => {
+      rememberDemoVolume(app.state, payload.percent)
+      return ok(undefined)
+    })
+
     handle(REPLAYS_HANDLERS.playbackStage, (payload) => stageFollow.report(payload.rect))
 
     // Story 187: fullscreen goes through the cinema controller, so leaving cinema for it keeps the pin.
@@ -532,7 +675,10 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.playbackVolume, (payload) => playbackVolume.set(payload))
     const playbackConsole = createPlaybackConsole({ playback: playbackControl })
     handle(REPLAYS_HANDLERS.playbackConsoleSend, (payload) => playbackConsole.send(payload.line))
-    const playbackStop = createPlaybackStop({ playback: playbackControl, launch: app.launch })
+    const playbackStop = createPlaybackStop({
+      playback: playbackControl,
+      launch: app.launch,
+    })
     onDispose(() => playbackStop.dispose())
     handle(REPLAYS_HANDLERS.playbackStop, () => playbackStop.stop())
     handle(REPLAYS_HANDLERS.playbackCinema, (payload) => cinema.set(payload.enter))
@@ -606,6 +752,25 @@ export const replaysModule: MainModule = {
           listFilter: normalizeDemoListFilter(payload.filter),
         })).listFilter ?? EMPTY_DEMO_LIST_FILTER,
       )
+    })
+
+    // The playback mode is a plain persisted slot; `set` echoes what is stored.
+    handle(REPLAYS_HANDLERS.playbackModeRead, () => ok(replaysState(app.state).get().playbackMode))
+    handle(REPLAYS_HANDLERS.playbackModeSet, (payload) => {
+      setPlaybackMode(app.state, payload.mode)
+      return ok(replaysState(app.state).get().playbackMode)
+    })
+    handle(REPLAYS_HANDLERS.hudOptionsRead, () => ok(replaysState(app.state).get().hudOptions))
+    handle(REPLAYS_HANDLERS.hudOptionsSet, (payload) => {
+      setHudOptions(app.state, payload.mode, payload.options)
+      return ok(replaysState(app.state).get().hudOptions)
+    })
+    handle(REPLAYS_HANDLERS.exportOptionsRead, () =>
+      ok(replaysState(app.state).get().exportOptions),
+    )
+    handle(REPLAYS_HANDLERS.exportOptionsWrite, (payload) => {
+      setExportOptions(app.state, payload.options)
+      return ok(replaysState(app.state).get().exportOptions)
     })
 
     // Story 182: the `modWarning.*` handlers - same live-slice discipline as `listFilter`;

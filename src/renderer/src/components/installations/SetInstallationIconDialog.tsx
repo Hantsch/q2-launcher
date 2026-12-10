@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SHIPPED_ICONS } from '../../lib/installation-icons'
-import { cn } from '../../lib/cn'
 import { useInstallationById, useLauncher } from '../../store/useLauncher'
 import { Button } from '../ui/Button'
+import { ChoiceCard, ChoiceCardGroup } from '../ui/ChoiceCard'
 import { Modal } from '../ui/Modal'
 
 /**
@@ -91,36 +91,33 @@ export function SetInstallationIconDialog({ installationId }: { installationId: 
         )}
 
         <div>
-          <p className="mb-2 text-xs tracking-wide text-ink-dim uppercase">
+          <p aria-hidden="true" className="mb-2 text-xs tracking-wide text-ink-dim uppercase">
             {t('dialog.installationIcon.shippedLabel')}
           </p>
-          <div className="grid grid-cols-6 gap-2">
-            {SHIPPED_ICONS.map((shipped) => {
-              const selected =
-                installation.icon?.kind === 'shipped' && installation.icon.id === shipped.id
-              return (
-                <button
-                  key={shipped.id}
-                  type="button"
-                  disabled={pending}
-                  aria-pressed={selected}
-                  aria-label={t('dialog.installationIcon.shippedIconLabel', { id: shipped.id })}
-                  onClick={() => void pickShipped(shipped.id)}
-                  className={cn(
-                    'grid size-11 place-items-center rounded-md border transition-colors disabled:pointer-events-none disabled:opacity-45',
-                    selected ? 'border-flame-400' : 'border-line hover:border-line-strong',
-                  )}
-                >
+          <ChoiceCardGroup
+            name="installation-icon"
+            label={t('dialog.installationIcon.shippedLabel')}
+            className="grid grid-cols-6 gap-2"
+            value={installation.icon?.kind === 'shipped' ? installation.icon.id : ''}
+            onChange={(id) => void pickShipped(id)}
+          >
+            {SHIPPED_ICONS.map((shipped) => (
+              <ChoiceCard
+                key={shipped.id}
+                tile
+                value={shipped.id}
+                title={t('dialog.installationIcon.shippedIconLabel', { id: shipped.id })}
+                media={
                   <img
                     src={shipped.url}
                     alt=""
                     aria-hidden="true"
                     className="size-full rounded-[inherit] object-cover"
                   />
-                </button>
-              )
-            })}
-          </div>
+                }
+              />
+            ))}
+          </ChoiceCardGroup>
         </div>
 
         <Button variant="neutral" disabled={pending} onClick={() => void chooseFile()}>

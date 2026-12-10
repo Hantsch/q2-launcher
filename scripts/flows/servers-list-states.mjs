@@ -48,10 +48,11 @@ import {
   startListServer,
   startServerResponders,
 } from '../lib/servers-stub.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-list-error'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Generous headroom for a real scan against loopback stub responders to finish - mirrors
  * `servers-scoped-refresh.mjs`'s own `SCAN_SETTLE_TIMEOUT_MS` and `screens.mjs`'s identical
  * constant for these same `servers-list-*` screens. */

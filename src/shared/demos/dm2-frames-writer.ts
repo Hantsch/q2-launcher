@@ -161,7 +161,7 @@ export const TE_FIELDS: Partial<Record<TeName, readonly ('pos' | 'dir' | 'byte' 
 }
 
 export type Dm2StreamMessage =
-  | { kind: 'frame'; serverframe: number; bodyBytes: number }
+  | { kind: 'frame'; serverframe: number; bodyBytes: number; decodable?: boolean }
   | { kind: 'print'; level: number; text: string }
   | { kind: 'configstring'; index: number; value: string }
   | {
@@ -186,6 +186,13 @@ export const dm2Msg = {
     kind: 'frame',
     serverframe,
     bodyBytes,
+  }),
+  /** A protocol 34 `svc_frame` whose body is a valid empty playerinfo and entity list. */
+  decodableFrame: (serverframe: number): Dm2StreamMessage => ({
+    kind: 'frame',
+    serverframe,
+    bodyBytes: 0,
+    decodable: true,
   }),
   print: (text: string, level = 2): Dm2StreamMessage => ({ kind: 'print', level, text }),
   configstring: (index: number, value: string): Dm2StreamMessage => ({
@@ -212,6 +219,12 @@ export const dm2Msg = {
     type,
     coord: opts.coord ?? 0,
     steamEntity: opts.steamEntity ?? -1,
+  }),
+  /** `svc_muzzleflash` (or `svc_muzzleflash2` for a monster); `weapon` may carry `MZ_SILENCED` (128). */
+  muzzleflash: (entity: number, weapon: number, monster = false): Dm2StreamMessage => ({
+    kind: 'raw',
+    opcode: monster ? 2 : 1,
+    bytes: [entity & 0xff, (entity >> 8) & 0xff, weapon],
   }),
   baseline: (): Dm2StreamMessage => ({ kind: 'baseline' }),
   serverdata: (protocol: number): Dm2StreamMessage => ({ kind: 'serverdata', protocol }),
@@ -312,6 +325,12 @@ function writeMessage(w: ByteWriter, m: Dm2StreamMessage, protocol: number): voi
       w.byte(20)
       w.long(m.serverframe)
       w.long(m.serverframe - 1) // deltaframe
+      if (m.decodable) {
+        w.byte(0) // suppresscount
+        w.byte(0) // areabits length
+        w.bytes([17, 0, 0, 0, 0, 0, 0]) // svc_playerinfo: no flags, empty stats mask
+        w.bytes([18, 0, 0]) // svc_packetentities: entity header bits 0, number 0
+      }
       for (let i = 0; i < m.bodyBytes; i++) w.byte(i * 7 + 3) // opaque body, never decoded
       return
     case 'print':

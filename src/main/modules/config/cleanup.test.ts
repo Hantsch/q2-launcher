@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { Installation } from '@shared/types'
 import { pathExists } from '../../lib/fs-utils'
 import type { ConfigProfile } from '@shared/modules/config'
@@ -41,11 +41,11 @@ const GENERATED = `${OWNERSHIP_MARKER} p1 - hand-edited changes are read back\ne
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-cleanup-'))
+  dir = await makeTempDir('q2-launcher-cleanup-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 function installation(overrides: Partial<Installation> = {}): Installation {
@@ -175,6 +175,17 @@ describe('scanRedundantCopies', () => {
     const findings = await scanRedundantCopies(installation({ gameDirs: ['baseq2', 'ctf'] }))
 
     expect(findings).toEqual([])
+  })
+
+  it('skips a duplicate whose name apply would refuse, and still reports a plain one', async () => {
+    await seed('baseq2/my config.cfg', HAND_WRITTEN)
+    await seed('ctf/my config.cfg', HAND_WRITTEN)
+    await seed('baseq2/hud.cfg', HAND_WRITTEN)
+    await seed('ctf/hud.cfg', HAND_WRITTEN)
+
+    const findings = await scanRedundantCopies(installation({ gameDirs: ['baseq2', 'ctf'] }))
+
+    expect(findings.map((f) => f.fileName)).toEqual(['hud.cfg'])
   })
 
   it('ignores a baseq2 "counterpart" that is actually a directory', async () => {

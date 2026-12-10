@@ -18,7 +18,6 @@ import {
 import { PanelRight } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { useFeatureUnlocked } from '../../components/features/FeatureGate'
-import { cn } from '../../lib/cn'
 import { useListSort } from '../../lib/useListSort'
 import { ROUTE_SETTINGS, useLauncher } from '../../store/useLauncher'
 import { getListSort, setListSort } from './client'
@@ -32,6 +31,7 @@ import { ServerListHeader } from './ServerListHeader'
 import { ServerRow } from './ServerRow'
 import { scrollToSourceSettings } from './scrollToSourceSettings'
 import { ServersListStatus } from './ServersListStatus'
+import { BROWSER_DETAIL_PANE } from '../../lib/browser-layout'
 import { TabPanel } from '../../components/ui/Tabs'
 import { ServersTabStrip, type ServersTab } from './ServersTabStrip'
 import { ServersToolbar } from './ServersToolbar'
@@ -41,26 +41,11 @@ import { useServerJoin } from './useServerJoin'
 import { useServerScan } from './useServerScan'
 import { WatchlistPanel } from './watchlist/WatchlistPanel'
 
-/** The list-beside-detail grid both tabs share: one slot until a server is open (the list tab is
- * always open), then the detail pane sits beside the first slot (a fixed 32rem) or, below the `@4xl`
- * container width, under it. */
-function detailSplit(detailOpen: boolean): string {
-  return cn(
-    'grid h-full',
-    detailOpen
-      ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,1fr)_32rem] @4xl:grid-rows-1'
-      : 'grid-rows-1',
-  )
-}
-
 /** The detail pane scrolls, so it is focusable: a keyboard-only user can reach and scroll it
  * (axe's scrollable-region-focusable). The server detail inside is the named landmark. */
 function DetailPane({ children }: { children: ReactNode }) {
   return (
-    <div
-      tabIndex={0}
-      className="min-h-0 overflow-y-auto border-t border-line bg-panel/40 @4xl:border-t-0 @4xl:border-l"
-    >
+    <div tabIndex={0} className={BROWSER_DETAIL_PANE}>
       {children}
     </div>
   )
@@ -113,11 +98,6 @@ export function ServersView() {
   const resolveServer = (address: string): ServerListRow | undefined =>
     entries.find((entry) => entry.address === address)
 
-  const join = useServerJoin(
-    resolveServer,
-    activeTab === 'watchlist' ? watchlistDetailAddress : selectedAddress,
-  )
-
   // The watchlist's actions column reuses this view's real Join. A match with no live row (the
   // watchlist's own scan raced this view's `entries`) renders nothing - never a fallback Join for a
   // server the view doesn't know about.
@@ -143,6 +123,16 @@ export function ServersView() {
 
   const sortedRows = useMemo(() => sortServerRows(entries, sort), [entries, sort])
   const visible = useMemo(() => filterServers(sortedRows, filter), [sortedRows, filter])
+
+  // Join resolves against the rows the active tab shows, so it is disabled in the very render a
+  // filter hides its target (a selection-clearing effect would leave one enabled render). The filter
+  // is drawn on the list tab only; the watchlist shows its matches unfiltered, like their in-row Join.
+  const join = useServerJoin(
+    activeTab === 'watchlist'
+      ? resolveServer
+      : (address) => visible.find((row) => row.address === address),
+    activeTab === 'watchlist' ? watchlistDetailAddress : selectedAddress,
+  )
 
   const { tableRef, navigate: handleRowNavigate } = useRowNavigation(
     visible,
@@ -257,9 +247,12 @@ export function ServersView() {
           }
           onRefreshFavourites={scan.refreshFavourites}
         />
-        <div className="@container min-h-0 flex-1">
-          <div className={detailSplit(true)}>
-            <div className="flex min-h-0 flex-col" data-testid="servers-list-column">
+        <div className="min-h-0 flex-1">
+          <div className="flex h-full min-h-0">
+            <div
+              className="@container/list flex min-h-0 min-w-0 flex-1 flex-col"
+              data-testid="servers-list-column"
+            >
               <ServersListStatus
                 listState={deriveListState(scanState, entries.length, mode, lan.lastFinishedAt)}
                 mode={mode}
@@ -292,9 +285,9 @@ export function ServersView() {
   )
 
   const watchlistAndDetail = (
-    <div className="@container h-full">
-      <div className={detailSplit(watchlistDetailAddress !== null)}>
-        <div className="min-h-0 overflow-y-auto p-6 scrollbar-gutter-stable">
+    <div className="h-full">
+      <div className="flex h-full min-h-0">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6 scrollbar-gutter-stable">
           <div className="mx-auto w-full max-w-3xl">
             <WatchlistPanel
               renderMatchActions={renderMatchActions}
@@ -318,13 +311,20 @@ export function ServersView() {
     </div>
   )
 
+  const body = activeTab === 'watchlist' ? isWatchlistUnlocked && watchlistAndDetail : listAndDetail
+
   return (
     <div className="flex h-full flex-col">
       {join.dialogs}
       <ServersTabStrip activeTab={activeTab} onChange={setActiveTab} />
-      <TabPanel idBase="servers" tabId={activeTab} className="min-h-0 flex-1">
-        {activeTab === 'watchlist' ? isWatchlistUnlocked && watchlistAndDetail : listAndDetail}
-      </TabPanel>
+      {/* Without the tab strip there is no tab for a panel to be labelled by. */}
+      {isWatchlistUnlocked ? (
+        <TabPanel idBase="servers" tabId={activeTab} className="min-h-0 flex-1">
+          {body}
+        </TabPanel>
+      ) : (
+        <div className="min-h-0 flex-1">{body}</div>
+      )}
     </div>
   )
 }

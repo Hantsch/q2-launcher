@@ -27,7 +27,11 @@ function setup(results: Array<'ok' | 'busy'> = []) {
   const follower = createStageFollower({
     send,
     launchGeometry: LAUNCH,
-    computeGeometry: (r) => `${r.width}x${r.height}+${r.x}+${r.y}`,
+    // Physical px like the real conversion, so a follower that ignores the scale is caught.
+    computeGeometry: (r, w) => {
+      const s = w.scaleFactor
+      return `${r.width * s}x${r.height * s}+${r.x * s}+${r.y * s}`
+    },
     parkGeometry: (g) => g.replace(/\+\d+\+/, '+3904+'),
   })
   return { lines, follower }
@@ -114,6 +118,25 @@ describe('stage follower', () => {
     expect(lines).toHaveLength(2)
   })
 
+  it('a retry after a failed send places the latest geometry', () => {
+    const { lines, follower } = setup(['busy'])
+    follower.update({ stageRect: rect(), window: win({ minimized: true }) })
+    follower.update({ stageRect: rect(300, 40), window: win() })
+    vi.advanceTimersByTime(250)
+    expect(lines.at(-1)).toBe(geometryLine('800x600+300+40'))
+    expect(lines).not.toContain(geometryLine('800x600+10+20'))
+  })
+
+  it('a display-scale change during playback replaces the desired geometry', () => {
+    const { lines, follower } = setup()
+    follower.update({ stageRect: rect(300, 40), window: win() })
+    vi.advanceTimersByTime(250)
+    expect(lines).toEqual([geometryLine('800x600+300+40')])
+    follower.update({ stageRect: rect(300, 40), window: win({ scaleFactor: 2 }) })
+    vi.advanceTimersByTime(250)
+    expect(lines).toEqual([geometryLine('800x600+300+40'), geometryLine('1600x1200+600+80')])
+  })
+
   it('dispose sends nothing further', () => {
     const { lines, follower } = setup()
     follower.update({ stageRect: rect(50, 60), window: win() })
@@ -148,6 +171,7 @@ describe('stage follower with a window-state owner', () => {
     const lines: string[] = []
     const tops: Array<0 | 1> = []
     const placed: string[] = []
+    const parkedGeos: string[] = []
     const follower = createStageFollower({
       send: (line) => {
         lines.push(line)
@@ -162,9 +186,10 @@ describe('stage follower with a window-state owner', () => {
           return ok(undefined)
         },
         placed: (g) => placed.push(g),
+        parked: (g) => parkedGeos.push(g),
       },
     })
-    return { lines, tops, placed, follower }
+    return { lines, tops, placed, parkedGeos, follower }
   }
 
   it('reports the launch geometry once at creation', () => {
@@ -179,11 +204,12 @@ describe('stage follower with a window-state owner', () => {
     expect(lines.some((l) => l.includes('win_alwaysontop'))).toBe(false)
   })
 
-  it('reports every geometry it sends', () => {
-    const { placed, follower } = withState()
+  it('a park is reported to the window keeper as parked and a placement as placed', () => {
+    const { placed, parkedGeos, follower } = withState()
     follower.update({ stageRect: rect(30, 40), window: win(), tick: true })
     vi.advanceTimersByTime(300)
-    expect(placed).toEqual([LAUNCH, '800x600+3904+40', '800x600+30+40'])
+    expect(parkedGeos).toEqual(['800x600+3904+40'])
+    expect(placed).toEqual([LAUNCH, '800x600+30+40'])
   })
 
   it('a pinned follower never calls setTop', () => {

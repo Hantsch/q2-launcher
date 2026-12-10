@@ -5,7 +5,7 @@ import { parseInstallation } from './schemas'
  * Story 077 D1: `installationSchema`'s `lastFailure` field - additive and forgiving in exactly the
  * shape `icon` already gets right above it in `./schemas.ts`.
  */
-describe('installationSchema - lastFailure (story 077 D1)', () => {
+describe('installationSchema - lastFailure', () => {
   const baseRow = {
     id: 'install-1',
     rootPath: 'C:\\Games\\Quake2',
@@ -220,5 +220,37 @@ describe('installationSchema - activeMap', () => {
   it('a stored map that is not a safe game name reads as no map', () => {
     expect(parseInstallation({ ...row, activeMap: '../x' })?.activeMap).toBe('')
     expect(parseInstallation({ ...row, activeMap: 'q2dm1' })?.activeMap).toBe('q2dm1')
+  })
+})
+
+describe('installationSchema - recordedEngineKind', () => {
+  const row = {
+    id: 'install-1',
+    rootPath: '/games/q2',
+    name: 'Quake II',
+    engineKind: 'unknown',
+    launchArgs: [],
+    activeGameDir: '',
+    source: 'manual',
+    status: 'invalid',
+    checks: [],
+    gameDirs: [],
+    favorite: false,
+    sortOrder: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    totalPlaytimeSeconds: 0,
+  }
+
+  it('survives a reload, so the reinstall-engine offer outlives a restart', () => {
+    expect(parseInstallation({ ...row, recordedEngineKind: 'q2pro' })?.recordedEngineKind).toBe(
+      'q2pro',
+    )
+  })
+
+  it('a mangled value reads as unrecorded instead of dropping the row', () => {
+    const parsed = parseInstallation({ ...row, recordedEngineKind: 'nonsense' })
+    expect(parsed).not.toBeNull()
+    expect(parsed?.recordedEngineKind).toBeUndefined()
   })
 })

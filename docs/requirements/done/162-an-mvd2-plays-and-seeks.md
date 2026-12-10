@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A server-side `.mvd2` ([[137]]) contains every player, not one POV. Q2PRO plays it through the same
 `demo` command (auto-detected) and seeks it with `mvdseek` rather than `seek` (concept
-`docs/concepts/demo-browser.md` §6.4, §9.1). A user plays an MVD2 exactly like a `.dm2` ([[159]]) and
+`docs/systems/demo-browser.md` §6.4, §9.1). A user plays an MVD2 exactly like a `.dm2` ([[159]]) and
 the timeline ([[165]]) works on it — but which player the camera follows, and whether the launcher
 offers a choice, is concept open point §17.9, and the concept puts a POV choice beyond Q2PRO's own
 playback outside v1 (§2).
@@ -100,7 +100,7 @@ src/shared` and `grep -rln "demomap" src --include=*.test.ts`; expected under
   (Q2PRO's `seek`, verified on MVD by spike 133 `spikes/133-q2pro-control/RESULT.md`; not `mvdseek`).
   The doc comment says [[165]] sends seeks only through this function. Test
   `src/shared/replays/demo-control.test.ts` pins the command per format and each target kind.
-  Also correct `docs/concepts/demo-browser.md` §6.4 ("seeking uses `mvdseek`" → `seek`, per spike 133) and mark open point §17.9 decided: launcher does not pick the followed player, Q2PRO's own
+  Also correct `docs/systems/demo-browser.md` §6.4 ("seeking uses `mvdseek`" → `seek`, per spike 133) and mark open point §17.9 decided: launcher does not pick the followed player, Q2PRO's own
   in-game controls (`cmd invnext`/`cmd invprev`/`cmd chase`) switch it, timeline sends `seek`.
   Touches: those three files.
 - **D3 — MVD2 detail note.**

@@ -1,18 +1,41 @@
 import { useTranslation } from 'react-i18next'
 import { Eye, Users } from 'lucide-react'
+import { cn } from '../../../lib/cn'
 import type { DemoDetail } from '@shared/replays/demo-detail'
 
 export interface DemoPlayersPanelProps {
   groups: DemoDetail['playerGroups']
+  /** The player the playing demo is watching right now; matched by exact name. */
+  livePovName?: string | null
 }
 
 type Player = DemoDetail['playerGroups']['spectators'][number]
 
-function PlayerName({ player }: { player: Player }) {
+function liveAttrs(player: Player, livePovName: string | null | undefined) {
+  const watched = livePovName != null && player.name === livePovName
+  return watched ? { 'aria-current': 'true' as const, 'data-live-pov': 'true' } : {}
+}
+
+function PlayerName({
+  player,
+  livePovName,
+}: {
+  player: Player
+  livePovName: string | null | undefined
+}) {
   const { t } = useTranslation()
   return (
     <>
       <span data-selectable>{player.name}</span>
+      {livePovName != null && player.name === livePovName && (
+        <span
+          className="ml-2 inline-flex items-center gap-1 text-ink-dim"
+          data-testid="replays-detail-player-watching"
+        >
+          <Eye className="size-3" aria-hidden="true" />
+          {t('replays.detail.players.watching')}
+        </span>
+      )}
       {player.pov && (
         <span
           className="ml-2 inline-flex items-center gap-1 text-ink-dim"
@@ -41,21 +64,39 @@ function layoutOf(teamCount: number): Layout {
   return teamCount === 2 ? 'split' : 'stacked'
 }
 
-function PlayerRows({ group }: { group: Group }) {
+function PlayerRows({
+  group,
+  livePovName,
+}: {
+  group: Group
+  livePovName: string | null | undefined
+}) {
   return group.players.map((player, index) => (
     <tr
       key={index}
       data-testid="replays-detail-player-row"
-      className="border-b border-line/60 last:border-b-0"
+      className={cn(
+        'border-b border-line/60 last:border-b-0',
+        liveAttrs(player, livePovName)['data-live-pov'] && 'bg-hover',
+      )}
+      {...liveAttrs(player, livePovName)}
     >
       <td className="truncate py-1.5 pr-2 pl-2 text-ink">
-        <PlayerName player={player} />
+        <PlayerName player={player} livePovName={livePovName} />
       </td>
     </tr>
   ))
 }
 
-function TeamBlock({ group, side }: { group: Group; side: Side | null }) {
+function TeamBlock({
+  group,
+  side,
+  livePovName,
+}: {
+  group: Group
+  side: Side | null
+  livePovName: string | null | undefined
+}) {
   const { t } = useTranslation()
   const { heading } = group
   const classes = side === null ? null : SIDE_CLASSES[side]
@@ -77,7 +118,7 @@ function TeamBlock({ group, side }: { group: Group; side: Side | null }) {
             </th>
           </tr>
         )}
-        <PlayerRows group={group} />
+        <PlayerRows group={group} livePovName={livePovName} />
       </tbody>
     </table>
   )
@@ -86,7 +127,7 @@ function TeamBlock({ group, side }: { group: Group; side: Side | null }) {
 /** The detail's roster: players grouped by side (team names are game data, never translated),
  * spectators tucked into a closed disclosure. Two teams sit side by side, any other team count
  * stacks, and a single team-less side renders without a heading. */
-export function DemoPlayersPanel({ groups }: DemoPlayersPanelProps) {
+export function DemoPlayersPanel({ groups, livePovName }: DemoPlayersPanelProps) {
   const { t } = useTranslation()
   const playerCount = groups.groups.reduce((sum, group) => sum + group.players.length, 0)
   const layout = layoutOf(groups.groups.filter((group) => group.heading !== null).length)
@@ -108,7 +149,12 @@ export function DemoPlayersPanel({ groups }: DemoPlayersPanelProps) {
           className={layout === 'split' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}
         >
           {groups.groups.map((group, groupIndex) => (
-            <TeamBlock key={groupIndex} group={group} side={sideAt(groupIndex)} />
+            <TeamBlock
+              key={groupIndex}
+              group={group}
+              side={sideAt(groupIndex)}
+              livePovName={livePovName}
+            />
           ))}
         </div>
       )}
@@ -119,8 +165,12 @@ export function DemoPlayersPanel({ groups }: DemoPlayersPanelProps) {
           </summary>
           <ul className="space-y-1 p-3 pt-0 text-xs text-ink">
             {groups.spectators.map((player, index) => (
-              <li key={index}>
-                <PlayerName player={player} />
+              <li
+                key={index}
+                className={liveAttrs(player, livePovName)['data-live-pov'] ? 'bg-hover' : undefined}
+                {...liveAttrs(player, livePovName)}
+              >
+                <PlayerName player={player} livePovName={livePovName} />
               </li>
             ))}
           </ul>

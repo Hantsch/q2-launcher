@@ -1,0 +1,19 @@
+# NET_Config(NET_SERVER) under Emscripten socket emulation, server sockets NOT stubbed (q2l_net_server 1)
+# command: node spikes/311-mvd2-wasm/harness.mjs --demo docs/fixtures/demos/PFAU_20221127-053327_q2dm1.mvd2 --net-server  (Q2L_SPIKE_Q2DIR=C:/Games/Q2Pro-full)
+# observation: socket() succeeds in the emulation, fcntl(O_NONBLOCK) fails with EINVAL, so UDP_OpenSocket returns NULL;
+# NET_OpenServer only warns (non-dedicated), the server starts, the client connects over loopback and the demo plays.
+
+1:spike 311: data=C:\Games\Q2Pro-full demo=PFAU_20221127-053327_q2dm1.mvd2 mode=play server sockets=opened
+24:[engine] [dem0] -=- Reading from demos/PFAU_20221127-053327_q2dm1.mvd2
+26:[engine] UDP_OpenSocket: :27910: can't make socket non-blocking: Invalid argument
+27:[engine] Couldn't open server UDP port.
+28:[engine] q2l: NET_Config(NET_SERVER) opened: udp=no udp6=no
+29:[engine] ----- MVD_GameInit -----
+31:[engine] Requesting connection... 1
+32:[engine] Connected to loopback (protocol 36).
+34:[engine] [MVD] Player entered the channel
+35:spike 311: demo_state playing (frames_read 2, map q2dm1)
+36:spike 311: OK
+
+# metrics (picture + state) of that run:
+{"serverSockets":"opened","picture":{"lumaMean":20,"lumaStddev":26.5,"distinctColours":902},"timeToPlayingMs":190,"endFrames":84,"failures":[]}

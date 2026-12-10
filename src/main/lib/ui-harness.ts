@@ -63,6 +63,10 @@ export type UiHarnessVar =
   | 'Q2L_UI_VISIBLE'
   | 'Q2L_UI_PICK_FOLDER'
   | 'Q2L_UI_PICK_FILES'
+  | 'Q2L_UI_SAVE_FILE'
+  | 'Q2L_EXPORT_FORCE_AUDIO_TIER'
+  | 'Q2L_EXPORT_FFMPEG'
+  | 'Q2L_EXPORT_FORCE_TIER'
   | 'Q2L_UI_CONTENT_REPO_BASE'
   | 'Q2L_UI_HARNESS_STORE_SOURCES'
   | 'Q2L_UI_STEAM_EXECUTABLE'
@@ -70,8 +74,11 @@ export type UiHarnessVar =
   | 'Q2L_UI_LAN_TARGETS'
   | 'Q2L_UI_GEO_ADDRESSES'
   | 'Q2L_UI_SESSION_TYPE'
+  | 'Q2L_UI_X11_DISPLAY'
   | 'Q2L_UI_CINEMA_DISPLAY'
   | 'Q2L_UI_UNLOCK_PUBLIC_KEY'
+  | 'Q2L_UI_ENGINE_DIR'
+  | 'Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES'
 
 /**
  * The harness gate, resolved once at boot (`AppContext.harness`). `enabled`/`offscreen` are frozen
@@ -121,6 +128,19 @@ export function uiHarnessPickedFolders(harness: UiHarness): string[] | undefined
   return raw.split(delimiter).filter((path) => path.length > 0)
 }
 
+/** The file a harness-stubbed save dialog answers with; the harness cannot drive a native dialog. */
+export const UI_HARNESS_SAVE_FILE_ENV = 'Q2L_UI_SAVE_FILE' satisfies UiHarnessVar
+
+/**
+ * The path a harness-stubbed save dialog answers with: `undefined` - gate closed, open the real
+ * dialog; `null` - gate open but no file named, a cancel; else the path (not validated here).
+ */
+export function uiHarnessSaveFile(harness: UiHarness): string | null | undefined {
+  if (!harness.enabled) return undefined
+  const raw = harness.read(UI_HARNESS_SAVE_FILE_ENV)
+  return raw === undefined || raw.length === 0 ? null : raw
+}
+
 /**
  * Story 104: the env var the harness names a stand-in Steam executable in, overriding the path
  * `detectRunners()` (`src/main/services/runners.ts`) would otherwise resolve - `<steam root>/steam.exe`
@@ -163,6 +183,7 @@ export function parseHarnessBaseUrl(raw: string | undefined): string | undefined
   try {
     url = new URL(raw)
   } catch {
+    // an unparsable harness base URL is treated as unset
     return undefined
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined
@@ -307,6 +328,7 @@ async function readHarnessJsonArray(filePath: string): Promise<string[]> {
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? (parsed as string[]) : []
   } catch {
+    // ENOENT or invalid JSON: the harness record may not exist yet
     return []
   }
 }
@@ -402,4 +424,16 @@ export function uiHarnessGeoAddresses(harness: UiHarness): Map<string, string> {
     if (Number(port) >= 1 && Number(port) <= 65535) overrides.set(`127.0.0.1:${Number(port)}`, ip)
   }
   return overrides
+}
+
+/** Lets a flow exercise the integrated-playback size refusal with megabytes instead of a gibibyte. */
+export const UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV =
+  'Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES' satisfies UiHarnessVar
+
+/** The overridden integrated-data cap in bytes; `undefined` (production cap) unless the gate is open and the value is a positive integer. */
+export function uiHarnessIntegratedDataLimit(harness: UiHarness): number | undefined {
+  const raw = harness.read(UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV)?.trim()
+  if (raw === undefined || !/^\d+$/.test(raw)) return undefined
+  const bytes = Number(raw)
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined
 }

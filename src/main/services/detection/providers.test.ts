@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { stubPlatform } from '../../../test-support/platform'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { findSteamRoot } from './providers'
 
 /**
@@ -13,19 +13,19 @@ import { findSteamRoot } from './providers'
  * `scripts/platform-assertions.test.mjs`).
  */
 
+const tempDir = installTempDir('q2-launcher-providers-')
 let dir: string
 let home: string
 let restorePlatform: () => void
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-providers-'))
+  dir = tempDir()
   home = join(dir, 'home')
   await mkdir(home, { recursive: true })
 })
 
 afterEach(async () => {
   restorePlatform?.()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 describe('findSteamRoot on Linux', () => {

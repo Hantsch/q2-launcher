@@ -80,7 +80,7 @@ tags) and `index.ts` (drives the stages).
 
 **Renderer** (`src/renderer/src/modules/config/`)
 
-- `ConfigView.tsx` + `components/ConfigListScreen.tsx`, `ConfigDetailHeader.tsx`,
+- `ConfigView.tsx` + `components/ConfigListScreen.tsx` (its header is the kit `PageHeader`; the list is a DS-A1 collection page in Library's frame, its rows are kit `SelectableRow`s, and the active installation's default profile is marked "Active"), `ConfigDetailHeader.tsx`,
   `ConfigTabStrip.tsx`, `ConfigTabContent.tsx` — layout, profile list, detail header, the tab strip
   (Overview, Settings, Controls, Aliases, Raw File, Care, Unsaved changes).
 - `config-profiles-store.ts` (`useConfigProfiles`, the list) and `lib/ProfileDraftProvider.tsx`
@@ -182,7 +182,7 @@ counted as a store write.
 | `openFile`                | Opens or reveals one of the profile's files; ids only, path resolved and ownership-checked in main.            | none                     |
 | `setPlayedMods`           | Sets which mod folders get the loader copy, validated against `installation.gameDirs`.                         | writes the profile store |
 | `switchBinds`             | Per-installation profile-switch keys.                                                                          | none                     |
-| `setSwitchBind`           | Sets the switch key and rewrites that installation's default profile and loader directly.                      | both                     |
+| `setSwitchBind`           | Sets the switch key, writing through `syncAndPersist`; refused (`commitConflict`) on an external edit.         | both                     |
 | `setWriteUnbindall`       | Toggles the `unbindall` line, marks dirty.                                                                     | writes the profile store |
 | `setWriteCatalogDefaults` | Toggles writing unplaced catalogue cvars into the `Defaults` section, marks dirty.                             | writes the profile store |
 | `setSectionHeaderStyle`   | Sets the section-banner style, marks dirty.                                                                    | writes the profile store |
@@ -201,7 +201,7 @@ The central write rule lives in `profile-writes.ts#syncAndPersist` (`canonicalWr
 `dirty` profile's canonical file is written by nothing but `save` (and `commitCvars`, which writes
 baseline plus cvars itself), and a canonical file is only overwritten when it is absent, the
 profile has no `fileHash` baseline yet, it already holds exactly `renderProfileFile(profile)`, or
-the user forced the overwrite. A refused write records no failure; the row reports `outOfSync`.
+the user forced the overwrite. A refused write records no failure; the row reports `outOfSync`. `setSwitchBind` goes through the same path (unsaved edits stay off disk) and is refused with `config.error.commitConflict` when the default profile's canonical file was edited externally. The profile baseline includes `writeCatalogDefaults`, so `commitCvars` leaves a pending toggle of it unsaved.
 
 `assign` is two-step. Unless the profile is already assigned there, it first checks
 `<root>/baseq2/<name>.cfg` (`writer.ts#isForeignFile`: exists and carries no launcher stamp). A
@@ -230,6 +230,7 @@ original-configs folder (first original wins) before the assignment and sync run
 
 ## Binding decisions
 
+- **Row actions live in the row menu**: Controls edit, rename and remove sit with move/make-bindable in one kebab; Remove is its danger item.
 - **Profiles are central**, not `Installation.moduleData`: many-to-many assignment, at most one
   default per installation (`assignments.ts`). The loader execs the default at launch.
 - **The `.cfg` is the source of truth; state.json is a rebuildable cache** (story 043). A file's
@@ -267,13 +268,9 @@ original-configs folder (first original wins) before the assignment and sync run
 - `remove` does not delete installation copies of the removed profile; they are cleaned by
   `reconcileOwnedProfileFiles` when that installation is next synced. `unassign` leaves the copy
   when nothing else is assigned to that installation.
-- `commitCvars` renders `writeCatalogDefaults` from the live record, because the baseline does not
-  snapshot it (`profile-baseline.ts`); a pending toggle of it lands on disk with the commit.
-- `setSwitchBind` writes the default profile through `writeInstallationFiles` directly, outside
-  `syncAndPersist`, rendering the live record — a `dirty` default's unsaved edits reach that
-  installation's copy, and the external-edit guard does not apply.
 - A rename cycle (two profiles trading names) cannot be ordered; the first move is attempted and a
   refusal is recorded in `configWriteFailures` for retry.
 - `writeState` and `write`'s `written`/`error` result shape survive only for the contract;
   `syncState` is the accurate status.
 - No direct numbered profile selection: it conflicts with the default `1`–`9` weapon binds.
+- Controls rows are memoised; the drag grip is passed as inputs and built inside the row, so an unchanged row skips re-render.

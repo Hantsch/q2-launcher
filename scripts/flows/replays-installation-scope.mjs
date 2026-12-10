@@ -9,8 +9,9 @@ import {
   rowFor,
   showAllInstallations,
 } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ONE = 'Fixture Favorite Install'
 const TWO = 'Fixture WriteDir Install'
 const TWO_DEMO = 'team_q2dm3.mvd2'

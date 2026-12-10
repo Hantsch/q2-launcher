@@ -96,13 +96,13 @@ export function FailureLogEntry({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-display text-sm tracking-[0.04em] text-ink">
+            <span className="truncate font-display text-sm tracking-title text-ink">
               {t(failure.labelKey, failure.labelParams ?? {})}
             </span>
             <Badge tone="danger">{t('jobs.status.failed')}</Badge>
           </div>
           <p className="text-xs text-ink-dim">{t(errorKey, failure.error.params ?? {})}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-ink-muted">
             {installation && (
               <span>{t('downloads.failures.installation', { name: installation.name })}</span>
             )}

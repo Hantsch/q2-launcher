@@ -370,3 +370,80 @@ second roadmap.
 - 264 — Windows PR lane blocks on core-journey flows; release launches the packaged app · S36 · windows-verify runs 8 blocking flows, release smoke-launches the unpacked app (non-blocking until 2 releases past 0.8.0, tripwire test).
 - 270 — Test lane map in CLAUDE.md, e2e definition, drift guard · S36 · one Test lanes table, one e2e definition, existence-check test
 - 271 — CI pins Node via a version file and the audit gate blocks · S36 · Node 22.22.2 via .node-version, blocking npm audit, audit-clean lockfile.
+- 276 — Linux checks leave the PR and release path and are never red · S37 · Linux checks are dispatch-only and warn instead of failing; npm run verify:linux runs them locally; verify:release and releases no longer depend on Linux.
+- 279 — Doc-shape tests leave the blocking unit lane · S37 · doc-prose tests run in a local docs lane (npm run check:docs) and a guard keeps them out of npm test
+- 280 — The packaged smoke's blocking switch is a decision, not a tripwire · S37 · the packaged smoke blocks the release, pinned by a structural workflows test; no test reads the CHANGELOG release count
+- 278 — A release runs only when the user starts it, and checks its own commit · S37 · release.yml is dispatch-only with an in-run ci job; guard scripts, ci.yml push trigger removed
+- 277 — verify:release checks exactly what a PR and a release check, cheap steps first · S37 · npm run check, drift-tested step coverage, run record and --status
+- 325 — Tests and comments state what they check · S37 · describe titles id-free, typed client mocks, edge-case tests, locale-comment guard, zero bare catches in src/main with a guard, config invariant notes restored
+- 322 — Boot does not wait on file I/O, and a failed module has no live handlers · S37 · window opens before the context is built, failed modules refuse invokes, test-only deps required, unlock off AppContext
+- 323 — The update service is split into testable parts · S37 · createUpdateService split into four parts, TD-020 gaps closed (slot-keep/abort tests, LAN recheck, joined catalog fetch)
+- 320 — Config edits reach disk only through save, and every flag survives a reload · S37 · baseline carries writeCatalogDefaults, switch bind writes via syncAndPersist with visible refusal, keepEmptyAlias persisted, saveNow revert and applied-load fixed, five TD rows closed
+- 321 — Demo play, stop and stage restore end in a defined state · S37 · missing game dir refused, single-flight play, stop settles via launch, pid-guarded quit restore, single-sign geometry, Alt+Enter race, replace-dialog value, Join vs filter
+- 326 — Platform decisions in playback stay behind the seam · S37 · plan.ts owns playback platform choice, X11 keeper reports stray errors/auth family/parked and re-raises the overlay
+- 327 — OpenTDM installs on a 64-bit Q2PRO · S37 · OpenTDM gets a content-only package (example config, visible not-playable reason); flow proves remove and noVariant refusal
+- 324 — Styles use tokens only, and UI kit controls keep their own rules · S37 · colour and font-size tokens with scanning checks, Radio 24px floor, canSubmit and tab-panel labelling fixed, memoised Controls rows
+- 281 — The engine builds reproducibly as WebAssembly · S38 · npm run engine:build builds Q2PRO (MashedD @ 3139866 + 6 patches) in a pinned container, O2 validates, engine:verify lane and spike result
+- 283 — Test data: a shareware data cache and test demos · S38 · engine:data caches verified shareware pak0 outside the repo; native-recorded move-fire.dm2 test demo with header test
+- 282 — Spike: what WebCodecs and Mediabunny can encode in Electron 43 · S38 · measured encoder matrix on Windows and Linux, tier 1 Windows / tier 2 Linux, ffmpeg fallback recommended P3
+- 284 — Spike: a demo frame renders in the Electron renderer · S38 · engine runs under wasm-unsafe-eval CSP, MEMFS main thread viable, first picture <2 s, 60 fps, stall 206-242 ms
+- 285 — Spike: the engine steps deterministically · S38 · fixed-step frames bit-identical per renderer with a seed (SwiftShader and GPU stable, they differ from each other), seed needed
+- 286 — Spike: audio is pulled from the DMA mixer · S38 · snddma_web driver pulls exact 48·ms frames per step (reproducible PCM) and plays in real time through an AudioWorklet
+- 288 — The launcher serves the engine and allows WebAssembly · S38 · engine artefacts served at q2launcher://app/engine/ (allowlist), CSP gains only 'wasm-unsafe-eval', packaged under resources/engine
+- 287 — I choose between engine and integrated playback · S38 · playback mode persisted, served over IPC, eligibility per mode, switch in Settings and the Demos view
+- 289 — Main serves an installation's game data to the engine · S38 · integrated.prepare/release with token + pinned-realpath manifest and the /engine-data/ route.
+- 290 — The engine canvas sits on the demo stage · S38 · integrated stage hosts the engine canvas via loader singleton, fake-engine harness and patch 0009
+- 291 — A demo plays inside the launcher in integrated mode · S38 · integrated Play loads game data into MEMFS, plays in the canvas via q2l_console (patch 0010), Stop releases; refusals offer engine mode.
+- 329 — The S38 integrated-player findings are closed · S39 · exported loop control, Play after context loss, identity-pinned game data, flow cap seam, test gaps; engine:verify not run (no Docker)
+- 294 — The engine exposes commands and a state struct to JS · S39 · q2l_* bridge patch 0011, host rAF tick and bridge smoke written; engine build and smoke not run (no Docker)
+- 292 — One player API for both playback modes · S39 · transport-independent player contract with validated commands/events, capability sets and view reducer; checkLine now shared
+- 295 — Engine-mode playback runs behind the player API · S39 · engine-mode DemoPlayer adapter maps commands and playback pushes onto the player API; not yet wired into the UI
+- 296 — Integrated playback runs behind the player API · S39 · DemoPlayer adapter owns the engine frame loop and diffs the state struct into typed events; not yet wired into the UI
+- 293 — Integrated playback has sound · S39 · AudioWorklet output on the web sound driver, volume as audio gain, level remembered via integrated.volumeRemember; manual: sync with retail demo
+- 297 — The timeline steers both modes through the player API · S39 · store on DemoPlayer, capability-driven strip, step buttons and a new integrated-timeline flow
+- 298 — The engine ships as an optimized build within budgets · S39 · debug build mode, Q2L_ENGINE_DEBUG switch and engine:budget command built; measured budgets/parity/reference pending (no Docker)
+- 300 — The engine renders frame by frame in a step mode · S39 · patch 0012 step/capture mode, cadence, throttle channel and EngineCapture built; engine lane (AC1-3, AC9) not run
+- 301 — Exports render at their own resolution · S39 · export size check, capture buffer + scr_scale in patch 0012, host buffer lock and letterbox; engine smoke not run
+- 299 — Exports stream to a file the user picked · S39 · export.open/write/finish/abort sink with .part + rename, pickSaveFile with harness stub, error keys; no UI yet
+- 302 — Video encoding picks the best available encoder · S39 · export controller + mediabunny MP4 on real WebCodecs, proven by flow replays-integrated-export
+- 303 — I export a demo range as a video with progress and cancel · S39 · range export dialog with progress/cancel, export.reveal, timeline lock, flow replays-integrated-export-dialog; real-engine run not done
+- 346 — Test temp paths are canonical and the zone is pinned · S40 · all test temp dirs via a realpath helper, TZ=UTC pinned, both enforced in test-kit; junction test for the update job
+- 347 — Tests run on the shipped Node and waits have one budget · S40 · Node 24 pin with warn/refuse, 10 s wait budget, 60 s timeouts, margin list (first run: 0 over 20 s)
+- 345 — The sprint gate runs the release check's shape · S40 · check:runner runs ci.yml's checks under the runner env; sprint-gate row and profile test key use it
+- 336 — One page header for every screen · S41 · eight screens use the kit PageHeader, flow page-header-geometry and a scan test pin it
+- 344 — Design token cleanup · S41 · off-scale type, tracking, radius and shadow literals are tokens; scan ratchet test pins zero hits
+- 341 — Dialog and settings section titles use the 18 px step · S41 · open question 1 decided, titles tied to the title step by a docs-lane test
+- 335 — Kit controls have a working small size · S41 · Select/Input size xs/sm/md/lg replaces ignored className heights; scan test and flow pin it
+- 331 — The title bar survives the minimum window width · S41 · icon-only nav below xl keeps Settings and the window controls in view at 940 px; flow pins it
+- 304 — Golden frames guard the engine's picture · S42 · `npm run test:engine` checks SwiftShader golden frames with a determinism self-check; `verify:release` runs it.
+- 305 — Audio is captured per step · S42 · patch 0013 + per-step takeAudio give the export exactly 48·ms frames per step as timestamped AudioSamples (off until 306); lane case and --dump-wav prove it.
+- 306 — Exports have AAC sound with a fallback chain · S42 · AAC via WebCodecs, then a build-flagged built-in polyfill, else Sound is disabled with a visible reason; engine case aac-tiers and two flows pin it.
+- 308 — I choose export options · S42 · The export dialog sets HUD, sound, quality, speed and file name; choices persist, HUD/speed are restored after the export.
+- 309 — Integrated playback goes fullscreen and into cinema · S42 · Integrated cinema is a full-window layer over the same canvas, fullscreen goes through window:setFullScreen; Escape steps fullscreen, cinema, stage.
+- 310 — I choose what the HUD shows in both modes · S42 · A HUD menu in the timeline bar toggles 2D, status bar, crosshair, chat, demo bar and pause in both modes; choices persist per mode and engine sessions restore the config.
+- 311 — Spike: MVD2 demos in the WebAssembly build · S43 · Go for 319 (5 SP): picture, seek both ways, pause and POV switch work in the spike build; MVD2 step() is not pixel-deterministic
+- 312 — Engine and export failures end in a clear message · S43 · mapper, pak0 refusal, gpuLost + Retry, export gpuLost, flows and engine case
+- 314 — I record a live clip of the playback · S43 · Clip button records canvas + sound to MP4/WebM and saves through the export sink.
+- 315 — I see the map, the POV player and HUD values while a demo plays · S43 · Integrated playback shows map, POV and throttled HUD values; engine mode says why not; players panel marks the watched player
+- 316 — Release builds ship the engine · S44 · SOURCE.txt provenance, assert-artifacts pre-check, reproducible source tarball, blocking build-engine job, verify:release builds the engine first
+- 317 — The engine's licences are met and shown · S44 · Licence manifest drives package filters, About third-party section and licensing doc (L1–L8 open); Q2PRO COPYING delivered through the engine build
+- 319 — MVD2 demos play in integrated mode · S44 · MVD2 plays integrated with pause, seek, speed and a player picker; engine lane covers it.
+- 318 — Integrated mode is at parity on Linux, covered by flows and documented · S44 · Linux export hints say why, encoder tiers and flow areas pinned, docs updated, Linux flows green
+- 328 — The Linux flow quarantine is emptied · S44 · Linux Q2PRO layout in assembler and update, Linux fixture package, platform-aware flows, X11 harness override, recordedEngineKind persisted
+- 332 — Server and demo lists keep their name column · S45 · name column floors at 8rem, columns hide by list width, detail pane stays w-80 beside the list
+- 333 — The home dashboard fits the first view · S45 · hero capped at 40 % of the pane, kit carousel controls, both default tiles fit at 1280x800
+- 334 — Mods shows loading, empty and filled states · S45 · skeleton while loading, empty state with Check again, flame token on the selected tile, kit Select in the detail panel
+- 337 — The config list uses the collection page frame · S45 · config list takes Library's frame, profiles are SelectableRows with an Active marker, SectionHeader/SelectableRow joined the kit
+- 343 — Downloads and Assets use the collection width · S45 · both on the kit CollectionPage frame, Assets EmptyState + highlights panel, cache line shows a skeleton or "size · N archives"
+- 338 — Destructive confirms focus Cancel · S46 · Modal gains initialFocus, danger ConfirmDialogs open on Cancel (Enter no longer confirms), flow destructive-confirm-focus proves Remove installation and Discard changes
+- 350 — One full flow run per machine at a time · S46 · ui:flows, verify:release and verify:linux share a machine-wide heartbeat lock; a second run waits.
+- 342 — Choice dialogs use ChoiceCard · S46 · six choice dialogs now use the kit's radio ChoiceCard with descriptions and reasons inside the card
+- 339 — Segmented controls stop competing with the primary action · S46 · selected segment uses tint + check mark; flame fill stays the one action
+- 340 — Cvar and bind rows are calm · S46 · two-column cvar rows, one action menu per controls row, neutral bound-key tint
+- 348 — The flow lane has one wait budget and a guard that keeps local ones out · S47 · FLOW_WAIT_BUDGET_MS set by withApp, generic 8 s waits migrated, shrink-only scan guards new local waits
+- 349 — The quarantined and recently flaky flows are fixed at their cause · S47 · confirmation-pass recovery fails the run, news-feed/demo-file-actions/timeline-burst assert causes not clocks, quarantine empty, each flow 10/10 under --repeat=10.
+- 352 — Sprint docs are formatted before the release check · S48 · check:docs fails on unformatted docs and --fix formats them
+- 354 — No gate test asserts elapsed time · S48 · lint fails on elapsed-time assertions; speed budgets moved to the perf lane
+- 353 — Flows never run against a release build · S48 · ensureBuild reads a build-mode marker and rebuilds a release out/ once in the ui:flows parent; TD-119 closed
+- 355 — Flows poll through one shared helper · S48 · pollUntil is the one flow poll helper; the duplication guard flags any hand-rolled deadline poll loop against a shrink-only baseline
+- 351 — The release check reuses an unchanged engine · S48 · engine:build restores a matching engine from a per-machine cache keyed on every engine input; a miss without Docker is red; release.yml key covers patches and cross

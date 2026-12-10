@@ -1,9 +1,10 @@
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, truncate, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readdir, readFile, truncate, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
+import type { ValidationResult } from '@shared/types'
 import { stubPlatform } from '../../test-support/platform'
+import { installTempDir } from '../../test-support/temp-dir'
 import { inspectInstallation, looksLikeQuake2 } from './inspector'
 
 /**
@@ -17,12 +18,13 @@ import { inspectInstallation, looksLikeQuake2 } from './inspector'
  * and the `fix` field did.
  */
 
+const dirTemp = installTempDir('q2-launcher-inspector-')
 let dir: string
 let rootPath: string
 let baseDir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-'))
+  dir = dirTemp()
   rootPath = join(dir, 'game')
   baseDir = join(rootPath, BASE_GAME_DIR)
   await mkdir(baseDir, { recursive: true })
@@ -34,9 +36,7 @@ beforeEach(async () => {
   if (process.platform !== 'win32') await chmod(join(rootPath, 'q2pro.exe'), 0o755)
 })
 
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-})
+afterEach(async () => {})
 
 /** Writes a fixture pak of an exact byte length instantly, via a sparse file - see upgrade-job.test.ts. */
 async function writePakOfSizeIn(dirPath: string, name: string, size: number): Promise<void> {
@@ -69,18 +69,17 @@ describe('inspectInstallation engine classification', () => {
   // Deliberately not reusing the outer `beforeEach`/`rootPath`: that fixture always writes
   // `q2pro.exe` at the root to keep the base-paks assertions noise-free, which would contaminate
   // the classification these tests are pinning. Each test here gets its own bare root instead.
+  const classifyDirTemp = installTempDir('q2-launcher-inspector-classify-')
   let classifyDir: string
   let classifyRoot: string
 
   beforeEach(async () => {
-    classifyDir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-classify-'))
+    classifyDir = classifyDirTemp()
     classifyRoot = join(classifyDir, 'game')
     await mkdir(classifyRoot, { recursive: true })
   })
 
-  afterEach(async () => {
-    await rm(classifyDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-  })
+  afterEach(async () => {})
 
   it('classifies a Linux q2pro root as q2pro', async () => {
     await writeFile(join(classifyRoot, 'q2pro'), 'stand-in linux executable')
@@ -146,12 +145,13 @@ const ELF_HEADER = Buffer.from([0x7f, 0x45, 0x4c, 0x46])
 describe('inspectInstallation executable ranking', () => {
   // Own bare root, like the classification suite above: the outer fixture's `q2pro.exe` would be a
   // third candidate and change the very ordering these tests exist to pin.
+  const mixedDirTemp = installTempDir('q2-launcher-inspector-mixed-')
   let mixedDir: string
   let mixedRoot: string
   let restorePlatform: (() => void) | undefined
 
   beforeEach(async () => {
-    mixedDir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-mixed-'))
+    mixedDir = mixedDirTemp()
     mixedRoot = join(mixedDir, 'game')
     await mkdir(join(mixedRoot, BASE_GAME_DIR), { recursive: true })
     await writeFile(join(mixedRoot, 'quake2.exe'), PE_HEADER)
@@ -165,7 +165,6 @@ describe('inspectInstallation executable ranking', () => {
   afterEach(async () => {
     restorePlatform?.()
     restorePlatform = undefined
-    await rm(mixedDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
   })
 
   it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
@@ -202,12 +201,13 @@ describe('inspectInstallation executable ranking', () => {
  * `LaunchService.plan()` (`launch.error.noRunner`), not in the status.
  */
 describe('inspectInstallation executable-runnable check', () => {
+  const peDirTemp = installTempDir('q2-launcher-inspector-pe-')
   let peDir: string
   let peRoot: string
   let restorePlatform: (() => void) | undefined
 
   beforeEach(async () => {
-    peDir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-pe-'))
+    peDir = peDirTemp()
     peRoot = join(peDir, 'game')
     await mkdir(join(peRoot, BASE_GAME_DIR), { recursive: true })
     await writeFile(join(peRoot, 'quake2.exe'), PE_HEADER)
@@ -217,7 +217,6 @@ describe('inspectInstallation executable-runnable check', () => {
   afterEach(async () => {
     restorePlatform?.()
     restorePlatform = undefined
-    await rm(peDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
   })
 
   it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
@@ -336,14 +335,14 @@ describe('inspectInstallation base-paks', () => {
  * `ValidationResult.steamAppId`, mirroring the D1 fixture shape from `steam.test.ts`.
  */
 describe('steam appid detection', () => {
+  const steamTemp = installTempDir('q2-launcher-inspector-steam-')
   let steamDir: string
 
-  afterEach(async () => {
-    await rm(steamDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  beforeEach(() => {
+    steamDir = steamTemp()
   })
 
   it('a folder inside a steam library records its steam appid', async () => {
-    steamDir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-steam-'))
     const steamappsDir = join(steamDir, 'steamapps')
     const commonDir = join(steamappsDir, 'common')
     const installRoot = join(commonDir, 'Quake 2')
@@ -368,6 +367,41 @@ describe('looksLikeQuake2 is the one rule for what counts as a game folder', () 
     expect(looksLikeQuake2(await inspectInstallation(join(dir, 'nope')))).toBe(false)
   })
 
+  it('looksLikeQuake2 decides each validation shape', () => {
+    const validation = (
+      status: ValidationResult['status'],
+      baseDirSeverity: 'error' | 'ok' | undefined,
+      engineKind: ValidationResult['engineKind'],
+    ): ValidationResult => ({
+      status,
+      checks:
+        baseDirSeverity === undefined
+          ? []
+          : [
+              {
+                id: 'base-game-dir',
+                severity: baseDirSeverity,
+                messageKey: 'validation.baseGameDir',
+              },
+            ],
+      gameDirs: [],
+      executables: [],
+      engineKind,
+      engines: [],
+      checkedAt: '2026-01-01T00:00:00.000Z',
+    })
+
+    const table: [string, ValidationResult, boolean][] = [
+      ['missing folder', validation('missing', undefined, 'q2pro'), false],
+      ['no base game and unknown engine', validation('invalid', 'error', 'unknown'), false],
+      ['no base game but a known engine', validation('invalid', 'error', 'q2pro'), true],
+      ['base game present', validation('ok', undefined, 'unknown'), true],
+    ]
+    for (const [label, result, expected] of table) {
+      expect(looksLikeQuake2(result), label).toBe(expected)
+    }
+  })
+
   it('looksLikeQuake2 is defined only in inspector.ts', async () => {
     const srcMain = join(__dirname, '..')
     const files = (await readdir(srcMain, { recursive: true })).filter(
@@ -387,18 +421,17 @@ describe('looksLikeQuake2 is the one rule for what counts as a game folder', () 
 })
 
 describe('engine detection in the root', () => {
+  const enginesDirTemp = installTempDir('q2-launcher-inspector-engines-')
   let enginesDir: string
   let enginesRoot: string
 
   beforeEach(async () => {
-    enginesDir = await mkdtemp(join(tmpdir(), 'q2-launcher-inspector-engines-'))
+    enginesDir = enginesDirTemp()
     enginesRoot = join(enginesDir, 'game')
     await mkdir(join(enginesRoot, BASE_GAME_DIR), { recursive: true })
   })
 
-  afterEach(async () => {
-    await rm(enginesDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
-  })
+  afterEach(async () => {})
 
   async function writeBinary(name: string): Promise<void> {
     await writeFile(join(enginesRoot, name), 'stand-in executable')

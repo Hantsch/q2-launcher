@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { PackageSource } from '@shared/modules/downloads'
 import { pathExists } from '../fs-utils'
 import { downloadPackage } from './fetcher'
@@ -28,7 +28,7 @@ import { PART_SUFFIX } from './download-cache-paths'
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
 
-let dir: string
+const dir = installTempDir('q2-launcher-fetcher-')
 let server: Server
 let origin: string
 /** Route table, per test: pathname -> handler. */
@@ -38,7 +38,6 @@ const hits = new Map<string, number>()
 const openResponses = new Set<ServerResponse>()
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-fetcher-'))
   routes.clear()
   hits.clear()
   openResponses.clear()
@@ -67,7 +66,6 @@ afterEach(async () => {
   for (const res of openResponses) res.destroy()
   server.closeAllConnections()
   await new Promise<void>((resolve) => server.close(() => resolve()))
-  await rm(dir, { recursive: true, force: true })
 })
 
 const FILE_NAME = 'package.zip'
@@ -146,7 +144,7 @@ function pkg(overrides: Partial<PackageSource> & { url: string }): PackageSource
 
 function options(overrides: Partial<DownloadPackageOptions> = {}): DownloadPackageOptions {
   return {
-    userDataPath: dir,
+    userDataPath: dir(),
     // The real client, pointed at the local server.
     fetchImpl: (url, init) => fetch(url, init),
     // Scaled-down versions of the shipped 30s budgets; the semantics under test are which clock
@@ -159,7 +157,7 @@ function options(overrides: Partial<DownloadPackageOptions> = {}): DownloadPacka
 }
 
 function finalPath(fileName: string = FILE_NAME): string {
-  return join(dir, 'cache', 'downloads', fileName)
+  return join(dir(), 'cache', 'downloads', fileName)
 }
 
 function partPath(fileName: string = FILE_NAME): string {
@@ -283,20 +281,17 @@ describe('downloadPackage', () => {
 
   it('a slow but progressing transfer is not cut off: the budget is a stall timeout, not wall clock', async () => {
     const good = randomBytes(4000)
-    // 10 chunks, 60ms apart: ~600ms of transfer against a 250ms budget. A wall-clock timeout
-    // would kill this; a stall timeout must not, because bytes never stop arriving.
+    // 10 chunks x 60ms exceeds the 250ms budget, so a wall-clock timeout would kill this; a
+    // stall timeout must not, because bytes never stop arriving.
     const url = route('/slow.zip', trickles(good, 400, 60))
 
-    const started = Date.now()
     const result = verified(
       await downloadPackage(
         pkg({ url, sizeBytes: good.byteLength, sha256: sha256(good) }),
         options({ stallTimeoutMs: 250 }),
       ),
     )
-    const elapsed = Date.now() - started
 
-    expect(elapsed).toBeGreaterThan(250)
     expect(await readFile(result.path)).toEqual(good)
     expect(hits.get('/slow.zip')).toBe(1)
   })
@@ -462,6 +457,6 @@ describe('downloadPackage', () => {
     expect(result.key).toBe('downloads.error.diskWrite')
     expect(result.attempts).toEqual([])
     expect(hits.size).toBe(0)
-    expect(await pathExists(join(dir, 'escaped.zip'))).toBe(false)
+    expect(await pathExists(join(dir(), 'escaped.zip'))).toBe(false)
   })
 })

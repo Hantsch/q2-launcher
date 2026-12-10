@@ -239,8 +239,8 @@ export async function runGate({
 
 /**
  * Re-runs only the flows that failed. `runPass(names)` returns a gate result over exactly those
- * names. A flow that then passes is flaky, which is reported but does not fail the run; one that
- * fails twice stays failed. Quarantined outcomes are never re-run.
+ * names. A flow that then passes is reported flaky and still fails the run; one that fails twice
+ * stays failed. Quarantined outcomes are never re-run.
  */
 export async function confirmFailures(first, runPass) {
   if (first.failed.length === 0) return first
@@ -250,9 +250,19 @@ export async function confirmFailures(first, runPass) {
   return {
     ...first,
     ok:
-      failed.length === 0 && first.unexpectedPasses.length === 0 && first.configErrors.length === 0,
+      failed.length === 0 &&
+      recovered.length === 0 &&
+      first.unexpectedPasses.length === 0 &&
+      first.configErrors.length === 0,
     failed,
     flaky: [...first.flaky, ...recovered],
+    notes: [
+      ...first.notes,
+      ...recovered.map(
+        (name) =>
+          `flaky: ${name} failed, then passed on the confirmation run — fix it at its cause`,
+      ),
+    ],
     flows: [...(first.flows ?? []), ...(second.flows ?? [])],
   }
 }

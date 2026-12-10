@@ -18,7 +18,6 @@ const ELECTRON_BUILDER_PATH = fileURLToPath(new URL('../../../electron-builder.y
 const RELEASE_WORKFLOW_PATH = fileURLToPath(
   new URL('../../../.github/workflows/release.yml', import.meta.url),
 )
-const AI_SCRUM_PROFILE_PATH = fileURLToPath(new URL('../../../.claude/ai-scrum.md', import.meta.url))
 
 describe('release pipeline wiring', () => {
   test("the repo's CHANGELOG.md is Keep-a-Changelog shaped and its Unreleased section carries the beta's entries", () => {
@@ -40,12 +39,14 @@ describe('release pipeline wiring', () => {
     const latestVersionBullets = (prior[0]?.categories ?? []).flatMap((c) => c.bullets)
     expect(unreleasedBullets.length + latestVersionBullets.length).toBeGreaterThan(0)
 
-    const readme = readFileSync(README_PATH, 'utf8')
-    expect(readme).not.toContain('No release build is published yet')
-    // Positive check to match: not just that the old "no build yet" sentence is gone, but that
-    // its replacement actually names GitHub Releases and the SmartScreen warning.
-    expect(readme).toContain('SmartScreen')
-    expect(readme).toContain('github.com/Hantsch/q2-launcher/releases')
+  })
+
+  test('electron-builder ships exactly the engine artefacts under resources/engine', () => {
+    const config = yaml.load(readFileSync(ELECTRON_BUILDER_PATH, 'utf8'))
+    const entry = config.extraResources.find((e) => e.from === 'resources/engine')
+
+    expect(entry.to).toBe('engine')
+    expect(entry.filter).toEqual(['q2pro.js', 'q2pro.wasm', 'SOURCE.txt'])
   })
 
   test('electron-builder publishes to Hantsch/q2-launcher so latest.yml is written', () => {
@@ -103,13 +104,7 @@ describe('release pipeline wiring', () => {
     expect(resolved).toBe('Q2-Launcher-1.0.0-beta.1-linux-x86_64.AppImage')
   })
 
-  test('CLAUDE.md states that a release needs a green ci run on its SHA', () => {
-    const claude = readFileSync(fileURLToPath(new URL('../../../CLAUDE.md', import.meta.url)), 'utf8')
-    const lines = claude.split(/\r?\n/)
-    expect(lines.some((l) => /green/.test(l) && /\bci\b/.test(l) && /SHA/.test(l))).toBe(true)
-  })
-
-  describe("D5: .github/workflows/release.yml", () => {
+  describe(".github/workflows/release.yml", () => {
     /** @returns {any} the parsed workflow, re-read per test so no test can leak a mutation. */
     function readWorkflow() {
       return yaml.load(readFileSync(RELEASE_WORKFLOW_PATH, 'utf8'))
@@ -138,17 +133,6 @@ describe('release pipeline wiring', () => {
       expect(Object.keys(inputs).sort()).toEqual(['bump', 'dry_run', 'skip_ci_guard', 'version'].sort())
     })
 
-    test('the job carries a guard that skips a push carrying [skip ci]', () => {
-      const workflow = readWorkflow()
-      const jobs = Object.values(workflow.jobs)
-
-      const guarded = jobs.some((job) => {
-        const condition = String(job.if ?? '')
-        return condition.includes('[skip ci]') && condition.includes('contains(')
-      })
-      expect(guarded).toBe(true)
-    })
-
     test('the release step disables electron-builder code-signing discovery', () => {
       const workflow = readWorkflow()
       const jobs = Object.values(workflow.jobs)
@@ -160,7 +144,7 @@ describe('release pipeline wiring', () => {
       expect(hasFlag).toBe(true)
     })
 
-    test('the release commit carries [skip ci] and the workflow skips such a commit', () => {
+    test('the release commit carries [skip ci]', () => {
       // (a) the commit message scripts/release.mjs actually produces carries the marker - derived
       // from planRelease itself (plan.mjs), not re-typed here, so a template change would fail this.
       const changelog = `# Changelog
@@ -208,27 +192,27 @@ describe('release pipeline wiring', () => {
       // fails the next PR instead.
       const readmeWrite = plan.writes.find((write) => write.path === 'README.md')
       expect(readmeWrite.content).toMatch(/\*\*Status:[^\n]*\(1\.0\.1\)/)
-
-      // (b) the workflow's own guard references that same marker.
-      const workflow = readWorkflow()
-      const jobs = Object.values(workflow.jobs)
-      const guarded = jobs.some((job) => String(job.if ?? '').includes('[skip ci]'))
-      expect(guarded).toBe(true)
     })
 
-    describe('D3 (story 101): three jobs, one release', () => {
-      test('plan, build-linux and release exist, and release waits for both others', () => {
+    describe('five jobs, one release', () => {
+      test('ci, plan, build-engine, build-linux and release exist, and release waits for the builds', () => {
         const workflow = readWorkflow()
 
-        expect(Object.keys(workflow.jobs).sort()).toEqual(['build-linux', 'plan', 'release'])
+        expect(Object.keys(workflow.jobs).sort()).toEqual([
+          'build-engine',
+          'build-linux',
+          'ci',
+          'plan',
+          'release',
+        ])
 
         // `needs` is what makes the split safe rather than merely parallel: the Windows job must
         // not start tagging and publishing before the Linux artifacts it has to upload exist, and
         // it must not derive its own version - it consumes the one `plan` decided.
         const needs = workflow.jobs.release.needs
         const needsList = Array.isArray(needs) ? needs : [needs]
-        expect(needsList.sort()).toEqual(['build-linux', 'plan'])
-        expect(workflow.jobs['build-linux'].needs).toBe('plan')
+        expect(needsList.sort()).toEqual(['build-engine', 'build-linux', 'plan'])
+        expect(workflow.jobs['build-linux'].needs).toEqual(['plan', 'build-engine'])
       })
 
       test('plan resolves the version once and every other job consumes that one value', () => {
@@ -272,8 +256,10 @@ describe('release pipeline wiring', () => {
         // The release job downloads that same artifact and points the runner's staging variable
         // at where it landed, which is what gets the Linux files gated by the asset check.
         const releaseSteps = workflow.jobs.release.steps ?? []
-        const download = releaseSteps.find((step) =>
-          String(step.uses ?? '').includes('download-artifact'),
+        const download = releaseSteps.find(
+          (step) =>
+            String(step.uses ?? '').includes('download-artifact') &&
+            step.with?.name === upload.with.name,
         )
         expect(download).toBeDefined()
         expect(download.with.name).toBe(upload.with.name)
@@ -308,12 +294,5 @@ describe('release pipeline wiring', () => {
         expect(JSON.stringify(promoteStep.env ?? {})).toContain('needs.plan.outputs.version')
       })
     })
-  })
-
-  test('changelog-path points at CHANGELOG.md', () => {
-    const profile = readFileSync(AI_SCRUM_PROFILE_PATH, 'utf8')
-
-    expect(profile).toMatch(/^changelog-path:\s*CHANGELOG\.md\s*$/m)
-    expect(profile).not.toMatch(/^changelog-path:\s*none\s*$/m)
   })
 })

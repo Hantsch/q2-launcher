@@ -40,10 +40,28 @@ extraResources:
     to: licenses/r1q2
     filter:
       - 'GPL-3.0.txt'
+  # Licence texts shipped with the app; resources/licenses/MANIFEST.json is the source of truth and
+  # licenses-manifest.test.ts keeps these entries in step with it.
+  - from: resources/licenses/q2pro
+    to: licenses/q2pro
+    filter:
+      - 'COPYING'
+  - from: resources/licenses/mediabunny
+    to: licenses/mediabunny
+    filter:
+      - 'LICENSE'
   # DB-IP country database (refreshed by scripts/update-geoip.mjs), platform-neutral; resolved at
   # runtime through resolveResourcePath() in src/main/lib/resource-path.ts.
   - from: resources/geoip
     to: geoip
+  # WebAssembly engine build (npm run engine:build); served by the renderer protocol handler.
+  # scripts/engine/assert-artifacts.mjs (run by package:*) refuses to package without all three files.
+  - from: resources/engine
+    to: engine
+    filter:
+      - 'q2pro.js'
+      - 'q2pro.wasm'
+      - 'SOURCE.txt'
 
 asar: true
 electronLanguages:

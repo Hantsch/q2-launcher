@@ -129,7 +129,7 @@ No CHANGELOG entry (nothing user-visible).
   `REPLAYS_HANDLERS` in backticks, one line each), `## External inputs` (network, files, engine
   processes it reads), `## Limitations`. First line under the title: `Status: **Implemented.**`
   plus a link to the long design reference (`game-browser.md` — after D4 it is in `systems/`, so
-  link `game-browser.md` and `../concepts/demo-browser.md` respectively). Sources:
+  link `game-browser.md` and `../systems/demo-browser.md` respectively). Sources:
   `src/main/modules/{servers,replays}/`, `src/shared/modules/{servers,replays}.ts`,
   `src/renderer/src/modules/{servers,replays}/`. Test: add to `src/main/modules/systems-docs.test.ts`
   a table-driven `describe('short module docs')` with, per doc, "<file> is at most 150 lines and
@@ -151,7 +151,7 @@ docs/systems/`; their status lines become `Status: **Implemented.**` + one sente
   phase (game browser: Phase 9; home: Phase 3) and that the doc is the design reference. In
   home-screen.md §6, replace "contains only a LICENSE" with the real content repository layout
   (`engines/`, `gamedata/`, `news/` — story 080; check `content/q2_community_content/README.md`).
-  `docs/concepts/demo-browser.md` status: v1 shipped S26–S30 (Phase 10 done), §9.2 browser
+  `docs/systems/demo-browser.md` status: v1 shipped S26–S30 (Phase 10 done), §9.2 browser
   playback deferred; `docs/concepts/mods.md` status: milestone 5.1 shipped, 5.2 open. Rewrite
   every inbound relative link to the two moved files across `docs/**` (incl. `requirements/done/`,
   `sprints/done/`, `prototypes/`), `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, and fix the

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { cn } from '../../../lib/cn'
 import { IconButton } from '../../../components/ui/Button'
+import type { FieldReason } from './InPlaceField'
 
 export interface TagInputProps {
   tags: string[]
@@ -14,7 +15,7 @@ export interface TagInputProps {
   onRemoveTag: (tag: string) => void
   onInputChange: (text: string) => void
   /** A refused tag stays in the input with the returned reason shown beneath it. */
-  validate?: (tag: string) => { key: string; params?: Record<string, string | number> } | null
+  validate?: (tag: string) => FieldReason | null
 }
 
 /**
@@ -36,7 +37,7 @@ export function TagInput({
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(-1)
-  const [reason, setReason] = useState<{ key: string; params?: Record<string, string | number> }>()
+  const [reason, setReason] = useState<FieldReason>()
   const reasonId = useId()
   const listboxId = useId()
 
@@ -147,7 +148,7 @@ export function TagInput({
           <ul
             role="listbox"
             id={listboxId}
-            className="absolute z-10 mt-1 w-full rounded-sm border border-line-strong bg-panel shadow-lg"
+            className="absolute z-10 mt-1 w-full rounded-sm border border-line-strong bg-panel shadow-popover"
           >
             {suggestions.map((suggestion, index) => (
               <li

@@ -55,8 +55,9 @@
 //   - The Raw tab's "Section header style" select, set to `brackets` (the fixture never sets
 //     `sectionHeaderStyle`, so it defaults to `dashes` - `profile-diff.ts`'s own doc comment),
 //     mirrors `screens.mjs`'s `config-save-expanded` setup exactly.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
 
 const RUN_SUFFIX = Date.now().toString(36)
@@ -81,11 +82,14 @@ async function openConfig(page) {
     .click({ timeout: CLICK_TIMEOUT_MS })
 }
 
-/** Opens `ActionEditor` for `rowId` via its real "Edit" icon button. */
+/** Opens `ActionEditor` for `rowId` via its row menu's "Edit" item. */
 async function openActionEditor(page, rowId) {
-  const editButton = page.getByTestId(`action-edit-${rowId}`)
-  await editButton.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS })
-  await editButton.click({ timeout: CLICK_TIMEOUT_MS })
+  const kebab = page
+    .locator(`.ctrl-row[data-row-id="${rowId}"]`)
+    .getByRole('button', { name: /^Actions for/ })
+  await kebab.scrollIntoViewIfNeeded({ timeout: CLICK_TIMEOUT_MS })
+  await kebab.click({ timeout: CLICK_TIMEOUT_MS })
+  await page.getByTestId(`action-edit-${rowId}`).click({ timeout: CLICK_TIMEOUT_MS })
   await page.getByRole('dialog').waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
 }
 

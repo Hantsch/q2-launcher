@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { bindValueFor } from '@shared/config/aliases/action-mirror'
 import { resolveProfileFileNames } from '@shared/config/profile/profile-files'
 import { META_FORMAT_VERSION, formatMetaTag } from '@shared/config/profile/profile-metadata'
@@ -42,7 +42,7 @@ let state: StateStore
 let profiles: ProfilesStore
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-rebuild-'))
+  dir = await makeTempDir('q2-launcher-rebuild-')
   await mkdir(join(dir, 'userData'), { recursive: true })
   state = new StateStore(join(dir, 'state.json'), { migrations: 'none' })
   await state.load()
@@ -51,7 +51,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await state.settle()
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 /** The canonical directory - deliberately a *different* directory from the one `state.json` sits
@@ -278,7 +278,7 @@ describe('runFileSourceStartup: rebuilding a lost record', () => {
 // The one-time format migration (AC8)
 // ---------------------------------------------------------------------------
 
-describe('runFileSourceStartup: AC8 one-time migration', () => {
+describe('runFileSourceStartup: one-time migration', () => {
   /** A profile whose canonical file is in a pre-043 shape: the old "generated, do not edit"
    * sentinel wording and a stale body. Still recognisably ours (`ownedProfileId` is wording
    * tolerant since D1), so the migration is expected to rewrite it in place with no backup. */

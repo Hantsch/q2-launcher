@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import { stubPlatform } from '../../test-support/platform'
 
 const renameFailures = vi.hoisted(() => ({ left: 0, code: 'EPERM', calls: 0 }))
@@ -23,23 +23,21 @@ vi.mock('node:fs/promises', async (importActual) => {
 import { writeFileAtomic } from './fs-utils'
 
 describe('writeFileAtomic', () => {
-  let dir: string
+  const dir = installTempDir('q2l-atomic-')
   let restorePlatform = (): void => {}
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2l-atomic-'))
+  beforeEach(() => {
     renameFailures.left = 0
     renameFailures.code = 'EPERM'
     renameFailures.calls = 0
   })
   afterEach(async () => {
     restorePlatform()
-    await rm(dir, { recursive: true, force: true })
   })
 
   it('on Windows a rename the OS refuses for a moment is retried', async () => {
     restorePlatform = stubPlatform('win32')
     renameFailures.left = 2
-    const target = join(dir, 'a.json')
+    const target = join(dir(), 'a.json')
     await writeFileAtomic(target, '{"a":1}', 'utf8')
     expect(await readFile(target, 'utf8')).toBe('{"a":1}')
     expect(renameFailures.calls).toBe(3)
@@ -48,7 +46,7 @@ describe('writeFileAtomic', () => {
   it('a refusal that never lifts is thrown after the retries', async () => {
     restorePlatform = stubPlatform('win32')
     renameFailures.left = 99
-    await expect(writeFileAtomic(join(dir, 'a.json'), 'x', 'utf8')).rejects.toMatchObject({
+    await expect(writeFileAtomic(join(dir(), 'a.json'), 'x', 'utf8')).rejects.toMatchObject({
       code: 'EPERM',
     })
   })
@@ -56,7 +54,7 @@ describe('writeFileAtomic', () => {
   it('off Windows the first refusal is final', async () => {
     restorePlatform = stubPlatform('linux')
     renameFailures.left = 1
-    await expect(writeFileAtomic(join(dir, 'a.json'), 'x', 'utf8')).rejects.toMatchObject({
+    await expect(writeFileAtomic(join(dir(), 'a.json'), 'x', 'utf8')).rejects.toMatchObject({
       code: 'EPERM',
     })
     expect(renameFailures.calls).toBe(1)

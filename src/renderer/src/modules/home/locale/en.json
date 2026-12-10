@@ -76,6 +76,7 @@
             "missing": "Missing",
             "failed": "Failed"
           },
+          "showAll": "All {{total}} profiles",
           "empty": {
             "body": "Create a config profile to manage cvars, binds and files across your installations.",
             "action": "Open config"

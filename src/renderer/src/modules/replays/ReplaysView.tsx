@@ -29,6 +29,7 @@ import {
 import { scopeDemoRows, type DemoListScope } from '@shared/replays/list-scope'
 import { Button } from '../../components/ui/Button'
 import { Switch } from '../../components/ui/controls'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState } from '../../components/ui/primitives'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
@@ -59,8 +60,10 @@ import { RenameDemoDialog } from './RenameDemoDialog'
 import type { MenuPoint } from './row-menu'
 import { ConsoleCommandField } from './components/ConsoleCommandField'
 import { DemoStage } from './components/DemoStage'
+import { PlaybackModeSwitch } from './components/PlaybackModeSwitch'
 import { DemoTimeline } from './components/DemoTimeline'
 import { usePlaybackStore } from './playback-store'
+import { usePlaybackModeStore } from './playback-mode-store'
 import { useDemoPlay } from './useDemoPlay'
 import { DemoListFilterBar } from './DemoListFilterBar'
 import { findRowReplaceId, useDemoEditorStore, type RowPatcher } from './demo-editor-store'
@@ -90,22 +93,12 @@ import {
 import { deriveReplaysListState } from './list-state'
 import { sidesText } from './row-format'
 import { ReplaysListStatus } from './ReplaysListStatus'
+import { BROWSER_DETAIL_PANE } from '../../lib/browser-layout'
 
-/** The list-beside-detail grid, mirroring `ServersView.tsx`'s own `detailSplit`/`DETAIL_PANE`
- * (read there first before changing this) - the list with a fixed 32rem detail pane beside
- * it (or, below the `@4xl` container width, under it), present whether or not a demo is selected.
- * On the stage the list is hidden and the grid holds the detail pane alone, docked right of the
- * stage. */
-function detailSplit(stageMode: boolean): string {
-  return cn(
-    'grid h-full',
-    !stageMode
-      ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,1fr)_32rem] @4xl:grid-rows-1'
-      : 'grid-rows-1',
-  )
-}
-
-const DETAIL_PANE = 'min-h-0 overflow-y-auto border-line bg-panel/40'
+/** On the stage the list is hidden and the detail pane alone fills the 32rem dock right of the
+ * stage; while browsing it sits beside the list on `BROWSER_DETAIL_PANE` instead, whether or not a
+ * demo is selected (story 332). */
+const STAGE_DETAIL_PANE = 'min-h-0 overflow-y-auto border-l border-line bg-panel/40'
 
 /** How long a filter change waits, un-typed, before it is persisted (story 153) - mirrors the
  * "debounce writes, flush on unmount" shape without pulling in a new dependency. */
@@ -217,6 +210,7 @@ export function ReplaysView() {
   const [scanning, setScanning] = useState(true)
   const [progress, setProgress] = useState<ReplaysScanProgress>(IDLE_SCAN_PROGRESS)
   const stageMode = usePlaybackStore((state) => state.stageArmed || state.session !== null)
+  const playerMode = usePlaybackModeStore((state) => state.mode)
   const selectedId = useDemoEditorStore((state) => state.selectedId)
   const selectedIds = useDemoEditorStore((state) => state.selectedIds)
   const toggleDemo = useDemoEditorStore((state) => state.toggleSelect)
@@ -431,14 +425,31 @@ export function ReplaysView() {
   // demo. The published object must stay stable (the contribution effect republishes on every new
   // identity), so `run` never changes; it reads the latest `play` - the one rendered for the
   // currently selected row - through a ref, never a stale closure over an earlier selection.
-  const { eligibility, busy: playBusy, error: playError, play } = useDemoPlay(selected)
+  const {
+    eligibility,
+    busy: playBusy,
+    error: playError,
+    play,
+    playInEngineMode,
+  } = useDemoPlay(selected)
   // Story 180 / 182: a mod-missing refusal is a warning, not a wall - View stays enabled and
   // `run` asks first (the dialog below, the warning's only place) unless the user switched the
   // warning off or trusted this mod; the readout carries no permanent warning text.
   const askFirst = eligibility !== null && !eligibility.ok && eligibility.acknowledgeable === true
   const modGameDir =
     eligibility !== null && !eligibility.ok ? String(eligibility.params?.gameDir ?? '') : ''
-  const [confirmingModMissing, setConfirmingModMissing] = useState(false)
+  // Keyed by the demo it was opened for; a selection change clears it for good, so returning to the
+  // earlier demo does not reopen it.
+  const [confirmingFor, setConfirmingFor] = useState<string | null>(null)
+  const [confirmSelectionSeen, setConfirmSelectionSeen] = useState(selectedId)
+  if (confirmSelectionSeen !== selectedId) {
+    setConfirmSelectionSeen(selectedId)
+    setConfirmingFor(null)
+  }
+  const confirmingModMissing = confirmingFor !== null && confirmingFor === selectedId
+  const setConfirmingModMissing = (open: boolean): void =>
+    setConfirmingFor(open ? selectedId : null)
+  const [trustError, setTrustError] = useState(false)
   // Story 193: the catalog entry offered for install in the mod-missing dialog, if any.
   const [modOffer, setModOffer] = useState<{ id: string; name: string } | null>(null)
   const [installError, setInstallError] = useState<string | null>(null)
@@ -469,48 +480,61 @@ export function ReplaysView() {
         setInstallPending(false)
       })
   }
-  const playRef = useRef({ play, askFirst, modGameDir })
+  const playRef = useRef({ play, askFirst, modGameDir, selectedId })
   useLayoutEffect(() => {
-    playRef.current = { play, askFirst, modGameDir }
+    playRef.current = { play, askFirst, modGameDir, selectedId }
   })
+  // Set before the first await so a second Play while one is starting starts nothing.
+  const playInFlightRef = useRef(false)
+  // Covers the whole trust-then-play sequence of "Play anyway" with "don't ask again".
+  const confirmInFlightRef = useRef(false)
   const runPlay = useCallback(() => {
+    if (playInFlightRef.current) return
+    playInFlightRef.current = true
     const latest = playRef.current
+    const release = (): void => {
+      playInFlightRef.current = false
+    }
     if (!latest.askFirst) {
-      void latest.play()
+      void latest.play().finally(release)
       return
     }
-    void readModWarning().then((result) => {
-      // A failed read falls back to asking.
-      if (
-        result.ok &&
-        (!result.value.enabled ||
-          result.value.trustedMods.includes(latest.modGameDir.toLowerCase()))
-      ) {
-        void latest.play(true)
-      } else {
-        // Only here is the dialog opening: read the catalog fresh for an install offer. A failed,
-        // rejected or empty read means no offer - it never blocks the dialog.
-        void (DEV_MODULES ? getCatalog() : Promise.resolve(null))
-          .then((catalog) =>
-            catalog?.ok && catalog.value.status === 'ok'
-              ? findCatalogEntryByGameDir(
-                  catalog.value.entries.map((e) => ({
-                    id: e.id,
-                    gameDir: e.gamedir,
-                    name: e.name,
-                  })),
-                  latest.modGameDir,
-                )
-              : null,
-          )
-          .catch(() => null)
-          .then((entry) => {
-            setInstallError(null)
-            setModOffer(entry === null ? null : { id: entry.id, name: entry.name })
-            setConfirmingModMissing(true)
-          })
-      }
-    })
+    void readModWarning()
+      .catch(() => null)
+      .then((result) => {
+        // A failed or rejected read falls back to asking.
+        if (
+          result?.ok &&
+          (!result.value.enabled ||
+            result.value.trustedMods.includes(latest.modGameDir.toLowerCase()))
+        ) {
+          void latest.play(true).finally(release)
+        } else {
+          // Only here is the dialog opening: read the catalog fresh for an install offer. A failed,
+          // rejected or empty read means no offer - it never blocks the dialog.
+          void (DEV_MODULES ? getCatalog() : Promise.resolve(null))
+            .then((catalog) =>
+              catalog?.ok && catalog.value.status === 'ok'
+                ? findCatalogEntryByGameDir(
+                    catalog.value.entries.map((e) => ({
+                      id: e.id,
+                      gameDir: e.gamedir,
+                      name: e.name,
+                    })),
+                    latest.modGameDir,
+                  )
+                : null,
+            )
+            .catch(() => null)
+            .then((entry) => {
+              setInstallError(null)
+              setTrustError(false)
+              setModOffer(entry === null ? null : { id: entry.id, name: entry.name })
+              setConfirmingFor(latest.selectedId)
+            })
+            .finally(release)
+        }
+      })
   }, [])
   const hasSelection = selected !== null
   const viewAction = useMemo<ContributedAction>(
@@ -521,7 +545,10 @@ export function ReplaysView() {
       ...(hasSelection && eligibility !== null && !eligibility.ok && !askFirst
         ? { reason: { key: eligibility.reasonKey, params: eligibility.params } }
         : {}),
-      ...(hasSelection && eligibility?.ok && eligibility.engine === 'q2pro'
+      ...(hasSelection &&
+      eligibility?.ok &&
+      eligibility.mode === 'engine' &&
+      eligibility.engine === 'q2pro'
         ? { reason: { key: 'replays.play.withInstallationQ2pro' } }
         : {}),
       ...(playError ? { error: playError } : {}),
@@ -761,34 +788,36 @@ export function ReplaysView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-line px-5 py-4">
-        <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.demos')}
-          </h1>
-          <p className="text-xs text-ink-muted" data-testid="replays-scope-label">
+      <PageHeader
+        strip
+        title={t('common.label.demos')}
+        subtitle={
+          <span data-testid="replays-scope-label">
             {scope.kind === 'installation' && activeInstallation !== null
               ? t('replays.scope.installation', { name: activeInstallation.name })
               : t('replays.scope.all')}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Switch
-            checked={showAll}
-            onChange={setShowAll}
-            label={t('replays.scope.all')}
-            testId="replays-scope-all"
-          />
-          <Button
-            variant="neutral"
-            onClick={() => void scanStart()}
-            disabled={scanning}
-            data-testid="replays-refresh"
-          >
-            {scanning ? t('common.action.scanning') : t('replays.list.refresh')}
-          </Button>
-        </div>
-      </header>
+          </span>
+        }
+        actions={
+          <>
+            <PlaybackModeSwitch testIdPrefix="replays-playback-mode" />
+            <Switch
+              checked={showAll}
+              onChange={setShowAll}
+              label={t('replays.scope.all')}
+              testId="replays-scope-all"
+            />
+            <Button
+              variant="neutral"
+              onClick={() => void scanStart()}
+              disabled={scanning}
+              data-testid="replays-refresh"
+            >
+              {scanning ? t('common.action.scanning') : t('replays.list.refresh')}
+            </Button>
+          </>
+        }
+      />
 
       <ReplaysListStatus
         listState={listState}
@@ -815,7 +844,9 @@ export function ReplaysView() {
           />
         </aside>
 
-        {stageMode && <DemoStage />}
+        {stageMode && (
+          <DemoStage mode={playerMode} onPlayInEngineMode={() => void playInEngineMode()} />
+        )}
         <div
           className={cn(
             '@container min-h-0 min-w-0',
@@ -823,9 +854,12 @@ export function ReplaysView() {
           )}
           data-testid="replays-list-detail"
         >
-          <div className={detailSplit(stageMode)}>
+          <div className={stageMode ? 'grid h-full grid-rows-1' : 'flex h-full min-h-0'}>
             <div
-              className={cn('flex min-h-0 flex-col p-5', stageMode && 'hidden')}
+              className={cn(
+                'flex min-h-0 flex-col p-5',
+                stageMode ? 'hidden' : '@container/list min-w-0 flex-1',
+              )}
               data-testid="replays-list-pane"
             >
               {demos !== null && filterLoaded && rowCount > 0 && noMatch && (
@@ -908,10 +942,8 @@ export function ReplaysView() {
             </div>
 
             <div
-              className={cn(
-                DETAIL_PANE,
-                stageMode ? 'border-l' : 'border-t @4xl:border-t-0 @4xl:border-l',
-              )}
+              tabIndex={stageMode ? undefined : 0}
+              className={stageMode ? STAGE_DETAIL_PANE : BROWSER_DETAIL_PANE}
               data-testid="replays-detail-pane"
             >
               {multiSelected ? (
@@ -1058,14 +1090,30 @@ export function ReplaysView() {
             : {})}
           installPending={installPending}
           {...(installError !== null ? { installError } : {})}
+          {...(trustError ? { error: t('replays.modWarning.error') } : {})}
           onCancel={() => setConfirmingModMissing(false)}
           onConfirm={(dontAskAgain) => {
-            setConfirmingModMissing(false)
             if (!dontAskAgain) {
+              setConfirmingModMissing(false)
               void play(true)
               return
             }
-            void trustModWarningMod(modGameDir).finally(() => void play(true))
+            if (confirmInFlightRef.current) return
+            confirmInFlightRef.current = true
+            setTrustError(false)
+            void trustModWarningMod(modGameDir)
+              .then((outcome) => {
+                if (!outcome.ok) {
+                  setTrustError(true)
+                  return
+                }
+                setConfirmingModMissing(false)
+                void play(true)
+              })
+              .catch(() => setTrustError(true))
+              .finally(() => {
+                confirmInFlightRef.current = false
+              })
           }}
         />
       )}

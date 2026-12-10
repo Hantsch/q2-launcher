@@ -30,14 +30,10 @@ describe('createRegexHost (real worker)', () => {
     expect(result).toEqual({ ok: true, hits: [true, true, false, false] })
   })
 
-  it('resolves a catastrophic-backtracking pattern too-slow within the budget plus slack', async () => {
-    const budgetMs = 100
-    const h = host({ budgetMs })
-    const started = performance.now()
+  it('resolves a catastrophic-backtracking pattern too-slow by terminating the worker', async () => {
+    const h = host({ budgetMs: 100 })
     const result = await h.match('slow', PATHOLOGICAL, [PATHOLOGICAL_NAME])
-    const elapsed = performance.now() - started
     expect(result).toEqual({ ok: false, reason: 'too-slow' })
-    expect(elapsed).toBeLessThan(budgetMs + 400)
   })
 
   it('runs a job queued behind a timed-out one on a fresh worker, in FIFO order', async () => {

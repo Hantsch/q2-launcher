@@ -108,4 +108,49 @@ describe('AboutPanel', () => {
 
     expect(invoke).toHaveBeenCalledWith('app:openExternal', APP_CHANGELOG_URL)
   })
+
+  describe('third-party components', () => {
+    const COMPONENTS = [
+      { id: 'r1q2', name: 'r1q2', license: 'GPL-2.0', sourceUrl: 'https://example.test/r1q2' },
+      { id: 'mediabunny', name: 'Mediabunny', license: 'MPL-2.0', sourceUrl: null },
+    ]
+    const mockData = (outcome: unknown = { ok: true, value: null }) =>
+      invoke.mockImplementation(async (...args: unknown[]) => {
+        if (args[0] === 'app:getThirdPartyComponents') return COMPONENTS
+        if (args[0] === 'app:openLicence') return outcome
+        return null
+      })
+
+    it('lists every shipped component with its licence and a licence link', async () => {
+      mockData()
+      render(createElement(AboutPanel))
+      const block = await screen.findByTestId('about-third-party')
+      await waitFor(() => expect(block.textContent).toContain('Mediabunny — MPL-2.0'))
+      expect(block.textContent).toContain('r1q2 — GPL-2.0')
+      expect(screen.getByTestId('about-licence-r1q2')).toBeTruthy()
+      expect(screen.getByTestId('about-licence-mediabunny')).toBeTruthy()
+    })
+
+    it('the licence link asks main to open the text by component id', async () => {
+      mockData()
+      render(createElement(AboutPanel))
+      fireEvent.click(await screen.findByTestId('about-licence-mediabunny'))
+      expect(invoke).toHaveBeenCalledWith('app:openLicence', 'mediabunny')
+    })
+
+    it('a component with a source link opens it externally', async () => {
+      mockData()
+      render(createElement(AboutPanel))
+      fireEvent.click(await screen.findByTestId('about-source-r1q2'))
+      expect(invoke).toHaveBeenCalledWith('app:openExternal', 'https://example.test/r1q2')
+      expect(screen.queryByTestId('about-source-mediabunny')).toBeNull()
+    })
+
+    it('the section points to the complete source', async () => {
+      mockData()
+      render(createElement(AboutPanel))
+      const block = await screen.findByTestId('about-third-party')
+      expect(block.textContent).toContain('hold the complete source')
+    })
+  })
 })

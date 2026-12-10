@@ -1,8 +1,8 @@
-import { delimiter } from 'node:path'
-import { dialog, type BrowserWindow } from 'electron'
+import { delimiter, join, resolve } from 'node:path'
+import { app, dialog, type BrowserWindow } from 'electron'
 import { canonicalizePath } from '../lib/fs-utils'
 import { scopedLogger } from '../lib/logger'
-import { resolveUiHarness, uiHarnessPickedFolders } from '../lib/ui-harness'
+import { resolveUiHarness, uiHarnessPickedFolders, uiHarnessSaveFile } from '../lib/ui-harness'
 
 const log = scopedLogger('dialog')
 
@@ -104,6 +104,33 @@ export class DialogService {
       : await dialog.showOpenDialog(options)
     if (result.canceled || result.filePaths.length === 0) return null
     return canonicalizePath(result.filePaths[0])
+  }
+
+  /**
+   * Opens a native save dialog starting in the Videos folder; `null` on cancel. Under the UI
+   * harness no dialog opens: `Q2L_UI_SAVE_FILE` names the file, and unset/empty is a cancel.
+   */
+  async pickSaveFile({
+    defaultName,
+    filters,
+  }: {
+    defaultName: string
+    filters: Electron.FileFilter[]
+  }): Promise<string | null> {
+    const stubbed = uiHarnessSaveFile(resolveUiHarness(process.env))
+    if (stubbed !== undefined) return stubbed === null ? null : resolve(stubbed)
+
+    const window = this.getMainWindow()
+    const options: Electron.SaveDialogOptions = {
+      defaultPath: join(app.getPath('videos'), defaultName),
+      filters,
+      properties: ['createDirectory', 'showOverwriteConfirmation'],
+    }
+    const result = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return null
+    return result.filePath
   }
 }
 

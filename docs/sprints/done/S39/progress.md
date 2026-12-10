@@ -1,0 +1,253 @@
+- 2026-12-02 09:00 · refine · 329 294 292 295 296 293 297 298 300 301 302 299 303 · started
+- 2026-12-02 09:07 · refine · 329 294 292 295 296 293 297 298 300 301 302 299 303 · done
+- 2026-12-02 09:07 · 329 · build · started
+- 2026-12-02 09:07 · 329 · D1 engine patches · started
+- 2026-12-02 09:13 · 329 · D1 engine patches · done
+- 2026-12-02 09:13 · 329 · D2 renderer calls exported loop fns · started
+- 2026-12-02 09:16 · 329 · D2 renderer calls exported loop fns · done
+- 2026-12-02 09:16 · 329 · D3 Play after context loss · started
+- 2026-12-02 09:18 · 329 · D3 Play after context loss · done
+- 2026-12-02 09:18 · 329 · D4 main game-data pin (hard) · started
+- 2026-12-02 09:26 · 329 · D4 main game-data pin (hard) · done
+- 2026-12-02 09:26 · 329 · D5 flow seam · started
+- 2026-12-02 09:29 · 329 · D5 flow seam · done
+- 2026-12-02 09:29 · 329 · D6 test support + data script · started
+- 2026-12-02 09:32 · 329 · D6 test support + data script · done
+- 2026-12-02 09:32 · 329 · D7 story-287 test gaps · started
+- 2026-12-02 09:35 · 329 · D7 story-287 test gaps · done (flow blocked by stale local engine build, handled in verify)
+- 2026-12-02 09:38 · 329 · verify · started
+- 2026-12-02 09:46 · 329 · verify · done
+- 2026-12-02 09:46 · 329 · review 1 · started
+- 2026-12-02 09:50 · 329 · review 1 · done (FAIL: 6 findings, fixing)
+- 2026-12-02 09:50 · 329 · fix 1 · started
+- 2026-12-02 09:53 · 329 · fix 1 · done
+- 2026-12-02 09:53 · 329 · verify 2 · started
+- 2026-12-02 09:56 · 329 · verify 2 · done
+- 2026-12-02 09:56 · 329 · review 2 (hard) · started
+- 2026-12-02 10:03 · 329 · review 2 (hard) · done (PASS; 1 test gap to close)
+- 2026-12-02 10:03 · 329 · fix 2 · started
+- 2026-12-02 10:04 · 329 · fix 2 · done
+- 2026-12-02 10:04 · 329 · story · done
+- 2026-12-02 10:05 · 294 · build · started
+- 2026-12-02 10:05 · 294 · D1 C bridge · started
+- 2026-12-02 10:14 · 294 · D1 C bridge · done
+- 2026-12-02 10:14 · 294 · D2 host loop · started
+- 2026-12-02 10:16 · 294 · D2 host loop · done
+- 2026-12-02 10:16 · 294 · D3 bridge smoke · started
+- 2026-12-02 10:18 · 294 · D3 bridge smoke · done
+- 2026-12-02 10:18 · 294 · verify · started
+- 2026-12-02 10:19 · 294 · verify · done
+- 2026-12-02 10:19 · 294 · review 1 · started
+- 2026-12-02 10:25 · 294 · review 1 · done (UNCLEAR; 6 findings to fix)
+- 2026-12-02 10:25 · 294 · fix 1 · started
+- 2026-12-02 10:28 · 294 · fix 1 · done
+- 2026-12-02 10:28 · 294 · verify 2 · started
+- 2026-12-02 10:29 · 294 · verify 2 · done
+- 2026-12-02 10:29 · 294 · story · done
+- 2026-12-02 10:29 · 292 · build · started
+- 2026-12-02 10:29 · 292 · D1 checkLine to shared · started
+- 2026-12-02 10:29 · 292 · D1 checkLine to shared · done
+- 2026-12-02 10:29 · 292 · D2 player-api contract · started
+- 2026-12-02 10:31 · 292 · D2 player-api contract · done
+- 2026-12-02 10:31 · 292 · D3 reducePlayerView · started
+- 2026-12-02 10:51 · 292 · D3 reducePlayerView · done
+- 2026-12-02 10:51 · 292 · verify · started
+- 2026-12-02 10:52 · 292 · verify · done
+- 2026-12-02 10:52 · 292 · review 1 · started
+- 2026-12-02 10:53 · 292 · review 1 · done
+- 2026-12-02 10:53 · 292 · fix 1 test strength · started
+- 2026-12-02 10:54 · 292 · fix 1 test strength · done
+- 2026-12-02 10:54 · 292 · verify 2 · started
+- 2026-12-02 10:54 · 292 · verify 2 · done
+- 2026-12-02 10:54 · 292 · story · done
+- 2026-12-02 10:54 · 295 · build · started
+- 2026-12-02 10:55 · 295 · D1 native DemoPlayer adapter · started
+- 2026-12-02 10:58 · 295 · D1 native DemoPlayer adapter · done
+- 2026-12-02 10:58 · 295 · verify · started
+- 2026-12-02 11:02 · 295 · verify · done
+- 2026-12-02 11:02 · 295 · review 1 · started
+- 2026-12-02 11:03 · 295 · review 1 · done
+- 2026-12-02 11:03 · 295 · D2 review-fix tests · started
+- 2026-12-02 11:04 · 295 · D2 review-fix tests · done
+- 2026-12-02 11:04 · 295 · story · done
+- 2026-12-02 11:05 · 296 · build · started
+- 2026-12-02 11:05 · 296 · D1 state layout reader · started
+- 2026-12-02 11:06 · 296 · D1 state layout reader · done
+- 2026-12-02 11:06 · 296 · D2 fake engine speaks bridge · started
+- 2026-12-02 11:07 · 296 · D2 fake engine speaks bridge · done
+- 2026-12-02 11:07 · 296 · D3 IntegratedPlayer adapter · started
+- 2026-12-02 11:18 · 296 · D3 IntegratedPlayer adapter · done
+- 2026-12-02 11:18 · 296 · verify · started
+- 2026-12-02 11:20 · 296 · verify · done
+- 2026-12-02 11:20 · 296 · review 1 · started
+- 2026-12-02 11:21 · 296 · review 1 · done
+- 2026-12-02 11:21 · 296 · D3 review-fix tests · started
+- 2026-12-02 11:22 · 296 · D3 review-fix tests · done
+- 2026-12-02 11:24 · 296 · story · done
+- 2026-12-02 11:24 · 293 · build · started
+- 2026-12-02 11:25 · 293 · D1 Audio ring and worklet · started
+- 2026-12-02 11:25 · 293 · D4 Level contract and main handler · started
+- 2026-12-02 11:26 · 293 · D1 Audio ring and worklet · done
+- 2026-12-02 11:26 · 293 · D4 Level contract and main handler · done
+- 2026-12-02 11:26 · 293 · D2 Audio output · started
+- 2026-12-02 11:29 · 293 · D2 Audio output · done
+- 2026-12-02 11:29 · 293 · D3 Session wiring and fake-engine sound · started
+- 2026-12-02 11:32 · 293 · D3 Session wiring and fake-engine sound · done
+- 2026-12-02 11:32 · 293 · D5 Volume in the integrated UI, docs · started
+- 2026-12-02 11:34 · 293 · D5 Volume in the integrated UI, docs · done
+- 2026-12-02 11:34 · 293 · verify · started
+- 2026-12-02 11:36 · 293 · verify · blocked: replays-play-integrated flow (fake engine counters undefined at demoPlayMs)
+- 2026-12-02 11:36 · 293 · D6 fix flow · started
+- 2026-12-02 11:38 · 293 · D6 fix flow · done
+- 2026-12-02 11:38 · 293 · review 1 · started
+- 2026-12-02 11:39 · 293 · review 1 · done
+- 2026-12-02 11:39 · 293 · D7 review fixes · started
+- 2026-12-02 11:41 · 293 · D7 review fixes · done
+- 2026-12-02 11:41 · 293 · verify · started
+- 2026-12-02 12:04 · 293 · verify · done
+- 2026-12-02 12:04 · 293 · story · done
+- 2026-12-02 12:04 · 297 · build · started
+- 2026-12-02 12:05 · 297 · D1 UnavailableHint + control-availability · started
+- 2026-12-02 12:07 · 297 · D1 UnavailableHint + control-availability · done
+- 2026-12-02 12:07 · 297 · D2 store on native player · started
+- 2026-12-02 12:15 · 297 · D2 store on native player · done
+- 2026-12-02 12:15 · 297 · D3 integrated branch · started
+- 2026-12-02 12:20 · 297 · D3 integrated branch · done
+- 2026-12-02 12:20 · 297 · D3b integrated volume start level · started
+- 2026-12-02 12:23 · 297 · D3b integrated volume start level · done
+- 2026-12-02 12:23 · 297 · D4 strip shows what the mode can do · started
+- 2026-12-02 12:25 · 297 · D4 strip shows what the mode can do · done
+- 2026-12-02 12:25 · 297 · D5 flow replays-integrated-timeline · started
+- 2026-12-02 12:30 · 297 · D5 flow replays-integrated-timeline · done
+- 2026-12-02 12:30 · 297 · D6 docs + changelog · started
+- 2026-12-02 12:31 · 297 · D6 docs + changelog · done
+- 2026-12-02 12:31 · 297 · verify · started
+- 2026-12-02 12:44 · 297 · verify · blocked: replays-timeline, replays-play-integrated, replays-integrated-canvas red (mod flows + burst flaky)
+- 2026-12-02 12:44 · 297 · D7 fix red flows · started
+- 2026-12-02 12:50 · 297 · D7 fix red flows · done
+- 2026-12-02 12:50 · 297 · review 1 · started
+- 2026-12-02 12:52 · 297 · review 1 · done
+- 2026-12-02 12:52 · 297 · D8 review fixes · started
+- 2026-12-02 12:56 · 297 · D8 review fixes · done
+- 2026-12-02 12:56 · 297 · verify 2 · started
+- 2026-12-02 13:10 · 297 · story · done
+- 2026-12-02 13:10 · 298 · build · started
+- 2026-12-02 13:11 · 298 · D1 build modes · started
+- 2026-12-02 13:11 · 298 · D2 debug switch · started
+- 2026-12-02 13:13 · 298 · D1 build modes · done
+- 2026-12-02 13:13 · 298 · D2 debug switch · done
+- 2026-12-02 13:13 · 298 · D3 budget command · started
+- 2026-12-02 13:20 · 298 · D3 budget command · done
+- 2026-12-02 13:20 · 298 · D4 parity and reference · started
+- 2026-12-02 13:22 · 298 · D4 parity and reference · done
+- 2026-12-02 13:22 · 298 · D5 docs and budgets file · started
+- 2026-12-02 13:22 · 298 · D5 docs and budgets file · done
+- 2026-12-02 13:22 · 298 · verify · started
+- 2026-12-02 13:26 · 298 · verify · blocked: 3 stale meta tests from earlier S39 stories (fixing)
+- 2026-12-02 13:26 · 298 · fix stale S39 meta tests · started
+- 2026-12-02 13:26 · 298 · fix stale S39 meta tests · done
+- 2026-12-02 13:26 · 298 · verify · done (3 meta reds fixed, re-run green)
+- 2026-12-02 13:26 · 298 · review 1 · started
+- 2026-12-02 13:28 · 298 · review 1 · done
+- 2026-12-02 13:28 · 298 · story · done
+- 2026-12-02 13:28 · 300 · build · started
+- 2026-12-02 13:28 · 300 · D1 Step cadence + D4 Throttle channel · started
+- 2026-12-02 13:29 · 300 · D1 Step cadence + D4 Throttle channel · done
+- 2026-12-02 13:29 · 300 · D2 Engine capture patch · started
+- 2026-12-02 13:35 · 300 · D2 Engine capture patch · done
+- 2026-12-02 13:35 · 300 · D3 Capture harness · started
+- 2026-12-02 13:35 · 300 · D5 EngineCapture in integrated player · started
+- 2026-12-02 13:40 · 300 · D3 Capture harness · done
+- 2026-12-02 13:40 · 300 · D5 EngineCapture in integrated player · done
+- 2026-12-02 13:40 · 300 · verify · started
+- 2026-12-02 13:43 · 300 · verify · done
+- 2026-12-02 13:43 · 300 · review 1 · started
+- 2026-12-02 13:48 · 300 · review 1 · done
+- 2026-12-02 13:48 · 300 · review fix 1 · started
+- 2026-12-02 13:49 · 300 · review fix 1 · done
+- 2026-12-02 13:49 · 300 · review 2 (hard) · started
+- 2026-12-02 13:53 · 300 · review 2 (hard) · done
+- 2026-12-02 13:53 · 300 · review fix 2 · started
+- 2026-12-02 13:58 · 300 · review fix 2 · done
+- 2026-12-02 13:58 · 300 · verify · started
+- 2026-12-02 13:59 · 300 · verify · done
+- 2026-12-02 13:59 · 300 · story · done
+- 2026-12-02 13:59 · 301 · build · started
+- 2026-12-02 14:00 · 301 · D1 Export size check · started
+- 2026-12-02 14:00 · 301 · D2 Engine sizes and scales capture · started
+- 2026-12-02 14:00 · 301 · D1 Export size check · done
+- 2026-12-02 14:08 · 301 · D2 Engine sizes and scales capture · done
+- 2026-12-02 14:08 · 301 · D3 Host locks buffer while capturing · started
+- 2026-12-02 14:10 · 301 · D3 Host locks buffer while capturing · done
+- 2026-12-02 14:10 · 301 · verify · started
+- 2026-12-02 14:11 · 301 · verify · done
+- 2026-12-02 14:11 · 301 · review 1 · started
+- 2026-12-02 14:13 · 301 · review 1 · done
+- 2026-12-02 14:13 · 301 · story · done
+- 2026-12-02 14:13 · 299 · build · started
+- 2026-12-02 14:13 · 299 · D1 shared export-sink contract · started
+- 2026-12-02 14:13 · 299 · D2 pickSaveFile + harness stub · started
+- 2026-12-02 14:15 · 299 · D1 shared export-sink contract · done
+- 2026-12-02 14:15 · 299 · D2 pickSaveFile + harness stub · done
+- 2026-12-02 14:15 · 299 · D3 export sink (hard) · started
+- 2026-12-02 14:18 · 299 · D3 export sink (hard) · done
+- 2026-12-02 14:18 · 299 · D4 channels wiring locale doc · started
+- 2026-12-02 14:19 · 299 · D4 channels wiring locale doc · done
+- 2026-12-02 14:19 · 299 · verify · started
+- 2026-12-02 14:21 · 299 · verify · blocked: 3 vitest reds (replays index.test sidecar classification, renderer handler-coverage, i18n bundle snapshot)
+- 2026-12-02 14:21 · 299 · D5 fix verify reds · started
+- 2026-12-02 14:22 · 299 · D5 fix verify reds · done
+- 2026-12-02 14:22 · 299 · verify · done
+- 2026-12-02 14:22 · 299 · review 1 · started
+- 2026-12-02 14:23 · 299 · review 1 · done
+- 2026-12-02 14:24 · 299 · story · done
+- 2026-12-02 14:24 · 302 · build · started
+- 2026-12-02 14:24 · 302 · D1 encoder choice + probe · started
+- 2026-12-02 14:26 · 302 · D1 encoder choice + probe · done
+- 2026-12-02 14:26 · 302 · D2 sink stream · started
+- 2026-12-02 14:27 · 302 · D2 sink stream · done
+- 2026-12-02 14:27 · 302 · D3 export controller · started
+- 2026-12-02 14:31 · 302 · D3 export controller · done
+- 2026-12-02 14:31 · 302 · D4 fake engine, harness hook, flow · started
+- 2026-12-02 14:36 · 302 · D4 fake engine, harness hook, flow · done
+- 2026-12-02 14:36 · 302 · verify · started
+- 2026-12-02 14:40 · 302 · verify · blocked: 4 reds in test-story (bundle snapshot, renderer-health flag budget, state.test, LF hygiene) - fixing
+- 2026-12-02 14:40 · 302 · fix verify reds · started
+- 2026-12-02 14:43 · 302 · fix verify reds · done
+- 2026-12-02 14:43 · 302 · verify · done
+- 2026-12-02 14:43 · 302 · review 1 · started
+- 2026-12-02 14:44 · 302 · review 1 · done
+- 2026-12-02 14:44 · 302 · story · done
+- 2026-12-02 14:45 · 303 · build · started
+- 2026-12-02 14:45 · 303 · D1 Pure export config · started
+- 2026-12-02 14:46 · 303 · D1 Pure export config · done
+- 2026-12-02 14:46 · 303 · D2 export.reveal · started
+- 2026-12-02 14:47 · 303 · D2 export.reveal · done
+- 2026-12-02 14:47 · 303 · D3 Range export in controller · started
+- 2026-12-02 14:55 · 303 · D3 Range export in controller · done
+- 2026-12-02 14:55 · 303 · D4 Export state lock restore · started
+- 2026-12-02 14:59 · 303 · D4 Export state lock restore · done
+- 2026-12-02 14:59 · 303 · D5 Test harness strip and MP4 probe · started
+- 2026-12-02 15:01 · 303 · D5 Test harness strip and MP4 probe · done
+- 2026-12-02 15:01 · 303 · D6a Dialog and trigger · started
+- 2026-12-02 15:03 · 303 · D6a Dialog and trigger · done
+- 2026-12-02 15:03 · 303 · D6b Flow, screen, changelog · started
+- 2026-12-02 15:11 · 303 · D6b Flow, screen, changelog · done
+- 2026-12-02 15:11 · 303 · D4 fix mockClient in useExport.test · started
+- 2026-12-02 15:11 · 303 · D4 fix mockClient in useExport.test · done
+- 2026-12-02 15:11 · 303 · verify · started
+- 2026-12-02 15:14 · 303 · verify · blocked: i18n bundle/keys tests red
+- 2026-12-02 15:14 · 303 · D6 fix i18n tests · started
+- 2026-12-02 15:15 · 303 · D6 fix i18n tests · done
+- 2026-12-02 15:15 · 303 · verify · started
+- 2026-12-02 15:44 · 303 · verify · done
+- 2026-12-02 15:44 · 303 · review 1 · started
+- 2026-12-02 15:46 · 303 · review 1 · done
+- 2026-12-02 15:46 · 303 · D4 review-fix 1 · started
+- 2026-12-02 15:50 · 303 · D4 review-fix 1 · done
+- 2026-12-02 15:50 · 303 · verify · started
+- 2026-12-02 16:26 · 303 · verify · done
+- 2026-12-02 16:26 · 303 · story · done
+- 2026-12-02 16:26 · gate · short-suites · started
+- 2026-12-02 16:31 · gate · e2e-all · started
+- 2026-12-02 16:46 · gate · e2e-all · relaunch after stale build · started

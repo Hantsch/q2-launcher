@@ -34,8 +34,9 @@
 // like every other key — `BindSlot.tsx`'s own capture handler special-cases `key === 'DEL'` to
 // call `onClear()` instead of assigning "DEL" as a bound key (story 020 D5), which is what makes
 // `page.keyboard.press('Delete')` clear the slot below rather than bind it.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ROW_ID = 'fixture-action-attack'
 
 export default async function controlsExtraKeys({ page, shot, step }) {

@@ -1,11 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLinuxChannel } from './linux-channel'
 import { BACK_TO_WINDOW_CFG, buildBackToWindowCfg, toCfgText } from './protocol'
 import type { EngineIo } from './types'
+import { makeTempDirSync, removeTempDir } from '../../../../test-support/temp-dir'
 
 function makeIo() {
   const stdin = new PassThrough()
@@ -39,11 +39,11 @@ let gameDirPath = ''
 describe('linux playback channel', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    gameDirPath = mkdtempSync(join(tmpdir(), 'q2l-linux-'))
+    gameDirPath = makeTempDirSync('q2l-linux-')
   })
   afterEach(() => {
     vi.useRealTimers()
-    rmSync(gameDirPath, { recursive: true, force: true })
+    void removeTempDir(gameDirPath)
   })
 
   it('a command reaches the engine stdin and position is parsed from stdout', async () => {

@@ -14,7 +14,8 @@
     "replays-demo-rows": "smoke",
     "replays-play-q2pro": "smoke",
     "about-release-notes": "smoke",
-    "steam-handoff": "smoke"
+    "steam-handoff": "smoke",
+    "packaged-engine": "smoke"
   },
   "areas": [
     {
@@ -22,9 +23,11 @@
       "paths": [
         "src/main/lib/boot-env.ts",
         "src/main/context.ts",
+        "src/main/boot.ts",
         "src/main/index.ts",
         "src/main/shutdown.ts",
         "src/main/lib/ui-harness.ts",
+        "src/main/js-yaml.d.ts",
         "src/main/lib/renderer-source.ts",
         "src/main/services/migrations.ts",
         "src/main/services/persistence.ts",
@@ -60,6 +63,7 @@
         "src/main/main-window-observer.ts",
         "src/main/lib/chrome-state.ts",
         "src/main/ipc/window.ts",
+        "src/main/lib/export-throttle.ts",
         "src/main/ipc/dev.ts",
         "src/renderer/src/components/shell/**",
         "src/renderer/src/views/**"
@@ -69,6 +73,7 @@
         "home-route-roundtrip",
         "tabs-keyboard",
         "config-header-geometry",
+        "title-bar-min-width",
         "replays-fullscreen",
         "replays-cinema-fullscreen",
         "about-release-notes",
@@ -234,9 +239,12 @@
         "src/main/services/update/**",
         "src/main/lib/release-notes.ts",
         "src/shared/release-notes.ts",
-        "src/renderer/src/components/about/**"
+        "src/renderer/src/components/about/**",
+        "resources/licenses/**",
+        "src/main/lib/licences-manifest.ts",
+        "src/shared/licences.ts"
       ],
-      "flows": ["app-update", "about-release-notes"],
+      "flows": ["app-update", "about-release-notes", "about-third-party"],
       "why": "App update checks and the release notes shown under Settings > About."
     },
     {
@@ -257,7 +265,8 @@
         "servers-scan-settings",
         "servers-master-sources",
         "replays-name-templates",
-        "harness-offscreen"
+        "harness-offscreen",
+        "page-header-geometry"
       ],
       "why": "Settings sections and the native dialogs they open for folders and files."
     },
@@ -377,7 +386,7 @@
         "installation-remove-from-disk",
         "mods-install-refused",
         "servers-detail",
-        "config-header-geometry"
+        "page-header-geometry"
       ],
       "why": "Shared primitives, drag and drop, overlays and toasts are used by every module; these flows drive dialogs, menus, tabs, drag lists and pickers."
     },
@@ -511,9 +520,23 @@
         "raw-save-cascades",
         "tabs-keyboard",
         "config-header-geometry",
-        "external-edit-cascades"
+        "external-edit-cascades",
+        "switch-bind-keeps-unsaved-edits"
       ],
       "why": "Config profiles, their assignments, care checks, the profile draft and the config view frame."
+    },
+    {
+      "area": "config-switch-bind",
+      "paths": [
+        "src/main/modules/config/canonical.ts",
+        "src/main/modules/config/sync.ts",
+        "src/renderer/src/modules/config/SwitchBindControl.tsx",
+        "src/renderer/src/modules/config/lib/useProfileSave.ts",
+        "src/shared/config/profile/profile-baseline.ts",
+        "src/shared/config/aliases/profile-schema.ts"
+      ],
+      "flows": ["switch-bind-keeps-unsaved-edits"],
+      "why": "Switching a bind goes through the profile save path: unsaved edits must survive it."
     },
     {
       "area": "config-originals",
@@ -608,8 +631,8 @@
         "unsaved-diff",
         "autorecord-setting",
         "drop-message-checkbox",
-        "tabs-keyboard",
-        "config-header-geometry"
+        "kit-control-sizes",
+        "config-rows-calm"
       ],
       "why": "The Settings, Aliases and Raw file tabs: cvar rows, alias rows and the raw editor."
     },
@@ -731,6 +754,7 @@
       "flows": [
         "home-dashboard-arrange",
         "home-dashboard-keyboard",
+        "home-first-view",
         "home-tile-states",
         "home-route-roundtrip",
         "home-hero-carousel",
@@ -775,6 +799,24 @@
         "replays-extra-folders"
       ],
       "why": "The replays module frame, its client and persisted state."
+    },
+    {
+      "area": "replays-player",
+      "paths": [
+        "src/renderer/src/modules/replays/components/UnavailableHint.tsx",
+        "src/renderer/src/modules/replays/control-availability.ts",
+        "src/renderer/src/modules/replays/demo-player.ts",
+        "src/renderer/src/modules/replays/native/native-player.ts"
+      ],
+      "flows": [
+        "replays-timeline",
+        "replays-play-integrated",
+        "replays-play-mvd2-integrated",
+        "replays-play-q2pro",
+        "packaged-engine",
+        "replays-stage-unavailable"
+      ],
+      "why": "The player API adapters and the availability of timeline controls per playback mode."
     },
     {
       "area": "replays-scan",
@@ -893,7 +935,14 @@
         "src/renderer/src/modules/replays/playback-store.ts",
         "src/renderer/src/modules/replays/useDemoPlay.ts",
         "src/renderer/src/modules/replays/useDemoStop.ts",
-        "src/renderer/src/modules/replays/optimistic-timeline.ts"
+        "src/renderer/src/modules/replays/optimistic-timeline.ts",
+        "src/renderer/src/modules/replays/components/useExpectedTimeline.ts",
+        "src/shared/replays/demo-play.ts",
+        "src/shared/replays/player-mode.ts",
+        "src/renderer/src/modules/replays/playback-mode-store.ts",
+        "src/renderer/src/modules/replays/components/PlaybackModeSwitch.tsx",
+        "src/renderer/src/modules/replays/components/HudMenu.tsx",
+        "src/renderer/src/modules/replays/hud-options-store.ts"
       ],
       "flows": [
         "replays-play-q2pro",
@@ -904,7 +953,9 @@
         "replays-timeline-burst",
         "replays-timeline-optimistic",
         "replays-volume",
-        "replays-play-r1q2"
+        "replays-play-r1q2",
+        "replays-playback-mode",
+        "replays-hud-options"
       ],
       "why": "Demo playback: staging, the playback channel, console, timeline, volume and stop."
     },
@@ -919,7 +970,8 @@
         "src/renderer/src/modules/replays/playback-store.ts",
         "src/renderer/src/modules/replays/useDemoPlay.ts",
         "src/renderer/src/modules/replays/useDemoStop.ts",
-        "src/renderer/src/modules/replays/optimistic-timeline.ts"
+        "src/renderer/src/modules/replays/optimistic-timeline.ts",
+        "src/renderer/src/modules/replays/components/useExpectedTimeline.ts"
       ],
       "flows": [
         "replays-mod-warning",
@@ -929,6 +981,48 @@
         "job-waits-for-running-game"
       ],
       "why": "What a demo play launch depends on: mod warning and install, bound demo actions, autorecord and the running-game job wait."
+    },
+    {
+      "area": "replays-integrated",
+      "paths": [
+        "src/renderer/src/modules/replays/integrated/**",
+        "src/renderer/src/modules/replays/live-hud-throttle.ts",
+        "src/main/modules/replays/integrated-session.ts",
+        "src/main/services/engine-data-port.ts"
+      ],
+      "flows": [
+        "replays-integrated-canvas",
+        "replays-integrated-cinema",
+        "replays-integrated-errors",
+        "replays-clip-record",
+        "replays-integrated-export",
+        "replays-integrated-timeline",
+        "replays-play-integrated",
+        "replays-play-mvd2-integrated",
+        "replays-playback-mode",
+        "replays-stage"
+      ],
+      "why": "The integrated player: the engine canvas in the stage, its loader and the fake engine the flows run against."
+    },
+    {
+      "area": "replays-export",
+      "paths": [
+        "src/renderer/src/modules/replays/export/**",
+        "src/main/modules/replays/export-sink.ts",
+        "src/main/modules/replays/export-ffmpeg.ts",
+        "src/shared/aac-polyfill-flag.ts"
+      ],
+      "flows": [
+        "replays-export-audio-polyfill",
+        "replays-export-audio-unavailable",
+        "replays-export-ffmpeg-unavailable",
+        "replays-clip-record",
+        "replays-export-options",
+        "replays-integrated-export",
+        "replays-integrated-export-dialog",
+        "replays-export-context-loss"
+      ],
+      "why": "The Export video dialog and its encoders: options, audio and video fallbacks, context loss."
     },
     {
       "area": "replays-stage",
@@ -965,6 +1059,7 @@
         "replays-cinema-enter",
         "replays-cinema-fullscreen",
         "replays-cinema-unavailable",
+        "replays-integrated-cinema",
         "replays-stage",
         "replays-fullscreen"
       ],
@@ -1095,7 +1190,8 @@
         "src/renderer/src/modules/servers/list-*.ts",
         "src/renderer/src/modules/servers/server-format.ts",
         "src/renderer/src/modules/servers/useServerScan.ts",
-        "src/renderer/src/modules/servers/ServerDetailSection.tsx"
+        "src/renderer/src/modules/servers/ServerDetailSection.tsx",
+        "src/renderer/src/lib/browser-layout.ts"
       ],
       "flows": [
         "servers-list-states",
@@ -1129,6 +1225,12 @@
         "steam-handoff"
       ],
       "why": "Joining a server from the list, the detail panel and the action bar, and the list keyboard navigation."
+    },
+    {
+      "area": "design-reference",
+      "paths": ["src/renderer/design.html", "src/renderer/design/**"],
+      "flows": ["harness-offscreen"],
+      "why": "The dev-only design reference rides in the dev build every flow launches; the offscreen harness check proves that build still boots."
     }
   ]
 }

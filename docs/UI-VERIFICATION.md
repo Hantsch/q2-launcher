@@ -29,8 +29,10 @@ exported `run()` **in the same process** — there is no longer a separate
 child process for screenshots and another for accessibility. In order,
 `run()`:
 
-1. Builds the app (`npm run build:dev` — the build that includes the dev-only modules) if `out/main/index.js` or
-   `out/renderer/index.html` is missing.
+1. Calls the harness's `ensureBuild()`, which rebuilds with `npm run build:dev` (the build that
+   includes the dev-only modules) when `out/` is missing, older than the sources or not a
+   development build (marker `out/main/build-mode.json`). Under `npm run ui:flows` the parent
+   builds once before any flow or shard starts, and every flow only checks.
 2. Resolves which screens to visit: the whole registry by default, or a
    `--screens=a,b,c` subset.
 3. Groups the resolved screens by fixture variant and runs one batched
@@ -629,6 +631,17 @@ only shrinks, and a legacy flow that is touched is fixed and leaves it. All fixt
 one deterministic builder `scripts/lib/fixture/populated.mjs`, seeded by
 `scripts/seed.mjs`; a flow does not invent its own data on disk.
 
+Flows wait on `FLOW_WAIT_BUDGET_MS` (`scripts/lib/flow-wait-budget.mjs`), which `withApp` sets as
+the default timeout of the page and its context, so a wait needs no `timeout` of its own.
+`scripts/flow-wait-scan.test.mjs` rejects local waits below the budget (a `timeout:` option, a
+`*TIMEOUT*` constant, a `timeout`/`timeoutMs` default, a `Date.now() + n` deadline), sleeps before
+an assertion (a sleep that paces a poll loop is fine) and elapsed-time assertions; its allowlist
+`scripts/flow-wait-allowlist.json` counts the legacy ones per file and kind and only shrinks.
+A flow that polls for a state calls `pollUntil` from `scripts/lib/flow-common.mjs` instead of
+writing its own deadline loop. `scripts/flow-helper-duplication.test.mjs` finds every hand-rolled
+deadline poll loop (a `while`, `do` or counting `for` whose head or body compares `Date.now()`) and
+pins the legacy ones per file in `scripts/flow-poll-allowlist.json`, which only shrinks.
+
 A flow that asserts another story's incidental detail is fixed in the flow,
 not in the product.
 
@@ -923,10 +936,14 @@ Four things about it are worth knowing before changing it:
   `src/main/services/content/source.ts`) and is _refused_ unless it is a `127.0.0.1` origin, so it
   can never redirect a run somewhere public; the production package schema stays https-only and the
   harness path selects a separately named `harnessLoopbackManifestPackageSchema` rather than
-  widening it. `Q2L_UI_PICK_FOLDER` is what `installations:pickFolder` answers instead of opening a
+  widening it. `Q2L_UI_SAVE_FILE` is the path `DialogService.pickSaveFile` answers instead of a
+  native save dialog (unset or empty is a cancel). `Q2L_UI_PICK_FOLDER` is what `installations:pickFolder` answers instead of opening a
   native OS dialog (`src/main/ipc/installations.ts`) — a `path.delimiter`-joined list walked one
   entry per call with the last entry repeating, because this flow picks twice. It is needed at all
   because the wizard's target step has no typeable field (`PathPicker`'s input is `readOnly`).
+  `Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES` replaces the integrated-playback game-data cap
+  (`uiHarnessIntegratedDataLimit()`, `src/main/lib/ui-harness.ts`), so the size-refusal flow pads
+  megabytes instead of a gibibyte; the production constant is untouched.
 - **AC2's Program Files verdict is exercised by naming a real Program Files path, not by faking the
   variable.** Story 074's refine expected the latter ("point the child process's `ProgramFiles` at a
   fixture dir"); on Windows that is impossible — `ProgramFiles`, `ProgramFiles(x86)` and
@@ -1536,8 +1553,9 @@ named ones.
 run once more (`confirmFailures`) on a fresh seed, through the same serial or
 parallel path; children never confirm, the parent does once, after the pinned
 flows. A flow that passes the second time is reported as `flaky: <name>` and
-is not counted as passed, but it does not fail the run: a run with only
-flaky flows exits 0 and still lists them under `flaky:`. A flow failing twice stays failed. Quarantined
+is not counted as passed and fails the run, with a note to fix it at its
+cause; the pass only classifies a red as flaky versus failing twice. A flow
+failing twice stays under `failed:`. Quarantined
 outcomes are never re-run, and `--repeat` greater than 1 or `--no-confirm`
 turns the pass off.
 
@@ -1573,9 +1591,12 @@ window focus fails until it is listed.
 
 Fixed-port fixture servers aside, everything a flow writes lives under its
 output root and every other fixture server binds port 0, which is why the
-groups can share one machine. Do not start two `ui:flows` invocations on the
-same root at once: the pinned flows and the parent's own `.ui-verify/` are
-not shared-safe.
+groups can share one machine. `ui:flows`, `verify:release` and `verify:linux`
+share one machine-wide run lock (`q2-launcher-run.lock` in `os.tmpdir()`,
+override with `Q2L_RUN_LOCK_DIR`; heartbeat 5 s, stale after 60 s). A second
+run waits and prints the holder; `ui:flow` (a single flow) and runs started
+inside a holder skip it, because the pinned flows and the parent's own
+`.ui-verify/` are not shared-safe.
 
 `scripts/flows/quarantine.json` lists flows that are known broken. Each entry
 has `flow` (a name in `scripts/flows/`), `reason`, `story` (the owning story or TD id;
@@ -1613,11 +1634,8 @@ deliberate, not a gap to fill in later: a pixel baseline rots on every design
 change and turns into noise nobody trusts. They exist purely as evidence for
 a human to look at during manual review.
 
-**CI runs the harness through `.github/workflows/ui-flows.yml`**, which has
-two jobs:
+**The PR lane is `.github/workflows/ui-flows.yml`**, whose one job is:
 
-- `ui-flows` — every flow on `ubuntu-latest` under xvfb, split into 6 shards
-  (`npm run ui:flows -- --shard=<i>/6`).
 - `windows-verify` — on `windows-latest`: build, `npm run ui:verify`
   (screenshots + axe-core), then eight blocking flows on a `build:dev` build
   (no `continue-on-error`): `linux-user-journey`, `bootstrap-wizard`,
@@ -1626,18 +1644,19 @@ two jobs:
 
 `.github/workflows/release.yml` runs `about-release-notes` against the
 unpacked packaged app (`package:dir` into `release/smoke`) before publishing.
-It is non-blocking until two releases after 0.8.0 and blocking from then on
-(tripwire test in `scripts/workflows.test.mjs`). Story 223's claim "the
+It blocks the release — a decision, pinned by `scripts/workflows.test.mjs`
+(story 280). Story 223's claim "the
 packaged path is already proven by release.yml" is superseded: the packaged
 launch is the release step, the PR lane stays on `build:dev` (story 264).
 
-Both trigger on pull requests into `main` and on `workflow_dispatch` only; a
+The six-shard Linux run of every flow (`npm run ui:flows -- --shard=<i>/6` under
+xvfb) is the `flows` job of `.github/workflows/linux.yml`, manual dispatch
+only. `ui-flows.yml` triggers on pull requests into `main` and on
+`workflow_dispatch` only; a
 push or schedule run would re-verify a tree that only changes through PRs.
-`npm run ci:local:flows` rehearses the Linux leg locally with `act` (six
-shards, one at a time, ~24 min). `npm run rehearse` leaves that leg out by
-default — the GitHub job is advisory (`continue-on-error`) and 20 flows are
-quarantined for Linux — and prints one line saying so; `npm run rehearse --
---linux` includes it.
+`npm run verify:linux` runs the Linux leg locally with `act` (six shards, one at a
+time, ~24 min) as part of its advisory Linux check; no flow is quarantined for
+Linux. `npm run rehearse -- --linux` includes it.
 
 ## Known blind spots
 

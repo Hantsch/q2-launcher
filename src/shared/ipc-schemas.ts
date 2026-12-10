@@ -36,6 +36,15 @@ export const urlSchema: z.ZodType<IpcInvokeMap['app:openExternal']['req']> = z
   .url()
   .refine((value) => /^https?:\/\//i.test(value), 'only http(s) URLs may be opened')
 
+export const appGetThirdPartyComponentsSchema: z.ZodType<
+  IpcInvokeMap['app:getThirdPartyComponents']['req']
+> = z.void()
+
+/** A component id is looked up in the shipped manifest, never used as a path. */
+export const licenceComponentIdSchema: z.ZodType<IpcInvokeMap['app:openLicence']['req']> = z
+  .string()
+  .regex(/^[a-z0-9-]{1,40}$/)
+
 export const appRevealPathSchema: z.ZodType<IpcInvokeMap['app:revealPath']['req']> =
   absolutePathSchema
 
@@ -66,6 +75,12 @@ export const windowToggleMaximizeSchema: z.ZodType<IpcInvokeMap['window:toggleMa
   z.void()
 export const windowCloseSchema: z.ZodType<IpcInvokeMap['window:close']['req']> = z.void()
 export const windowGetStateSchema: z.ZodType<IpcInvokeMap['window:getState']['req']> = z.void()
+export const windowExportThrottleSchema: z.ZodType<IpcInvokeMap['window:exportThrottle']['req']> = z
+  .object({ active: z.boolean() })
+  .strict()
+export const windowSetFullScreenSchema: z.ZodType<IpcInvokeMap['window:setFullScreen']['req']> = z
+  .object({ enter: z.boolean() })
+  .strict()
 
 // ---- settings -----------------------------------------------------------------
 

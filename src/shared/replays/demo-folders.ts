@@ -77,8 +77,11 @@ export function samePath(a: string[], b: string[]): boolean {
   return a.length === b.length && isPrefix(a, b)
 }
 
+// One collator: `localeCompare` with an options object builds a new one on every call.
+const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+
 function compareNames(a: string, b: string): number {
-  return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })
+  return NAME_COLLATOR.compare(a, b)
 }
 
 /** All rows at any depth below `current`; every root's rows when `current` is `null`. */

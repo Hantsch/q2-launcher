@@ -12,6 +12,41 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Added
+
+- Demo playback: a HUD menu turns 2D, status bar, crosshair, chat, demo bar and pause on or off.
+- Play demos inside the launcher (experimental): sound, seek, speed, cinema, MVD2, live clips, player info.
+- Export a demo or part of it as MP4 video with sound, HUD, quality and speed options.
+
+### Changed
+
+- Config profile: calmer setting rows, one action menu per control row, quieter bound keys.
+- Mode switches (Online/LAN, playback mode) show their choice as a tint, so only the main action glows.
+- Config, Downloads and Assets line up with Library; the cache size shows while loading.
+- Home: a shorter news band, so both dashboard tiles fit the first view.
+- Every screen has the same page header; Mods shows its installation as one line, a loading skeleton and an empty state.
+- Dialog and settings section titles use the standard title size.
+- The launcher window appears right away, before settings finish loading.
+- Large server and demo lists sort faster, and downloads no longer slow the window down.
+- Choice dialogs show each option's explanation in its card, and say why an option is unavailable.
+
+### Fixed
+
+- Destructive confirm dialogs open with Cancel focused, so Enter no longer confirms.
+- Server and demo lists keep names readable at every window size; the detail pane stays beside the list.
+- Compact dropdowns and inputs (action bar maps, settings rows) now really render at their small size.
+- Repair keeps offering an engine reinstall for a client-less installation after a restart.
+- At the smallest window size the title bar keeps Settings and the window buttons in view.
+- A watchlist re-check started while browsing LAN no longer stays pending.
+- Unsaved config edits no longer reach disk from an address-book add or switch bind; alias flags survive restarts.
+- Demo playback: play, stop and quitting always end in a clear state.
+- Radio options are easier to hit, and small labels share one readable size scale.
+- OpenTDM installs on 64-bit Q2PRO — config only, not playable locally there.
+- Dialogs keep keyboard focus while the view behind them updates.
+- Removing an installation is refused while a job is still changing it.
+- A news image no longer goes missing when two refreshes overlap.
+- Config clean-up no longer lists files it cannot remove.
+
 ## 0.9.0 — 2026-10-29
 
 ### Added

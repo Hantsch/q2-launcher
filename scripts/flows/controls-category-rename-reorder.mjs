@@ -35,8 +35,9 @@
 //   role=menu / role=menuitem "Move category up"/"Rename…"   the kebab's menu and its items
 //                           (components/ui/Menu.tsx, ControlsCategoryMenu.tsx)
 //   role=dialog             RenameCategoryDialog (ControlsTab.tsx), via `components/ui/Modal.tsx`
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const OLD_NAME = 'Weapon dropping'
 const NEW_NAME = 'Drops'
 

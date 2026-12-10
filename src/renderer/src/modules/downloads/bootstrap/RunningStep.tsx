@@ -31,7 +31,7 @@ export function RunningStep({ job, failure }: { job: Job | undefined; failure?: 
   return (
     <div className="space-y-3" data-testid="bootstrap-running-step" data-status={job.status}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-display text-sm tracking-[0.04em] text-ink uppercase">
+        <span className="font-display text-sm tracking-label text-ink uppercase">
           {t(job.labelKey, job.labelParams ?? {})}
         </span>
         <Badge

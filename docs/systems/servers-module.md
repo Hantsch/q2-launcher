@@ -47,16 +47,18 @@ This document describes the module as built. `servers` is a registered module; i
 
 **Renderer** (`src/renderer/src/modules/servers/`)
 
-- `ServersView.tsx`, `ServersTabStrip.tsx`, `ServersToolbar.tsx`, `ServersModeToggle.tsx`,
+- `ServersView.tsx`, `ServersTabStrip.tsx`, `ServersToolbar.tsx` (header: the kit `PageHeader`), `ServersModeToggle.tsx`,
   `ServerListHeader.tsx`, `ServerListFilterBar.tsx`, `ServerRow.tsx`, `ServersListStatus.tsx` —
   the list.
 - `ServerDetailView.tsx` and its `ServerDetailSection.tsx`, `ServerPlayersPanel.tsx`,
   `ServerRulesPanel.tsx` sections.
   The list tab's detail pane is always present (empty state until a server is chosen); a click
-  selects, never deselects. Double-clicking a row joins it (`ServersView` passes `ServerRow` an
+  selects, never deselects. The detail pane sits beside the list at `w-80`, and columns hide by list width via `list-grid.ts`. Double-clicking a row joins it (`ServersView` passes `ServerRow` an
   `onActivate` through the same guard as the action bar's Join: valid address, active installation),
   while the persisted scan setting `doubleClickJoins` is on (default; Settings > Servers); with it
   off, a double-click is two selecting clicks.
+  The action bar's Join resolves its target against the rows the active tab shows: the filtered list
+  on the list tab (a hidden server cannot be joined), the unfiltered matches on the watchlist tab.
   Keyboard, handled on the focused row only (never a window listener, so the filter inputs keep
   their keys): Enter selects an unselected row and joins the selected one through the same guard,
   independent of `doubleClickJoins`; Arrow Up/Down move the selection to the neighbouring visible row
@@ -111,7 +113,7 @@ This document describes the module as built. `servers` is a registered module; i
 - `add` — adds an entry (exact, substring or regex).
 - `update` — edits an entry's name and mode.
 - `remove` — removes an entry.
-- `recheck` — re-evaluates the entries against the known rows.
+- `recheck` — re-evaluates the entries against the known rows. Its single-server round always queries the online list, whatever the browser's Online/LAN mode (only online rounds feed the watchlist).
 
 Events: `SERVERS_EVENTS` pushes `scanChanged`, `scanServer` (one row per result) and
 `watchlistChanged`.
@@ -133,3 +135,4 @@ Events: `SERVERS_EVENTS` pushes `scanChanged`, `scanServer` (one row per result)
 - One scan at a time; a start during a scan is refused, not queued.
 - No server data is persisted beyond the address collections — rows are rebuilt by scanning.
 - History is append-only from main and capped; there is no import or export of the lists.
+- The servers body is a tab panel only while the watchlist tab strip shows; otherwise a plain container, so no aria-labelledby dangles.

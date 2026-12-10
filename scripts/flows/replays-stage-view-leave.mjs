@@ -11,10 +11,11 @@ import {
 } from '../lib/fixture.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import { launchGeometry, openDemos, openFolder, windowLines } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ENGINE_TIMEOUT_MS = 5_000
 const SETTLE_MS = 700
 
@@ -66,7 +67,7 @@ async function placedNow(page, app) {
             width: dip.width * scale,
             height: dip.height * scale,
           }
-    return `set vid_geometry ${Math.round(p.width)}x${Math.round(p.height)}+${Math.round(p.x)}+${Math.round(p.y)}`
+    return `set vid_geometry ${Math.round(p.width)}x${Math.round(p.height)}${Math.round(p.x) < 0 ? '' : '+'}${Math.round(p.x)}${Math.round(p.y) < 0 ? '' : '+'}${Math.round(p.y)}`
   }, rect)
 }
 
@@ -135,7 +136,7 @@ export default async function replaysStageViewLeave({ page, app, step, shot }) {
   })
   const parkX = edge + 64
   const parseGeo = (l) => {
-    const g = /^set vid_geometry (\d+)x(\d+)\+(-?\d+)\+(-?\d+)$/.exec(l ?? '')
+    const g = /^set vid_geometry (\d+)x(\d+)\+?(-?\d+)\+?(-?\d+)$/.exec(l ?? '')
     return g ? { w: Number(g[1]), h: Number(g[2]), x: Number(g[3]), y: Number(g[4]) } : null
   }
   const isPark = (l) => parseGeo(l)?.x === parkX

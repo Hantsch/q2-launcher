@@ -45,12 +45,15 @@ export function TitleBar() {
           "QUAKE II" over two lines and pushing the tagline out through the bottom of the bar. So
           it never shrinks or wraps (`shrink-0`, `whitespace-nowrap`) and instead steps down one
           size below `lg`, which is the width from which the full-size block provably fits. */}
-      <div className="flex shrink-0 items-center pr-5 pl-4 whitespace-nowrap lg:pr-6 lg:pl-5">
+      <div
+        data-testid="titlebar-wordmark"
+        className="flex shrink-0 items-center pr-5 pl-4 whitespace-nowrap lg:pr-6 lg:pl-5"
+      >
         <div className="leading-none">
-          <div className="font-display text-[20px] font-semibold tracking-[0.18em] text-ink uppercase lg:text-[26px]">
+          <div className="font-display text-xl leading-normal font-semibold tracking-[0.18em] text-ink uppercase lg:text-display">
             {t('app.wordmark')}
           </div>
-          <div className="stencil mt-0.5 text-[14px] tracking-[0.3em] lg:text-[18px]">
+          <div className="stencil mt-0.5 text-sm leading-normal tracking-[0.3em] lg:text-lg lg:leading-normal">
             {t('app.tagline')}
           </div>
         </div>
@@ -84,7 +87,7 @@ export function TitleBar() {
       <div className="flex-1" />
 
       {/* Utility (secondary nav) + Settings + window controls */}
-      <div className="flex items-center gap-1 pr-1 pl-2">
+      <div className="flex shrink-0 items-center gap-1 pr-1 pl-2">
         <UpdateButton />
 
         {utilityModules.map((module) => (
@@ -150,23 +153,24 @@ function NavItem({
     <button
       type="button"
       data-testid={testId}
+      title={label}
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'no-drag relative flex items-center gap-1.5 px-4',
-        'font-display text-[13px] font-medium tracking-[0.14em] uppercase',
+        'no-drag relative flex items-center gap-1.5 px-3 xl:px-4',
+        'font-display text-xs font-medium tracking-label uppercase',
         'transition-colors duration-[--dur-fast]',
         active ? 'text-ink' : 'text-ink-muted hover:text-ink-dim',
       )}
     >
       <span className={cn(active ? 'text-flame-500' : 'text-current')}>{icon}</span>
-      {label}
+      <span className="sr-only xl:not-sr-only" data-nav-label>
+        {label}
+      </span>
       {/* Planned modules stay reachable but are marked, so the roadmap is visible
           in the product instead of hidden in a file. */}
       {planned && <span className="size-1 rounded-full bg-ink-faint" />}
-      {active && (
-        <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-[0_0_10px_rgb(255_138_31/0.6)]" />
-      )}
+      {active && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-flame-500 shadow-flame" />}
     </button>
   )
 }

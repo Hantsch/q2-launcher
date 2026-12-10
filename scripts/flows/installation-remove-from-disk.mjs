@@ -20,7 +20,7 @@
 //         removal is exercised end to end too, which doubles as this story's own regression proof
 //         that the pre-094 removal path (`deleteFromDisk` absent) still works.
 //   AC5 - with the game simulated as running (`dev:simulateLaunch`), `remove-dialog-disk-option` is
-//         `disabled` and carries a non-empty `title` (the disabled reason) - the UI-side half of
+//         `disabled` and shows a non-empty `remove-dialog-disk-option-reason` text (the disabled reason) - the UI-side half of
 //         AC5; the server-side refusal is already covered by `installations.test.ts`.
 //   AC6 - after removal from disk, the installation is gone from the library and the rail. Neither
 //         dashboard tile (`ConfigProfilesTile`/`PlaytimeTile`, `src/renderer/src/modules/home/
@@ -72,8 +72,9 @@ import {
   installationRootPath,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export async function setup() {
   writePopulatedFixture()
@@ -115,12 +116,14 @@ export default async function installationRemoveFromDisk({ page, shot, step }) {
   await diskOptionWhileRunning.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
   step('AC5: the disk option is disabled, with a non-empty reason, while the game runs')
-  if (!(await diskOptionWhileRunning.isDisabled())) {
+  if (!(await diskOptionWhileRunning.getByRole('radio').isDisabled())) {
     throw new Error(
       'expected remove-dialog-disk-option to be disabled while the game is running (AC5)',
     )
   }
-  const disabledReason = await diskOptionWhileRunning.getAttribute('title')
+  const disabledReason = (
+    await dialog.getByTestId('remove-dialog-disk-option-reason').innerText()
+  ).trim()
   if (!disabledReason) {
     throw new Error('expected remove-dialog-disk-option to carry a non-empty disabled reason (AC5)')
   }

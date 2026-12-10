@@ -1,0 +1,194 @@
+- 2026-10-30 17:10 · refine · 281-291 · started
+- 2026-10-30 17:16 · refine · 281-291 · done
+- 2026-10-30 17:16 · 281 · build · started
+- 2026-10-30 17:17 · 281 · D1 Engine build helpers · started
+- 2026-10-30 17:18 · 281 · D1 Engine build helpers · done
+- 2026-10-30 17:19 · 281 · D2 Reproducible container build · started
+- 2026-10-30 17:24 · 281 · D2 Reproducible container build · done
+- 2026-10-30 17:24 · 281 · D3 Patch series and -O spike · started
+- 2026-10-30 17:54 · 281 · D3 Patch series and -O spike · done
+- 2026-10-30 17:54 · 281 · D4 Real-build verifier and engine lane · started
+- 2026-10-30 18:09 · 281 · D4 Real-build verifier and engine lane · done
+- 2026-10-30 18:09 · 281 · D5 Spike result · started
+- 2026-10-30 18:11 · 281 · D5 Spike result · done
+- 2026-10-30 18:11 · 281 · verify · started
+- 2026-10-30 18:18 · 281 · verify · done
+- 2026-10-30 18:18 · 281 · review 1 · started
+- 2026-10-30 18:20 · 281 · review 1 · done
+- 2026-10-30 18:20 · 281 · D6 review fixes · started
+- 2026-10-30 18:22 · 281 · D6 review fixes · done
+- 2026-10-30 18:22 · 281 · story · done
+- 2026-10-30 18:22 · 283 · build · started
+- 2026-10-30 18:23 · 283 · D1 data command · started
+- 2026-10-30 18:25 · 283 · D1 data command · done
+- 2026-10-30 18:25 · 283 · D2 test demos · started
+- 2026-10-30 18:30 · 283 · D2 test demos · done
+- 2026-10-30 18:30 · 283 · verify · started
+- 2026-10-30 18:32 · 283 · verify · done
+- 2026-10-30 18:32 · 283 · review 1 · started
+- 2026-10-30 18:33 · 283 · review 1 · done
+- 2026-10-30 18:33 · 283 · D3 review fixes · started
+- 2026-10-30 18:33 · 283 · D3 review fixes · done
+- 2026-10-30 18:33 · 283 · verify · started
+- 2026-10-30 18:33 · 283 · verify · done
+- 2026-10-30 18:33 · 283 · story · done
+- 2026-10-30 18:34 · 282 · build · started
+- 2026-10-30 18:34 · 282 · D1 Harness and encoder matrix · started
+- 2026-10-30 18:36 · 282 · D1 Harness and encoder matrix · done
+- 2026-10-30 18:37 · 282 · D2 Sample MP4 and read-back · started
+- 2026-10-30 18:37 · 282 · D2 Sample MP4 and read-back · done
+- 2026-10-30 18:37 · 282 · D3 Linux run and RESULT.md · started
+- 2026-10-30 18:43 · 282 · D3 Linux run and RESULT.md · done
+- 2026-10-30 18:43 · 282 · verify · started
+- 2026-10-30 18:44 · 282 · verify · done
+- 2026-10-30 18:44 · 282 · review 1 · started
+- 2026-10-30 18:45 · 282 · review 1 · done
+- 2026-10-30 18:45 · 282 · D3 review fixes · started
+- 2026-10-30 18:46 · 282 · D3 review fixes · done
+- 2026-10-30 18:46 · 282 · story · done
+- 2026-10-30 18:46 · 284 · build · started
+- 2026-10-30 18:47 · 284 · D1 Spike harness engine:smoke · started
+- 2026-10-30 19:07 · 284 · D1 Spike harness engine:smoke · done
+- 2026-10-30 19:07 · 284 · D2 Run and RESULT.md · started
+- 2026-10-30 19:09 · 284 · D2 Run and RESULT.md · done
+- 2026-10-30 19:09 · 284 · verify · started
+- 2026-10-30 19:11 · 284 · verify · done
+- 2026-10-30 19:11 · 284 · review 1 · started
+- 2026-10-30 19:12 · 284 · review 1 · done
+- 2026-10-30 19:12 · 284 · D3 review fixes · started
+- 2026-10-30 19:16 · 284 · D3 review fixes · done
+- 2026-10-30 19:16 · 284 · verify · started
+- 2026-10-30 19:16 · 284 · verify · done
+- 2026-10-30 19:16 · 284 · story · done
+- 2026-10-30 19:17 · 285 · build · started
+- 2026-10-30 19:17 · 285 · D1 q2l_step engine patch · started
+- 2026-10-30 19:21 · 285 · D1 q2l_step engine patch · done
+- 2026-10-30 19:21 · 285 · D2 determinism harness · started
+- 2026-10-30 19:24 · 285 · D2 determinism harness · done
+- 2026-10-30 19:24 · 285 · D3 measurements and RESULT.md · started
+- 2026-10-30 19:27 · 285 · D3 measurements and RESULT.md · done
+- 2026-10-30 19:27 · 285 · verify · started
+- 2026-10-30 19:29 · 285 · verify · done
+- 2026-10-30 19:29 · 285 · review 1 · started
+- 2026-10-30 19:30 · 285 · review 1 · done
+- 2026-10-30 19:30 · 285 · review 2 (hard) · started
+- 2026-10-30 19:33 · 285 · review 2 (hard) · done
+- 2026-10-30 19:33 · 285 · story · done
+- 2026-10-30 19:33 · 286 · build · started
+- 2026-10-30 19:34 · 286 · D1 snddma_web patch · started
+- 2026-10-30 19:41 · 286 · D1 snddma_web patch · done
+- 2026-10-30 19:41 · 286 · D2 capture harness · started
+- 2026-10-30 19:51 · 286 · D2 capture harness · started
+- 2026-10-30 19:56 · 286 · D2 capture harness · done
+- 2026-10-30 19:56 · 286 · D3 realtime worklet · started
+- 2026-10-30 20:04 · 286 · D3 realtime worklet · done
+- 2026-10-30 20:04 · 286 · D4 RESULT.md · started
+- 2026-10-30 20:06 · 286 · D4 RESULT.md · done
+- 2026-10-30 20:06 · 286 · verify · started
+- 2026-10-30 20:19 · 286 · verify · blocked: lint 285/main.mjs unused env, prettier RESULT.md, RESULT figures stale vs rerun
+- 2026-10-30 20:20 · 286 · verify · done
+- 2026-10-30 20:20 · 286 · review 1 · started
+- 2026-10-30 20:21 · 286 · review 1 · done
+- 2026-10-30 20:22 · 286 · story · done
+- 2026-10-30 20:22 · 288 · build · started
+- 2026-10-30 20:22 · 288 · D1 CSP and engine branch · started
+- 2026-10-30 20:24 · 288 · D1 CSP and engine branch · done
+- 2026-10-30 20:24 · 288 · D2 wiring and packaging · started
+- 2026-10-30 20:26 · 288 · D2 wiring and packaging · done
+- 2026-10-30 20:26 · 288 · D3 guard and docs · started
+- 2026-10-30 20:26 · 288 · D3 guard and docs · done
+- 2026-10-30 20:26 · 288 · verify · started
+- 2026-10-30 20:30 · 288 · verify · blocked: layering.test CSP, ui:verify 4 unreachable screens
+- 2026-10-30 20:30 · 288 · fix 1 (layering test, ui:verify) · started
+- 2026-10-30 20:35 · 288 · fix 1 (layering test, ui:verify) · done
+- 2026-10-30 20:35 · 288 · verify · done
+- 2026-10-30 20:35 · 288 · review 1 · started
+- 2026-10-30 20:39 · 288 · review 1 · done
+- 2026-10-30 20:39 · 288 · story · done
+- 2026-10-30 20:39 · 287 · build · started
+- 2026-10-30 20:39 · 287 · D1 persisted mode + IPC · started
+- 2026-10-30 20:41 · 287 · D1 persisted mode + IPC · done
+- 2026-10-30 20:41 · 287 · D2 eligibility knows the mode · started
+- 2026-10-30 20:45 · 287 · D2 eligibility knows the mode · done
+- 2026-10-30 20:45 · 287 · D3 SegmentedControl · started
+- 2026-10-30 20:46 · 287 · D3 SegmentedControl · done
+- 2026-10-30 20:46 · 287 · D4 renderer mode store + useDemoPlay · started
+- 2026-10-30 20:48 · 287 · D4 renderer mode store + useDemoPlay · done
+- 2026-10-30 20:48 · 287 · D5 switch UI + flow · started
+- 2026-10-30 20:52 · 287 · D5 switch UI + flow · done
+- 2026-10-30 20:52 · 287 · verify · started
+- 2026-10-30 21:08 · 287 · verify · blocked: 4 mods flows red, investigating
+- 2026-10-30 21:11 · 287 · verify · done
+- 2026-10-30 21:11 · 287 · review 1 · started
+- 2026-10-30 21:12 · 287 · review 1 · done
+- 2026-10-30 21:12 · 287 · review 1 fixes · started
+- 2026-10-30 21:13 · 287 · review 1 fixes · done
+- 2026-10-30 21:13 · 287 · story · done
+- 2026-10-30 21:14 · 289 · build · started
+- 2026-10-30 21:14 · 289 · D1 Integrated session · started
+- 2026-10-30 21:20 · 289 · D1 Integrated session · done
+- 2026-10-30 21:20 · 289 · D2 Contract and handlers · started
+- 2026-10-30 21:22 · 289 · D2 Contract and handlers · done
+- 2026-10-30 21:22 · 289 · D3 Route and port · started
+- 2026-10-30 21:24 · 289 · D3 Route and port · done
+- 2026-10-30 21:24 · 289 · verify · started
+- 2026-10-30 21:25 · 289 · verify · done
+- 2026-10-30 21:25 · 289 · review 1 · started
+- 2026-10-30 21:26 · 289 · review 1 · done
+- 2026-10-30 21:26 · 289 · fix 1 · started
+- 2026-10-30 21:27 · 289 · fix 1 · done
+- 2026-10-30 21:27 · 289 · review 2 (hard) · started
+- 2026-10-30 21:29 · 289 · review 2 (hard) · done
+- 2026-10-30 21:29 · 289 · verify 2 · started
+- 2026-10-30 21:30 · 289 · verify 2 · done
+- 2026-10-30 21:30 · 289 · story · done
+- 2026-10-30 21:31 · 290 · build · started
+- 2026-10-30 21:31 · 290 · D1 engine patch · started
+- 2026-10-30 21:32 · 290 · D1 engine patch · done
+- 2026-10-30 21:32 · 290 · D2 engine host and loader · started
+- 2026-10-30 21:33 · 290 · D2 engine host and loader · done
+- 2026-10-30 21:33 · 290 · D3 fake engine · started
+- 2026-10-30 21:34 · 290 · D3 fake engine · done
+- 2026-10-30 21:34 · 290 · D4 harness serves fake · started
+- 2026-10-30 21:36 · 290 · D4 harness serves fake · done
+- 2026-10-30 21:36 · 290 · D5 stage hosts engine canvas · started
+- 2026-10-30 21:40 · 290 · D5 stage hosts engine canvas · done
+- 2026-10-30 21:40 · 290 · D6 integrated play and stop · started
+- 2026-10-30 21:41 · 290 · D6 integrated play and stop · done
+- 2026-10-30 21:41 · 290 · D7 e2e flow, screen, systems doc · started
+- 2026-10-30 21:44 · 290 · D7 e2e flow, screen, systems doc · done
+- 2026-10-30 21:44 · 290 · verify · started
+- 2026-10-30 22:10 · 290 · verify · blocked: ui:verify screen replays-integrated-stage (fixture env not passed, fixed); replays-play-r1q2 under investigation
+- 2026-10-30 22:16 · 290 · verify · done
+- 2026-10-30 22:16 · 290 · review 1 · started
+- 2026-10-30 22:18 · 290 · review 1 · done
+- 2026-10-30 22:18 · 290 · fix 1 review findings · started
+- 2026-10-30 22:19 · 290 · fix 1 review findings · done
+- 2026-10-30 22:19 · 290 · verify 2 · started
+- 2026-10-30 22:24 · 290 · story · done
+- 2026-10-30 22:24 · 291 · build · started
+- 2026-10-30 22:24 · 291 · D1 engine console + eof patch · started
+- 2026-10-30 22:34 · 291 · D1 engine console + eof patch · done
+- 2026-10-30 22:34 · 291 · D2 console capture + fake engine · started
+- 2026-10-30 22:35 · 291 · D2 console capture + fake engine · done
+- 2026-10-30 22:35 · 291 · D3 integrated session · started
+- 2026-10-30 22:40 · 291 · D3 integrated session · done
+- 2026-10-30 22:40 · 291 · D4 play/stop routing · started
+- 2026-10-30 22:46 · 291 · D4 play/stop routing · done
+- 2026-10-30 22:46 · 291 · D5 stage + timeline · started
+- 2026-10-30 22:48 · 291 · D5 stage + timeline · done
+- 2026-10-30 22:48 · 291 · D6 flow + docs · started
+- 2026-10-30 22:54 · 291 · D6 flow + docs · done
+- 2026-10-30 22:54 · 291 · verify · started
+- 2026-10-30 23:15 · 291 · verify · done
+- 2026-10-30 23:15 · 291 · review 1 · started
+- 2026-10-30 23:17 · 291 · review 1 · done
+- 2026-10-30 23:17 · 291 · review 1 fixes · started
+- 2026-10-30 23:19 · 291 · review 1 fixes · done
+- 2026-10-30 23:19 · 291 · verify 2 · started
+- 2026-10-30 23:28 · 291 · verify 2 · done
+- 2026-10-30 23:28 · 291 · story · done
+- 2026-10-30 23:28 · gate · short suites · started
+- 2026-10-30 23:34 · gate · e2e-all · started
+- 2026-10-30 23:56 · gate · e2e-all · done
+- 2026-10-31 00:01 · review · done

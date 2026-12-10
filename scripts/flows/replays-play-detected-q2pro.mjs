@@ -7,10 +7,11 @@
 // `actionbar-action-reason`.
 import { writeEngineChoiceFixture } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder, selectDemo } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'engine-choice'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const DEMO = 'engine-choice.dm2'
 const NOTE = "Plays with this installation's Q2PRO."
 

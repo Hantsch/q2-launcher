@@ -89,13 +89,18 @@ export function extractArchive(input: ExtractArchiveInput): ExtractorHandle {
         windowsHide: true,
       })
     } catch {
+      // spawn throws synchronously on a missing or non-executable extractor
       resolve(fail('downloads.error.extractionFailed'))
       return
     }
 
+    // An unread pipe fills up and blocks the child.
+    child.stderr?.resume()
     if (onProgress && child.stdout) {
       const lines = createInterface({ input: child.stdout })
       lines.on('line', (line) => onProgress(parseBsp1ProgressLine(line)))
+    } else {
+      child.stdout?.resume()
     }
 
     child.once('error', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EffectiveSide } from '@shared/demos/effective-values'
 import { formatDemoDate, sidesText } from './row-format'
 
@@ -28,5 +28,33 @@ describe('formatDemoDate', () => {
     expect(formatDemoDate(Number.POSITIVE_INFINITY, 'en')).toBeNull()
     expect(formatDemoDate(null, 'en')).toBeNull()
     expect(formatDemoDate(undefined, 'en')).toBeNull()
+  })
+
+  describe('formatter cache', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('constructs one Intl.DateTimeFormat per locale across many calls, output unchanged', () => {
+      const expected = new Intl.DateTimeFormat('de-AT', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(1_700_000_000_000))
+      const Original = Intl.DateTimeFormat
+      const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (
+        ...args: ConstructorParameters<typeof Original>
+      ) {
+        return new Original(...args)
+      } as unknown as typeof Intl.DateTimeFormat)
+      for (let call = 0; call < 50; call += 1) {
+        expect(formatDemoDate(1_700_000_000_000, 'de-AT')).toBe(expected)
+      }
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
+    it('an unknown locale still returns null', () => {
+      expect(formatDemoDate(1_700_000_000_000, 'not a locale!')).toBeNull()
+      expect(formatDemoDate(1_700_000_000_000, 'not a locale!')).toBeNull()
+    })
   })
 })

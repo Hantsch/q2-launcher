@@ -9,7 +9,7 @@ created: 2026-09-27
 
 "What did I record in the last 30 days?" or "everything from last season's tournament weekend" — a
 user filters demos by date with a few presets and a custom from–to range (concept
-`docs/concepts/demo-browser.md` §3, §10, DEMO-18). The filter uses the effective date ([[148]]) and
+`docs/systems/demo-browser.md` §3, §10, DEMO-18). The filter uses the effective date ([[148]]) and
 combines with every filter of [[153]].
 
 The renderer has no date picker yet (§14), so this story introduces one — a component built from the

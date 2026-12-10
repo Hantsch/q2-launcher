@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 A user who only has r1q2 installations can still watch their demos — with less control, and told so
-(concept `docs/concepts/demo-browser.md` §11.1, DEMO-24, DEMO-25). r1q2 plays protocol-34 demos with
+(concept `docs/systems/demo-browser.md` §11.1, DEMO-24, DEMO-25). r1q2 plays protocol-34 demos with
 `+demomap name.dm2`; it has **no seek**, but `timescale` and `paused` work during playback (§9.1).
 The timeline ([[165]]) then offers play/pause and speed only, with the visible note **"Seeking needs
 Q2PRO"**.

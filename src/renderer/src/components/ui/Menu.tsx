@@ -14,13 +14,37 @@ import { useOverlayRegistration } from '../../lib/overlay-registry'
 const MENU_WIDTH = 256
 const GAP = 8
 const EDGE = 8
+const ITEM_SELECTOR = '[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)'
+
+function CheckMark() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 8.5l3.2 3.2L13 4.5" />
+    </svg>
+  )
+}
 
 export interface MenuItem {
   id: string
+  testId?: string
   label: string
   icon?: ReactNode
   hint?: string
   disabled?: boolean
+  /** Destructive action: label and icon in the danger colour. */
+  danger?: boolean
+  /** Defined makes the row a checkbox: it reports its state and keeps the menu open on select. */
+  checked?: boolean
   onSelect: () => void
 }
 
@@ -71,14 +95,12 @@ export function Menu({
 
   useEffect(() => {
     if (!open || !focusOnOpen) return
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus()
+    menuRef.current?.querySelector<HTMLElement>(ITEM_SELECTOR)?.focus()
   }, [open, focusOnOpen])
 
   const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (!focusOnOpen || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
-    const items = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'),
-    ]
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>(ITEM_SELECTOR)]
     if (items.length === 0) return
     event.preventDefault()
     const step = event.key === 'ArrowDown' ? 1 : -1
@@ -158,20 +180,42 @@ export function Menu({
             {items.map((item) => (
               <button
                 key={item.id}
-                role="menuitem"
+                role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                aria-checked={item.checked}
+                data-testid={item.testId}
+                data-danger={item.danger ? 'true' : undefined}
                 type="button"
                 disabled={item.disabled}
                 onClick={() => {
-                  setPlacement(null)
+                  if (item.checked === undefined) setPlacement(null)
                   item.onSelect()
                 }}
                 className={cn(
                   'flex w-full items-start gap-2.5 rounded-sm px-2.5 py-2 text-left',
                   'transition-colors duration-[--dur-fast]',
-                  item.disabled ? 'pointer-events-none text-ink-faint' : 'text-ink hover:bg-hover',
+                  item.disabled
+                    ? 'pointer-events-none text-ink-faint'
+                    : item.danger
+                      ? 'text-danger hover:bg-danger/10'
+                      : 'text-ink hover:bg-hover',
                 )}
               >
-                {item.icon && <span className="mt-0.5 shrink-0 text-ink-dim">{item.icon}</span>}
+                {item.checked !== undefined ? (
+                  <span className="mt-0.5 flex size-3.5 shrink-0 items-center text-ink-dim">
+                    {item.checked && <CheckMark />}
+                  </span>
+                ) : (
+                  item.icon && (
+                    <span
+                      className={cn(
+                        'mt-0.5 shrink-0',
+                        item.danger ? 'text-danger' : 'text-ink-dim',
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                  )
+                )}
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{item.label}</span>
                   {item.hint && (

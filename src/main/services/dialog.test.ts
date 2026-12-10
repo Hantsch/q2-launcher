@@ -12,10 +12,11 @@ import { DialogService } from './dialog'
  * real OS dialog is ever spawned.
  */
 
-const dialogMock = vi.hoisted(() => ({ showOpenDialog: vi.fn() }))
+const dialogMock = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showSaveDialog: vi.fn() }))
 
 vi.mock('electron', () => ({
   dialog: dialogMock,
+  app: { getPath: (name: string) => `/home/user/${name}` },
 }))
 
 const FAKE_WINDOW = { id: 'fake-window' } as unknown as Electron.BrowserWindow
@@ -73,6 +74,53 @@ describe('pickFolder', () => {
 
     const [, options] = dialogMock.showOpenDialog.mock.calls[0]
     expect(options.properties).toContain('openDirectory')
+  })
+})
+
+describe('pickSaveFile', () => {
+  const FIXTURE_FILE = process.platform === 'win32' ? 'C:\\fixtures\\out.mp4' : '/fixtures/out.mp4'
+  const request = { defaultName: 'demo.mp4', filters: [{ name: 'MP4', extensions: ['mp4'] }] }
+
+  beforeEach(() => {
+    dialogMock.showSaveDialog.mockReset()
+  })
+
+  afterEach(() => {
+    delete process.env['Q2L_UI_SAVE_FILE']
+  })
+
+  it('pickSaveFile answers the harness file without opening a dialog', async () => {
+    process.env['Q2L_UI_HARNESS'] = '1'
+    process.env['Q2L_UI_SAVE_FILE'] = FIXTURE_FILE
+
+    const result = await service(false).pickSaveFile(request)
+
+    expect(dialogMock.showSaveDialog).not.toHaveBeenCalled()
+    expect(result).toContain('out.mp4')
+  })
+
+  it('pickSaveFile is a cancel when the harness names no file', async () => {
+    process.env['Q2L_UI_HARNESS'] = '1'
+
+    await expect(service(false).pickSaveFile(request)).resolves.toBeNull()
+    expect(dialogMock.showSaveDialog).not.toHaveBeenCalled()
+  })
+
+  it('pickSaveFile opens the save dialog in Videos with the filter outside the harness', async () => {
+    dialogMock.showSaveDialog.mockResolvedValue({ canceled: false, filePath: FIXTURE_FILE })
+
+    await expect(service(false).pickSaveFile(request)).resolves.toBe(FIXTURE_FILE)
+
+    const [window, options] = dialogMock.showSaveDialog.mock.calls[0]
+    expect(window).toBe(FAKE_WINDOW)
+    expect(options.defaultPath).toMatch(/videos[\\/]demo\.mp4$/)
+    expect(options.filters).toEqual(request.filters)
+  })
+
+  it('pickSaveFile is null when the dialog is cancelled', async () => {
+    dialogMock.showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' })
+
+    await expect(service(false).pickSaveFile(request)).resolves.toBeNull()
   })
 })
 

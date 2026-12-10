@@ -1,0 +1,9 @@
+{
+  "name": "spike-313-ffmpeg-variant",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "dependencies": {
+    "mediabunny": "1.65.0"
+  }
+}

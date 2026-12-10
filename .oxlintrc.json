@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "import", "unicorn", "oxc"],
-  "ignorePatterns": ["out/", "dist/", "release/", "node_modules/", "vendor/"],
+  "ignorePatterns": ["out/", "dist/", "release/", "node_modules/", "vendor/", ".engine-build/"],
   "categories": { "correctness": "error" },
   "rules": {
     "react-hooks/rules-of-hooks": "error",
@@ -187,6 +187,21 @@
               "zlib"
             ]
           }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/main/services/update/service.ts",
+        "src/main/services/update/state.ts",
+        "src/main/services/update/check.ts",
+        "src/main/services/update/download.ts",
+        "src/main/services/update/simulate.ts"
+      ],
+      "rules": {
+        "max-lines-per-function": [
+          "error",
+          { "max": 80, "skipBlankLines": true, "skipComments": true }
         ]
       }
     },

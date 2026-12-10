@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +14,7 @@ import {
 import { stubPlatform } from '../../test-support/platform'
 import type { InstallationsService } from './installations'
 import { LaunchService } from './launch'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 import { buildLaunchArgs } from './launch-plan'
 import type { WriteLockReader } from './write-guard'
 
@@ -512,13 +512,13 @@ describe('LaunchService join with a password', () => {
     child.once.mock.calls.find((call) => call[0] === event)?.[1] as (...args: unknown[]) => void
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2l-launch-'))
+    root = await makeTempDir('q2l-launch-')
     await mkdir(join(root, 'baseq2'))
     cfg = join(root, 'baseq2', CONNECT_CFG_NAME)
   })
 
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   })
 
   it('a join with a password writes the connect cfg before spawn and the spawned argv never contains it', async () => {
@@ -790,13 +790,13 @@ describe('LaunchService playback session', () => {
   }
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2l-playback-'))
+    root = await makeTempDir('q2l-playback-')
     await mkdir(join(root, 'baseq2'))
     cfg = join(root, 'baseq2', CONNECT_CFG_NAME)
   })
 
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
+    await removeTempDir(root)
   })
 
   it('a playback launch spawns with stdin and stdout piped and holds the session until the process exits', async () => {
@@ -909,6 +909,37 @@ describe('LaunchService playback session', () => {
     expect(launch.isPlaybackRunning()).toBe(false)
     expect(launch.terminatePlayback()).toBe(false)
     expect(child.kill).not.toHaveBeenCalled()
+  })
+
+  it('a settled killed playback leaves running once even when the exit event arrives late', async () => {
+    const installations = fakeInstallations(tempInstallation())
+    const launch = new LaunchService({
+      installations,
+      onStateChange: vi.fn(),
+      detectRunners: () => Promise.resolve([NATIVE]),
+    })
+    const child = pipedChild()
+    spawnMock.mockImplementation(() => child as never)
+    await launch.start({ installationId: INSTALLATION }, PLAY)
+    listener(child, 'spawn')()
+    const session = launch.getPlaybackSession()
+    const observed: LaunchState[] = []
+    launch.onStateChange((state) => observed.push(state))
+
+    launch.settleKilledPlayback()
+    expect(launch.getState().phase).toBe('running')
+
+    expect(launch.terminatePlayback()).toBe(true)
+    launch.settleKilledPlayback()
+    expect(launch.getState()).toMatchObject({ phase: 'exited', exitCode: null })
+    expect(launch.isRunning()).toBe(false)
+    expect(launch.isPlaybackRunning()).toBe(false)
+    expect(session?.ended).toBe(true)
+
+    listener(child, 'exit')(null, 'SIGTERM')
+    launch.settleKilledPlayback()
+    expect(observed.map((state) => state.phase)).toEqual(['exited'])
+    expect(installations.recordPlaySession).toHaveBeenCalledTimes(1)
   })
 
   it('a terminated playback launch ends in exited, like any exit', async () => {

@@ -3,9 +3,10 @@
 // the empty state; the planned placeholder is gone.
 //
 // Selectors - read `src/renderer/src/modules/mods/ModsView.tsx` and `components/ModTile.tsx`:
-//   nav-mods, mods-empty, mods-installation-name, mods-tile-<dir>, mods-tile-origin-manual
+//   nav-mods, mods-empty, mods-empty-check-again, mods-installation-name, mods-tile-<dir>, mods-tile-origin-manual
 
 import { startModsCatalogFixtureServer } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'populated'
 
@@ -22,7 +23,7 @@ export async function teardown() {
   await server?.close()
 }
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const WRITEDIR_NAME = 'Fixture WriteDir Install'
 
 export default async function modsView({ page, shot, step }) {
@@ -40,6 +41,14 @@ export default async function modsView({ page, shot, step }) {
   await page.getByTestId('mods-empty').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   if ((await page.locator('[data-testid^="mods-tile-"]').count()) !== 0) {
     throw new Error('mods-view: expected no mods-tile-* in the empty state')
+  }
+  const checkAgain = page.getByTestId('mods-empty-check-again')
+  await checkAgain.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if (!(await checkAgain.isEnabled())) throw new Error('mods-view: Check again is disabled')
+  await checkAgain.click({ timeout: TIMEOUT_MS })
+  await page.getByTestId('mods-empty').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if ((await page.locator('[data-testid^="mods-tile-"]').count()) !== 0) {
+    throw new Error('mods-view: expected no mods-tile-* after Check again')
   }
   await shot('mods-view-empty')
 

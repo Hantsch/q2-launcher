@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import { pathExists } from '../fs-utils'
 import { PART_SUFFIX } from './download-cache-paths'
 import { verifyAndPromote } from './verify'
@@ -17,15 +17,7 @@ import { verifyAndPromote } from './verify'
  * `src/main/modules/config/writer.test.ts`), because this suite deletes and renames files.
  */
 
-let dir: string
-
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-verify-'))
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
-})
+const dir = installTempDir('q2-launcher-verify-')
 
 const FILE_NAME = 'package.zip'
 
@@ -40,7 +32,7 @@ async function stagePart(bytes: Buffer): Promise<{
   sizeBytes: number
   sha256: string
 }> {
-  const finalPath = join(dir, FILE_NAME)
+  const finalPath = join(dir(), FILE_NAME)
   const partPath = `${finalPath}${PART_SUFFIX}`
   await writeFile(partPath, bytes)
   return { partPath, finalPath, sizeBytes: bytes.byteLength, sha256: sha256(bytes) }
@@ -146,7 +138,7 @@ describe('verifyAndPromote', () => {
   })
 
   it('reports a missing part file instead of throwing', async () => {
-    const finalPath = join(dir, FILE_NAME)
+    const finalPath = join(dir(), FILE_NAME)
 
     const result = await verifyAndPromote({
       partPath: `${finalPath}${PART_SUFFIX}`,
@@ -205,11 +197,11 @@ describe('verifyAndPromote', () => {
 
   it('creates the cache directory when promoting into one that does not exist yet', async () => {
     const bytes = Buffer.from('first ever download')
-    const nested = join(dir, 'cache', 'downloads')
+    const nested = join(dir(), 'cache', 'downloads')
     await mkdir(nested, { recursive: true })
     const partPath = join(nested, `${FILE_NAME}${PART_SUFFIX}`)
     await writeFile(partPath, bytes)
-    const finalPath = join(dir, 'cache', 'downloads', 'sub', FILE_NAME)
+    const finalPath = join(dir(), 'cache', 'downloads', 'sub', FILE_NAME)
 
     const result = await verifyAndPromote({
       partPath,

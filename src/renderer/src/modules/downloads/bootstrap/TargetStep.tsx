@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TriangleAlert } from 'lucide-react'
 import type { BootstrapTargetProposal, BootstrapTargetVerdict } from '@shared/modules/downloads'
+import { Button } from '../../../components/ui/Button'
 import { Checkbox, Field, Input, PathPicker } from '../../../components/ui/controls'
 
 /**
@@ -129,13 +130,9 @@ export function TargetStep({
       {verdict && !verdict.blocked && verdict.programFiles && (
         <WarningBox testId="bootstrap-target-programfiles-warning" tone="warning">
           <p>{t('bootstrapWizard.target.programFiles.body')}</p>
-          <button
-            type="button"
-            className="text-left text-xs text-flame-300 underline hover:text-flame-200"
-            onClick={onPickWriteDir}
-          >
+          <Button variant="link" size="sm" onClick={onPickWriteDir}>
             {t('bootstrapWizard.target.programFiles.remedyButton')}
-          </button>
+          </Button>
           <p className="text-xs text-ink-muted">
             {t('bootstrapWizard.target.programFiles.remedyNote')}
           </p>

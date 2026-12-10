@@ -199,6 +199,8 @@ asset packs and config templates belong to their own modules.
   release), `store-copy` (Steam/GOG/Epic), or `own-folder` (the user points at existing data).
 - **Bootstrap job** — the composite job behind the wizard: fetch → verify → extract → assemble →
   validate.
+- **Q2PRO layout** — assembly installs the host's package: `q2pro.exe` + `baseq2/gamex86_64.dll`
+  on Windows, `q2pro` (made executable, mode 0755) + `baseq2/gamex86_64.so` elsewhere.
 - **Playable** — `inspectInstallation` no longer reports `invalid` or `missing`. This drives the
   `PLAYABLE` marker and the Play button, mid-job.
 - **Pinned version** — the engine version the manifest names as current. The default for every
@@ -325,7 +327,7 @@ stops saying `invalid`/`missing`, even while the job continues.
   writing: extraction and copying into that installation wait for the process to exit and then
   continue on their own, with the reason visible in the UI.
 - **The Downloads tab** shows running jobs, a failure log that persists until dismissed, and the
-  archive cache with its size. The failure log covers every module's jobs (there is no module
+  archive cache with its size and archive count (a skeleton while it loads). The failure log covers every module's jobs (there is no module
   filter), and writing jobs are exclusive per installation: while any job targets an installation,
   a second writing job on it is refused with `jobs.error.installationBusy`. Every job's lifecycle
   (cancel, write guard, revalidation, the single finish) is owned by the shared `JobRunner`.

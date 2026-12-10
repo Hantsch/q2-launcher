@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { ZipDeps } from '../../lib/zip-entries'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import { mapPresence } from './map-presence'
@@ -25,16 +25,14 @@ function pakWith(names: string[]): Buffer {
 const realBinary = resolveExtractorPath({ isPackaged: false })
 
 describe('mapPresence', () => {
+  const rootDir = installTempDir('q2-launcher-map-presence-')
   let root: string
   const zipDeps: ZipDeps = { extractorPath: realBinary.path, extractorExists: realBinary.exists }
   const has = async (map: string, gameDir?: string) =>
     (await mapPresence({ rootPath: root, gameDir, map }, { zipDeps })).available
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'q2-launcher-map-presence-'))
-  })
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true })
+    root = rootDir()
   })
 
   it('finds a map loose, in a pak and in a pkz, case-insensitively', async () => {

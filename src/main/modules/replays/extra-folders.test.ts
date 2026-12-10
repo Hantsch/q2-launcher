@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { en as enBundle } from '../../../renderer/src/i18n/bundle'
 import { refuse } from '@shared/types'
 import { canonicalizePath } from '../../lib/fs-utils'
@@ -12,11 +12,11 @@ describe('resolveExtraFolder and appendExtraFolder', () => {
   let dir: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-extra-folders-'))
+    dir = await makeTempDir('q2-launcher-extra-folders-')
   })
 
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   it('a non-absolute path, a file and a missing path are each rejected with their reason', async () => {
@@ -64,18 +64,18 @@ describe('resolveExtraFolder and appendExtraFolder', () => {
   })
 })
 
-describe('removeExtraFolder (story 142 D2)', () => {
+describe('removeExtraFolder', () => {
   let dir: string
 
   beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'q2-launcher-extra-folders-remove-'))
+    dir = await makeTempDir('q2-launcher-extra-folders-remove-')
     await writeFile(join(dir, 'demo1.dm2'), 'content-1')
     await mkdir(join(dir, 'sub'))
     await writeFile(join(dir, 'sub', 'demo2.dm2'), 'content-2')
   })
 
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+    await removeTempDir(dir)
   })
 
   it('removing a folder leaves its files on disk untouched', async () => {
@@ -107,7 +107,7 @@ async function listing(dir: string): Promise<string[]> {
 
 describe('refusal keys', () => {
   it('a refused folder carries the full replays.extraFolders.error key', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'q2-launcher-extra-folders-keys-'))
+    const dir = await makeTempDir('q2-launcher-extra-folders-keys-')
     try {
       const filePath = join(dir, 'file.txt')
       await writeFile(filePath, 'x')
@@ -138,7 +138,7 @@ describe('refusal keys', () => {
         expect(typeof value).toBe('string')
       }
     } finally {
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      await removeTempDir(dir)
     }
   })
 })

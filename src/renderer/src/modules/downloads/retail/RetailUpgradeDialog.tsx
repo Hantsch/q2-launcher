@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check } from 'lucide-react'
 import type { DetectedRetailSource } from '@shared/modules/downloads'
 import { formatBytes } from '../../../lib/format'
 import { useModuleQuery } from '../../../lib/useModuleQuery'
 import { useLauncher } from '../../../store/useLauncher'
 import { Button } from '../../../components/ui/Button'
+import { ChoiceCard, ChoiceCardGroup } from '../../../components/ui/ChoiceCard'
 import { getDetectedRetailSources, startRetailUpgrade } from '../client'
 import { useStartJob } from '../../../components/jobs/useStartJob'
 import { JobActionDialog } from '../components/JobActionDialog'
@@ -29,7 +29,7 @@ import { JobActionDialog } from '../components/JobActionDialog'
  * importing it - `GameDataStep`'s rendering is inline in that component, not an extractable piece,
  * and this dialog's `data-testid`s are deliberately its own (the e2e flow relies on them):
  * `retail-upgrade-dialog` (the picker's container), `retail-upgrade-source-list`,
- * `retail-upgrade-source-item` (one per row, `data-source-path` naming which), `-unverified` (the
+ * `retail-upgrade-source-item` (one per row, `data-source-path` naming which), `-reason` (the
  * rejection reason, present only on an unverified row), `retail-upgrade-no-sources` (the
  * empty state, no picker rendered alongside it), `retail-upgrade-confirm`.
  *
@@ -107,58 +107,37 @@ export function RetailUpgradeDialog({ installationId }: { installationId: string
         )}
 
         {sources !== null && sources.length > 0 && (
-          <div className="space-y-2" data-testid="retail-upgrade-source-list">
-            {sources.map((source, index) => {
-              const verified = source.inspection.verified
-              const isSelected = selectedPath === source.rootPath
-              return (
-                <div key={source.rootPath} className="space-y-1">
-                  <button
-                    type="button"
-                    disabled={!verified}
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedPath(source.rootPath)}
-                    data-testid="retail-upgrade-source-item"
+          <div data-testid="retail-upgrade-source-list">
+            <ChoiceCardGroup
+              name="retail-upgrade-source"
+              value={selectedPath ?? ''}
+              onChange={setSelectedPath}
+              label={t('retailUpgrade.title')}
+            >
+              {sources.map((source, index) => {
+                const { verified, unverifiedReason } = source.inspection
+                return (
+                  <ChoiceCard
+                    key={source.rootPath}
+                    value={source.rootPath}
+                    testId="retail-upgrade-source-item"
+                    data-index={String(index)}
                     data-source-path={source.rootPath}
-                    data-index={index}
-                    className={`flex w-full items-center gap-3 rounded-sm border p-3 text-left transition-colors ${
-                      !verified
-                        ? 'cursor-not-allowed border-line-strong bg-void/10 opacity-60'
-                        : isSelected
-                          ? 'border-flame-600 bg-void/40'
-                          : 'border-line-strong bg-void/10 hover:bg-void/25'
-                    }`}
-                  >
-                    <span
-                      className={`grid size-6 shrink-0 place-items-center rounded-full ${
-                        isSelected ? 'bg-flame-500 text-flame-ink' : 'bg-transparent'
-                      }`}
-                    >
-                      {isSelected && <Check className="size-3.5" strokeWidth={3} />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-display text-sm tracking-[0.04em] text-ink uppercase">
-                        {t(`bootstrapWizard.gameData.store.${source.source}`)}
-                      </p>
-                      <p className="truncate text-xs text-ink-muted" title={source.rootPath}>
-                        {source.rootPath}
-                      </p>
-                    </div>
-                  </button>
-                  {!verified && source.inspection.unverifiedReason && (
-                    <p
-                      className="pl-3 text-xs text-danger"
-                      data-testid="retail-upgrade-source-item-unverified"
-                    >
-                      {t(
-                        source.inspection.unverifiedReason,
-                        sizeMismatchParams(source.inspection, source.inspection.unverifiedReason),
-                      )}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
+                    title={t(`bootstrapWizard.gameData.store.${source.source}`)}
+                    description={source.rootPath}
+                    disabled={!verified}
+                    disabledReason={
+                      unverifiedReason
+                        ? t(
+                            unverifiedReason,
+                            sizeMismatchParams(source.inspection, unverifiedReason),
+                          )
+                        : undefined
+                    }
+                  />
+                )
+              })}
+            </ChoiceCardGroup>
           </div>
         )}
 

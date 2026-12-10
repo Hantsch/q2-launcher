@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { pathExists } from '../../lib/fs-utils'
 import {
   clear,
@@ -30,13 +30,13 @@ let userDataPath: string
 let cacheDir: string
 
 beforeEach(async () => {
-  userDataPath = await mkdtemp(join(tmpdir(), 'q2-launcher-cache-'))
+  userDataPath = await makeTempDir('q2-launcher-cache-')
   cacheDir = getDownloadsCacheDir(userDataPath)
   await mkdir(cacheDir, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(userDataPath, { recursive: true, force: true })
+  await removeTempDir(userDataPath)
 })
 
 /** Writes an archive of exactly `sizeBytes` bytes with an exact mtime, so ordering is not a race. */
@@ -76,11 +76,11 @@ describe('status', () => {
   })
 
   it('reports an empty cache when the directory does not exist yet', async () => {
-    const fresh = await mkdtemp(join(tmpdir(), 'q2-launcher-cache-fresh-'))
+    const fresh = await makeTempDir('q2-launcher-cache-fresh-')
     try {
       expect(await status({ userDataPath: fresh })).toEqual({ totalBytes: 0, itemCount: 0 })
     } finally {
-      await rm(fresh, { recursive: true, force: true })
+      await removeTempDir(fresh)
     }
   })
 
@@ -234,14 +234,14 @@ describe('enforceBudget', () => {
   })
 
   it('is a no-op on a cache directory that does not exist yet', async () => {
-    const fresh = await mkdtemp(join(tmpdir(), 'q2-launcher-cache-fresh-'))
+    const fresh = await makeTempDir('q2-launcher-cache-fresh-')
     try {
       expect(await enforceBudget({ userDataPath: fresh, budgetBytes: 0 })).toEqual({
         removedBytes: 0,
         removedCount: 0,
       })
     } finally {
-      await rm(fresh, { recursive: true, force: true })
+      await removeTempDir(fresh)
     }
   })
 })

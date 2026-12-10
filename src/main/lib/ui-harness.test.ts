@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../test-support/temp-dir'
 import type { DetectedRunner } from '@shared/types'
 import {
   HARNESS_CONTENT_REPO_BASE_ENV,
@@ -10,6 +10,8 @@ import {
   UI_HARNESS_DETECTED_RUNNERS_ENV,
   UI_HARNESS_ENV,
   UI_HARNESS_GEO_ADDRESSES_ENV,
+  UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV,
+  uiHarnessIntegratedDataLimit,
   UI_HARNESS_LAN_TARGETS_ENV,
   UI_HARNESS_PICK_FOLDER_ENV,
   parseHarnessBaseUrl,
@@ -222,16 +224,11 @@ describe('parseHarnessBaseUrl', () => {
   })
 })
 
-let dir: string
+const dir = installTempDir('q2-launcher-ui-harness-')
 let filePath: string
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-ui-harness-'))
-  filePath = join(dir, HARNESS_EXTERNAL_URLS_FILE)
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+beforeEach(() => {
+  filePath = join(dir(), HARNESS_EXTERNAL_URLS_FILE)
 })
 
 async function readUrls(): Promise<unknown> {
@@ -273,7 +270,7 @@ describe('recordHarnessExternalUrl', () => {
 
 describe('recordHarnessRevealedPath', () => {
   it('appends each revealed path', async () => {
-    const revealedFilePath = join(dir, HARNESS_REVEALED_PATHS_FILE)
+    const revealedFilePath = join(dir(), HARNESS_REVEALED_PATHS_FILE)
 
     await recordHarnessRevealedPath(enabledHarness, 'C:\\demos\\one.dm2', {
       filePath: revealedFilePath,
@@ -310,5 +307,24 @@ describe('resolveUiHarness', () => {
     expect(Object.isFrozen(harness)).toBe(true)
 
     expect(resolveUiHarness({ [UI_HARNESS_ENV]: '1', Q2L_UI_VISIBLE: '1' }).offscreen).toBe(false)
+  })
+})
+
+describe('uiHarnessIntegratedDataLimit', () => {
+  const read = (value: string | undefined, gate = true) =>
+    uiHarnessIntegratedDataLimit(
+      resolveUiHarness({
+        ...(gate ? { [UI_HARNESS_ENV]: '1' } : {}),
+        ...(value === undefined ? {} : { [UI_HARNESS_INTEGRATED_DATA_LIMIT_ENV]: value }),
+      }),
+    )
+
+  it('the integrated data cap override is read only under the UI harness', () => {
+    expect(read('8388608')).toBe(8388608)
+    expect(read('8388608', false)).toBeUndefined()
+    expect(read(undefined)).toBeUndefined()
+    expect(read('0')).toBeUndefined()
+    expect(read('-5')).toBeUndefined()
+    expect(read('12abc')).toBeUndefined()
   })
 })

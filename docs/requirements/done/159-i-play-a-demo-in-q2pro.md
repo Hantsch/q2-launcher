@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 A user clicks **Play** on a demo and it starts in the real engine — no console, no remembering the
-file name, no dialog on every play (concept `docs/concepts/demo-browser.md` §11, DEMO-21, DEMO-22).
+file name, no dialog on every play (concept `docs/systems/demo-browser.md` §11, DEMO-21, DEMO-22).
 
 The launcher picks the engine itself: a **Q2PRO** installation that has the demo's game dir, the
 **active** installation preferred; the user can override the choice for this play. If no

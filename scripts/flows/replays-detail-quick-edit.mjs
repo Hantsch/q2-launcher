@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { REPLAYS_ROWS_DUEL_DEMO, replaysRowsSidecarPath } from '../lib/fixture.mjs'
 import { openDemosRoot, rowFor, makeSidecarWaiter } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export const variant = 'replays-rows'
 

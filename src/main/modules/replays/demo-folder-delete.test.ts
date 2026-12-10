@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { FolderRef } from '@shared/replays/demo-folders'
 import { READABLE_DEMO_FACTS, scanExtraFolders } from '../../../test-support/replays-scan'
 import { createDemoFolderDelete } from './demo-folder-delete'
@@ -12,13 +12,13 @@ let root: string
 let dir: string
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-replays-folder-delete-')))
+  root = await makeTempDir('q2-launcher-replays-folder-delete-')
   dir = join(root, 'demos')
   await mkdir(dir, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 async function setup(

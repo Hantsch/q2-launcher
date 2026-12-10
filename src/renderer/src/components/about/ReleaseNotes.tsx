@@ -16,7 +16,7 @@ export function ReleaseNotes({ sections }: { sections: ReleaseNoteSection[] }) {
     <div className="space-y-3">
       {sections.map((section, sectionIndex) => (
         <div key={`${sectionIndex}-${section.heading}`} className="space-y-1">
-          <h2 className="font-display text-xs tracking-[0.08em] text-ink-dim uppercase">
+          <h2 className="font-display text-xs tracking-label text-ink-dim uppercase">
             {section.heading}
           </h2>
           <ul className="list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-ink-dim">

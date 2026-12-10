@@ -1,15 +1,14 @@
-import { randomUUID } from 'node:crypto'
-import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_HOME_LAYOUT, type HomeLayout } from '@shared/modules/home'
 import { StateStore } from '../../services/state'
 import { homeState, parseHomeLayout } from './persisted'
 import { configState } from '../config/persisted'
+import { installTempDir } from '../../../test-support/temp-dir'
 
 // Story 086 D1 (AC10/AC11).
-describe('parseHomeLayout (story 086 D1)', () => {
+describe('parseHomeLayout', () => {
   it('a record for an unknown module id is dropped', () => {
     const layout = parseHomeLayout({
       tiles: [
@@ -84,19 +83,14 @@ describe('parseHomeLayout (story 086 D1)', () => {
 })
 
 describe('homeState', () => {
+  const tempDir = installTempDir('q2-launcher-state-home-layout-')
   let filePath: string
   let state: StateStore
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-home-layout-${randomUUID()}.json`)
+    filePath = join(tempDir(), 'state.json')
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-  })
-
-  afterEach(async () => {
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
   })
 
   it('starts with the default layout', () => {

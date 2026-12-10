@@ -48,6 +48,7 @@
 // (`LibraryView.tsx`, added by this deliverable) are scoped the same way.
 import { writePopulatedFixture, writeWindowsBuildFixture } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 /** Mirrors `scripts/lib/fixture.mjs`'s own (module-private) `INSTALL_FAILED_ID` constant - not
  * exported there, and this deliverable's own scope does not extend to that file, so the literal is
@@ -56,10 +57,10 @@ import { openLibraryAddEntry } from '../lib/flow-common.mjs'
  * detection - exactly the "installation whose checks are rendered" AC5 needs. */
 const INSTALL_FAILED_ID = 'fixture-install-failed'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** How long to poll for the Runner section to pick up the harness-seeded runner list after a
  * navigate-away-and-back remount (AC6's "stays picked" step). */
-const RUNNER_REFRESH_TIMEOUT_MS = 8_000
+const RUNNER_REFRESH_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const ADD_EXISTING_ENTRY_LABEL = 'Add existing installation…'
 const BROWSE_LABEL = 'Browse…'
@@ -71,7 +72,7 @@ const REPORTED_SETUP_NAME = 'Fixture Runner Choice Install'
  * count" - the reason text must contain this literal). */
 const PROTON_BUILD_COUNT = 4
 
-/** Mirrors src/renderer/src/i18n/locales/en.json's `runner.unavailable.*` - asserted verbatim, the
+/** The English text of `runner.unavailable.*` in `src/renderer/src/i18n/locales/en.shell.json` - asserted verbatim, the
  * same way `steam-handoff.mjs`/`windows-build-on-linux.mjs` assert their own reason texts. */
 const PROTON_REASON_TEXT =
   `${PROTON_BUILD_COUNT} Proton builds are used through umu-run, not launched directly — ` +

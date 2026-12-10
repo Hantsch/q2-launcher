@@ -2,6 +2,7 @@
 id: 000
 title: <short title>
 status: draft # draft -> ready -> in-progress -> done
+kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
 created: <YYYY-MM-DD>
 ---
 
@@ -76,5 +77,6 @@ Example paths below; your real test layout and the commands that run it are in
 <Leave empty. Filled by `/build <id>` after implementation:
 
 - Short summary (2–5 lines): what was done.
+- `Change type: feat | fix | perf | refactor | test | docs | build | ci | chore` — decides the release bump.
 - Commit message (1–2 lines, keywords are enough).
 - Verification: build/test/lint result + review outcome; open points/blockers, if any.>

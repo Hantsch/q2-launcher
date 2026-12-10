@@ -43,7 +43,8 @@ export default async function controlsSubcategory({ page, shot, step }) {
   step('open "Weapon Combo" (a pre-existing Weapons entry) for editing')
   const row = page.locator('.ctrl-row', { hasText: 'Weapon Combo' }).first()
   await row.waitFor({ timeout: 8000 })
-  await row.getByTestId('action-edit-fixture-action-weapons').click()
+  await row.getByRole('button', { name: /^Actions for/ }).click()
+  await page.getByTestId('action-edit-fixture-action-weapons').click()
 
   step('move it into the new sub-category')
   await page

@@ -1,8 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
+import { EXPORT_OPTIONS_DEFAULTS } from '../replays/export-options'
 import { absolutePathSchema } from '../schemas'
 import {
   discoveredDemoSchema,
+  exportOptionsWriteInputSchema,
   nameTemplateTextSchema,
   REPLAYS_HANDLERS,
   REPLAYS_HANDLER_SCHEMAS,
@@ -12,7 +14,7 @@ import {
   type ReplaysStageRect,
 } from './replays'
 
-describe('replays module contract (story 135 D1)', () => {
+describe('replays module contract', () => {
   it('every replays handler has a zod schema', () => {
     for (const name of Object.values(REPLAYS_HANDLERS)) {
       expect(REPLAYS_HANDLER_SCHEMAS[name]).toBeDefined()
@@ -38,6 +40,15 @@ describe('replays module contract (story 135 D1)', () => {
     expect(revealSchema.safeParse({ demoId: 'x', path: '/tmp/y' }).success).toBe(false)
     expect(copyPathSchema.safeParse({ demoId: 'x', path: '/tmp/y' }).success).toBe(false)
     expect(revealSchema.safeParse({ demoId: 'x' }).success).toBe(true)
+  })
+
+  it('volumeRemember rejects a level above 100 or a fraction', () => {
+    const schema = REPLAYS_HANDLER_SCHEMAS[REPLAYS_HANDLERS.integratedVolumeRemember]
+    expect(schema.safeParse({ percent: 100 }).success).toBe(true)
+    expect(schema.safeParse({ percent: 0 }).success).toBe(true)
+    expect(schema.safeParse({ percent: 101 }).success).toBe(false)
+    expect(schema.safeParse({ percent: 40.5 }).success).toBe(false)
+    expect(schema.safeParse({ percent: 40, extra: 1 }).success).toBe(false)
   })
 
   it('no demo file action is a path-payload handler', () => {
@@ -199,5 +210,14 @@ describe('folder ref segments', () => {
     for (const seg of ['..', '.', 'a/b', 'a\\b', '', 'a\0b', 'x'.repeat(256)]) {
       expect(replaysFolderRefSchema.safeParse(ref(seg)).success).toBe(false)
     }
+  })
+
+  it('a write with an invalid name template is refused', () => {
+    const write = (nameTemplate: string): boolean =>
+      exportOptionsWriteInputSchema.safeParse({
+        options: { ...EXPORT_OPTIONS_DEFAULTS, nameTemplate },
+      }).success
+    expect(write('{demo}_{from}')).toBe(true)
+    for (const bad of ['{map}', '{demo', 'demo}']) expect(write(bad)).toBe(false)
   })
 })

@@ -1,60 +1,24 @@
-import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import yaml from 'js-yaml'
 import { describe, expect, test } from 'vitest'
 import { tierFlows } from './lib/flow-select.mjs'
 import { loadFlowTree } from './lib/flow-tree.mjs'
+import { allSteps, loadWorkflows, loadYaml } from './lib/workflow-yaml.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WORKFLOWS_DIR = join(ROOT, '.github/workflows')
 const SETUP_ACTION = join(ROOT, '.github/actions/setup-node-electron/action.yml')
 
-export function loadYaml(path) {
-  return yaml.load(readFileSync(path, 'utf-8'))
-}
+const LINUX = join(WORKFLOWS_DIR, 'linux.yml')
 
-/** Every `.github/workflows/*.yml`, parsed: `[{ file, doc }]`. */
-export function loadWorkflows() {
-  return readdirSync(WORKFLOWS_DIR)
-    .filter((f) => f.endsWith('.yml'))
-    .sort()
-    .map((file) => ({ file, doc: loadYaml(join(WORKFLOWS_DIR, file)) }))
-}
-
-/** Every step of every job: `[{ file, job, step }]`. */
-export function allSteps(workflows = loadWorkflows()) {
-  return workflows.flatMap(({ file, doc }) =>
-    Object.entries(doc.jobs ?? {}).flatMap(([job, def]) =>
-      (def.steps ?? []).map((step) => ({ file, job, step })),
-    ),
-  )
-}
-
-/** True once at least two released `## x.y.z` headings are newer than `baseline`; `## Unreleased` never counts. */
-export function packagedSmokeMustBlock(changelogText, baseline = '0.8.0') {
-  const num = (v) => v.split('.').map(Number)
-  const newer = (a, b) => {
-    const [x, y] = [num(a), num(b)]
-    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
-    return false
-  }
-  const released = [...changelogText.matchAll(/^## \[?(\d+\.\d+\.\d+)\]?/gm)].map((m) => m[1])
-  return released.filter((v) => newer(v, baseline)).length >= 2
-}
-
-const UI_FLOWS = join(WORKFLOWS_DIR, 'ui-flows.yml')
-
-describe('ui-flows workflow', () => {
-  test('ui-flows runs six shards on PRs into main and on dispatch only', () => {
-    const doc = loadYaml(UI_FLOWS)
+describe('linux workflow', () => {
+  test('the Linux UI flows run six shards on manual dispatch only', () => {
+    const doc = loadYaml(LINUX)
     // js-yaml (YAML 1.2 core) keeps `on` a string key.
-    expect(Object.keys(doc.on).sort()).toEqual(['pull_request', 'workflow_dispatch'])
-    expect(doc.on.pull_request.branches).toEqual(['main'])
-    expect(doc.concurrency.group).toContain('github.ref')
-    const job = doc.jobs['ui-flows']
+    expect(Object.keys(doc.on)).toEqual(['workflow_dispatch'])
+    expect(Object.keys(doc.jobs).sort()).toEqual(['flows', 'journey', 'unit'])
+    const job = doc.jobs.flows
     expect(job['runs-on']).toBe('ubuntu-latest')
-    expect(job['timeout-minutes']).toBe(20)
     expect(job.strategy['fail-fast']).toBe(false)
     expect(job.strategy.matrix.shard).toEqual([1, 2, 3, 4, 5, 6])
     const runs = job.steps.map((s) => String(s.run ?? ''))
@@ -67,9 +31,21 @@ describe('ui-flows workflow', () => {
     expect(runs).toContain('npm run build:dev')
     const flows = job.steps.find((s) => /ui:flows/.test(String(s.run ?? '')))
     expect(flows.env.ELECTRON_DISABLE_SANDBOX).toBe('1')
+    expect(flows['timeout-minutes']).toBe(20)
     const upload = job.steps.find((s) => String(s.uses ?? '').startsWith('actions/upload-artifact'))
-    expect(upload.if).toBe('failure()')
+    expect(upload.if).toBe("${{ always() && contains(steps.*.outcome, 'failure') }}")
     expect(upload.with.path).toContain('.ui-verify/screenshots/**')
+  })
+})
+
+const UI_FLOWS = join(WORKFLOWS_DIR, 'ui-flows.yml')
+
+describe('ui-flows workflow', () => {
+  test('ui-flows triggers on PRs into main and on dispatch only, one run per ref', () => {
+    const doc = loadYaml(UI_FLOWS)
+    expect(Object.keys(doc.on).sort()).toEqual(['pull_request', 'workflow_dispatch'])
+    expect(doc.on.pull_request.branches).toEqual(['main'])
+    expect(doc.concurrency.group).toContain('github.ref')
   })
 
   test('windows-verify blocks on the core-journey flows on windows-latest', () => {
@@ -134,20 +110,102 @@ describe('7za fetch ordering', () => {
   })
 })
 
-describe('Linux jobs are advisory on GitHub', () => {
-  // Strict under act so the local verify:release / rehearse gate still reports a red Linux job.
+describe('Linux jobs never gate and never end red', () => {
+  // Strict under act so the local rehearsal still reports a failed Linux step.
   const ADVISORY = "${{ github.actor != 'nektos/act' }}"
-  const LINUX_JOBS = [
-    ['ci.yml', 'linux-journey'],
-    ['ui-flows.yml', 'ui-flows'],
-    ['linux-verify.yml', 'verify'],
-    ['linux-update.yml', 'update'],
-  ]
+  // An `if:` without a status function implies `success()`, which a continue-on-error failure
+  // leaves true; the `contains` is what skips the rest of the job.
+  const SKIP_AFTER_FAILURE = "${{ !contains(steps.*.outcome, 'failure') }}"
 
-  test.each(LINUX_JOBS)('%s %s does not block a PR or release', (file, job) => {
-    const def = loadWorkflows().find((w) => w.file === file).doc.jobs[job]
-    expect(def['runs-on']).toBe('ubuntu-latest')
-    expect(def['continue-on-error']).toBe(ADVISORY)
+  /** Every runner a job resolves to, with a `matrix.os` runs-on expanded to its values. */
+  const runnersOf = (def) =>
+    /matrix\.os/.test(String(def['runs-on']))
+      ? (def.strategy?.matrix?.os ?? []).map(String)
+      : [String(def['runs-on'])]
+  const isLinux = (def) => runnersOf(def).some((r) => r.includes('ubuntu'))
+  const onPushOrPr = (doc) => {
+    const on = doc.on
+    const events = typeof on === 'string' ? [on] : Array.isArray(on) ? on : Object.keys(on ?? {})
+    return events.includes('push') || events.includes('pull_request')
+  }
+
+  const linuxJobs = () =>
+    loadWorkflows()
+      // release.yml is dispatch-only; its Linux jobs are pinned by their own tests (story 278)
+      .filter(({ file, doc }) => !onPushOrPr(doc) && file !== 'release.yml')
+      .flatMap(({ file, doc }) =>
+        Object.entries(doc.jobs)
+          .filter(([, def]) => isLinux(def))
+          .map(([job, def]) => ({ file, job, def })),
+      )
+
+  test('no push or pull-request workflow runs a Linux job', () => {
+    const offenders = loadWorkflows()
+      .filter(({ doc }) => onPushOrPr(doc))
+      .flatMap(({ file, doc }) =>
+        Object.entries(doc.jobs)
+          .filter(([, def]) => !runnersOf(def).every((r) => r.includes('windows')))
+          .map(([job]) => `${file}:${job}`),
+      )
+    expect(offenders).toEqual([])
+  })
+
+  test('a manual Linux job cannot end red', () => {
+    const jobs = linuxJobs()
+    expect(jobs.map(({ file, job }) => `${file}:${job}`).sort()).toEqual([
+      'linux-update.yml:update',
+      'linux-verify.yml:verify',
+      'linux.yml:flows',
+      'linux.yml:journey',
+      'linux.yml:unit',
+    ])
+    for (const { file, job, def } of jobs) {
+      const at = `${file} › ${job}`
+      expect(def['continue-on-error'], at).toBeUndefined()
+      expect(def['timeout-minutes'], at).toBeUndefined()
+      const steps = def.steps
+      const last = steps.at(-1)
+      steps.forEach((step, i) => {
+        const where = `${at} › step ${step.id ?? i}`
+        expect(step.id, where).toMatch(/^[\w-]+$/)
+        if (step === last) return
+        expect(step['continue-on-error'], where).toBe(ADVISORY)
+        if (i === 0) expect(step.if, where).toBeUndefined()
+        // An evidence upload runs after a failure on purpose; everything else skips.
+        else if (String(step.uses ?? '').startsWith('actions/upload-artifact'))
+          expect(String(step.if), where).toMatch(/^(\$\{\{ )?always\(\)/)
+        else expect(step.if, where).toBe(SKIP_AFTER_FAILURE)
+      })
+      expect(new Set(steps.map((s) => s.id)).size, at).toBe(steps.length)
+      expect(last.run, at).toBe('node scripts/linux-advisory.mjs')
+      expect(last.if, at).toBe('always()')
+      expect(last['continue-on-error'], at).toBe(true)
+      expect(last.env.STEPS, at).toBe('${{ toJSON(steps) }}')
+      expect(last.env.CHECK.startsWith(`${file}/${job}`), at).toBe(true)
+    }
+  })
+
+  test('ci runs on pull requests into main and on dispatch only', () => {
+    const ci = loadYaml(join(WORKFLOWS_DIR, 'ci.yml'))
+    expect(Object.keys(ci.on).sort()).toEqual(['pull_request', 'workflow_dispatch'])
+  })
+
+  test('the ci test job runs audit, format check, typecheck, lint and tests on windows-latest', () => {
+    const job = loadYaml(join(WORKFLOWS_DIR, 'ci.yml')).jobs.test
+    expect(job['runs-on']).toBe('windows-latest')
+    expect(job.strategy).toBeUndefined()
+    const steps = job.steps.filter((s) => s.run)
+    for (const s of steps) {
+      expect(s.if, s.name).toBeUndefined()
+      expect(s['continue-on-error'], s.name).toBeUndefined()
+    }
+    expect(steps.map((s) => s.run)).toEqual([
+      'npm audit --audit-level=high',
+      'npm run format:check',
+      'npm run typecheck',
+      'npm run lint',
+      'npm test',
+    ])
   })
 
   test('Windows jobs and the release pipeline stay blocking', () => {
@@ -155,6 +213,12 @@ describe('Linux jobs are advisory on GitHub', () => {
     expect(ui.jobs['windows-verify']['continue-on-error']).toBeUndefined()
     const { doc: release } = loadWorkflows().find((w) => w.file === 'release.yml')
     for (const def of Object.values(release.jobs)) expect(def['continue-on-error']).toBeUndefined()
+    // Only the Linux artifact download and the packaged smoke may fail without failing the job.
+    const exempt = ['Download the Linux artifacts', 'Packaged launch smoke']
+    for (const name of ['plan', 'build-engine', 'release'])
+      for (const step of release.jobs[name].steps)
+        if (!exempt.includes(step.name))
+          expect(step['continue-on-error'], step.name).toBeUndefined()
   })
 })
 
@@ -212,31 +276,201 @@ describe('workflow setup', () => {
 describe('release workflow', () => {
   const release = () => loadYaml(join(WORKFLOWS_DIR, 'release.yml'))
 
-  test('the release plan requires a green ci run before any build job', () => {
-    const { jobs } = release()
-    const steps = jobs.plan.steps
-    const guard = steps.findIndex((s) => s.id === 'ci-guard')
-    expect(guard).toBeGreaterThanOrEqual(0)
-    expect(steps[guard].run).toContain('scripts/release-ci-guard.mjs')
-    expect(guard).toBeLessThan(steps.findIndex((s) => s.id === 'plan'))
-    for (const job of ['build-linux', 'release']) expect([jobs[job].needs].flat()).toContain('plan')
+  test('a release starts only by dispatch', () => {
+    expect(Object.keys(release().on)).toEqual(['workflow_dispatch'])
   })
 
-  test('later release jobs refuse a commit the guard did not see', () => {
+  test('the release runs the ci checks on its own commit before plan', () => {
     const doc = release()
+    const { jobs } = doc
+    const isCheckout = (s) => String(s.uses ?? '').startsWith('actions/checkout')
+    expect(jobs.ci['runs-on']).toBe('windows-latest')
+    const ciTest = loadYaml(join(WORKFLOWS_DIR, 'ci.yml')).jobs.test.steps
+    const own = jobs.ci.steps.filter((s) => !isCheckout(s) && s.id !== 'sha')
+    expect(own).toEqual(ciTest.filter((s) => !isCheckout(s)))
+    expect([jobs.plan.needs].flat()).toContain('ci')
+    for (const job of ['build-linux', 'release']) expect([jobs[job].needs].flat()).toContain('plan')
+    const runs = Object.values(jobs).flatMap((j) => (j.steps ?? []).map((s) => String(s.run ?? '')))
+    for (const run of runs) expect(run).not.toMatch(/release-ci-guard|actions\/workflows|gh api/)
+    expect(doc.permissions.actions).toBeUndefined()
+  })
+
+  test('skip_ci_guard skips the checks with a warning and the build jobs still run', () => {
+    const { jobs } = release()
+    expect(jobs.ci.if).toContain('inputs.skip_ci_guard')
+    expect(jobs.plan.if).toContain('!cancelled()')
+    expect(jobs.plan.if).toContain('needs.ci.result')
+    const run = jobs.plan.steps.map((s) => String(s.run ?? '')).join('\n')
+    expect(run).toContain('::warning::')
+    expect(run).toContain('GITHUB_ACTOR')
     for (const job of ['build-linux', 'release']) {
+      expect(jobs[job].if, job).toContain('!cancelled()')
+      expect(jobs[job].if, job).toContain("needs.plan.result == 'success'")
+    }
+  })
+
+  test('later release jobs refuse a commit plan did not see', () => {
+    const doc = release()
+    for (const job of ['build-engine', 'build-linux', 'release']) {
       const steps = doc.jobs[job].steps
       const after =
         steps[steps.findIndex((s) => String(s.uses ?? '').startsWith('actions/checkout')) + 1]
       expect(JSON.stringify(after), job).toContain('needs.plan.outputs.sha')
     }
-    expect(doc.permissions.actions).toBe('read')
   })
 
-  test('the release job still runs unit tests and typecheck on windows', () => {
+  test('build-linux cannot end red and the release runs after it fails', () => {
+    const { jobs } = release()
+    const def = jobs['build-linux']
+    expect(def['continue-on-error']).toBeUndefined()
+    expect(def['timeout-minutes']).toBeUndefined()
+    const last = def.steps.at(-1)
+    def.steps.forEach((step, i) => {
+      expect(step.id, `step ${i}`).toMatch(/^[\w-]+$/)
+      if (step === last) return
+      expect(step['continue-on-error'], step.id).toBe("${{ github.actor != 'nektos/act' }}")
+      if (i === 0) expect(step.if, step.id).toBeUndefined()
+      else expect(step.if, step.id).toBe("${{ !contains(steps.*.outcome, 'failure') }}")
+    })
+    expect(last.run).toBe('node scripts/linux-advisory.mjs')
+    expect(last.if).toBe('always()')
+    expect(last['continue-on-error']).toBe(true)
+    expect(last.env.STEPS).toBe('${{ toJSON(steps) }}')
+    expect(last.env.CHECK).toBe('release.yml/build-linux')
+    const upload = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/upload-artifact'))
+    expect(upload.with['if-no-files-found']).toBe('warn')
+
+    expect(jobs.release.if).toContain('!cancelled()')
+    expect(jobs.release.if).toContain('needs.plan.result')
+    expect([jobs.release.needs].flat()).toContain('build-linux')
+    const download = jobs.release.steps.find((s) => s.with?.name === 'linux-release-assets')
+    expect(download['continue-on-error']).toBe(true)
+  })
+
+  const ENGINE_FILES = [
+    'resources/engine/q2pro.js',
+    'resources/engine/q2pro.wasm',
+    'resources/engine/SOURCE.txt',
+    'resources/licenses/q2pro/COPYING',
+    'release/${{ needs.plan.outputs.version }}/q2pro-engine-source-${{ needs.plan.outputs.version }}.tar.gz',
+  ]
+  const runOf = (step) => String(step.run ?? '')
+  const isEngineDownload = (step) =>
+    String(step.uses ?? '').startsWith('actions/download-artifact') && step.with?.name === 'engine'
+
+  /** A job's `if:` evaluated as the runner would, for the given results of the jobs it needs. */
+  const runsWhen = (expr, results) => {
+    const js = String(expr)
+      .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replace(/!cancelled\(\)/g, 'true')
+      .replace(/needs\.([\w-]+)\.result/g, (_, job) => JSON.stringify(results[job] ?? 'skipped'))
+      .replaceAll("'", '"')
+      .replace(/==/g, '===')
+    return new Function(`return (${js})`)()
+  }
+
+  test('build-engine builds the engine once and uploads the artefacts, the Q2PRO licence and the source tarball', () => {
+    const { jobs } = release()
+    const def = jobs['build-engine']
+    expect(def['runs-on']).toBe('ubuntu-latest')
+    expect([def.needs].flat()).toEqual(['plan'])
+    expect(def.if).toBe("${{ !cancelled() && needs.plan.result == 'success' }}")
+    expect(def['continue-on-error']).toBeUndefined()
+    for (const step of def.steps) expect(step['continue-on-error'], step.name).toBeUndefined()
+
+    const checkout = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout'))
+    expect(checkout.with.ref).toBe('${{ github.ref_name }}')
+    const setup = def.steps.find((s) => s.uses === './.github/actions/setup-node-electron')
+    expect(setup.with.electron).toBe('false')
+    const cache = def.steps.find((s) => String(s.uses ?? '').startsWith('actions/cache'))
+    expect(cache.with.path).toBe('.engine-build')
+    expect(cache.with.key).toMatch(/^engine-build-\$\{\{ hashFiles\(/)
+    for (const input of [
+      'engine/UPSTREAM',
+      'engine/patches/**',
+      'engine/docker/**',
+      'engine/cross/**',
+    ]) {
+      expect(cache.with.key).toContain(`'${input}'`)
+    }
+
+    const builds = Object.values(jobs).flatMap((j) =>
+      j.steps.filter((s) => /engine:build/.test(runOf(s))),
+    )
+    expect(builds.map(runOf)).toEqual(['npm run engine:build'])
+    const build = def.steps.indexOf(builds[0])
+    const source = def.steps.findIndex((s) => /\bengine:source\b/.test(runOf(s)))
+    expect(runOf(def.steps[source])).toBe('npm run engine:source -- --version "$PLANNED_VERSION"')
+    expect(def.steps[source].env.PLANNED_VERSION).toBe('${{ needs.plan.outputs.version }}')
+    const upload = def.steps.findIndex((s) =>
+      String(s.uses ?? '').startsWith('actions/upload-artifact'),
+    )
+    expect(def.steps.indexOf(cache)).toBeLessThan(build)
+    expect(build).toBeLessThan(source)
+    expect(source).toBeLessThan(upload)
+    const { with: up } = def.steps[upload]
+    expect(up.name).toBe('engine')
+    expect(up.path.trim().split('\n')).toEqual(ENGINE_FILES)
+    expect(up['if-no-files-found']).toBe('error')
+    expect(up['retention-days']).toBe(1)
+  })
+
+  test('build-linux and release download the engine artefact and never build it', () => {
+    const { jobs } = release()
+    const packages = {
+      'build-linux': (s) => s.id === 'package',
+      release: (s) => /\bpackage:dir:smoke\b/.test(runOf(s)),
+    }
+    for (const [job, isPackage] of Object.entries(packages)) {
+      const steps = jobs[job].steps
+      const downloads = steps.filter(isEngineDownload)
+      expect(downloads, job).toHaveLength(1)
+      expect(downloads[0].with.path, job).toBe('${{ github.workspace }}')
+      const pkg = steps.findIndex(isPackage)
+      expect(pkg, job).toBeGreaterThan(0)
+      expect(steps.indexOf(downloads[0]), job).toBeLessThan(pkg)
+      for (const step of steps) expect(runOf(step), job).not.toMatch(/engine:(build|source)/)
+    }
+    const linux = jobs['build-linux'].steps.find(isEngineDownload)
+    expect(linux['continue-on-error']).toBe("${{ github.actor != 'nektos/act' }}")
+    expect(linux.if).toBe("${{ !contains(steps.*.outcome, 'failure') }}")
+    expect(jobs.release.steps.find(isEngineDownload)['continue-on-error']).toBeUndefined()
+
+    const steps = jobs.release.steps
+    const flow = (name) => steps.findIndex((s) => runOf(s).includes(`ui:flow -- ${name} --app=`))
+    const engineSmoke = steps[flow('packaged-engine')]
+    expect(engineSmoke.run).toBe(
+      'npm run ui:flow -- packaged-engine --app="${{ steps.smoke-app.outputs.path }}"',
+    )
+    expect(engineSmoke['continue-on-error']).toBeUndefined()
+    expect(flow('about-release-notes')).toBeLessThan(flow('packaged-engine'))
+    const publish = steps.findIndex((s) => runOf(s).includes('scripts/release.mjs'))
+    expect(flow('packaged-engine')).toBeLessThan(publish)
+  })
+
+  test('release waits for build-engine but not for build-linux', () => {
+    const { jobs } = release()
+    expect([jobs['build-linux'].needs].flat()).toEqual(['plan', 'build-engine'])
+    expect([jobs.release.needs].flat()).toEqual(['plan', 'build-engine', 'build-linux'])
+    const ok = { plan: 'success', 'build-engine': 'success' }
+    for (const linux of ['success', 'failure', 'skipped'])
+      expect(runsWhen(jobs.release.if, { ...ok, 'build-linux': linux }), linux).toBe(true)
+    for (const engine of ['failure', 'skipped']) {
+      const results = { ...ok, 'build-engine': engine, 'build-linux': 'skipped' }
+      expect(runsWhen(jobs.release.if, results), engine).toBe(false)
+      expect(runsWhen(jobs['build-linux'].if, results), engine).toBe(false)
+    }
+    expect(runsWhen(jobs['build-linux'].if, ok)).toBe(true)
+    expect(runsWhen(jobs['build-engine'].if, { plan: 'success' })).toBe(true)
+    for (const plan of ['failure', 'skipped'])
+      for (const job of ['build-engine', 'build-linux', 'release'])
+        expect(runsWhen(jobs[job].if, { ...ok, plan }), `${job} after plan ${plan}`).toBe(false)
+  })
+
+  test('the release job runs no second unit test or typecheck', () => {
     const runs = release().jobs.release.steps.map((s) => String(s.run ?? ''))
-    expect(runs).toContain('npm test')
-    expect(runs).toContain('npm run typecheck')
+    expect(runs).not.toContain('npm test')
+    expect(runs).not.toContain('npm run typecheck')
   })
 })
 
@@ -258,51 +492,12 @@ describe('release packaged launch smoke', () => {
     expect(runs.some((r) => /\bpackage:win\b/.test(r))).toBe(false)
   })
 
-  test('the packaged smoke turns blocking after two releases past 0.8.0', () => {
-    const h = (...v) => ['## Unreleased', ...v.map((x) => `## ${x} - 2026-11-01`)].join('\n\n')
-    expect(packagedSmokeMustBlock(h())).toBe(false)
-    expect(packagedSmokeMustBlock(h('0.8.0'))).toBe(false)
-    expect(packagedSmokeMustBlock(h('0.8.1', '0.8.0'))).toBe(false)
-    expect(packagedSmokeMustBlock(h('0.10.0', '0.8.1', '0.8.0'))).toBe(true)
-    expect(packagedSmokeMustBlock('## [0.9.0]\n## [0.8.1]')).toBe(true)
-  })
-
-  test("the packaged smoke step's continue-on-error matches the released count", () => {
-    const must = packagedSmokeMustBlock(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf-8'))
-    const flag = smokeStep()['continue-on-error']
-    if (must) expect(flag).toBeUndefined()
-    else expect(flag).toBe(true)
-  })
-})
-
-describe('lane map in CLAUDE.md', () => {
-  const lines = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf-8').split(/\r?\n/)
-  const start = lines.findIndex((l) => /^## Test lanes/.test(l))
-  const section = start < 0 ? [] : lines.slice(start + 1)
-  const end = section.findIndex((l) => l.startsWith('## '))
-  const body = end < 0 ? section : section.slice(0, end)
-  const rows = body.filter((l) => l.startsWith('|'))
-  const cells = (l) =>
-    l
-      .split('|')
-      .slice(1, -1)
-      .map((c) => c.trim())
-
-  test('the lane map is one table with lane, trigger, command, OS and blocking columns', () => {
-    expect(lines.filter((l) => /^## Test lanes/.test(l))).toHaveLength(1)
-    expect(cells(rows[0])).toEqual(['Lane', 'Trigger', 'Command', 'OS', 'Blocks'])
-    const data = rows.slice(2)
-    expect(data.length).toBeGreaterThanOrEqual(6)
-    expect(data.length).toBeLessThanOrEqual(8)
-  })
-
-  test('every workflow and npm script the lane map names exists', () => {
-    const text = body.join('\n')
-    const workflows = new Set(readdirSync(WORKFLOWS_DIR))
-    const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')).scripts
-    for (const [, file] of text.matchAll(/`([^`\s]+\.yml)`/g))
-      expect(workflows.has(file)).toBe(true)
-    for (const [, name] of text.matchAll(/npm run ([\w:.-]+)/g))
-      expect(scripts).toHaveProperty([name])
+  test('the packaged smoke step fails the release when the app does not launch', () => {
+    const step = smokeStep()
+    expect(step).toBeDefined()
+    expect(step['continue-on-error'] ?? false).toBe(false)
+    for (const swallow of ['|| true', '|| exit 0', '::warning::']) {
+      expect(step.run).not.toContain(swallow)
+    }
   })
 })

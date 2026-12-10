@@ -74,7 +74,8 @@ export function MasterSourceRow({
             value={editType}
             onChange={(event) => setEditType(event.target.value as MasterSourceType)}
             options={typeOptions}
-            className="h-7 w-28 text-xs"
+            size="sm"
+            className="w-28"
           />
           <input
             value={editAddress}

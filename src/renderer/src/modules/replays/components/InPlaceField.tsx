@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../lib/cn'
 import { Input, TextArea } from '../../../components/ui/controls'
+import type { FieldError } from '@shared/replays/sidecar-draft'
 
-export type FieldReason = { key: string; params?: Record<string, string | number> }
+export type FieldReason = FieldError
 export type CommitResult = 'saved' | 'failed' | 'cancelled'
 
 export interface InPlaceFieldProps {

@@ -10,10 +10,11 @@ import {
 } from '../lib/fixture.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, windowLines } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ENGINE_TIMEOUT_MS = 5_000
 const SETTLE_MS = 700
 
@@ -65,7 +66,7 @@ async function placedNow(page, app) {
             width: dip.width * scale,
             height: dip.height * scale,
           }
-    return `set vid_geometry ${Math.round(p.width)}x${Math.round(p.height)}+${Math.round(p.x)}+${Math.round(p.y)}`
+    return `set vid_geometry ${Math.round(p.width)}x${Math.round(p.height)}${Math.round(p.x) < 0 ? '' : '+'}${Math.round(p.x)}${Math.round(p.y) < 0 ? '' : '+'}${Math.round(p.y)}`
   }, rect)
 }
 
@@ -124,7 +125,7 @@ export default async function replaysStageOverlays({ page, app, step, shot }) {
   })
   const parkX = edge + 64
   const isPark = (l) =>
-    Number(/^set vid_geometry \d+x\d+\+(-?\d+)\+-?\d+$/.exec(l ?? '')?.[1]) === parkX
+    Number(/^set vid_geometry \d+x\d+([+-]\d+)[+-]\d+$/.exec(l ?? '')?.[1]) === parkX
 
   step('a dialog over the stage parks the game, closing it places it again')
   let from = windowLines(files.windowLog).length

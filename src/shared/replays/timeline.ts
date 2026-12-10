@@ -92,7 +92,7 @@ export type PlaybackView = {
  * two consecutive pushes can legitimately be identical while playing; one unchanged step must not
  * flip to paused. Two unchanged steps (three samples at the same position) is a real pause.
  */
-const STILL_SAMPLES_FOR_PAUSE = 2
+export const STILL_SAMPLES_FOR_PAUSE = 2
 
 const positive = (v: number | null): number | null => (v !== null && v > 0 ? v : null)
 

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { DownloadsErrorKey } from '@shared/modules/downloads'
 import type { ModInstallRecord } from '@shared/modules/mods'
 import { fail, ok, type Installation } from '@shared/types'
@@ -15,6 +15,7 @@ import type { StagePackageInput, StagePackageResult } from '../../services/packa
 import type { ModCatalogEntryParsed } from './catalog-schema'
 import { readModsState } from './install-records'
 import {
+  isStrictlyInside,
   placedGameLibraryName,
   startModInstall,
   type ModInstallDecision,
@@ -55,20 +56,17 @@ const entry: ModCatalogEntryParsed = {
   ],
 }
 
+const tmpDir = installTempDir('q2l-mod-install-')
 let tmp: string
 let root: string
 let userData: string
 
 beforeEach(async () => {
-  tmp = await mkdtemp(join(tmpdir(), 'q2l-mod-install-'))
+  tmp = tmpDir()
   root = join(tmp, 'quake2')
   userData = join(tmp, 'userData')
   await mkdir(join(root, 'baseq2'), { recursive: true })
   await mkdir(userData, { recursive: true })
-})
-
-afterEach(async () => {
-  await rm(tmp, { recursive: true, force: true })
 })
 
 async function writeTree(base: string, tree: Tree): Promise<void> {
@@ -229,6 +227,16 @@ describe('placedGameLibraryName', () => {
     expect(placedGameLibraryName('gamex86.dll')).toBe('gamex86.dll')
     expect(placedGameLibraryName('lib/gamex86-foo.dll')).toBe('lib/gamex86-foo.dll')
     expect(placedGameLibraryName('pak0-extra.pak')).toBe('pak0-extra.pak')
+  })
+})
+
+describe('isStrictlyInside', () => {
+  it('refuses a path that contains the root, the root itself, and accepts a real child', () => {
+    const parent = join(tmpDir(), 'q2l-strict', 'game')
+
+    expect(isStrictlyInside(dirname(parent), parent)).toBe(false)
+    expect(isStrictlyInside(parent, parent)).toBe(false)
+    expect(isStrictlyInside(join(parent, 'maps', 'a.bsp'), parent)).toBe(true)
   })
 })
 

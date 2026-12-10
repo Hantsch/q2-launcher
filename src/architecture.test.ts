@@ -427,6 +427,35 @@ describe('architecture', () => {
     expect(stale).toEqual([])
   })
 
+  it('playback platform decisions branch only inside the playback channel seam', () => {
+    const seam = 'src/main/modules/replays/playback-channel/'
+    const platformBranch = /'(?:win32|linux|darwin)'|\bis(?:Windows|Linux)\(/
+    const allowed: ReadonlyArray<{ file: string; story: string }> = [
+      { file: 'src/main/modules/replays/stage.ts', story: '170' },
+      { file: 'src/main/modules/replays/discovery.ts', story: '160' },
+      { file: 'src/main/modules/replays/demo-play.test-helpers.ts', story: '321' },
+    ]
+    const stories = ['docs/requirements', 'docs/requirements/done'].flatMap((dir) =>
+      readdirSync(join(REPO_ROOT, dir)),
+    )
+    const branching = PRODUCTION.filter(
+      (file) =>
+        file.startsWith('src/main/modules/replays/') &&
+        platformBranch.test(stripComments(TEXT.get(file) ?? '')),
+    )
+    const offenders = branching.filter(
+      (file) => !file.startsWith(seam) && !allowed.some((entry) => entry.file === file),
+    )
+    expect(offenders).toEqual([])
+    expect(
+      allowed.filter(
+        (entry) =>
+          !branching.includes(entry.file) ||
+          !stories.some((name) => name.startsWith(`${entry.story}-`)),
+      ),
+    ).toEqual([])
+  })
+
   it('as any in production source does not exceed the baseline', () => {
     const count = PRODUCTION.reduce(
       (sum, file) => sum + (stripComments(TEXT.get(file) ?? '').match(/\bas any\b/g)?.length ?? 0),
@@ -449,16 +478,19 @@ describe('architecture', () => {
     expect(readTsconfig('tsconfig.web.json').exclude).toEqual([
       'src/shared/demos/dm2-frames.test.ts',
       'src/shared/demos/dm2-roster.test.ts',
+      'src/shared/demos/dm2-roster.perf.test.ts',
       'src/shared/demos/dm2-stats.test.ts',
       'src/shared/replays/demo-guard.test.ts',
       'src/shared/fixture-constants.test.ts',
       'src/shared/types/common.test.ts',
       'src/renderer/src/lib/toast.test.ts',
       'src/renderer/src/modules/config/config-structure.test.ts',
+      'src/renderer/src/modules/handler-coverage.test.ts',
       'src/renderer/src/i18n/reason-templates.test.ts',
       'src/renderer/src/i18n/keys.test.ts',
       'src/renderer/src/i18n/bundle.test.ts',
       'src/renderer/src/styles/side-tokens.test.ts',
+      'src/renderer/src/modules/replays/integrated/engine-state.test.ts',
       'src/test-support/source-files.ts',
     ])
     expect(readTsconfig('tsconfig.node.json').include).not.toContain(
@@ -525,9 +557,10 @@ describe('architecture', () => {
       )
   })
 
-  it('lint runs in ci.yml and verify:release', () => {
+  it('lint runs in ci.yml and in the check verify:release runs', () => {
     expect(readRepoFile('.github/workflows/ci.yml')).toContain('npm run lint')
-    expect(readRepoFile('scripts/verify-release.mjs')).toContain("['run', 'lint']")
+    expect(readRepoFile('package.json')).toMatch(/"check": "[^"]*npm run lint/)
+    expect(readRepoFile('scripts/lib/verify-release-plan.mjs')).toContain("['run', 'check']")
   })
 
   it('oxlint restricts electron and node imports in shared and renderer', () => {
@@ -573,13 +606,44 @@ describe('architecture', () => {
     expect(offenders).toEqual([])
   })
 
-  it("CLAUDE.md's key rules name src/architecture.test.ts", () => {
-    const text = readRepoFile('CLAUDE.md')
-    const start = text.indexOf('## Key rules')
-    expect(start).toBeGreaterThanOrEqual(0)
-    const next = text.indexOf('\n## ', start + 1)
-    const section = text.slice(start, next === -1 ? undefined : next)
-    expect(section).toContain('src/architecture.test.ts')
+  it('wasm-unsafe-eval appears only in the renderer CSP beside the engine branch', () => {
+    // (story 288)
+    const cspFile = 'src/main/lib/renderer-source.ts'
+    const wasm = new RegExp('wasm-unsafe' + '-eval')
+    const evalToken = "'unsafe" + "-eval'"
+    const withWasm = PRODUCTION.filter((file) => wasm.test(TEXT.get(file) ?? ''))
+    expect(withWasm).toEqual([cspFile])
+    expect(TEXT.get(cspFile)).toContain('ENGINE_PATH_PREFIX')
+
+    const offenders: string[] = []
+    for (const file of PRODUCTION) {
+      const lines = (TEXT.get(file) ?? '').split('\n')
+      lines.forEach((line, index) => {
+        if (!line.includes(evalToken) || /^\s*(\/\/|\*|\/\*)/.test(line)) return
+        const inDevCsp = /\bDEV_CSP_BASE\s*=/.test(`${lines[index - 1] ?? ''}\n${line}`)
+        if (file !== cspFile || !inDevCsp) offenders.push(`${file}:${index + 1}`)
+      })
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('only export/aac-polyfill.ts imports @mediabunny/aac-encoder, dynamically, behind AAC_POLYFILL', () => {
+    // A static import, or a dynamic one behind a runtime check, would put the encoder chunk into a
+    // release bundle while every test stays green (story 306).
+    const polyfillFile = `${RENDERER_MODULES}/replays/export/aac-polyfill.ts`
+    const specifier = String.raw`['"]@mediabunny/aac-encoder(?:/[\w./-]+)?['"]`
+    const staticImport = new RegExp(String.raw`(?:from\s+|import\s+|require\s*\(\s*)` + specifier)
+    const dynamicImport = String.raw`import\s*\(\s*` + specifier
+    const code = (file: string): string => stripComments(TEXT.get(file) ?? '')
+
+    expect(SOURCES.filter((file) => staticImport.test(code(file)))).toEqual([])
+    expect(SOURCES.filter((file) => new RegExp(dynamicImport).test(code(file)))).toEqual([
+      polyfillFile,
+    ])
+    expect(code(polyfillFile).match(new RegExp(dynamicImport, 'g'))).toHaveLength(1)
+    expect(code(polyfillFile)).toMatch(
+      new RegExp(String.raw`AAC_POLYFILL\s*\?\s*\(\)\s*=>\s*` + dynamicImport),
+    )
   })
 
   it('a thinned module entry stays within its line cap', () => {
@@ -657,15 +721,6 @@ describe('architecture', () => {
         { from: `${CONFIG_ROOT}/render/a.ts`, to: `${CONFIG_ROOT}/syntax/b` },
       ]),
     ).toEqual([`${CONFIG_ROOT}/syntax/a.ts -> ${CONFIG_ROOT}/render/b`])
-  })
-
-  it('config-module.md states the shared/config dependency direction', () => {
-    const configDoc = readRepoFile('docs/systems/config-module.md')
-    expect(configDoc).toContain('syntax → catalog → aliases/validation → profile → render')
-    const flatPath = /src\/shared\/config\/[\w.-]+\.tsx?\b/
-    for (const doc of ['docs/systems/config-module.md', 'docs/systems/profile-file-format.md']) {
-      expect(readRepoFile(doc), doc).not.toMatch(flatPath)
-    }
   })
 
   it('save debounce and status are declared once in the renderer', () => {

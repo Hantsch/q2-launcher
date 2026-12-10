@@ -12,7 +12,9 @@ import {
   stageGeometry,
   stageLaunchArgs,
   stageWindowKeeper,
+  x11ConnectEnv,
 } from './stage'
+import { connectX11 } from './x11/connection'
 
 const WAYLAND = { available: false, reason: { key: 'replays.stage.unavailable.wayland' } }
 
@@ -78,14 +80,16 @@ describe('stageGeometry', () => {
         identity,
       ),
     ).toBe('125x63+18+32')
-    // negative display origin (a monitor left of the primary) stays signed in the geometry
+  })
+
+  it('a display left of the primary gives a single-sign origin', () => {
     expect(
       stageGeometry(
         { x: 0, y: 0, width: 200, height: 100 },
         { contentBounds: { x: -1920, y: 0 }, zoomFactor: 1 },
         identity,
       ),
-    ).toBe('200x100+-1920+0')
+    ).toBe('200x100-1920+0')
   })
 
   it('passes the exact DIP rect to dipToScreen and rounds only its result', () => {
@@ -202,5 +206,24 @@ describe('stageWindowKeeper', () => {
     for (const env of [{}, { XDG_SESSION_TYPE: 'x11' }, { WAYLAND_DISPLAY: 'w' }]) {
       expect(stageWindowKeeper('win32', env)).toBe('none')
     }
+  })
+})
+
+describe('x11ConnectEnv', () => {
+  it('a harness display override with no display reports x11.noDisplay', async () => {
+    const env = x11ConnectEnv({ DISPLAY: ':0' }, '')
+    expect(env.DISPLAY).toBeUndefined()
+    const result = await connectX11({
+      env,
+      readFile: () => Promise.reject(new Error('ENOENT')),
+      hostname: 'box',
+    })
+    expect(result).toEqual({ ok: false, error: { key: 'x11.noDisplay' } })
+  })
+
+  it('without the override the environment is untouched', () => {
+    const env = { DISPLAY: ':0' }
+    expect(x11ConnectEnv(env, undefined)).toBe(env)
+    expect(x11ConnectEnv(env, ':7').DISPLAY).toBe(':7')
   })
 })

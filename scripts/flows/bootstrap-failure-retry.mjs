@@ -44,8 +44,9 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The first run's failure is near-instant - one 404'd primary and one 404'd mirror, no retry
  * (`isRetryableStatus` in `fetcher.ts` never retries a 404) - so this budget is generous margin. */
 const FAIL_TIMEOUT_MS = 30_000
@@ -66,7 +67,7 @@ const INSTALLATION_NAME = 'Q2PRO Demo'
  * afterwards" assertion below simple and unambiguous. */
 const FAIL_FIRST_PACKAGE_ID = 'q2pro-fixture-client'
 
-/** The exact text `src/renderer/src/i18n/locales/en.json`'s `downloads.error.allMirrorsFailed`
+/** The exact text of `downloads.error.allMirrorsFailed` in `src/renderer/src/modules/downloads/locale/en.json`
  * carries - what `fetcher.ts` reports once a package's primary URL and every mirror have failed,
  * and what `INSTALL_FAILED_ERROR_KEY` (`scripts/lib/fixture.mjs`) also names for the seeded fixture
  * row, so the same failure reads the same way on both the live run and the restart-proof screen. */

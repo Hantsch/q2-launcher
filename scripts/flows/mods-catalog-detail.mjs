@@ -17,10 +17,11 @@ import {
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'populated'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const WRITEDIR_NAME = 'Fixture WriteDir Install'
 /** Mirrors `HARNESS_CONTENT_REPO_BASE_ENV` (`src/main/lib/ui-harness.ts`). */
 const HARNESS_CONTENT_REPO_BASE_ENV = 'Q2L_UI_CONTENT_REPO_BASE'

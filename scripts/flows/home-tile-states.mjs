@@ -55,8 +55,9 @@
 //   dashboard-arrange-toggle          ArrangeToggle.tsx
 //   dashboard-catalog                 ArrangeBar.tsx
 import { assertNoAxeViolations } from '../lib/flow-axe.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 function tile(page, tileId) {
   return page.getByTestId(`dashboard-tile-${tileId}`)

@@ -1,18 +1,24 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BrowserWindow, app, protocol, screen, session } from 'electron'
+import { BrowserWindow, app, net, protocol, screen, session } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { createCinemaWindow } from './cinema-window'
-import { createAppContext, type AppContext } from './context'
+import { boot } from './boot'
+import { createAppContext, createAppShell, type AppContext } from './context'
 import { createMainWindowEvents } from './main-window-observer'
-import { registerAllIpc } from './ipc'
+import { bindAllChannels, markIpcFailed, markIpcReady, registerAllIpc } from './ipc'
 import { logger } from './lib/logger'
+import { resolveResourcePath } from './lib/resource-path'
+import { resolveUiHarness } from './lib/ui-harness'
 import {
   DEV_CSP,
   PRODUCTION_CSP,
   RENDERER_INDEX_URL,
   RENDERER_SCHEME,
   createRendererProtocolHandler,
+  devEngineRequestUrl,
+  engineDebugRequested,
+  resolveEngineRoot,
   rendererSourceFromEnv,
   type RendererSource,
 } from './lib/renderer-source'
@@ -112,45 +118,57 @@ async function bootstrap(): Promise<void> {
     },
     onListenerError: (error) => logger.warn(`main window listener failed: ${String(error)}`),
   })
-  context = await createAppContext({
-    isDev: is.dev,
-    // `mainWindow` is assigned a few lines below, after `createMainWindow(context)` returns - this
-    // closure reads the module-level `let` at call time, by which point it is always set, rather
-    // than capturing today's (still-null) value.
-    getMainWindow: () => mainWindow?.window ?? null,
-    mainWindow: windowEvents.observer,
-    screen,
-    createCinemaWindow,
+
+  // The window and the context are built concurrently (story 322). Each step assigns its
+  // module-level binding as soon as it exists, so `second-instance`, shutdown and the late-bound
+  // getters below see it without waiting for the other half.
+  const booted = await boot({
+    bindIpc: bindAllChannels,
+    createShell: () => createAppShell(process.env),
+    createWindow: async (appShell) => {
+      mainWindow = await createMainWindow(appShell, windowEvents.notify)
+      return mainWindow
+    },
+    createContext: async (appShell) => {
+      const created = await createAppContext({
+        isDev: is.dev,
+        shell: appShell,
+        // Read at call time: `mainWindow` is null until `createMainWindow` has loaded the renderer.
+        getMainWindow: () => mainWindow?.window ?? null,
+        mainWindow: windowEvents.observer,
+        screen,
+        createCinemaWindow,
+      })
+      context = created.context
+      return created
+    },
+    registerIpc: ({ context: ready, unlock }) => registerAllIpc(ready, unlock),
+    markReady: markIpcReady,
+    markFailed: markIpcFailed,
   })
-  registerAllIpc(context)
-  mainWindow = await createMainWindow(context, windowEvents.notify)
 
-  // Both of these used to hang off `mainWindow.window.webContents.once('did-finish-load', …)` here,
-  // and therefore never ran at all: `createMainWindow()` ends by awaiting `window.loadURL(...)`
-  // (src/main/window.ts), and that promise settles with the renderer's own `did-finish-load`. By
-  // the time this line is reached the event has already fired, so a `once` listener registered now
-  // waits for something that is never coming again. The `await` above is itself the guarantee the
-  // listener was there for - "the UI can display the result" is true the moment it returns.
-  //
-  // Caught by `scripts/linux-update-e2e.mjs` (story 101): its packaged AppImage sat at
-  // `{ status: 'idle', lastCheckedAt: null, supported: true }` for the full 180s, i.e. a build that
-  // supports updates had simply never checked for one.
+  // `boot` resolves only once `createMainWindow()` has awaited `loadURL`, i.e. the renderer's own
+  // `did-finish-load`: from here a broadcast reaches a loaded page instead of being dropped. A
+  // `once('did-finish-load')` listener registered at this point would never fire (story 101).
+  const ready = booted.context?.context ?? null
+  if (ready) {
+    // Re-check every installation once the UI can display the result: a folder may
+    // have been deleted, moved or unplugged while the launcher was closed.
+    void revalidateOnStartup(ready)
 
-  // Re-check every installation once the UI can display the result: a folder may
-  // have been deleted, moved or unplugged while the launcher was closed.
-  void revalidateOnStartup(context)
-
-  // Story 097: the update-check's startup kick - fire-and-forget, after a short delay so it
-  // never competes with the window's own first paint, and never awaited
-  // (`scheduleStartupCheck()` itself returns synchronously; so startup is not blocked).
-  setTimeout(() => {
-    context?.update.scheduleStartupCheck()
-  }, 3_000)
+    // Story 097: the update-check's startup kick - fire-and-forget, after a short delay so it
+    // never competes with the window's own first paint, and never awaited
+    // (`scheduleStartupCheck()` itself returns synchronously; so startup is not blocked).
+    setTimeout(() => {
+      ready.update.scheduleStartupCheck()
+    }, 3_000)
+  }
 
   app.on('activate', () => {
-    // macOS: re-create the window after the last one was closed.
-    if (BrowserWindow.getAllWindows().length === 0 && context) {
-      void createMainWindow(context, windowEvents.notify).then((created) => {
+    // macOS: re-create the window after the last one was closed. Needs only the shell, so it works
+    // even when the context failed to start.
+    if (BrowserWindow.getAllWindows().length === 0) {
+      void createMainWindow(booted.shell, windowEvents.notify).then((created) => {
         mainWindow = created
       })
     }
@@ -206,6 +224,7 @@ function applySecurityPolicies(source: RendererSource): void {
         },
       })
     })
+    serveEngineToDevServer(source.url)
     logger.info(`renderer source: dev server at ${source.url}, dev CSP via onHeadersReceived`)
   } else {
     serveRendererFromScheme()
@@ -218,27 +237,66 @@ function applySecurityPolicies(source: RendererSource): void {
   })
 }
 
-function serveRendererFromScheme(): void {
-  protocol.handle(
-    RENDERER_SCHEME,
-    createRendererProtocolHandler({
-      // The same base directory `window.loadFile(join(__dirname, '../renderer/index.html'))` used:
-      // main runs as `out/main/index.js` and the renderer bundle sits beside it in `out/renderer/`.
-      // electron-builder packs `out/` into `app.asar` unchanged, so the relative step holds inside
-      // the archive too - and `fs.readFile` reads asar paths transparently.
-      root: join(__dirname, '../renderer'),
-      csp: PRODUCTION_CSP,
+/**
+ * Dev-server mode only: main answers the engine and engine-data routes for the dev origin, so the
+ * integrated player works under `npm run dev`; every other request goes to the network untouched.
+ */
+function serveEngineToDevServer(devServerUrl: string): void {
+  const answer = rendererRequestHandler(DEV_CSP)
+  protocol.handle('http', (request) => {
+    const engineUrl = devEngineRequestUrl(request.url, devServerUrl)
+    return engineUrl !== null
+      ? answer(new Request(engineUrl))
+      : net.fetch(request, { bypassCustomProtocolHandlers: true })
+  })
+}
+
+function rendererRequestHandler(csp: string): (request: Request) => Promise<Response> {
+  return createRendererProtocolHandler({
+    // The same base directory `window.loadFile(join(__dirname, '../renderer/index.html'))` used:
+    // main runs as `out/main/index.js` and the renderer bundle sits beside it in `out/renderer/`.
+    // electron-builder packs `out/` into `app.asar` unchanged, so the relative step holds inside
+    // the archive too - and `fs.readFile` reads asar paths transparently.
+    root: join(__dirname, '../renderer'),
+    csp,
+    readFile: (path) => readFile(path),
+    // Story 084: cached slide images are served from their own root under `userData`, on the
+    // same origin as the document (a second host would be a second origin and `img-src 'self'`
+    // would need widening). The directory need not exist yet - it is created when the first
+    // image is fetched, and until then every request here is simply a 404.
+    newsImages: {
+      root: getNewsImagesCacheDir(app.getPath('userData')),
       readFile: (path) => readFile(path),
-      // Story 084: cached slide images are served from their own root under `userData`, on the
-      // same origin as the document (a second host would be a second origin and `img-src 'self'`
-      // would need widening). The directory need not exist yet - it is created when the first
-      // image is fetched, and until then every request here is simply a 404.
-      newsImages: {
-        root: getNewsImagesCacheDir(app.getPath('userData')),
-        readFile: (path) => readFile(path),
-      },
-    }),
-  )
+    },
+    // Engine artefacts ship under resources/engine. Nothing is read at boot; a
+    // missing file is only noticed (and logged once) on the first request for it (story 288).
+    engine: (() => {
+      const engineRoot = resolveEngineRoot(
+        resolveUiHarness(process.env),
+        resolveResourcePath(
+          { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
+          'engine',
+        ),
+        engineDebugRequested(process.env, app.isPackaged),
+      )
+      if (engineDebugRequested(process.env, app.isPackaged)) {
+        logger.info(`engine debug build requested: serving ${engineRoot}`)
+      }
+      return {
+        root: engineRoot,
+        readFile: (path: string) => readFile(path),
+        onMissing: () => logger.warn(`engine artifacts missing: ${engineRoot}`),
+      }
+    })(),
+    // The handler is registered before the context exists, so the port is read late.
+    engineData: {
+      resolve: (token, index) => context?.engineData.resolve(token, index) ?? Promise.resolve(null),
+    },
+  })
+}
+
+function serveRendererFromScheme(): void {
+  protocol.handle(RENDERER_SCHEME, rendererRequestHandler(PRODUCTION_CSP))
 
   // `protocol.handle` throws on a duplicate registration but says nothing about a scheme that was
   // never privileged, and this story exists because a security guardrail failed open quietly once

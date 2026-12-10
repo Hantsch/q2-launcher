@@ -15,6 +15,7 @@ function header(overrides: Partial<Dm2Header> = {}): Dm2Header {
     levelName: 'The Edge',
     map: 'q2dm1',
     pov: 'Ranger',
+    playernum: 0,
     players: ['Ranger', 'Reaper'],
     largestBlockBytes: 100,
     bytesConsumed: 100,

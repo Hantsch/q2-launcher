@@ -1,17 +1,7 @@
-import {
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import type { FolderRef } from '@shared/replays/demo-folders'
 import type { Outcome } from '@shared/types/common'
 import { canLinkDirectories, rescan, scanExtraFolders } from '../../../test-support/replays-scan'
@@ -27,14 +17,13 @@ let root: string
 let dir: string
 
 beforeEach(async () => {
-  // Canonical: scan ids hash the realpath, and a Windows runner's tmpdir() is an 8.3 short path.
-  root = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-replays-move-')))
+  root = await makeTempDir('q2-launcher-replays-move-')
   dir = join(root, 'demos')
   await mkdir(dir, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 const realFs: RelocateFs = {

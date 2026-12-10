@@ -1,0 +1,33 @@
+{
+  "size": {
+    "wasmGzipBytes": {
+      "max": 600000,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: 413237 bytes gzip + 25 %, rounded up to 0.1 MB"
+    }
+  },
+  "time": {
+    "startupMs": {
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
+    },
+    "firstFrameMs": {
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
+    },
+    "meanFrameMs": {
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
+    },
+    "step1080pMs": {
+      "maxFactor": 1.25,
+      "origin": "npm run engine:budget -- --pin, 2026-12-03: baseline x 1.25"
+    }
+  },
+  "reference": {
+    "step1080pMs": 0.25,
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+    "gpu": "NVIDIA GeForce RTX 4080",
+    "date": "2026-12-03",
+    "origin": "npm run engine:budget -- --renderer=gpu --reference"
+  }
+}

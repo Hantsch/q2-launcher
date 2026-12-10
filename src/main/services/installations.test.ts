@@ -1,9 +1,10 @@
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { engineLabel, fail, ok, type Installation, type InstallationSource } from '@shared/types'
-import { InstallationsService } from './installations'
+import type { InstallationsService } from './installations'
+import { makeInstallationsService } from '../../test-support/installations'
+import { installTempDir } from '../../test-support/temp-dir'
 import { deleteInstallationFolder } from './installation-removal'
 import { inspectInstallation } from './inspector'
 import { StateStore } from './state'
@@ -47,6 +48,7 @@ const deleteInstallationFolderMock = vi.mocked(deleteInstallationFolder)
  * mock (unlike `installation-icons.test.ts`): it only touches the filesystem and `StateStore`.
  */
 
+const tempDir = installTempDir('q2-launcher-installations-')
 let dir: string
 let userData: string
 let home: string
@@ -57,11 +59,7 @@ let removedIds: string[]
 let runningOverride: ((id: string) => boolean) | undefined
 
 beforeEach(async () => {
-  // `realpath` on purpose: the services under test canonicalize the paths they are handed, while
-  // these fixtures inject `rootPath` into the state directly, uncanonicalized. On a CI Windows
-  // runner `tmpdir()` is an 8.3 short path (`C:\Users\RUNNER~1\...`) that canonicalizing expands,
-  // so a fixture path would never compare equal to the canonicalized one.
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-installations-')))
+  dir = tempDir()
   userData = join(dir, 'userData')
   home = join(dir, 'home')
   await mkdir(userData, { recursive: true })
@@ -75,10 +73,8 @@ beforeEach(async () => {
   deleteInstallationFolderMock.mockReset()
   inspectInstallationMock.mockClear()
 
-  installations = new InstallationsService({
+  installations = makeInstallationsService({
     state,
-    onChange: () => {},
-    onSettingsChange: () => {},
     onRemoved: async (id) => {
       removedIds.push(id)
     },
@@ -92,7 +88,6 @@ afterEach(async () => {
   // The store writes `state.json` debounced; letting it finish before the temp dir goes away
   // keeps a late flush from failing against a deleted directory.
   await state.settle()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 const INSTALLATION_ID = 'fixture-install'
@@ -258,7 +253,7 @@ describe('setEngineState', () => {
   })
 })
 
-describe('setModuleData (story 190 D2)', () => {
+describe('setModuleData', () => {
   it('setModuleData persists under its module key only', () => {
     state.setInstallations([installation({ moduleData: { downloads: { version: '2.34' } } })])
 
@@ -276,7 +271,7 @@ describe('setModuleData (story 190 D2)', () => {
   })
 })
 
-describe('AC4: a playable verdict clears the last failure, an invalid one keeps it', () => {
+describe('a playable verdict clears the last failure, an invalid one keeps it', () => {
   it('clears lastFailure once validate() sees a playable verdict', async () => {
     const rootPath = join(dir, 'playable')
     await writePlayableRoot(rootPath)
@@ -378,7 +373,7 @@ describe('findByRootPath', () => {
   })
 })
 
-describe('recordedEngineKind (story 093 finding fix, AC1)', () => {
+describe('recordedEngineKind', () => {
   it('addExisting() records the freshly-inspected engine at creation time', async () => {
     const rootPath = join(dir, 'existing')
     await writePlayableRoot(rootPath)
@@ -585,10 +580,9 @@ describe('patch', () => {
       installation({ writeDirPath: join(dir, 'write'), steamAppId: '2320', favorite: true }),
     ])
     const changes: string[][] = []
-    const observed = new InstallationsService({
+    const observed = makeInstallationsService({
       state,
       onChange: (list) => changes.push(list.map((i) => i.name)),
-      onSettingsChange: () => {},
     })
 
     const result = observed.patch(INSTALLATION_ID, { name: 'Renamed', writeDirPath: undefined })
@@ -614,7 +608,7 @@ describe('patch', () => {
   })
 })
 
-describe('remove({ deleteFromDisk: true }) (story 094 D2)', () => {
+describe('remove({ deleteFromDisk: true })', () => {
   const STORE_SOURCES: InstallationSource[] = ['steam', 'gog', 'epic', 'bethesda']
 
   it.each(STORE_SOURCES)(
@@ -675,12 +669,12 @@ describe('remove({ deleteFromDisk: true }) (story 094 D2)', () => {
     })
   })
 
-  it('review fix: refuses removal from disk when userDataDir/homeDir were never supplied, without touching the disk deleter', async () => {
-    const misconfigured = new InstallationsService({
+  it('review fix: refuses removal from disk when userDataDir/homeDir are blank, without touching the disk deleter', async () => {
+    const misconfigured = makeInstallationsService({
       state,
-      onChange: () => {},
-      onSettingsChange: () => {},
-      // Deliberately omitting userDataDir/homeDir - the fail-open default this guards against.
+      // Blank anchors - the fail-open configuration this guards against.
+      userDataDir: '',
+      homeDir: '',
     })
     state.setInstallations([installation()])
 
@@ -797,11 +791,7 @@ describe('an installation with several engines', () => {
     await state.settle()
     const reloaded = new StateStore(join(userData, 'state.json'), { migrations: 'none' })
     await reloaded.load()
-    const restarted = new InstallationsService({
-      state: reloaded,
-      onChange: () => {},
-      onSettingsChange: () => {},
-    })
+    const restarted = makeInstallationsService({ state: reloaded })
     await restarted.validateAll()
     expect(restarted.find(INSTALLATION_ID)?.engineKind).toBe('q2pro')
     expect(restarted.find(INSTALLATION_ID)?.executablePath).toBe(join(rootPath, client('q2pro')))

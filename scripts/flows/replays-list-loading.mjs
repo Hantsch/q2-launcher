@@ -20,10 +20,11 @@ import {
   writeReplaysListLoadingFixture,
 } from '../lib/fixture.mjs'
 import { openFolder, showAllInstallations } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'replays-list-loading'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCANNED_TOTAL = REPLAYS_FIXTURE_SCANNED_TOTAL
 /** Long enough for a fresh profile switch/re-render... - mirrors this file's own scan-hold value,
  * see `setup()` below. Left generous (hold + 8s) so the incremental scan itself has room to finish

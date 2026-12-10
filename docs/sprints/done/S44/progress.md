@@ -1,0 +1,124 @@
+- 2026-12-04 08:59:10 · refine · 316 317 319 318 328 · started
+- 2026-12-04 09:06:37 · 316 · build · started
+- 2026-12-04 09:07 · 316 · D1 engine provenance + assert · started
+- 2026-12-04 09:12 · 316 · D1 engine provenance + assert · done
+- 2026-12-04 09:12 · 316 · D2 packaged-engine flow · started
+- 2026-12-04 09:12 · 316 · D3 source tarball · started
+- 2026-12-04 09:17 · 316 · D2 packaged-engine flow · done
+- 2026-12-04 09:18 · 316 · D3 source tarball · done
+- 2026-12-04 09:19 · 316 · D4 build-engine job · started
+- 2026-12-04 09:40 · 316 · D4 build-engine job · done
+- 2026-12-04 09:40 · 316 · D5 verify:release engine steps · started
+- 2026-12-04 09:41 · 316 · D5 verify:release engine steps · done
+- 2026-12-04 09:41 · 316 · D6 docs lanes changelog · started
+- 2026-12-04 09:42 · 316 · D6 docs lanes changelog · done
+- 2026-12-04 09:42 · 316 · verify · started
+- 2026-12-04 09:48 · 316 · verify · blocked: test-kit.test.mjs temp dirs, declared-imports.test.mjs tar
+- 2026-12-04 09:48 · 316 · fix verify reds · started
+- 2026-12-04 09:49 · 316 · fix verify reds · done
+- 2026-12-04 09:49 · 316 · verify · done
+- 2026-12-04 09:49 · 316 · review 1 · started
+- 2026-12-04 09:52 · 316 · review 1 · done
+- 2026-12-04 09:52 · 316 · review 1 fixes · started
+- 2026-12-04 09:53 · 316 · review 1 fixes · done
+- 2026-12-04 09:53 · 316 · story · done
+- 2026-12-04 09:54:05 · 317 · build · started
+- 2026-12-04 09:54:25 · 317 · D1 manifest and filter test · started
+- 2026-12-04 09:55:48 · 317 · D1 manifest and filter test · done
+- 2026-12-04 09:55:48 · 317 · D2 engine licence text · started
+- 2026-12-04 09:58:30 · 317 · D2 engine licence text · done
+- 2026-12-04 09:58:30 · 317 · D3 IPC licences · started
+- 2026-12-04 10:00:07 · 317 · D3 IPC licences · done
+- 2026-12-04 10:00:07 · 317 · D4 About third-party section · started
+- 2026-12-04 10:02:33 · 317 · D4 About third-party section · done
+- 2026-12-04 10:02:33 · 317 · D5 flow about-third-party · started
+- 2026-12-04 10:02:33 · 317 · D6 licensing doc · started
+- 2026-12-04 10:03:55 · 317 · D6 licensing doc · done
+- 2026-12-04 10:04:01 · 317 · D5 flow about-third-party · done
+- 2026-12-04 10:04:12 · 317 · verify · started
+- 2026-12-04 10:14:25 · 317 · verify · done
+- 2026-12-04 10:14:25 · 317 · review 1 · started
+- 2026-12-04 10:16:03 · 317 · review 1 · done
+- 2026-12-04 10:16:17 · 317 · story · done
+- 2026-12-04 10:16:32 · 319 · build · started
+- 2026-12-04 10:16:56 · 319 · D1 engine MVD bridge · started
+- 2026-12-04 10:23 · 319 · D1 engine MVD bridge · done
+- 2026-12-04 10:23 · 319 · D2 player contract · started
+- 2026-12-04 10:24 · 319 · D2 player contract · done
+- 2026-12-04 10:24 · 319 · D3 integrated player v2 · started
+- 2026-12-04 10:31 · 319 · D3 integrated player v2 · done
+- 2026-12-04 10:31 · 319 · D4 eligibility · started
+- 2026-12-04 10:31 · 319 · D6 two-player mvd2 demo · started
+- 2026-12-04 10:33 · 319 · D4 eligibility · done
+- 2026-12-04 10:34 · 319 · D5 PovMenu · started
+- 2026-12-04 10:36 · 319 · D5 PovMenu · done
+- 2026-12-04 10:38 · 319 · D6 two-player mvd2 demo · done
+- 2026-12-04 10:38 · 319 · D7 engine lane mvd2 case · started
+- 2026-12-04 10:38 · 319 · D8 flows and docs · started
+- 2026-12-04 10:42 · 319 · D8 flows and docs · done
+- 2026-12-04 10:44 · 319 · D7 engine lane mvd2 case · done
+- 2026-12-04 10:44 · 319 · verify · started
+- 2026-12-04 10:55 · 319 · verify · done
+- 2026-12-04 10:57 · 319 · review 1 · started
+- 2026-12-04 11:03 · 319 · review 1 · done
+- 2026-12-04 11:03 · 319 · story · done
+- 2026-12-04 11:05:52 · 318 · build · started
+- 2026-12-04 11:06 · 318 · D1 unavailable hint Linux prefix · started
+- 2026-12-04 11:08 · 318 · D1 unavailable hint Linux prefix · done
+- 2026-12-04 11:08 · 318 · D2 linux encoder tiers · started
+- 2026-12-04 11:08 · 318 · D2 linux encoder tiers · done
+- 2026-12-04 11:08 · 318 · D3 flow register pin · started
+- 2026-12-04 11:09 · 318 · D3 flow register pin · done
+- 2026-12-04 11:09 · 318 · D4 docs · started
+- 2026-12-04 11:10 · 318 · D4 docs · done
+- 2026-12-04 11:10 · 318 · D5 linux parity run · started
+- 2026-12-04 12:13 · 318 · D5 diagnostic act run on 3 red flows · started
+- 2026-12-04 12:21 · 318 · D5 linux parity run · done
+- 2026-12-04 12:21 · 318 · verify · started
+- 2026-12-04 12:28 · 318 · verify · done
+- 2026-12-04 12:28 · 318 · review 1 · started
+- 2026-12-04 12:31 · 318 · review 1 · done
+- 2026-12-04 12:31 · 318 · story · done
+- 2026-12-04 12:32:08 · 328 · build · started
+- 2026-12-04 12:32 · 328 · D1 assembler Linux Q2PRO layout · started
+- 2026-12-04 12:37 · 328 · D1 assembler Linux Q2PRO layout · done
+- 2026-12-04 12:37 · 328 · D2 Linux fixture package + engine markers · started
+- 2026-12-04 12:38 · 328 · D2 Linux fixture package + engine markers · done
+- 2026-12-04 12:38 · 328 · D3 wizard and bootstrap flows · started
+- 2026-12-04 12:38 · 328 · D4 engine-update repair job flows · started
+- 2026-12-04 12:38 · 328 · D5 X11 harness override · started
+- 2026-12-04 12:38 · 328 · D6 replay flows Linux behaviour · started
+- 2026-12-04 12:39 · 328 · D3 wizard and bootstrap flows · done
+- 2026-12-04 12:39 · 328 · D5 X11 harness override · done
+- 2026-12-04 12:39 · 328 · D6 replay flows Linux behaviour · done
+- 2026-12-04 12:41 · 328 · D4 engine-update repair job flows · done
+- 2026-12-04 12:41 · 328 · D1b job tests platform pin + update-job exec bit · started
+- 2026-12-04 12:43 · 328 · D1b job tests platform pin + update-job exec bit · done
+- 2026-12-04 12:43 · 328 · D7 linux act run (flows job) · started
+- 2026-12-04 12:44 · 328 · verify · started
+- 2026-12-04 12:48 · 328 · verify · steps 1-4 green, e2e rerun in background
+- 2026-12-04 12:48 · 328 · review 1 · started
+- 2026-12-04 12:50 · 328 · review 1 · done
+- 2026-12-04 13:21 · 328 · D7 linux act run (flows job) · done: red, 3 shards
+- 2026-12-04 13:21 · 328 · D7 fix round 1 (linux red flows) · started
+- 2026-12-04 13:28 · 328 · D7 fix round 1 (linux red flows) · done
+- 2026-12-04 13:28 · 328 · D7 linux act run 2 (shards 1,3,5) · started
+- 2026-12-04 13:28 · 328 · verify · windows e2e rerun (affected, 2 slices) started
+- 2026-12-04 13:48 · 328 · D7 linux act run 2 (shards 1,3,5) · done: repair, footer-map, replays-stage, replays-integrated-canvas red
+- 2026-12-04 13:48 · 328 · D7 fix round 2 (repair + 3 non-story linux flows) · started
+- 2026-12-04 13:56 · 328 · D7 fix round 2 (repair + 3 non-story linux flows) · done
+- 2026-12-04 13:56 · 328 · D7 linux act run 3 (shard 5) · started
+- 2026-12-04 14:11 · 328 · verify · windows reds mods-*/replays-export-audio/servers-detail also red at bare HEAD (pre-sprint-story regression); jobs-installation-busy among them
+- 2026-12-04 14:11 · 328 · D7 linux act run 3 (shard 5) · done: repair still red
+- 2026-12-04 14:13 · 328 · D7 repair fix (schema recordedEngineKind) · done
+- 2026-12-04 14:17 · 328 · verify · earlier windows reds were a plain 'npm run build' (no dev modules); flows need build:dev; rerunning
+- 2026-12-04 14:17 · 328 · D7 linux act run 4 (shard 5, repair fix) · started
+- 2026-12-04 14:18 · 328 · verify · windows e2e on build:dev started
+- 2026-12-04 14:34 · 328 · D7 linux act run 4 (shard 5, repair fix) · done: shard 5 33/33 green
+- 2026-12-04 14:58 · 328 · verify · windows e2e clean single run (20 flows + 2) started (earlier two runs overlapped)
+- 2026-12-04 15:06 · 328 · verify · windows 22/22 green on build:dev; final typecheck/lint/unit running
+- 2026-12-04 15:09 · 328 · story · done
+- 2026-12-04 15:11:16 · gate · short suites · started
+- 2026-12-04 15:18:53 · gate · e2e-all · started
+- 2026-12-04 15:49:02 · gate · verify-linux · started
+- 2026-12-04 16:45:09 · gate · verify-linux · done: YELLOW

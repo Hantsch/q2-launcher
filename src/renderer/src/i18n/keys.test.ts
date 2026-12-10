@@ -71,6 +71,10 @@ export const DYNAMIC_KEY_PREFIXES: readonly string[] = [
   'replays.timeline.waiting.',
   // t(`replays.format.${format}`) in src/renderer/src/modules/replays/row-format.ts
   'replays.format.',
+  // t(`replays.export.range.${kind}`) in src/renderer/src/modules/replays/export/ExportDialog.tsx
+  'replays.export.range.',
+  // t(`replays.export.audioEncoder.${progress.audioEncoder}`) in src/renderer/src/modules/replays/export/ExportDialog.tsx
+  'replays.export.audioEncoder.',
 
   // t(`bootstrapWizard.step.${step}`) in src/renderer/src/modules/downloads/bootstrap/BootstrapWizard.tsx
   'bootstrapWizard.step.',
@@ -116,6 +120,9 @@ export const DYNAMIC_KEY_PREFIXES: readonly string[] = [
   'config.save.changes.kind.',
   // t(`config.save.changes.field.${detail.field}`) in src/renderer/src/modules/config/components/ProfileChangeList.tsx
   'config.save.changes.field.',
+  // t(`replays.export.hud.${hud}`) and t(`replays.export.quality.${preset}`) in src/renderer/src/modules/replays/export/ExportOptionsFields.tsx
+  'replays.export.hud.',
+  'replays.export.quality.',
 ]
 
 /**
@@ -128,6 +135,8 @@ export const DUPLICATE_EXCEPTIONS: Record<string, string> = {
   Scan: 'A section heading in the servers settings versus the button that starts a cleanup scan.',
   'Server list':
     'A section heading in the servers settings versus the servers view tab that shows the list.',
+  'Check again':
+    'Three unrelated actions: re-validating an installation, applying a fix, re-checking the mods list.',
   Reset: 'A column header in the controls grid versus a name-template action button.',
   'Import from files':
     'A source choice in the config profile dialog versus the import dialog title.',
@@ -166,6 +175,8 @@ export const DUPLICATE_EXCEPTIONS: Record<string, string> = {
     'The same words as a dialog title and as its submit button, which are different roles.',
   'Create alias':
     'The same words as a dialog title and as its submit button, which are different roles.',
+  Crosshair:
+    'The HUD menu item of the demo timeline versus the controls settings label of the crosshair cvar.',
   Total: 'A caption of the demo stats totals versus the playtime tile status on the dashboard.',
 }
 

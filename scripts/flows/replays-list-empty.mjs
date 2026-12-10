@@ -11,10 +11,11 @@
 //   replays-list-empty             ReplaysListStatus.tsx - the empty state
 //   replays-list-empty-settings    ReplaysListStatus.tsx - its "open source settings" button
 //   settings-section-replays       SettingsView.tsx - the shell's own Panel wrapper
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'empty'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function replaysListEmpty({ page, shot, step }) {
   step('opening the Demos view with nothing to scan shows the empty state')

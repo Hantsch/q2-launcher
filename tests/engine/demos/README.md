@@ -1,0 +1,85 @@
+# Engine test demos
+
+Real demos recorded with native Q2PRO on the shareware data, so engine tests play back a genuine
+recording rather than one synthesized by a writer under test.
+
+| File                       | What it is                                                    |
+| -------------------------- | ------------------------------------------------------------- |
+| `move-fire.dm2`            | The recording, as Q2PRO wrote it.                             |
+| `move-fire.dm2.gz`         | The same bytes, `gzip -9 -n`; gunzips to `move-fire.dm2`.     |
+| `record-move-fire.cfg`     | The script that drove the recording.                          |
+| `two-players.mvd2`         | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.    |
+| `record-two-players-*.cfg` | `server`, `mover` and `idle`: the scripts that drove it.      |
+| `test-demos.test.ts`       | Reads every demo's header and checks the length (`npm test`). |
+
+`pause-section.dm2` is not recorded yet.
+
+## move-fire.dm2
+
+- Map `demo1` ("Outer Base"), game dir `baseq2`, protocol 34 (Q2PRO's default `record`, no `-e`).
+  The shareware `pak0.pak` ships the first unit as `demo1`–`demo3`; there is no `base1` in it.
+- Length: 295 demo frames at 10 Hz = 29.5 s.
+- Fire (`+attack`) windows, in demo frames, each approximate ±2 frames:
+  - 50–70 (standing, after walking forward)
+  - 85–110 (walking forward)
+  - 130–145 (after turning left)
+  - 175–195 (turning right)
+- Between them the player walks (`+forward`) and turns (`+left`, `+right`); the last ~10 s are idle.
+
+## two-players.mvd2
+
+- MVD2 (Q2PRO's multi-view demo, protocol 37, version 2010), map `demo1`, game dir `baseq2`,
+  deathmatch 1. About 300 frames at 10 Hz = 30 s, 17.9 KB, stored plain (not gzipped).
+- Two players, client numbers as in the configstrings (`CS_PLAYERSKINS` + n):
+  - client 0: `RecMover` — walks, turns and fires (the same pattern as `move-fire`).
+  - client 1: `RecIdle` — stands still.
+- The server runs a dedicated MVD recorder, so there is no in-game local player; the demo's own
+  spectator slot is the MVD dummy (`clientNum -1`).
+
+### How it was recorded
+
+Same native Q2PRO, `basedir`, `libdir` and scratch `homedir` as above (one scratch home per
+process, the three `record-two-players-*.cfg` copied into each `baseq2\`). `dedicated` can only be
+set on the command line. Start the server, then RecMover about 6 s later (so it takes slot 0), then
+RecIdle 2 s after that:
+
+```sh
+COMMON='+set basedir C:/Users/<you>/AppData/Local/q2l-engine-test +set libdir C:/Games/Q2Pro +set game ""'
+q2pro.exe $COMMON +set dedicated 1 +set homedir <tmp>/home  +exec record-two-players-server.cfg
+q2pro.exe $COMMON +set homedir <tmp>/home2 +exec record-two-players-mover.cfg
+q2pro.exe $COMMON +set homedir <tmp>/home3 +exec record-two-players-idle.cfg
+```
+
+The server cfg sets `deathmatch 1`, `sv_mvd_enable 1`, loads `demo1`, waits 10 s, runs
+`mvdrecord two-players`, waits 30 s, `mvdstop` and `quit`. The two client processes never quit
+themselves; kill them once the server has exited. The demo was copied unchanged from
+`<tmp>\home\baseq2\demos\two-players.mvd2`.
+
+## Data
+
+The game data is the shareware `pak0.pak` that `npm run engine:data` puts into the local cache
+(`%LOCALAPPDATA%\q2l-engine-test\baseq2\pak0.pak`). No game data is committed; only the recorded
+demo is. Only the game library came from the native Q2PRO install (`libdir`), never its paks.
+
+## How it was recorded
+
+Q2PRO r3834~601a8df8 (Windows x86_64). `record-move-fire.cfg` was copied into a scratch home dir
+`<tmp>\home\baseq2\` (so `exec` finds it and no retail `autoexec.cfg`/config is read), then:
+
+```sh
+q2pro.exe +set basedir C:/Users/<you>/AppData/Local/q2l-engine-test \
+  +set homedir <tmp>/home +set libdir C:/Games/Q2Pro +set game "" \
+  +set logfile_flush 1 +set logfile_prefix "[%H:%M:%S] " +set logfile 1 \
+  +path +map demo1 +exec record-move-fire.cfg
+```
+
+The cfg pins `cl_async 0` / `cl_maxfps 60`, so its `wait N` counts are wall-clock time, waits for
+the level, records, then `stop` and `quit` — Q2PRO ends itself, which also flushes its buffered
+log. Synthetic keystrokes never reach Q2PRO, so all input is scripted in the cfg. Q2PRO wrote the
+demo to `<tmp>\home\baseq2\demos\move-fire.dm2`; it was copied here unchanged.
+
+## Manual check
+
+Watch it once in native Q2PRO with the same data: copy `move-fire.dm2` into
+`<tmp>\home\baseq2\demos\`, start Q2PRO with the `basedir`/`homedir`/`libdir` above and run
+`demo move-fire`. Expect walking, turning and blaster fire in the windows above.

@@ -133,7 +133,8 @@ export function WatchlistRow({
               value={editMode}
               onChange={(event) => setEditMode(event.target.value as WatchlistMatchMode)}
               options={modeOptions}
-              className="h-7 w-28 text-xs"
+              size="sm"
+              className="w-28"
               data-testid={`servers-watchlist-edit-mode-${entry.id}`}
             />
             <Button

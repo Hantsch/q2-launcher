@@ -1,0 +1,30 @@
+------- FS_Init -------
+Current search path:
+/q2home/baseq2
+/q2/baseq2/pak2.pak (2 files)
+/q2/baseq2/pak1.pak (279 files)
+/q2/baseq2/pak0.pak (3307 files)
+/q2/baseq2
+3588 files in PAK files
+-----------------------
+Execing default.cfg
+------- R_Init -------
+Using video driver: emscripten
+Using GLSL rendering backend.
+----------------------
+Sound initialization disabled.
+====== Q2PRO initialized ======
+
+q2pro r1~3139866, Oct  3 2026
+https://github.com/MashedD/q2pro
+
+No active channels.
+[dem0] -=- Reading from demos/PFAU_20221127-053327_q2dm1.mvd2
+[dem0] -=- Loading maps/q2dm1.bsp...
+q2l: NET_Config(NET_SERVER) stubbed, loopback only
+----- MVD_GameInit -----
+
+Requesting connection... 1
+Connected to loopback (protocol 36).
+The Edge
+[MVD] Player entered the channel

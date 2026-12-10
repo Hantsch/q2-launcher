@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { installTempDir } from '../../../test-support/temp-dir'
 import type { ModInstallRecord } from '@shared/modules/mods'
 import { ok, type Installation } from '@shared/types'
 import { makeJobRunner, type JobRunnerHarness } from '../../../test-support/job-runner'
@@ -125,14 +125,12 @@ async function seed(files: Record<string, string>): Promise<void> {
   }
 }
 
+const rootDir = installTempDir('q2l-remove-job-')
 const FILES = { 'pak0.pak': 'aaa', 'maps/x.bsp': 'bbb' }
 
 beforeEach(async () => {
   forced.failPath = undefined
-  root = await mkdtemp(join(tmpdir(), 'q2l-remove-job-'))
-})
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true })
+  root = rootDir()
 })
 
 describe('startModRemove', () => {

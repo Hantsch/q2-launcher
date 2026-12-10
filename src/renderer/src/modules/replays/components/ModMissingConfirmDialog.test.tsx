@@ -12,7 +12,7 @@ beforeAll(async () => {
 })
 afterEach(cleanup)
 
-describe('ModMissingConfirmDialog (story 180 D3)', () => {
+describe('ModMissingConfirmDialog', () => {
   it('names the mod and offers Cancel and Play anyway', () => {
     const onCancel = vi.fn()
     const onConfirm = vi.fn()
@@ -23,5 +23,17 @@ describe('ModMissingConfirmDialog (story 180 D3)', () => {
     expect(onConfirm).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('replays-mod-missing-confirm'))
     expect(onConfirm).toHaveBeenCalledWith(false)
+  })
+
+  it('an error is shown as an alert', () => {
+    render(
+      createElement(ModMissingConfirmDialog, {
+        gameDir: 'opentdm',
+        error: 'Could not remember this mod.',
+        onCancel: vi.fn(),
+        onConfirm: vi.fn(),
+      }),
+    )
+    expect(screen.getByRole('alert').textContent).toBe('Could not remember this mod.')
   })
 })

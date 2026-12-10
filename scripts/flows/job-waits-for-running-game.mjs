@@ -61,12 +61,13 @@ import {
   writeBootstrapStoreSources,
   writePopulatedFixture,
 } from '../lib/fixture.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** Mirrors `retail-upgrade.mjs`'s own budget for the same real copy+promote job. */
 const JOB_TIMEOUT_MS = 60_000
 
-/** Mirrors `src/renderer/src/i18n/locales/en.json`'s `installation.action.importRetail`. */
+/** The English text of `installation.action.importRetail` in `src/renderer/src/i18n/locales/en.shell.json`. */
 const IMPORT_RETAIL_LABEL = 'Import retail data…'
 
 /** A staging directory this job would leave behind mid-copy (`upgrade-job.ts`'s

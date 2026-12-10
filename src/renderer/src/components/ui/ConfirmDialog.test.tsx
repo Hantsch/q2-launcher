@@ -31,6 +31,26 @@ function renderDialog(busy = false) {
 }
 
 describe('ConfirmDialog', () => {
+  it('a danger confirm opens with focus on Cancel', () => {
+    renderDialog()
+    expect(document.activeElement).toBe(screen.getByTestId('cancel'))
+  })
+
+  it('a primary confirm keeps focus on the first body control', () => {
+    render(
+      <ConfirmDialog
+        title="Rename it"
+        body={<input aria-label="name" />}
+        confirmLabel="Rename"
+        tone="primary"
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+        testIds={{ confirm: 'confirm', cancel: 'cancel' }}
+      />,
+    )
+    expect(document.activeElement).toBe(screen.getByLabelText('name'))
+  })
+
   it('confirm and cancel call their own callbacks', () => {
     const { onConfirm, onClose } = renderDialog()
     expect(screen.getByText('Really?')).toBeTruthy()

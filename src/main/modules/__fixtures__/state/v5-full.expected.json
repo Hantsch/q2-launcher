@@ -286,6 +286,21 @@
       ]
     },
     "listSort": null,
-    "demoVolume": null
+    "demoVolume": null,
+    "playbackMode": "engine",
+    "hudOptions": {
+      "engine": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":true,"showPause":true},
+      "integrated": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":false,"showPause":false}
+    },
+    "exportOptions": {
+      "resolution": "1080p",
+      "fps": 30,
+      "aspect": "16:9",
+      "hud": "asPlayback",
+      "audio": true,
+      "preset": "standard",
+      "speed": 1,
+      "nameTemplate": "{demo}_{from}-{to}"
+    }
   }
 }

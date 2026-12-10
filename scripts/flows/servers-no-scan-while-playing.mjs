@@ -81,10 +81,11 @@ import {
 } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
 import { simulateLaunch } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-no-scan-while-playing'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The seeded scan settings' own budget: `timeoutMs: 500`/`retries: 0` (dead target settles in
  * well under a second) - this is generous headroom around that, mirroring
  * `servers-scan-settings.mjs`'s `SCAN_SETTLE_TIMEOUT_MS`. */

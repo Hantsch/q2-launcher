@@ -1,6 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { REPLAYS_HANDLERS } from '@shared/modules/replays'
@@ -10,6 +8,7 @@ import { StateStore } from '../../services/state'
 import { MainModuleRegistry } from '../registry'
 import { replaysModule } from './index'
 import { replaysState } from './persisted'
+import { installTempDir, makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 144 D3 made module setup construct a `ReplaysIndexCache`, which resolves its file path
@@ -32,17 +31,18 @@ type NameTemplatesOutcome =
   | { ok: true; value: NameTemplatesView }
   | { ok: false; error: { key: string; params?: Record<string, unknown> } }
 
-describe('replays module nameTemplates.* handlers (story 140 D2)', () => {
+describe('replays module nameTemplates.* handlers', () => {
   let filePath: string
   let state: StateStore
   let registry: MainModuleRegistry
   let userDataDirPath: string
+  const stateDir = installTempDir('q2-launcher-name-templates-state-')
 
   beforeEach(async () => {
-    filePath = join(tmpdir(), `q2-launcher-state-name-templates-${randomUUID()}.json`)
+    filePath = join(stateDir(), `state-${randomUUID()}.json`)
     state = new StateStore(filePath, { migrations: 'none' })
     await state.load()
-    userDataDirPath = await mkdtemp(join(tmpdir(), 'q2-launcher-name-templates-userdata-'))
+    userDataDirPath = await makeTempDir('q2-launcher-name-templates-userdata-')
     userDataBox.current = userDataDirPath
     registry = new MainModuleRegistry()
     await registry.register(replaysModule, fakeAppContext({ state }))
@@ -50,10 +50,7 @@ describe('replays module nameTemplates.* handlers (story 140 D2)', () => {
 
   afterEach(async () => {
     await state.settle()
-    await rm(filePath, { force: true })
-    await rm(`${filePath}.tmp`, { force: true })
-    await rm(`${filePath}.bak`, { force: true })
-    await rm(userDataDirPath, { recursive: true, force: true })
+    await removeTempDir(userDataDirPath)
   })
 
   /** The registry passes each handler's own `Outcome<T>` through unchanged. */

@@ -1,12 +1,16 @@
 {
-  "ai-scrum-version": "4.7.0",
+  "ai-scrum-version": "4.13.0",
   "files": {
-    ".claude/commands/build.md": "0f1e275211831eb110a0515b2aa467c550004e2e",
-    ".claude/commands/concept.md": "54571057ba8996e883623291c24fa82c2bd46221",
-    ".claude/commands/refine.md": "b0a438128e3381ddf702056b7e14df2d788ec4da",
-    ".claude/commands/roadmap.md": "f4095373d778bc495b1467e43c3374924820653c",
-    ".claude/commands/sprint.md": "7aa415e43be61d057af133a17bec7f03797bb2c6",
-    ".claude/agents/deliverable-hard.md": "eabfbe623dd0c77b40c633cb5a96ef813502d09f",
-    ".claude/agents/story-review-hard.md": "f950a9c60ad614e40659ae4db45d210df309bef2"
+    ".claude/commands/build.md": "2ccdcc97a5193b41f5f3001fe28024825acd59a3",
+    ".claude/commands/concept.md": "a6ad24cd0853f95141ffd24950cc07845d0e66ab",
+    ".claude/commands/design-review.md": "a26132b4ea0cd7c18597234f46984c7967b868bb",
+    ".claude/commands/refine.md": "02d3950a624760340efbd0d819e4b63aff99a4d4",
+    ".claude/commands/release-check.md": "54a76ecf512cfa12d2d8cfda0311b704b2b9ed58",
+    ".claude/commands/roadmap.md": "2669f70ff8e5caeca170b2d2ac2e8a9d377cb2d3",
+    ".claude/commands/sprint.md": "8757ff37d2c919cad73a3824dc6f6f2cae2bf943",
+    ".claude/agents/deliverable-hard.md": "b08b0e77f182ae7e847fcad504a4f67e99e6a639",
+    ".claude/agents/design-reviewer.md": "c18bb61de084aee18147865f0d84a4fe73aaaef7",
+    ".claude/agents/design-system-author.md": "8aa1f5f0d59ec34e344f8ffb4f36ced475f0c742",
+    ".claude/agents/story-review-hard.md": "dc06fda1e1854565cb7ac9618238df5818f2c724"
   }
 }

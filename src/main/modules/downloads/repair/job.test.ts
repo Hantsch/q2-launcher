@@ -1,23 +1,14 @@
 import { existsSync } from 'node:fs'
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  truncate,
-  writeFile,
-} from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readdir, readFile, rm, stat, truncate, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { installTempDir } from '../../../../test-support/temp-dir'
+import { stubPlatform } from '../../../../test-support/platform'
 import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
 import type { ManifestPackage, RepairOfferKind } from '@shared/modules/downloads'
 import type { EngineKind, Installation, Job } from '@shared/types'
-import { InstallationsService } from '../../../services/installations'
+import type { InstallationsService } from '../../../services/installations'
+import { makeInstallationsService } from '../../../../test-support/installations'
 import { inspectInstallation } from '../../../services/inspector'
 import { makeJobRunner } from '../../../../test-support/job-runner'
 import {
@@ -102,20 +93,26 @@ const ARCHIVE_LAYOUTS: Record<string, string[]> = {
   ],
 }
 
+const tempDir = installTempDir('q2-launcher-repair-')
+let restorePlatform: () => void
+
+beforeEach(() => {
+  // The fixtures are the Windows layout and the engine layout follows the host.
+  restorePlatform = stubPlatform('win32')
+})
+
+afterEach(() => restorePlatform())
+
 let dir: string
 let installRoot: string
 let userDataPath: string
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'q2-launcher-repair-')))
+  dir = tempDir()
   installRoot = join(dir, 'Quake II')
   userDataPath = join(dir, 'userData')
   await mkdir(installRoot, { recursive: true })
   await mkdir(userDataPath, { recursive: true })
-})
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 async function writeSized(path: string, bytes: number): Promise<void> {
@@ -215,11 +212,7 @@ async function harness(
   } = {},
 ): Promise<Harness> {
   const validateCalls: string[] = []
-  const service = new InstallationsService({
-    state: fakeState(),
-    onChange: () => {},
-    onSettingsChange: () => {},
-  })
+  const service = makeInstallationsService({ state: fakeState() })
 
   const added = await service.addExisting({
     rootPath: installRoot,

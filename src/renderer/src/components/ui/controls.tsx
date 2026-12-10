@@ -9,14 +9,25 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, FolderOpen } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button } from './Button'
 
 export const FIELD_BASE =
-  'h-9 w-full rounded-sm border border-line-strong bg-void/60 px-2.5 text-sm text-ink ' +
+  'w-full rounded-sm border border-line-strong bg-void/60 text-ink ' +
   'placeholder:text-ink-faint focus:border-flame-600 focus:outline-none ' +
   'transition-colors duration-[--dur-fast] disabled:opacity-50'
+
+export type ControlSize = 'xs' | 'sm' | 'md' | 'lg'
+
+/** Exactly one `h-*` per size: `cn` does not merge, so a second one would lose by stylesheet order. */
+const SIZES: Record<ControlSize, string> = {
+  xs: 'h-6 px-2 text-xs',
+  sm: 'h-7 px-2 text-xs',
+  md: 'h-9 px-2.5 text-sm',
+  lg: 'h-11 px-2.5 text-sm',
+}
 
 /**
  * The id a `Field` minted for the control it wraps.
@@ -69,8 +80,75 @@ export function Field({
   )
 }
 
-export function Input({ className, id, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input id={useControlId(id)} className={cn(FIELD_BASE, className)} {...rest} />
+export function Input({
+  className,
+  id,
+  size = 'md',
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & { size?: ControlSize }) {
+  return (
+    <input id={useControlId(id)} className={cn(FIELD_BASE, SIZES[size], className)} {...rest} />
+  )
+}
+
+/** A bounded number: the native range and a number field that always show the same value. */
+export function Slider({
+  min,
+  max,
+  step,
+  value,
+  onChange,
+  disabled,
+  id,
+  'aria-labelledby': labelledBy,
+  size = 'md',
+  className,
+}: {
+  min: number
+  max: number
+  step?: number
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  id?: string
+  'aria-labelledby'?: string
+  size?: 'sm' | 'md'
+  className?: string
+}) {
+  const { t } = useTranslation()
+  const numberId = useId()
+  return (
+    <div className={cn('inline-flex min-w-0 items-center gap-2.5', className)}>
+      <input
+        id={useControlId(id)}
+        aria-labelledby={labelledBy}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={Number(value) || min}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-1.5 min-w-0 flex-1 accent-flame-500 disabled:opacity-50"
+      />
+      {/* FIELD_BASE is w-full and classes are not merged, so the width lives on a wrapper. */}
+      <div className="w-16 shrink-0">
+        <Input
+          id={numberId}
+          aria-label={t('common.label.currentValue')}
+          type="number"
+          size={size}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          className="numeric"
+        />
+      </div>
+    </div>
+  )
 }
 
 export const TextArea = forwardRef<
@@ -81,7 +159,7 @@ export const TextArea = forwardRef<
     <textarea
       ref={ref}
       id={useControlId(id)}
-      className={cn(FIELD_BASE, 'h-auto min-h-20 py-2', className)}
+      className={cn(FIELD_BASE, 'min-h-20 px-2.5 py-2 text-sm', className)}
       {...rest}
     />
   )
@@ -110,7 +188,7 @@ export function PathPicker({
         readOnly
         value={value}
         placeholder={placeholder}
-        className={cn(FIELD_BASE, 'numeric cursor-default text-xs')}
+        className={cn(FIELD_BASE, 'h-9 px-2.5 numeric cursor-default text-xs')}
         title={value}
         data-selectable
       />
@@ -136,13 +214,24 @@ export function Select({
   options,
   className,
   id,
+  size = 'md',
   ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { options: SelectOption[] }) {
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> & {
+  options: SelectOption[]
+  size?: ControlSize
+}) {
+  const dense = size === 'xs' || size === 'sm'
   return (
     <div className="relative">
       <select
         id={useControlId(id)}
-        className={cn(FIELD_BASE, 'cursor-pointer appearance-none pr-8', className)}
+        className={cn(
+          FIELD_BASE,
+          SIZES[size],
+          'cursor-pointer appearance-none',
+          dense ? 'pr-7' : 'pr-8',
+          className,
+        )}
         {...rest}
       >
         {options.map((option) => (
@@ -151,7 +240,12 @@ export function Select({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-muted" />
+      <ChevronDown
+        className={cn(
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 text-ink-muted',
+          dense ? 'right-2 size-3.5' : 'right-2.5 size-4',
+        )}
+      />
     </div>
   )
 }

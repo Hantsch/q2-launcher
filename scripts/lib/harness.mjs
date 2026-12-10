@@ -25,7 +25,9 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright'
+import { readBuildMode } from './build-mode.mjs'
 import { sleep } from './flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 import { importFilesFixturePaths, writeImportFilesFixture } from './fixture.mjs'
 import { assertInside, HarnessError, REPO_ROOT, UI_VERIFY_ROOT } from './paths.mjs'
 
@@ -66,7 +68,12 @@ export function variantUserDataDir(variant) {
  * import, so the About panel's release notes are baked in at build time — a changelog edited after
  * the last build is invisible to every flow until someone rebuilds.
  */
-const EXTRA_BUILD_INPUTS = ['CHANGELOG.md', 'package.json', 'electron.vite.config.ts']
+const EXTRA_BUILD_INPUTS = [
+  'CHANGELOG.md',
+  'package.json',
+  'electron.vite.config.ts',
+  join('scripts', 'lib', 'build-mode.mjs'),
+]
 
 /** Newest mtime under `dir`, ignoring test files — they never enter the bundle, so an edited
  * `*.test.ts` must not be able to declare a perfectly current build stale. */
@@ -85,38 +92,59 @@ function newestSourceMtime(dir) {
 }
 
 /**
- * A friendly message instead of a Playwright stack trace when nobody built the
- * app. Checks both entries because a stale `out/` with only main built still
- * starts and then shows a blank window.
- *
- * It also refuses a build that is merely OUT OF DATE. Existence alone used to be the whole check,
- * which made every `ui:flow`/`ui:verify` run silently able to test a build predating the change it
- * was meant to prove — a divergence CI cannot have, since every workflow builds from scratch. The
- * comparison is by mtime against `src/` plus {@link EXTRA_BUILD_INPUTS}; rebuilding is ~2s, so
- * erring towards "rebuild" costs nothing next to a green run that proved the wrong bytes.
+ * Leaves `out/` as a current development build, or throws one sentence saying why it cannot.
+ * A cause is: an entry missing, the build older than `src/` plus {@link EXTRA_BUILD_INPUTS}
+ * (mtime; rebuilding is ~2s, so erring towards "rebuild" is cheap), or `out/` not marked as a
+ * development build (a release build lacks the dev-only modules). Each cause is repaired once
+ * with `npm run build:dev`; when a parent already owns the build (`Q2L_BUILD_ENSURED=1`) a cause
+ * is an error instead, so a nested run never rebuilds underneath its parent.
  */
-export function ensureBuild() {
-  const missing = [MAIN_ENTRY, RENDERER_ENTRY].filter(
-    (entry) => !existsSync(join(REPO_ROOT, entry)),
-  )
-  if (missing.length > 0) {
-    throw new HarnessError(`build missing (${missing.join(', ')}) — build first: npm run build:dev`)
+export function ensureBuild(options = {}) {
+  const { root = REPO_ROOT, runBuild = () => defaultRunBuild(root), env = process.env } = options
+
+  const cause = () => {
+    const entries = [MAIN_ENTRY, RENDERER_ENTRY]
+    const missing = entries.filter((entry) => !existsSync(join(root, entry)))
+    if (missing.length > 0) return `build missing (${missing.join(', ')})`
+
+    const builtAt = Math.min(...entries.map((entry) => statSync(join(root, entry)).mtimeMs))
+    const sourcesAt = Math.max(
+      newestSourceMtime(join(root, 'src')),
+      ...EXTRA_BUILD_INPUTS.filter((name) => existsSync(join(root, name))).map(
+        (name) => statSync(join(root, name)).mtimeMs,
+      ),
+    )
+    if (sourcesAt > builtAt) {
+      return `build is older than the sources (${new Date(builtAt).toISOString()} < ${new Date(sourcesAt).toISOString()})`
+    }
+
+    const mode = readBuildMode(root)
+    if (mode === 'production') return 'out/ is a production build without the dev-only modules'
+    if (mode === null) return 'out/ has no build-mode marker'
+    return null
   }
 
-  const builtAt = Math.min(
-    ...[MAIN_ENTRY, RENDERER_ENTRY].map((entry) => statSync(join(REPO_ROOT, entry)).mtimeMs),
-  )
-  const sourcesAt = Math.max(
-    newestSourceMtime(join(REPO_ROOT, 'src')),
-    ...EXTRA_BUILD_INPUTS.filter((name) => existsSync(join(REPO_ROOT, name))).map(
-      (name) => statSync(join(REPO_ROOT, name)).mtimeMs,
-    ),
-  )
-  if (sourcesAt > builtAt) {
-    throw new HarnessError(
-      `build is older than the sources (${new Date(builtAt).toISOString()} < ${new Date(sourcesAt).toISOString()}) — rebuild first: npm run build:dev`,
-    )
+  const found = cause()
+  if (found === null) return
+  if (env.Q2L_BUILD_ENSURED === '1') {
+    throw new HarnessError(`${found} — build first: npm run build:dev`)
   }
+
+  console.log(`building: npm run build:dev (${found})`)
+  if (!runBuild()) throw new HarnessError(`npm run build:dev failed (${found})`)
+  const remaining = cause()
+  if (remaining !== null) {
+    throw new HarnessError(`${remaining} after npm run build:dev — the build did not repair it`)
+  }
+}
+
+function defaultRunBuild(root) {
+  const result = spawnSync('npm', ['run', 'build:dev'], {
+    cwd: root,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  })
+  return result.status === 0
 }
 
 /**
@@ -361,9 +389,18 @@ async function launchApp({
   const log = new RunLog()
   const state = { expectedExit: false }
 
+  // `--mute-audio`: a run never plays sound on the maintainer's speakers; playback state is
+  // still driven and asserted, only the output device is silent. `--enable-unsafe-swiftshader`:
+  // a Linux CI host has no GPU, and without the software rasteriser WebGL is absent, so the
+  // integrated engine's canvas stays black (flows only, never the product).
+  const baseArgs = [
+    `--user-data-dir=${resolvedUserDataDir}`,
+    '--mute-audio',
+    ...(process.platform === 'linux' ? ['--enable-unsafe-swiftshader'] : []),
+  ]
   const launchArgs = executablePath
-    ? [`--user-data-dir=${resolvedUserDataDir}`, ...extraArgs]
-    : [join(REPO_ROOT, MAIN_ENTRY), `--user-data-dir=${resolvedUserDataDir}`, ...extraArgs]
+    ? [...baseArgs, ...extraArgs]
+    : [join(REPO_ROOT, MAIN_ENTRY), ...baseArgs, ...extraArgs]
 
   let app
   try {
@@ -576,6 +613,10 @@ export async function withApp(
     extraArgs,
     deps,
   })
+
+  // The context default covers windows opened later (`waitForWindow`).
+  app.context().setDefaultTimeout(FLOW_WAIT_BUDGET_MS)
+  page.setDefaultTimeout(FLOW_WAIT_BUDGET_MS)
 
   // `expectExit`: the flow quits the app itself (the real Close path) and asserts on what the
   // exit left behind, so a clean exit is the expected end state instead of a "stopped" failure.

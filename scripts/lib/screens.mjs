@@ -147,6 +147,7 @@ import {
   startListServer,
   startServerResponders,
 } from './servers-stub.mjs'
+import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
 /** Demo rows exist only inside a folder: after the scan settles, opens the first root folder
  * (the first whose label contains `rootText`, when given). */
@@ -173,7 +174,7 @@ const BOTH_VIEWPORTS = [VIEWPORT_DEFAULT, VIEWPORT_MIN]
 
 /** Long enough for a fresh profile switch/re-render, short enough that a
  * genuinely missing testid fails the screen instead of the whole run. */
-const CLICK_TIMEOUT_MS = 8_000
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /**
  * The Raw file tab's own `getRawFiles` fetch (real IPC, reads the profile's canonical file plus
@@ -189,6 +190,8 @@ const RAW_TAB_LOAD_TIMEOUT_MS = 20_000
  * `scripts/flows/servers-scoped-refresh.mjs`'s own `SCAN_SETTLE_TIMEOUT_MS`. Used only by the
  * `servers-list-*` screens (story 121 D2). */
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
+// The mods catalog fetch may run into its 10 s timeout before the pane settles.
+const MODS_SETTLE_TIMEOUT_MS = 15_000
 
 /** Waits for `servers-scan-status`'s `data-running` attribute to read `"false"` - every
  * `servers-list-*` screen (story 121 D2) waits on this right after opening the Servers view, so the
@@ -847,6 +850,10 @@ export const SCREENS = [
     viewports: BOTH_VIEWPORTS,
     navigate: async (page) => {
       await click(page, 'nav-mods')
+      await page
+        .locator('[data-testid="mods-empty"], [data-testid^="mods-tile-"]')
+        .first()
+        .waitFor({ state: 'visible', timeout: MODS_SETTLE_TIMEOUT_MS })
     },
   },
   {
@@ -1004,6 +1011,10 @@ export const SCREENS = [
       await configDetail('controls')(page)
       await page
         .getByRole('button', { name: 'Weapons', exact: true })
+        .click({ timeout: CLICK_TIMEOUT_MS })
+      await page
+        .locator('.ctrl-row[data-row-id="fixture-action-team-message"]')
+        .getByRole('button', { name: /^Actions for/ })
         .click({ timeout: CLICK_TIMEOUT_MS })
       await click(page, 'action-edit-fixture-action-team-message')
       await page
@@ -1400,6 +1411,72 @@ export const SCREENS = [
       await page.getByTestId('replays-detail-input-date').blur()
       await page
         .getByTestId('replays-detail-input-date-error')
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+    },
+  },
+  {
+    id: 'replays-integrated-stage',
+    variant: 'replays-integrated',
+    viewports: BOTH_VIEWPORTS,
+    // The integrated stage with the fake engine's canvas (the second viewport shares the
+    // launch, so the demo is already playing there). (story 290)
+    navigate: async (page) => {
+      await click(page, 'nav-replays')
+      await page
+        .getByTestId('replays-demo-list')
+        .or(page.getByTestId('replays-engine-canvas'))
+        .filter({ visible: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+      if (!(await page.getByTestId('replays-engine-canvas').isVisible())) {
+        await openFirstReplaysRoot(page, 'ctf')
+        await page
+          .getByTestId('replays-demo-row')
+          .filter({ hasText: 'play-ctf.dm2' })
+          .first()
+          .click({ timeout: CLICK_TIMEOUT_MS })
+        await page
+          .locator('[data-testid="actionbar-play"][data-action="view"]')
+          .click({ timeout: CLICK_TIMEOUT_MS })
+      }
+      await page
+        .getByTestId('replays-engine-canvas')
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+    },
+  },
+  {
+    id: 'replays-export-dialog',
+    variant: 'replays-integrated',
+    viewports: BOTH_VIEWPORTS,
+    // The Export video dialog over the integrated stage (the second viewport shares the launch, so
+    // the dialog is already open there).
+    navigate: async (page) => {
+      await click(page, 'nav-replays')
+      await page
+        .getByTestId('replays-demo-list')
+        .or(page.getByTestId('replays-engine-canvas'))
+        .filter({ visible: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+      if (!(await page.getByTestId('replays-engine-canvas').isVisible())) {
+        await openFirstReplaysRoot(page, 'ctf')
+        await page
+          .getByTestId('replays-demo-row')
+          .filter({ hasText: 'play-ctf.dm2' })
+          .first()
+          .click({ timeout: CLICK_TIMEOUT_MS })
+        await page
+          .locator('[data-testid="actionbar-play"][data-action="view"]')
+          .click({ timeout: CLICK_TIMEOUT_MS })
+      }
+      await page
+        .getByTestId('replays-engine-canvas')
+        .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
+      if (!(await page.getByTestId('replays-export-dialog').isVisible())) {
+        await click(page, 'replays-timeline-export')
+      }
+      await page
+        .getByTestId('replays-export-dialog')
         .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
     },
   },

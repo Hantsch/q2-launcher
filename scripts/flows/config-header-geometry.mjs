@@ -81,8 +81,9 @@
 // fixture's last known state is not certain to be clean - the same precondition `raw-inline-edit.mjs`
 // documents, for the same reason (D-10).
 import { resize } from '../lib/harness.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** The Raw file tab's own `getRawFiles` fetch (real IPC, reads the profile's canonical file plus
  * every assigned installation's copy off disk) has been observed taking noticeably longer than
  * `TIMEOUT_MS` to settle - mirrors `RAW_TAB_LOAD_TIMEOUT_MS` in `scripts/flows/raw-inline-edit.mjs`

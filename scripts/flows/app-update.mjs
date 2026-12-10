@@ -71,13 +71,14 @@
 // here only as AC1's DOM-order reference point.
 import { INSTALL_ONE_ID } from '../lib/fixture.mjs'
 import { invoke } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const VERSION = '9.9.9-e2e'
 const NOTES = 'Offline UI-verification fixture release notes.'
 
-/** Mirrors `src/renderer/src/i18n/locales/en.json`'s `appUpdate.error.*` - the repo ships only `en`
+/** The English text of `appUpdate.error.*` in `src/renderer/src/i18n/locales/en.shell.json` - the repo ships only `en`
  * (CLAUDE.md), so asserting the exact rendered string is as strong as asserting the key. */
 const ERROR_TEXT = {
   gameRunning: 'Quake II is still running. Close it before installing the update.',

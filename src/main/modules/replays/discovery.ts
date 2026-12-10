@@ -81,7 +81,7 @@ export function recogniseDemoFile(name: string): { format: DemoFormat; gzip: boo
 /**
  * Where Q2PRO's own write dir lives, when this installation could actually have one. Q2PRO's
  * `homedir` is a command-line-only cvar the launcher never passes (concept
- * docs/concepts/demo-browser.md §7), so the only write dir this scan ever looks at is the engine's
+ * docs/systems/demo-browser.md §7), so the only write dir this scan ever looks at is the engine's
  * own hardcoded default, `~/.q2pro` on Linux - never `installation.writeDirPath` (that field is a
  * launcher concept, an r1q2/yquake2 "write somewhere else" override, and has nothing to do with
  * where Q2PRO itself decided to put its demos). Windows Q2PRO has no such implicit write dir, and

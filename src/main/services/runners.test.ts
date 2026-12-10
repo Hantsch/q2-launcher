@@ -1,9 +1,9 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DetectedRunner } from '@shared/types'
 import { stubPlatform } from '../../test-support/platform'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 import { detectRunners, resolveRunner } from './runners'
 
 /**
@@ -47,7 +47,7 @@ let originalHarnessEnv: Record<string, string | undefined>
 let restorePlatform: (() => void) | undefined
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-runners-'))
+  dir = await makeTempDir('q2-launcher-runners-')
   homeBox.current = join(dir, 'home')
   await mkdir(homeBox.current, { recursive: true })
   steamRootBox.current = undefined
@@ -66,7 +66,7 @@ afterEach(async () => {
   }
   restorePlatform?.()
   restorePlatform = undefined
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 /** Writes an executable stand-in file - a real exec bit is required off Windows, see inspector.test.ts. */

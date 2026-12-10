@@ -13,10 +13,11 @@ import { readStateJson, waitForStateJson } from '../lib/state-json.mjs'
 import { SERVERS_DISABLED_SOURCES, writePopulatedFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange, waitForRowCount } from '../lib/servers-flow.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = 'servers-sort-order'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SCAN_SETTLE_TIMEOUT_MS = 15_000
 /** How long to keep retrying a `state.json` read after a sort click - the click updates the DOM
  * optimistically (`ServersView.tsx`'s `handleSort`) before the `list.setSort` IPC round trip that

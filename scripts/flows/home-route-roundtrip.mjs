@@ -27,7 +27,8 @@
 // to every flow's default export — `ui:flow` itself never reads it (unlike `ui:shot`/`ui:a11y`/
 // `ui:verify`'s own pass/fail via `computeExitCode()`), so this flow asserts `log.errors` is empty
 // itself, using the harness's own collector rather than adding a second one.
-const TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /** The three zones this flow proves are geometrically unchanged by a full route round trip — fixed
  * chrome per CLAUDE.md's shell description, so an exact match (no tolerance) is expected. */

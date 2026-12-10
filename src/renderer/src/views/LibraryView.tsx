@@ -34,6 +34,8 @@ import { RunnerSection } from '../components/installations/RunnerSection'
 import { InstallationTile } from '../components/installations/InstallationTile'
 import { useAddInstallationEntries } from '../components/installations/useAddInstallationEntries'
 import { Menu } from '../components/ui/Menu'
+import { CollectionPage } from '../components/ui/CollectionPage'
+import { PageHeader } from '../components/ui/PageHeader'
 
 /**
  * The library module's view: every installation with its health and the actions
@@ -52,19 +54,12 @@ export function LibraryView() {
   const [checking, setChecking] = useState(false)
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-gutter-stable">
-      <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-              {t('common.label.library')}
-            </h1>
-            <p className="text-xs text-ink-muted">
-              {t('library.subtitle', { count: installations.length })}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
+    <CollectionPage>
+      <PageHeader
+        title={t('common.label.library')}
+        subtitle={t('library.subtitle', { count: installations.length })}
+        actions={
+          <>
             <Menu items={addEntries} side="below" label={t('rail.add')}>
               {({ open, toggle }) => (
                 <Button
@@ -95,76 +90,72 @@ export function LibraryView() {
                 {t('library.revalidateAll')}
               </Button>
             )}
-          </div>
-        </header>
+          </>
+        }
+      />
 
-        {stats && installations.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile label={t('common.label.installations')} value={String(stats.total)} />
-            <StatTile
-              label={t('common.label.ready')}
-              value={String(stats.ok)}
-              tone="text-success"
-            />
-            <StatTile
-              label={t('library.stats.needsAttention')}
-              value={String(stats.needsAttention)}
-              tone={stats.needsAttention > 0 ? 'text-warning' : undefined}
-            />
-            <StatTile
-              label={t('common.label.missing')}
-              value={String(stats.missing)}
-              tone={stats.missing > 0 ? 'text-danger' : undefined}
-            />
-            <StatTile
-              label={t('library.stats.playtime')}
-              value={formatDuration(stats.totalPlaytimeSeconds)}
-            />
-          </div>
-        )}
+      {stats && installations.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <StatTile label={t('common.label.installations')} value={String(stats.total)} />
+          <StatTile label={t('common.label.ready')} value={String(stats.ok)} tone="text-success" />
+          <StatTile
+            label={t('library.stats.needsAttention')}
+            value={String(stats.needsAttention)}
+            tone={stats.needsAttention > 0 ? 'text-warning' : undefined}
+          />
+          <StatTile
+            label={t('common.label.missing')}
+            value={String(stats.missing)}
+            tone={stats.missing > 0 ? 'text-danger' : undefined}
+          />
+          <StatTile
+            label={t('library.stats.playtime')}
+            value={formatDuration(stats.totalPlaytimeSeconds)}
+          />
+        </div>
+      )}
 
-        {installations.length === 0 ? (
-          <Panel className="mt-6">
-            <EmptyState
-              icon={<HardDriveDownload className="size-6" />}
-              title={t('empty.title')}
-              body={t('empty.body')}
-              hint={t('empty.hint')}
-              actions={
-                <>
-                  {addEntries.map((entry) => (
-                    <Button
-                      key={entry.id}
-                      variant={entry.id === 'new' ? 'primary' : 'neutral'}
-                      icon={entry.icon}
-                      onClick={entry.onSelect}
-                    >
-                      {entry.label}
-                    </Button>
-                  ))}
-                </>
-              }
-            />
-          </Panel>
-        ) : (
-          <ul className="space-y-2.5">
-            {installations.map((installation) => (
-              <li key={installation.id}>
-                <InstallationRow installation={installation} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+      {installations.length === 0 ? (
+        <Panel className="mt-6">
+          <EmptyState
+            icon={<HardDriveDownload className="size-6" />}
+            title={t('empty.title')}
+            body={t('empty.body')}
+            hint={t('empty.hint')}
+            actions={
+              <>
+                {addEntries.map((entry) => (
+                  <Button
+                    key={entry.id}
+                    variant={entry.id === 'new' ? 'primary' : 'neutral'}
+                    icon={entry.icon}
+                    onClick={entry.onSelect}
+                  >
+                    {entry.label}
+                  </Button>
+                ))}
+              </>
+            }
+          />
+        </Panel>
+      ) : (
+        <ul className="space-y-2.5">
+          {installations.map((installation) => (
+            <li key={installation.id}>
+              <InstallationRow installation={installation} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </CollectionPage>
   )
 }
 
 function StatTile({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <Panel className="space-y-1 p-3">
-      <SectionLabel className="text-[9px]">{label}</SectionLabel>
-      <div className={cn('numeric text-xl leading-none text-ink', tone)}>{value}</div>
+      <SectionLabel className="text-2xs">{label}</SectionLabel>
+      <div className={cn('numeric text-lg leading-none text-ink', tone)}>{value}</div>
     </Panel>
   )
 }
@@ -222,7 +213,7 @@ function InstallationRow({ installation }: { installation: Installation }) {
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-display text-sm tracking-[0.08em] text-ink uppercase">
+            <h2 className="truncate font-display text-sm tracking-label text-ink uppercase">
               {installation.name}
             </h2>
             <EngineBadge engineKind={installation.engineKind} />
@@ -234,7 +225,7 @@ function InstallationRow({ installation }: { installation: Installation }) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xs text-ink-muted">
             <span className={cn('flex items-center gap-1.5', tone.text)}>
               <StatusDot className={tone.dot} />
               {t(tone.labelKey)}
@@ -260,7 +251,7 @@ function InstallationRow({ installation }: { installation: Installation }) {
           {/* `ink-muted` not `ink-faint`: the path is information, and faint is
               documented as decorative-only (2.6:1) in the token file. */}
           <p
-            className="numeric truncate text-[11px] text-ink-muted"
+            className="numeric truncate text-2xs text-ink-muted"
             title={installation.rootPath}
             data-selectable
           >

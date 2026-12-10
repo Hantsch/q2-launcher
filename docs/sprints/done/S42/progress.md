@@ -1,0 +1,146 @@
+- 2026-12-03T20:34:14 · refine · 304 305 306 307 308 309 310 · started
+- 2026-12-03T20:34:14 · TD-080 · engine lane · started
+- 2026-12-03T20:42:04 · refine · 304 305 306 307 308 309 310 · done
+- 2026-12-03T20:46:00 · 304 · build · started
+- 2026-12-03T20:46:28 · 304 · D1 shared page module · started
+- 2026-12-03T20:49:45 · 304 · D1 shared page module · done
+- 2026-12-03T20:49:45 · 304 · D2 golden logic · started
+- 2026-12-03T20:49:45 · 304 · D4 verify-release · started
+- 2026-12-03T20:49:45 · 304 · D5 lane row and guards · started
+- 2026-12-03T20:51:14 · 304 · D2 golden logic · done
+- 2026-12-03T20:51:14 · 304 · D4 verify-release · done
+- 2026-12-03T20:51:14 · 304 · D5 lane row and guards · done
+- 2026-12-03T20:51:14 · 304 · D3 test:engine lane · started
+- 2026-12-03T20:59:10 · 304 · D3 test:engine lane · done
+- 2026-12-03T20:59:10 · 304 · verify · started
+- 2026-12-03T21:02:06 · 304 · verify · done
+- 2026-12-03T21:02:06 · 304 · review 1 · started
+- 2026-12-03T21:05:36 · 304 · review 1 · done
+- 2026-12-03T21:05:36 · 304 · story · done
+- 2026-12-03T21:34:06 · TD-080 · engine lane · done
+- 2026-12-03T21:37:22 · 305 · build · started
+- 2026-12-03T21:37:47 · 305 · D1 audioFramesForStep · started
+- 2026-12-03T21:37:47 · 305 · D2 engine patch 0013 + lane case · started
+- 2026-12-03T21:39:31 · 305 · D1 audioFramesForStep · done
+- 2026-12-03T21:39:55 · 305 · D4 integrated layer hold + takeAudio · started
+- 2026-12-03T21:41:32 · 305 · D4 integrated layer hold + takeAudio · done
+- 2026-12-03T21:41:32 · 305 · D5 export per-step AudioSample · started
+- 2026-12-03T21:42:51 · 305 · D5 export per-step AudioSample · done
+- 2026-12-03T21:53:30 · 305 · D2 engine patch 0013 + lane case · done
+- 2026-12-03T21:53:30 · 305 · D3 engine:smoke --dump-wav · started
+- 2026-12-03T21:56:07 · 305 · D3 engine:smoke --dump-wav · done
+- 2026-12-03T21:56:07 · 305 · verify · started
+- 2026-12-03T21:57:40 · 305 · verify · done
+- 2026-12-03T21:57:40 · 305 · review 1 · started
+- 2026-12-03T21:59:06 · 305 · review 1 · done
+- 2026-12-03T21:59:16 · 305 · story · done
+- 2026-12-03T22:00:54 · 306 · build · started
+- 2026-12-03T22:01:15 · 306 · D1 Audio tier selection and probe · started
+- 2026-12-03T22:02:26 · 306 · D1 Audio tier selection and probe · done
+- 2026-12-03T22:02:26 · 306 · D2 Polyfill module behind build flag · started
+- 2026-12-03T22:05:51 · 306 · D2 Polyfill module behind build flag · done
+- 2026-12-03T22:05:51 · 306 · D3 CSP worker-src · started
+- 2026-12-03T22:05:51 · 306 · D4 Forced audio tier flag · started
+- 2026-12-03T22:07:15 · 306 · D3 · done
+- 2026-12-03T22:07:15 · 306 · D4 · done
+- 2026-12-03T22:07:15 · 306 · D5 Controller AAC · started
+- 2026-12-03T22:08:31 · 306 · D5 Controller AAC · done
+- 2026-12-03T22:08:31 · 306 · D6 Dialog Sound · started
+- 2026-12-03T22:11:56 · 306 · D6 Dialog Sound · done
+- 2026-12-03T22:11:56 · 306 · D7 Flows · started
+- 2026-12-03T22:17:13 · 306 · D7 Flows · done
+- 2026-12-03T22:17:14 · 306 · D8 Engine lane aac-tiers · started
+- 2026-12-03T22:20:08 · 306 · D8 Engine lane aac-tiers · done
+- 2026-12-03T22:20:08 · 306 · verify · started
+- 2026-12-03T22:50:37 · 306 · verify · blocked: story flows red after release build; rerun
+- 2026-12-03T23:00:59 · 306 · verify · done
+- 2026-12-03T23:00:59 · 306 · review 1 · started
+- 2026-12-03T23:03:11 · 306 · review 1 · done
+- 2026-12-03T23:03:11 · 306 · review fix 1 · started
+- 2026-12-03T23:15:35 · 306 · review fix 1 · done
+- 2026-12-03T23:15:48 · 306 · story · done
+- 2026-12-03T23:17:12 · 307 · build · started
+- 2026-12-03T23:17:31 · 307 · D1 extractSoundEvents · started
+- 2026-12-03T23:17:31 · 307 · D2 detectOnsets · started
+- 2026-12-03T23:17:31 · 307 · D3 av-sync judge · started
+- 2026-12-03T23:19:05 · 307 · D2 detectOnsets · done
+- 2026-12-03T23:19:05 · 307 · D3 av-sync judge · done
+- 2026-12-03T23:20:30 · 307 · D1b after-frame messages · started
+- 2026-12-03T23:26:09 · 307 · D1b after-frame messages · done
+- 2026-12-03T23:26:09 · 307 · D1 extractSoundEvents · done
+- 2026-12-03T23:26:09 · 307 · D4 av-sync lane check · started
+- 2026-12-03T23:39:07 · 307 · D4 av-sync lane check · done
+- 2026-12-03T23:39:07 · 307 · story · blocked: AC3 red, real export fails sync check (see Done)
+- 2026-12-03T23:42:41 · 307 · D5 resolve AC3 (controller step0, masking, pre-echo) · started
+- 2026-12-03T23:53:16 · 307 · D5 resolve AC3 · done
+- 2026-12-03T23:53:16 · 307 · story · blocked: AC3 red, move-fire has too few isolated required sounds (see Done)
+- 2026-12-03T23:58:40 · 308 · build · started
+- 2026-12-03T23:58:58 · 308 · D1 pure export options · started
+- 2026-12-04T00:01:15 · 308 · D1 pure export options · done
+- 2026-12-04T00:01:15 · 308 · D2 stored options contract · started
+- 2026-12-04T00:02:31 · 308 · D2 stored options contract · done
+- 2026-12-04T00:02:31 · 308 · D3 controller HUD speed bitrate · started
+- 2026-12-04T00:06:52 · 308 · D3 controller HUD speed bitrate · done
+- 2026-12-04T00:06:52 · 308 · D4 options in export hook · started
+- 2026-12-04T00:08:48 · 308 · D4 options in export hook · done
+- 2026-12-04T00:08:48 · 308 · D5 dialog fields and flow · started
+- 2026-12-04T00:13:13 · 308 · D5 dialog fields and flow · done
+- 2026-12-04T00:13:13 · 308 · D6 engine lane export-options · started
+- 2026-12-04T00:15:44 · 308 · D6 engine lane export-options · done
+- 2026-12-04T00:15:44 · 308 · verify · started
+- 2026-12-04T00:26:22 · 308 · verify · blocked: 4 vitest (golden state, i18n bundle/keys), flow replays-export-audio-unavailable; fixing
+- 2026-12-04T00:30:39 · 308 · verify · done
+- 2026-12-04T00:30:39 · 308 · review 1 · started
+- 2026-12-04T00:32:13 · 308 · review 1 · done
+- 2026-12-04T00:32:13 · 308 · fix review findings · started
+- 2026-12-04T00:33:35 · 308 · story · done
+- 2026-12-04T00:33:54 · 309 · build · started
+- 2026-12-04T00:34:13 · 309 · D1 window:setFullScreen channel · started
+- 2026-12-04T00:34:13 · 309 · D2 FullWindowLayer kit part · started
+- 2026-12-04T00:35:17 · 309 · D2 FullWindowLayer kit part · done
+- 2026-12-04T00:35:21 · 309 · D1 window:setFullScreen channel · done
+- 2026-12-04T00:35:21 · 309 · D3 store integrated cinema/fullscreen · started
+- 2026-12-04T00:37:07 · 309 · D3 store integrated cinema/fullscreen · done
+- 2026-12-04T00:37:07 · 309 · D4 strip enables cinema/fullscreen · started
+- 2026-12-04T00:38:21 · 309 · D4 strip enables cinema/fullscreen · done
+- 2026-12-04T00:38:21 · 309 · D5 CinemaOverlay integrated · started
+- 2026-12-04T00:39:36 · 309 · D5 CinemaOverlay integrated · done
+- 2026-12-04T00:39:36 · 309 · D6 stage becomes the cinema · started
+- 2026-12-04T00:47:43 · 309 · D6 stage becomes the cinema · done
+- 2026-12-04T00:47:43 · 309 · D7 docs · started
+- 2026-12-04T00:47:50 · 309 · D7 docs · done
+- 2026-12-04T00:47:50 · 309 · verify · started
+- 2026-12-04T01:04:40 · 309 · verify · done
+- 2026-12-04T01:04:40 · 309 · review 1 · started
+- 2026-12-04T01:06:22 · 309 · review 1 · done
+- 2026-12-04T01:06:22 · 309 · fix review finding · started
+- 2026-12-04T01:07:41 · 309 · fix review finding · done
+- 2026-12-04T01:07:41 · 309 · story · done
+- 2026-12-04T01:08:07 · 310 · build · started
+- 2026-12-04T01:08:32 · 310 · D1 HUD option map · started
+- 2026-12-04T01:09:54 · 310 · D1 HUD option map · done
+- 2026-12-04T01:09:54 · 310 · D2 adapters · started
+- 2026-12-04T01:11:39 · 310 · D2 adapters · done
+- 2026-12-04T01:11:39 · 310 · D3 persistence · started
+- 2026-12-04T01:14:56 · 310 · D3 persistence · done
+- 2026-12-04T01:14:56 · 310 · D4 engine launch · started
+- 2026-12-04T01:17:45 · 310 · D4 engine launch · done
+- 2026-12-04T01:17:45 · 310 · D5 Menu checkable · started
+- 2026-12-04T01:22:13 · 310 · D5 Menu checkable · done
+- 2026-12-04T01:22:13 · 310 · D6 renderer state · started
+- 2026-12-04T01:50:22 · 310 · D6 renderer state · done
+- 2026-12-04T01:50:22 · 310 · D7 HUD menu UI · started
+- 2026-12-04T01:54:41 · 310 · D7 HUD menu UI · done
+- 2026-12-04T01:54:41 · 310 · verify · started
+- 2026-12-04T02:05:01 · 310 · verify · blocked: replays-hud-options flow, 105 unhandled errors, check:docs links
+- 2026-12-04T02:09:58 · 310 · fix verify findings · done
+- 2026-12-04T02:09:58 · 310 · review 1 · started
+- 2026-12-04T02:11:26 · 310 · review 1 · done
+- 2026-12-04T02:11:26 · 310 · fix review findings · started
+- 2026-12-04T02:12:49 · 310 · fix review findings · done
+- 2026-12-04T02:12:49 · 310 · verify 2 · started
+- 2026-12-04T03:08:00 · 310 · verify 2 · done
+- 2026-12-04T03:08:28 · 310 · story · done
+- 2026-12-04T03:10:00 · gate · short suites · started
+- 2026-12-04T03:10:09 · gate · e2e-all · started
+- 2026-12-04T03:36:45 · gate · e2e-all · done

@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { collidingAliasNameProfile, holdLayerProfile } from '@shared/config/fixtures/profiles'
 import { renderProfileFile } from '@shared/config/render/render'
 import { writeCanonicalProfileFile } from './canonical'
@@ -14,11 +14,11 @@ import { hashCanonicalFileContent, readFileState } from './file-source'
 let dir: string
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-file-source-'))
+  dir = await makeTempDir('q2-launcher-file-source-')
 })
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true })
+  await removeTempDir(dir)
 })
 
 describe('readFileState', () => {

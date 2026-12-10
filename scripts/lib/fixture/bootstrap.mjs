@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { rmDirBestEffort } from './core.mjs'
+import { ENGINE_FILES, writeEngineMarker } from './engine-marker.mjs'
 import { ENGINE_FIXTURE_FILES } from './installations.mjs'
 import {
   buildModsInstallPackages,
@@ -304,10 +305,13 @@ function buildBootstrapPackages({
   wrapperNestedLayout = false,
   includeR1q2 = false,
 } = {}) {
+  const enginePlatform = process.platform === 'win32' ? 'win32' : 'linux'
   const engine = buildFixturePackage({
     fileName: 'q2pro-fixture-client.zip',
     stagingName: 'engine',
-    entries: wrapperNestedLayout ? ['Install'] : ['q2pro64.exe', 'baseq2'],
+    entries: wrapperNestedLayout
+      ? ['Install']
+      : [ENGINE_FILES[enginePlatform].executable, 'baseq2'],
     build: (staging) => {
       // `wrapperNestedLayout`: everything the healthy build writes at the archive root or under a
       // plain `baseq2/` instead lands under `Install/Data/` - `assemble.ts`'s engine candidates
@@ -315,6 +319,14 @@ function buildBootstrapPackages({
       // Data/` fallback at all, so this package genuinely stops contributing anything, the same as
       // the demo/point-release packages below.
       const root = wrapperNestedLayout ? join(staging, 'Install', 'Data') : staging
+      if (enginePlatform === 'linux') {
+        // The Linux package: stubs, not filler - the launcher refuses a non-executable `q2pro`.
+        mkdirSync(join(root, 'baseq2'), { recursive: true })
+        writeEngineMarker(join(root, ENGINE_FILES.linux.executable), { platform: 'linux' })
+        writeEngineMarker(join(root, ENGINE_FILES.linux.game), { platform: 'linux' })
+        writeEngineMarker(join(root, ENGINE_FILES.linux.menu), { platform: 'linux' })
+        return
+      }
       // At the archive root, matching both the pinned Q2PRO release zip's own layout - which
       // calls its binary `q2pro64.exe`, not `q2pro.exe` - and `assemble.ts`'s
       // `{ from: ['q2pro.exe', 'q2pro64.exe'] }` allowlist entry (story 076 D1).
@@ -443,7 +455,7 @@ function buildBootstrapPackages({
  * not everything the archive contains.
  */
 export const BOOTSTRAP_FIXTURE_LAYOUT = {
-  engine: ['q2pro64.exe', 'baseq2/gamex86_64.dll', 'baseq2/q2pro.menu'],
+  engine: Object.values(ENGINE_FILES[process.platform === 'win32' ? 'win32' : 'linux']),
   demo: ['Install/Data/baseq2/pak0.pak', 'Install/Data/baseq2/players/male/tris.md2'],
   'point-release': ['baseq2/pak1.pak', 'baseq2/pak2.pak', 'baseq2/players/male/tris.md2'],
 }
@@ -672,6 +684,7 @@ export async function startBootstrapFixtureServer({
       response.end()
     }
 
+  const q2proPlatform = process.platform === 'win32' ? 'win32' : 'linux'
   const manifestPackage = (pkg, extra) => ({
     ...extra,
     id: pkg.id,
@@ -688,6 +701,15 @@ export async function startBootstrapFixtureServer({
   // `q2pro-fixture-client` is always first in `packages` (see `buildBootstrapPackages()`), so this
   // finds it even when the r1q2 entry below is also present with the same `role`.
   const engine = packages.find((pkg) => pkg.role === 'engine')
+  // Windows output stays the bare-string pin and an entry without `platforms`.
+  const q2proManifestEntry = () =>
+    manifestPackage(engine, {
+      kind: 'engine',
+      engine: 'q2pro',
+      arch: 'x86_64',
+      ...(q2proPlatform === 'linux' ? { platforms: ['linux'] } : {}),
+    })
+  const q2proPin = q2proPlatform === 'linux' ? { linux: engine.id } : engine.id
   const demo = packages.find((pkg) => pkg.role === 'demo')
   const pointRelease = packages.find((pkg) => pkg.role === 'point-release')
   const r1q2Engine = includeR1q2
@@ -704,17 +726,15 @@ export async function startBootstrapFixtureServer({
         ? {
             schemaVersion: 1,
             packages: [
-              manifestPackage(engine, { kind: 'engine', engine: 'q2pro', arch: 'x86_64' }),
+              q2proManifestEntry(),
               manifestPackage(r1q2Engine, { kind: 'engine', engine: 'r1q2', arch: 'x86' }),
             ],
-            pinned: { q2pro: engine.id, r1q2: r1q2Engine.id },
+            pinned: { q2pro: q2proPin, r1q2: r1q2Engine.id },
           }
         : {
             schemaVersion: 1,
-            packages: [
-              manifestPackage(engine, { kind: 'engine', engine: 'q2pro', arch: 'x86_64' }),
-            ],
-            pinned: { q2pro: engine.id },
+            packages: [q2proManifestEntry()],
+            pinned: { q2pro: q2proPin },
           },
     ),
   )

@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A user opens the Demos view and always knows why they see what they see: the scan is still running
 (and how far it is), there are no demos at all (and where to add a folder), or one source could not
-be read while the others could (concept `docs/concepts/demo-browser.md` §10 "States", DEMO-19) — the
+be read while the others could (concept `docs/systems/demo-browser.md` §10 "States", DEMO-19) — the
 same explicitness the servers list got in [[121]].
 
 ## Acceptance Criteria

@@ -327,6 +327,6 @@ Decisions:
   preceding them (assumption, covered by store test + 3 green flow runs). Failed `save` now drops stale `pendingQuickEdit`.
 - Known minor, unfixed (spec-literal): while a replace dialog is open the controls show the old value.
 - `demo-detail.ts` had no favourite/rating fields; `replays.editor.error.rating` kept (used by shared validation).
-- Unrelated working-tree edits (docs/ROADMAP.md, docs/concepts/demo-browser.md) are not from this story.
+- Unrelated working-tree edits (docs/ROADMAP.md, docs/systems/demo-browser.md) are not from this story.
 
 tiers: D 5 / hard 1 · review default · cycles 1 · agents 10

@@ -1,8 +1,8 @@
 import { unwrapOk } from '../../../test-support/outcome'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { DOWNLOADS_HANDLERS, type BootstrapEngineOptionsResult } from '@shared/modules/downloads'
 import type { Logger } from '../../lib/logger'
 import { JobsService } from '../../services/jobs'
@@ -193,7 +193,7 @@ let dir: string
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'q2-launcher-bootstrap-engine-options-'))
+  dir = await makeTempDir('q2-launcher-bootstrap-engine-options-')
   userDataBox.current = join(dir, 'userData')
   await mkdir(userDataBox.current, { recursive: true })
   fetchMock = vi.fn()
@@ -209,7 +209,7 @@ async function releaseAll(): Promise<void> {
 afterEach(async () => {
   vi.unstubAllGlobals()
   await releaseAll()
-  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(dir)
 })
 
 async function setUpModule(): Promise<Map<string, ModuleHandler>> {

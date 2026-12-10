@@ -9,7 +9,7 @@ created: 2026-09-27
 
 A user opening the Demos view wants their favourite demos at hand and, below them, whatever was
 recorded last. That is the default order: **favourites on top, then newest by effective date** — the
-same pinning the server favourites have (concept `docs/concepts/demo-browser.md` §3, §10, DEMO-16).
+same pinning the server favourites have (concept `docs/systems/demo-browser.md` §3, §10, DEMO-16).
 Every column can be sorted instead, and the launcher remembers the user's choice.
 
 ## Acceptance Criteria

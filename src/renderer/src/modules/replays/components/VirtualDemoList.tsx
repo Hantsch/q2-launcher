@@ -75,7 +75,9 @@ export function VirtualDemoList({
 }: VirtualDemoListProps) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [scrollTop, setScrollTop] = useState(0)
+  // The first visible row, not the raw offset: the window only changes once per row height, and an
+  // unchanged index lets React skip the render for every other scroll event.
+  const [firstRow, setFirstRow] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(initialViewportHeight)
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function VirtualDemoList({
   }, [])
 
   const { start, end } = visibleRange({
-    scrollTop,
+    scrollTop: firstRow * DEMO_ROW_HEIGHT,
     viewportHeight,
     rowHeight: DEMO_ROW_HEIGHT,
     count: items.length,
@@ -127,7 +129,9 @@ export function VirtualDemoList({
       data-testid="replays-demo-scroll"
       tabIndex={0}
       className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-stable"
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      onScroll={(event) =>
+        setFirstRow(Math.max(0, Math.floor(event.currentTarget.scrollTop / DEMO_ROW_HEIGHT)))
+      }
       onKeyDown={handleKeyDown}
     >
       <DemoListHeader sort={sort} onSort={onSort} />

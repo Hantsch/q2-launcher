@@ -1,8 +1,8 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { makeTempDirSync } from '../../../src/test-support/temp-dir.ts'
 import { FIXTURE_VARIANTS, VARIANTS, writeFixture } from '../fixture.mjs'
 import { DOWNLOADS_CACHE_ITEM_COUNT, writeDownloadsCacheArchives } from './downloads.mjs'
 
@@ -26,7 +26,7 @@ describe('fixture layout', () => {
   })
 
   it("a reseed over leftover archives leaves exactly the fixture's archives", () => {
-    const userData = mkdtempSync(join(tmpdir(), 'q2l-fixture-'))
+    const userData = makeTempDirSync('q2l-fixture-')
     try {
       const cacheDir = join(userData, 'cache', 'downloads')
       writeDownloadsCacheArchives(userData)

@@ -43,7 +43,7 @@ This document describes the module as built. `mods` is a registered module; its 
 
 **Renderer** (`src/renderer/src/modules/mods/`)
 
-- `ModsView.tsx`, `client.ts`, `useModUpdate.tsx`, `merge-mod-tiles.ts`, `engine-name.ts`,
+- `ModsView.tsx` (collection column `max-w-5xl`; header: the kit `PageHeader`, the installation is its status line; a tile-grid skeleton while loading, an empty state with "Check again" when nothing is listed), `client.ts`, `useModUpdate.tsx`, `merge-mod-tiles.ts`, `engine-name.ts`,
   `locale/en.json`.
 - `components/` — `ModTile.tsx`, `ModDetailPanel.tsx`, `ModInstallState.tsx`,
   `InstallDecisionDialog.tsx`, `UpdateModDialog.tsx`, `RemoveModDialog.tsx`.
@@ -56,7 +56,7 @@ This document describes the module as built. `mods` is a registered module; its 
   defensively: a bad envelope is an empty set, a bad row or an unsafe recorded path is dropped.
 - Every writer of the envelope keeps the keys it does not own.
 - catalog-cache.json under the user data cache folder — the last good catalog; fresh for 15
-  minutes, served stale when a fetch fails.
+  minutes, served stale when a fetch fails; concurrent reads share one fetch.
 
 ## Handlers
 

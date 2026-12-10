@@ -10,6 +10,7 @@ import { SettingsNav, type SettingsNavItem } from '../components/settings/Settin
 import { SettingsSection } from '../components/settings/SettingsSection'
 import { UnlockCodePanel } from '../components/unlock/UnlockCodePanel'
 import { Select, Switch } from '../components/ui/controls'
+import { PageHeader } from '../components/ui/PageHeader'
 import { Divider } from '../components/ui/primitives'
 import { RENDERER_MODULES, type RendererModule } from '../modules'
 
@@ -82,9 +83,7 @@ export function SettingsView(props: SettingsViewProps = {}) {
         </aside>
 
         <div className="min-w-0 flex-1 space-y-4" data-testid="settings-content">
-          <h1 className="font-display text-2xl tracking-[0.06em] text-ink uppercase">
-            {t('common.label.settings')}
-          </h1>
+          <PageHeader title={t('common.label.settings')} />
 
           <AppVersionCard id={anchor('updates')} className="scroll-mt-6" />
 

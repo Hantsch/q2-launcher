@@ -4,7 +4,7 @@ description: Behavioral guidelines that reduce the four recurring LLM coding mis
 license: MIT
 ---
 
-<!-- tech-rules:managed 2.4.0 -->
+<!-- tech-rules:managed 2.7.0 -->
 
 # Karpathy Guidelines
 

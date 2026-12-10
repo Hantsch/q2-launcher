@@ -52,10 +52,12 @@ file to `ALLOWED_MAIN_SPAWN_NETWORK_FILES` requires a row here.
 | `src/main/modules/home/images/fetch-image.ts` | only mentions `net.fetch` in a comment; fetches with global `fetch` |
 | `src/main/lib/zip-entries.ts`                 | spawns the vendored 7-Zip to list and read zip entries              |
 | `src/main/modules/replays/index.ts`           | resolves the vendored 7-Zip path; spawns nothing itself             |
+| `src/main/modules/replays/export-ffmpeg.ts`   | story 313: spawns the bundled ffmpeg to encode a video export       |
 | `src/main/lib/net/fetcher.ts`                 | story 209: shell-owned download/extract infrastructure              |
 | `src/main/lib/archive/extractor.ts`           | story 209: shell-owned download/extract infrastructure              |
 | `src/main/lib/archive/7za-path.ts`            | story 209: shell-owned download/extract infrastructure              |
 | `src/main/services/package-staging.ts`        | story 209: shell-owned download/extract infrastructure              |
+| `src/main/index.ts`                           | dev-server mode only: forwards unanswered requests with `net.fetch` |
 
 ## The IPC contract
 
@@ -73,8 +75,8 @@ Everything derives from it:
 
 - **main** registers handlers through a typed `handle()` wrapper
   (`src/main/ipc/index.ts`). At boot, `assertContractFullyHandled()` throws if a
-  declared channel has no handler — a missing handler is a startup crash in
-  development, not a rejected promise a user stumbles into months later. The
+  declared channel has no handler — a missing handler fails the boot loudly (logged,
+  every invoke refused), not a rejected promise a user stumbles into months later. The
   wrapper takes a zod schema as a required parameter, so a channel with no
   schema, or the wrong schema, is a compile error, not just a runtime risk.
 - **preload** builds its allowlist from the same file. `INVOKE_CHANNELS` and
@@ -84,6 +86,18 @@ Everything derives from it:
 - **renderer** gets end-to-end types from `window.q2.invoke(...)`.
 
 Push traffic (main → renderer) uses `IpcEventMap` and the `Broadcaster` service.
+
+**Boot order.** `boot()` (`src/main/boot.ts`, driven by `bootstrap()` in `src/main/index.ts`)
+first binds every invoke channel to `ipcMain` (`bindAllChannels()`), then builds the shell — the
+UI harness, the frozen env and the `Broadcaster` (`createAppShell()` in `src/main/context.ts`) —
+and then opens the main window and builds the app context concurrently. `createMainWindow` takes
+only the shell, so the window appears without waiting for `state.json`, unlock or module setup.
+Invokes that arrive meanwhile are held; once the context resolves and `registerAllIpc()` has
+registered the handlers, `markIpcReady()` releases them. A context that fails (or a registration
+that throws) calls `markIpcFailed()`: held and later invokes are refused with
+`ipc.error.handlerFailed`, and the window stays open. Startup revalidation and the update check
+run only after both the context and the window's first load are done, so their broadcasts reach a
+loaded renderer.
 
 Payloads that cross from the renderer are validated by two wrappers around
 `ipcMain.handle`, both in `src/main/ipc/index.ts`. `handle(channel, schema,
@@ -104,7 +118,9 @@ into an i18n key and log the original error with the channel/handler, so
 neither prose nor a path ever crosses IPC: the shell wrappers answer with
 `ipc.error.handlerFailed` (`handleOutcome` resolves `fail(…, { channel })`,
 `handle` rejects with an `Error` whose message is the key) and the module bus
-(`MainModuleRegistry.invoke`) with `modules.error.handlerFailed`.
+(`MainModuleRegistry.invoke`) with `modules.error.handlerFailed`. A module whose `setup()` throws is unavailable: its
+handlers (including any registered before the throw) never go live, and every
+request for it is answered with `modules.error.unavailable`.
 
 `Outcome<T>` is the transport/unexpected envelope (schema reject, throw, missing handler, I/O failure); `Refusal<R>` / `DomainResult<T, R>` is a handler's expected domain "no", returned _inside_ `Outcome.value`, always carrying a full i18n key (never a reason code the renderer must template), built with `refuse()`; the renderer toasts either through `toastOutcomeError`/`toastRefusal` in `src/renderer/src/lib/toast.ts`.
 
@@ -294,7 +310,8 @@ installation id is derived on the same machine it protects, from a value
 is gatekeeping for a legitimate feature rollout, not a security boundary
 against a hostile local user.
 
-The public surface other code reaches through is `AppContext.unlock`:
+The service is not on `AppContext`: `createAppContext` returns it beside the context and only
+`registerUnlockIpc` receives it; everything else reads `AppContext.features`. Its surface:
 
 - `isUnlocked(feature)` — whether `feature` is active right now;
 - `unlockedFeatures()` — the full active set;
@@ -356,7 +373,12 @@ The seams a module is built on, each described once:
 - **The protocol handler.** `src/main/index.ts` registers the privileged `q2launcher` scheme and,
   in production, serves the renderer bundle from it with `PRODUCTION_CSP`, plus the cached news
   images under `q2launcher://news-image/` on the same origin (see
-  [Dynamic styles under the production CSP](#dynamic-styles-under-the-production-csp)).
+  [Dynamic styles under the production CSP](#dynamic-styles-under-the-production-csp)). The Q2PRO
+  engine artefacts (`q2pro.js`, `q2pro.wasm` allowlist) come from `resources/engine/` under
+  `q2launcher://app/engine/`; the CSP allows `'wasm-unsafe-eval'` for them and never `'unsafe-eval'`.
+  Under `npm run dev` the document's origin is the Vite server, which knows neither `/engine/` nor
+  `/engine-data/`: main answers those two routes for the dev origin with the same handler
+  (`serveEngineToDevServer`) and forwards every other request untouched.
 - **The UI harness.** `app.harness` is the `Q2L_UI_*` environment gate resolved once at boot
   (`resolveUiHarness` in `src/main/lib/ui-harness.ts`); a module reads its fixture overrides
   through it, never through `process.env` — see
@@ -505,6 +527,13 @@ Four kinds of renderer state, picked in this order:
 ink ramp, the amber `flame` ramp, `strogg` green, `rust`, semantics, type scale,
 radii, motion. Contrast ratios are noted in comments next to the text tokens.
 
+The type scale is tokens only: `--text-2xs` (11px), `--text-xs` (12px), `--text-sm` (14px), `--text-lg`/`--text-xl` (18/20px), `--text-display-sm`/`--text-display`/
+`--text-display-xl` (22/26/56px), and `--text-keycap` (8px), reserved for keyboard-panel keycap
+legends. Two tests guard the tokens: `styles/colour-literals.test.ts` (no colour literals) and
+`styles/typography-tokens.test.ts`, which fails on any `text-[Npx]` class, on any `font-size:` in
+`styles/*.css` that is not `var(--text-…)` or `inherit`, and on `text-keycap` outside
+`modules/config/OverviewKeyboardPanel.tsx`.
+
 `styles/surfaces.css` holds the handwritten surfaces and is imported **into the
 `components` layer**:
 
@@ -567,9 +596,10 @@ collector but does not read it — a flow's pass/fail only reflects its own step
 - **Expected failures are an `Outcome`**, returned to the caller (a refused write, a missing
   file, a bad payload). **A bug throws**; nothing catches it to turn it into a value.
 - **A bare `catch` says what it swallows**: either a comment naming the failure class it
-  tolerates (`// the file may not exist yet`) or a call to `log.caught(message, error)` from
-  `scopedLogger` in `src/main/lib/logger.ts`, which logs at `warn` with the error last. Bare catches that
-  predate the rule are not migrated; a file you edit gets its catches brought in line.
+  tolerates (`// the file may not exist yet`) on the `catch` line or the block's first line, or a
+  call to `log.caught(message, error)` from `scopedLogger` in `src/main/lib/logger.ts`, which logs
+  at `warn` with the error last. `src/main/catch-policy.test.ts` fails on a bare catch in
+  `src/main`.
 - **Levels.** `error` — a bug or lost user data. `warn` — degraded but handled. `info` —
   lifecycle (start, stop, job finished). `debug` — developer detail.
 - **Always pass the `Error` object**, not `error.message`, so the stack reaches the log file.
@@ -612,7 +642,9 @@ kit keeps runs quiet and binary-free:
 - Renderer client mocks go through `mockClient`:
   `vi.mock('./client', (importOriginal) => mockClient<typeof import('./client')>(importOriginal, {...}))`.
   Every function export becomes a `vi.fn()`; `overrides` are typed against the module.
-- Prefer real temp dirs (`installTempDir(prefix)`, removed after each test) over fs mocks.
+- Prefer real temp dirs (`installTempDir(prefix)`, removed after each test) over fs mocks. Temp
+  dirs come only from `src/test-support/temp-dir.ts` and are canonical (their own realpath);
+  `scripts/test-kit.test.mjs` enforces it. Tests run in `TZ=UTC`.
 - Test files are named for behaviour, not stories; story numbers appear only in `it()` names.
 - A test file stays under 1,500 lines. Split as `<name>.<behaviour>.test.ts` with shared setup in
   `<name>.test-helpers.ts`. `scripts/test-kit.test.mjs` enforces the cap and the kit rules above.

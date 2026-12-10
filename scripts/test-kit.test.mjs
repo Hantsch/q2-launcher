@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -27,7 +27,19 @@ function filesDefining(needle) {
     .filter((path) => readFileSync(join(repoRoot, path), 'utf8').includes(needle))
 }
 
+const TEMP_CALL = /\bmkdtemp(?:Sync)?\(|\btmpdir\(\)/
+
 describe('test kit guards', () => {
+  it('the unit config pins the zone before it builds the config', () => {
+    const source = readFileSync(join(repoRoot, 'vitest.config.ts'), 'utf8')
+    const firstStatement = source
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => line !== '' && !line.startsWith('//') && !line.startsWith('import '))
+    expect(firstStatement).toBe("process.env.TZ = 'UTC'")
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('UTC')
+  })
+
   it('no main test defines its own fakeAppContext', () => {
     expect(filesDefining('function fakeAppContext(')).toEqual([])
     expect(filesDefining('const fakeAppContext =')).toEqual([])
@@ -109,15 +121,22 @@ describe('test kit guards', () => {
     expect(offenders, `test files over 1,500 lines: ${offenders.join(', ')}`).toEqual([])
   })
 
-  it('ARCHITECTURE.md has a Testing section naming the kit, installTempDir and the 1,500-line cap', () => {
-    const doc = readFileSync(join(repoRoot, 'docs', 'ARCHITECTURE.md'), 'utf8')
-    const start = doc.search(/^## Testing\s*$/m)
-    expect(start).toBeGreaterThanOrEqual(0)
-    const rest = doc.slice(start + 3)
-    const next = rest.search(/^## /m)
-    const section = next === -1 ? rest : rest.slice(0, next)
-    for (const needle of ['src/test-support/', 'installTempDir', '1,500']) {
-      expect(section).toContain(needle)
-    }
+  it('no test file outside the kit makes its own temp dir', () => {
+    const skip = join('src', 'test-support') + sep
+    const found = ['src', 'scripts', 'tests']
+      .flatMap((dir) => (existsSync(join(repoRoot, dir)) ? [...walk(join(repoRoot, dir))] : []))
+      .map((path) => relative(repoRoot, path).split(sep).join('/'))
+      .filter((path) => !path.split('/').includes('node_modules'))
+      .filter((path) => /\.(test|spec)\.(ts|tsx|mjs)$/.test(path))
+      .filter(
+        (path) =>
+          !path.startsWith(skip.split(sep).join('/')) && path !== 'scripts/test-kit.test.mjs',
+      )
+      .filter((path) => TEMP_CALL.test(readFileSync(join(repoRoot, path), 'utf8')))
+      .sort()
+    expect(
+      found,
+      `test files making their own temp dir (use the kit): ${found.join(', ')}`,
+    ).toEqual([])
   })
 })

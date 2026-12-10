@@ -6,7 +6,8 @@
 // too-long name) and the field's live validation/submit-disable/persist path
 // in general. A static screenshot cannot tell any of this apart from a dead
 // input - this flow types into the real field and reads the real DOM state.
-const CLICK_TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const CLICK_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function aliasRenameDialog({ page, shot, step }) {
   step('open Config > Plain Profile > Controls')
@@ -25,7 +26,8 @@ export default async function aliasRenameDialog({ page, shot, step }) {
   step('open its rename dialog')
   const row = page.locator('.ctrl-row', { hasText: 'Alias Flow Test' }).first()
   await row.waitFor({ timeout: CLICK_TIMEOUT_MS })
-  await row.getByRole('button', { name: 'Rename…' }).click({ timeout: CLICK_TIMEOUT_MS })
+  await row.getByRole('button', { name: /^Actions for/ }).click({ timeout: CLICK_TIMEOUT_MS })
+  await page.getByRole('menuitem', { name: 'Rename…' }).click({ timeout: CLICK_TIMEOUT_MS })
   const dialog = page.getByRole('dialog').filter({ hasText: 'Rename action' })
   await dialog.waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
 
@@ -78,7 +80,8 @@ export default async function aliasRenameDialog({ page, shot, step }) {
   await dialog.waitFor({ state: 'hidden', timeout: CLICK_TIMEOUT_MS })
 
   step('reopening the dialog shows the persisted own name, not the placeholder')
-  await row.getByRole('button', { name: 'Rename…' }).click({ timeout: CLICK_TIMEOUT_MS })
+  await row.getByRole('button', { name: /^Actions for/ }).click({ timeout: CLICK_TIMEOUT_MS })
+  await page.getByRole('menuitem', { name: 'Rename…' }).click({ timeout: CLICK_TIMEOUT_MS })
   await dialog.waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
   const persisted = await aliasInput.inputValue()
   if (persisted !== 'flow_alias_ok') {

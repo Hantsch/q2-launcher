@@ -3,39 +3,66 @@ import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
+import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
+import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
 
 /** Story 165 D3. Stubbed client, real store - same idiom as `DemoPlayAction.test.tsx`. */
 vi.hoisted(() => {
   ;(globalThis as unknown as { q2: unknown }).q2 = { invoke: vi.fn(), on: vi.fn(() => () => {}) }
 })
 
+const playerSend = vi.fn(() => ({ ok: true as const, value: undefined }))
+
+// An inert integrated player: the strip is under test, not the engine behind it.
+vi.mock('../demo-player', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../demo-player')>()
+  const api = await import('@shared/replays/player-api')
+  return {
+    createDemoPlayer: (mode: 'engine' | 'integrated') =>
+      mode === 'engine'
+        ? original.createDemoPlayer(mode)
+        : {
+            mode,
+            capabilities: api.INTEGRATED_CAPABILITIES,
+            send: (...args: unknown[]) => (playerSend as (...a: unknown[]) => unknown)(...args),
+            subscribe: () => () => {},
+            dispose: async () => {},
+          },
+  }
+})
+
 const playbackTimeline = vi.fn()
 const playbackStop = vi.fn()
 const playbackCinema = vi.fn()
+const setWindowFullScreen = vi.fn(async (_enter: boolean) => {})
 vi.mock('../client', (importOriginal) =>
   mockClient<typeof import('../client')>(importOriginal, {
     playbackTimeline: (...args: unknown[]) => playbackTimeline(...args),
     playbackStop: (...args: unknown[]) => playbackStop(...args),
     playbackCinema: (...args: unknown[]) => playbackCinema(...args),
+    setWindowFullScreen: (enter: boolean) => setWindowFullScreen(enter),
     playbackDisplayRead: () => new Promise(() => {}),
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
+    readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
   }),
 )
 
 let DemoTimeline: typeof import('./DemoTimeline').DemoTimeline
 let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
 let useDemoEditorStore: typeof import('../demo-editor-store').useDemoEditorStore
+let useExportStore: typeof import('../export/export-store').useExportStore
 
 beforeAll(async () => {
   await initI18n('en')
   ;({ DemoTimeline } = await import('./DemoTimeline'))
   ;({ usePlaybackStore } = await import('../playback-store'))
   ;({ useDemoEditorStore } = await import('../demo-editor-store'))
+  ;({ useExportStore } = await import('../export/export-store'))
 })
 
 beforeEach(() => {
@@ -44,6 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  useExportStore.getState().reset()
   usePlaybackStore.getState().endSession()
   playbackTimeline.mockReset()
   playbackCinema.mockReset()
@@ -58,7 +86,29 @@ function begin(durationMs: number | null, positionMs?: number): void {
 
 const testid = (id: string): HTMLElement => screen.getByTestId(`replays-timeline-${id}`)
 
-describe('DemoTimeline (story 165 D3)', () => {
+describe('DemoTimeline while exporting', () => {
+  it('disables every control and says why while the export holds the player', () => {
+    begin(125_000, 65_000)
+    act(() => useExportStore.setState({ phase: 'running' }))
+    render(createElement(DemoTimeline))
+
+    expect(testid('toggle').hasAttribute('disabled')).toBe(true)
+    expect(testid('seek').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('speed').hasAttribute('disabled')).toBe(true)
+    expect(testid('stop').hasAttribute('disabled')).toBe(true)
+    expect(testid('fullscreen').hasAttribute('disabled')).toBe(true)
+    expect(testid('cinema').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('export-locked').textContent).toBe('Timeline locked while exporting')
+  })
+
+  it('shows no lock note outside an export', () => {
+    begin(125_000, 65_000)
+    render(createElement(DemoTimeline))
+    expect(screen.queryByTestId('replays-timeline-export-locked')).toBeNull()
+  })
+})
+
+describe('DemoTimeline transport', () => {
   it('is absent without a session', () => {
     render(createElement(DemoTimeline))
     expect(screen.queryByTestId('replays-timeline')).toBeNull()
@@ -235,7 +285,7 @@ describe('DemoTimeline (story 165 D3)', () => {
   })
 })
 
-describe('DemoTimeline (story 184 D3)', () => {
+describe('DemoTimeline optimistic toggle state', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -272,7 +322,7 @@ describe('DemoTimeline (story 184 D3)', () => {
   })
 })
 
-describe('DemoTimeline (story 187 D6)', () => {
+describe('DemoTimeline cinema and fullscreen', () => {
   it('offers cinema and fullscreen buttons, and exit cinema while in cinema', async () => {
     playbackCinema.mockResolvedValue({ ok: true, value: undefined })
     begin(60_000, 1000)
@@ -346,6 +396,157 @@ describe('DemoTimeline engine without channel', () => {
     fireEvent.click(testid('toggle'))
     expect(playbackTimeline).not.toHaveBeenCalled()
     expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+describe('DemoTimeline integrated playback', () => {
+  const begin = (): void =>
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
+        id: 'd1',
+        archived: false,
+        kind: 'integrated',
+        installationId: 'i1',
+      })
+    })
+
+  it('an integrated session reads position and duration from the player and offers every control', () => {
+    begin()
+    render(createElement(DemoTimeline))
+    expect(testid('duration').textContent).toBe('1:00')
+    for (const id of ['toggle', 'back', 'forward', 'speed', 'seek']) {
+      expect(testid(id).getAttribute('aria-disabled')).not.toBe('true')
+    }
+    expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+    expect((testid('volume') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('after a failed start the toggle is Play and retries instead of pausing', () => {
+    begin()
+    const retryIntegrated = vi.fn().mockResolvedValue(null)
+    act(() =>
+      usePlaybackStore.setState({
+        integratedPhase: 'failed',
+        stageReason: { key: 'replays.integrated.error.engineStartFailed' },
+        retryIntegrated,
+      }),
+    )
+    render(createElement(DemoTimeline))
+    playerSend.mockClear()
+
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).not.toBe('true')
+    expect(testid('state').textContent).toBe('')
+    expect(testid('back').getAttribute('aria-disabled')).toBe('true')
+    expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+
+    fireEvent.click(testid('toggle'))
+
+    expect(retryIntegrated).toHaveBeenCalledOnce()
+    expect(playerSend).not.toHaveBeenCalled()
+  })
+})
+
+describe('DemoTimeline frame steps and integrated view', () => {
+  const beginKind = (kind: 'engine' | 'integrated'): void =>
+    act(() => {
+      usePlaybackStore
+        .getState()
+        .beginSession(
+          'a.dm2',
+          60_000,
+          kind === 'integrated'
+            ? { id: 'd1', archived: false, kind, installationId: 'i1' }
+            : { id: 'd1', archived: false },
+        )
+    })
+  const setView = (patch: Record<string, unknown>): void =>
+    act(() =>
+      usePlaybackStore.setState((state) => ({
+        session:
+          state.session === null
+            ? null
+            : {
+                ...state.session,
+                playerView: {
+                  ...(state.session.playerView ?? INITIAL_PLAYER_VIEW),
+                  ...patch,
+                },
+              },
+      })),
+    )
+
+  it('engine mode shows the step buttons disabled with the reason as text', () => {
+    beginKind('engine')
+    render(createElement(DemoTimeline))
+    const reason = testid('step-reason')
+    expect(reason.textContent).toBe('Frame steps are only available in integrated mode.')
+    for (const id of ['step-back', 'step-forward']) {
+      expect(testid(id).getAttribute('aria-disabled')).toBe('true')
+      expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
+    }
+    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('the step keys work only while the seek bar has focus', () => {
+    beginKind('integrated')
+    setView({ paused: true, positionMs: 5000 })
+    const step = vi.fn().mockResolvedValue(null)
+    act(() => usePlaybackStore.setState({ step }))
+    render(createElement(DemoTimeline))
+    fireEvent.keyDown(testid('seek'), { key: '.' })
+    expect(step).toHaveBeenLastCalledWith(1)
+    fireEvent.keyDown(testid('seek'), { key: ',' })
+    expect(step).toHaveBeenLastCalledWith(-1)
+    step.mockClear()
+    fireEvent.keyDown(testid('speed'), { key: '.' })
+    expect(step).not.toHaveBeenCalled()
+    fireEvent.click(testid('step-forward'))
+    expect(step).toHaveBeenLastCalledWith(1)
+  })
+
+  it('the step buttons stay inert while an integrated demo plays', () => {
+    beginKind('integrated')
+    setView({ paused: false })
+    const step = vi.fn().mockResolvedValue(null)
+    act(() => usePlaybackStore.setState({ step }))
+    render(createElement(DemoTimeline))
+    expect(testid('step-forward').getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByTestId('replays-timeline-step-reason')).toBeNull()
+    fireEvent.click(testid('step-forward'))
+    fireEvent.keyDown(testid('seek'), { key: '.' })
+    expect(step).not.toHaveBeenCalled()
+  })
+
+  it('integrated mode shows the engine position instead of a dash', () => {
+    beginKind('integrated')
+    setView({ positionMs: 65_000 })
+    render(createElement(DemoTimeline))
+    expect(testid('position').textContent).toBe('1:05')
+    expect(testid('duration').textContent).toBe('1:00')
+  })
+
+  it('integrated mode enables cinema and fullscreen with no reason line', () => {
+    beginKind('integrated')
+    render(createElement(DemoTimeline))
+    expect(screen.queryByTestId('replays-timeline-view-reason')).toBeNull()
+    for (const id of ['cinema', 'fullscreen']) {
+      expect(testid(id).getAttribute('aria-disabled')).toBeNull()
+      expect(testid(id).getAttribute('aria-describedby')).toBeNull()
+    }
+  })
+
+  it('a paused integrated fullscreen does not send togglePause', async () => {
+    beginKind('integrated')
+    setView({ paused: true, positionMs: 5000 })
+    playerSend.mockClear()
+    setWindowFullScreen.mockClear()
+    render(createElement(DemoTimeline))
+    await act(async () => {
+      fireEvent.click(testid('fullscreen'))
+    })
+    expect(setWindowFullScreen).toHaveBeenCalledWith(true)
+    expect(playerSend).not.toHaveBeenCalledWith({ kind: 'togglePause' })
   })
 })
 

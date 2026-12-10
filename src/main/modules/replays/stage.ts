@@ -1,4 +1,5 @@
 import type { ReplaysStageRect } from '@shared/modules/replays'
+import { formatGeometry } from './geometry'
 
 /**
  * Story 170: pure helpers for playing a demo on the launcher's stage - whether the platform can
@@ -74,7 +75,12 @@ export function stageGeometry(
     width: cssRect.width * zoomFactor,
     height: cssRect.height * zoomFactor,
   })
-  return `${Math.round(physical.width)}x${Math.round(physical.height)}+${Math.round(physical.x)}+${Math.round(physical.y)}`
+  return formatGeometry(
+    Math.round(physical.width),
+    Math.round(physical.height),
+    Math.round(physical.x),
+    Math.round(physical.y),
+  )
 }
 
 /**
@@ -115,4 +121,18 @@ export function stageLaunchArgs(geometry: string): string[] {
 /** Engine args for the ordinary (unstaged) window. */
 export function normalWindowArgs(): string[] {
   return ['+set', 'vid_fullscreen', '0']
+}
+
+/**
+ * The environment the stage keeper connects to X with. `harnessDisplay` is `UiHarness.read` of
+ * `Q2L_UI_X11_DISPLAY` (undefined outside the harness): when set it replaces `DISPLAY`, and an
+ * empty string removes it, so the unreachable-server notice is reachable on a host that has a display.
+ */
+export function x11ConnectEnv(
+  env: NodeJS.ProcessEnv,
+  harnessDisplay: string | undefined,
+): NodeJS.ProcessEnv {
+  if (harnessDisplay === undefined) return env
+  const { DISPLAY: _display, ...rest } = env
+  return harnessDisplay === '' ? rest : { ...rest, DISPLAY: harnessDisplay }
 }

@@ -43,12 +43,13 @@ import {
   writeWindowsBuildFixture,
 } from '../lib/fixture.mjs'
 import { openLibraryAddEntry } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 /** A real handoff process spawn/exit, end to end - generous, but this is never a download job. */
 const LAUNCH_TIMEOUT_MS = 15_000
 /** How long to poll for the Runner section to pick up a freshly-changed PATH/steamClient. */
-const RUNNER_REFRESH_TIMEOUT_MS = 8_000
+const RUNNER_REFRESH_TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 const ADD_EXISTING_ENTRY_LABEL = 'Add existing installation…'
 const BROWSE_LABEL = 'Browse…'
@@ -62,7 +63,7 @@ const UNKNOWN_APPID = '9999'
 /** Quake II's own seed entry in `STEAM_APP_CLIENTS` (`src/shared/types/steam.ts`). */
 const KNOWN_APPID = '2320'
 
-// Mirrors src/renderer/src/i18n/locales/en.json's `runner.unavailable.*`/`runner.steam.caveat` -
+// The English text of `runner.unavailable.*`/`runner.steam.caveat` in `src/renderer/src/i18n/locales/en.shell.json` -
 // asserted verbatim, the same way `windows-build-on-linux.mjs` asserts the wine reason text.
 const STEAM_NOT_FOUND_TEXT = 'Steam not found — install Steam to hand this game off to it'
 const STEAM_NOT_OWNER_TEXT =

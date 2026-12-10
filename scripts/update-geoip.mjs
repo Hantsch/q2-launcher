@@ -9,6 +9,7 @@ import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
+import { assertCountryDatabase } from './lib/geoip-check.mjs'
 
 const GEOIP_DIR = join(fileURLToPath(new URL('..', import.meta.url)), 'resources', 'geoip')
 
@@ -18,7 +19,7 @@ function monthString(date) {
 
 async function download(month) {
   const url = `https://download.db-ip.com/free/dbip-country-lite-${month}.mmdb.gz`
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) })
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`)
   return Buffer.from(await response.arrayBuffer())
@@ -35,6 +36,7 @@ if (gzipped === null) {
 if (gzipped === null) throw new Error('DB-IP publishes neither the current nor the previous month')
 
 const mmdb = gunzipSync(gzipped)
+assertCountryDatabase(mmdb)
 const sha256 = createHash('sha256').update(mmdb).digest('hex')
 
 mkdirSync(GEOIP_DIR, { recursive: true })

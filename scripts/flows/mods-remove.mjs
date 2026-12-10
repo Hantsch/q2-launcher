@@ -21,6 +21,7 @@ import {
   startModsCatalogFixtureServer,
   writeModsRemoveFixture,
 } from '../lib/fixture.mjs'
+import { pollUntil } from '../lib/flow-common.mjs'
 import { JOB_TIMEOUT_MS, openMods, simulateLaunch, TIMEOUT_MS } from '../lib/mods-install-flow.mjs'
 
 export const variant = 'populated'
@@ -64,15 +65,6 @@ async function openRemoveDialog(page, dir) {
   )
 }
 
-async function waitUntil(fn, ms) {
-  const end = Date.now() + ms
-  while (Date.now() < end) {
-    if (await fn()) return true
-    await new Promise((r) => setTimeout(r, 200))
-  }
-  return false
-}
-
 const appears = (locator) =>
   locator.waitFor({ state: 'visible', timeout: TIMEOUT_MS }).then(
     () => true,
@@ -103,7 +95,9 @@ export default async function modsRemove({ page, shot, step }) {
 
   step('the game exits: ctf is removed')
   await simulateLaunch(page, INSTALL_MODS_REMOVE_ID, 'idle')
-  const ctfGone = await waitUntil(() => !existsSync(path('ctf')), JOB_TIMEOUT_MS)
+  await pollUntil(() => !existsSync(path('ctf')), 'ctf to be removed', {
+    timeoutMs: JOB_TIMEOUT_MS,
+  })
   check(
     'removing the active ctf shows the base-game note',
     await appears(page.getByText(/now starts the base game/i).first()),
@@ -131,21 +125,35 @@ export default async function modsRemove({ page, shot, step }) {
   if (!(await page.getByTestId('mods-remove-changed-keep').isChecked()))
     failures.push('keep is not the default')
   await shot('remove-dialog-opentdm')
+  const radioHeights = await page.evaluate(() =>
+    ['keep', 'delete'].map(
+      (id) =>
+        document
+          .querySelector(`[data-testid="mods-remove-changed-${id}"]`)
+          ?.closest('label')
+          ?.getBoundingClientRect().height ?? 0,
+    ),
+  )
+  check(
+    'the changed-files radios are at least 24px high',
+    radioHeights.every((h) => h >= 24),
+    `heights=${JSON.stringify(radioHeights)}`,
+  )
   await page.getByTestId('mods-remove-changed-delete').check({ timeout: TIMEOUT_MS })
   await page.getByTestId('mods-remove-confirm').click({ timeout: TIMEOUT_MS })
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
-  const recordedGone = await waitUntil(
+  await pollUntil(
     () => Object.keys(modsRemoveFiles.opentdm).every((n) => !existsSync(path(`opentdm/${n}`))),
-    JOB_TIMEOUT_MS,
+    'after removal every recorded file is gone',
+    { timeoutMs: JOB_TIMEOUT_MS },
   )
-  check('after removal every recorded file is gone', recordedGone)
   check(
     'a demo under demos/ survives removal',
     existsSync(path(`opentdm/${MODS_REMOVE_DEMO_PATH}`)),
   )
   check(
     'the empty ctf folder is deleted and the opentdm folder with a demo is kept',
-    ctfGone && existsSync(path('opentdm')) && !existsSync(path('opentdm/maps')),
+    existsSync(path('opentdm')) && !existsSync(path('opentdm/maps')),
   )
 
   step('the tile says not installed, the record is gone, the picker no longer offers ctf')

@@ -1,0 +1,69 @@
+import { useTranslation } from 'react-i18next'
+import { Eye } from 'lucide-react'
+import type { DemoPlayer, PovInfo } from '@shared/replays/player-api'
+import { IconButton } from '../../../components/ui/Button'
+import { Menu, type MenuItem } from '../../../components/ui/Menu'
+import { cn } from '../../../lib/cn'
+import { toastOutcomeError } from '../../../lib/toast'
+import { useLauncher } from '../../../store/useLauncher'
+
+export interface PovMenuProps {
+  player: DemoPlayer | null
+  /** Client number of the player being watched, if the player reports one. */
+  povClientNum: number | null
+  players: PovInfo[]
+  available: boolean
+  /** Id of the visible line that says why the picker is unavailable. */
+  describedBy?: string
+  focusRing: string
+}
+
+/**
+ * The player picker of the timeline strip. Unavailable, the trigger stays focusable so its
+ * reason is reachable, and the menu never opens. (story 319)
+ */
+export function PovMenu({
+  player,
+  povClientNum,
+  players,
+  available,
+  describedBy,
+  focusRing,
+}: PovMenuProps) {
+  const { t } = useTranslation()
+
+  async function choose(clientNum: number): Promise<void> {
+    if (!available || player === null) return
+    const result = await player.send({ kind: 'setPov', clientNum })
+    if (!result.ok) toastOutcomeError(useLauncher.getState().pushToast, result)
+  }
+
+  const items: MenuItem[] = players.map((p) => ({
+    id: `pov-${p.clientNum}`,
+    testId: `replays-timeline-pov-${p.clientNum}`,
+    label: p.name,
+    checked: p.clientNum === povClientNum,
+    onSelect: () => void choose(p.clientNum),
+  }))
+
+  return (
+    <Menu items={items} side="below" label={t('replays.player.pov.label')}>
+      {({ toggle }) => (
+        <IconButton
+          size="lg"
+          label={t('replays.player.pov.label')}
+          aria-disabled={!available || undefined}
+          aria-describedby={available ? undefined : describedBy}
+          aria-haspopup="menu"
+          onClick={() => {
+            if (available) toggle()
+          }}
+          className={cn(focusRing, !available && 'cursor-not-allowed opacity-45')}
+          data-testid="replays-timeline-pov"
+        >
+          <Eye className="size-6" />
+        </IconButton>
+      )}
+    </Menu>
+  )
+}

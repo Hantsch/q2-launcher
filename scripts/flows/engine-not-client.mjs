@@ -19,8 +19,9 @@
 // `engine-badge-surfaces`.
 import { INSTALL_DEMO_UPGRADE_NAME, INSTALL_UNKNOWN_ENGINE_NAME } from '../lib/fixture.mjs'
 import { railTile } from '../lib/flow-common.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 /**
  * A populated install whose root really holds an `r1q2.exe`, i.e. a supported engine. The app's

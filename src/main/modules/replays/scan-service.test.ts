@@ -1,5 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,6 +36,7 @@ import {
   type DemoHeaderFacts,
   type ReplaysScanFile,
 } from './scan-service'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 
 /**
  * Story 144 D3: the scan service over real files - a temp userData dir for the D1 cache, temp demo
@@ -62,14 +62,14 @@ let userData: string
 let cacheFile: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'q2-launcher-replays-scan-'))
+  root = await makeTempDir('q2-launcher-replays-scan-')
   userData = join(root, 'userData')
   cacheFile = join(userData, REPLAYS_INDEX_CACHE_FILE)
   await mkdir(userData, { recursive: true })
 })
 
 afterEach(async () => {
-  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+  await removeTempDir(root)
 })
 
 /** A demo folder with the given files, each backdated an hour unless `fresh`. */
@@ -131,7 +131,7 @@ function deferred(): { promise: Promise<void>; release: () => void } {
   return { promise, release }
 }
 
-describe('replays scan service (story 144 D3)', () => {
+describe('replays scan service', () => {
   it('a second scan.start while a scan runs does not start a parallel scan', async () => {
     const dir = await demoFolder('demos', ['a.dm2', 'b.dm2', 'c.dm2'])
     const gate = deferred()
@@ -348,7 +348,7 @@ describe('replays scan service (story 144 D3)', () => {
   })
 })
 
-describe('scan service source errors and scan hold (story 151 D2)', () => {
+describe('scan service source errors and scan hold', () => {
   function errorFor(
     path: string,
     reason: ReplaysSourceError['reason'] = 'unreadable',
@@ -482,7 +482,7 @@ describe('scan service source errors and scan hold (story 151 D2)', () => {
   })
 })
 
-describe('unreadable demos stay in the index (story 145 D2)', () => {
+describe('unreadable demos stay in the index', () => {
   const GARBAGE_FILE = '2026-09-26-2130-q2dm1.dm2'
   const FIXTURE = join(process.cwd(), 'docs/fixtures/demos/test.dm2')
 
@@ -612,7 +612,7 @@ describe('unreadable demos stay in the index (story 145 D2)', () => {
   })
 })
 
-describe('header facts and duration on the index row (story 150 D1)', () => {
+describe('header facts and duration on the index row', () => {
   const FIXTURE = join(process.cwd(), 'docs/fixtures/demos/test.dm2')
   /** `test.dm2`'s own header facts and frame-count duration (see `demo-bytes.test.ts`). */
   const EXPECTED = {
@@ -787,7 +787,7 @@ describe('header facts and duration on the index row (story 150 D1)', () => {
   })
 })
 
-describe('applyRelocate (story 157)', () => {
+describe('applyRelocate', () => {
   it('re-keys the row, file lookup and cache to the new id/name, without touching disk', async () => {
     const dir = await demoFolder('demos', ['old.dm2'])
     const h = harness([dir])

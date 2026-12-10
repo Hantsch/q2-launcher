@@ -1,0 +1,261 @@
+- 2026-10-30 08:46:09 · refine · 276 279 280 278 277 325 322 323 320 321 326 327 324 · started
+- 2026-10-30 08:54:16 · refine · 324 327 · started
+- 2026-10-30 08:57:05 · 276 · build · started
+- 2026-10-30 08:57 · 276 · D1 PR path loses Linux · started
+- 2026-10-30 09:02 · 276 · D1 PR path loses Linux · done
+- 2026-10-30 09:02 · 276 · D2 release survives failed build-linux · started
+- 2026-10-30 09:05 · 276 · D2 release survives failed build-linux · done
+- 2026-10-30 09:05 · 276 · D3 verify:linux · started
+- 2026-10-30 09:09 · 276 · D3 verify:linux · done
+- 2026-10-30 09:09 · 276 · D4 verify:release loses act · started
+- 2026-10-30 09:12 · 276 · D4 verify:release loses act · done
+- 2026-10-30 09:12 · 276 · D5 lane map and docs · started
+- 2026-10-30 09:16 · 276 · D5 lane map and docs · done
+- 2026-10-30 09:16 · 276 · verify · started
+- 2026-10-30 09:18 · 276 · verify · done
+- 2026-10-30 09:18 · 276 · review 1 · started
+- 2026-10-30 09:21 · 276 · review 1 · done
+- 2026-10-30 09:21 · 276 · fix from review 1 · started
+- 2026-10-30 09:23 · 276 · fix from review 1 · done
+- 2026-10-30 09:23 · 276 · story · done
+- 2026-10-30 09:23:56 · 279 · build · started
+- 2026-10-30 09:24:13 · 279 · D1 docs lane plumbing · started
+- 2026-10-30 09:25:05 · 279 · D1 docs lane plumbing · done
+- 2026-10-30 09:25:05 · 279 · D2 script-side rules move · started
+- 2026-10-30 09:27:19 · 279 · D2 script-side rules move · done
+- 2026-10-30 09:27:19 · 279 · D3 src-side rules + read guard (hard) · started
+- 2026-10-30 09:33:08 · 279 · D3 src-side rules + read guard (hard) · done
+- 2026-10-30 09:33:08 · 279 · D4 process docs · started
+- 2026-10-30 09:34:18 · 279 · D4 process docs · done
+- 2026-10-30 09:34:18 · 279 · verify · started
+- 2026-10-30 09:35:41 · 279 · verify · done
+- 2026-10-30 09:35:41 · 279 · review 1 · started
+- 2026-10-30 09:36:32 · 279 · review 1 · done
+- 2026-10-30 09:36:33 · 279 · review fix · started
+- 2026-10-30 09:37:16 · 279 · review fix · done
+- 2026-10-30 09:37:16 · 279 · story · done
+- 2026-10-30 09:37:28 · 280 · build · started
+- 2026-10-30 09:37:45 · 280 · D1 packaged smoke blocking · started
+- 2026-10-30 09:39:13 · 280 · D1 packaged smoke blocking · done
+- 2026-10-30 09:39:13 · 280 · verify · started
+- 2026-10-30 09:39:53 · 280 · verify · done
+- 2026-10-30 09:39:53 · 280 · review 1 · started
+- 2026-10-30 09:44:38 · 280 · review 1 · done
+- 2026-10-30 09:44:38 · 280 · story · done
+- 2026-10-30 09:44:50 · 278 · build · started
+- 2026-10-30 09:45:07 · 278 · D1 release dispatch + own ci checks · started
+- 2026-10-30 09:51:07 · 278 · D1 release dispatch + own ci checks · done
+- 2026-10-30 09:51:07 · 278 · D2 ci triggers + docs · started
+- 2026-10-30 09:53:58 · 278 · D2 ci triggers + docs · done
+- 2026-10-30 09:53:58 · 278 · verify · started
+- 2026-10-30 09:54:27 · 278 · verify · done
+- 2026-10-30 09:54:27 · 278 · review 1 · started
+- 2026-10-30 09:57:32 · 278 · review 1 · done
+- 2026-10-30 09:57:32 · 278 · story · done
+- 2026-10-30 09:57:42 · 277 · build · started
+- 2026-10-30 09:58:03 · 277 · D1 npm run check · started
+- 2026-10-30 09:58:37 · 277 · D1 npm run check · done
+- 2026-10-30 09:58:38 · 277 · D2 plan split + coverage · started
+- 2026-10-30 10:04:30 · 277 · D2 plan split + coverage · done
+- 2026-10-30 10:04:30 · 277 · D3 record + --status · started
+- 2026-10-30 10:05:33 · 277 · D3 record + --status · done
+- 2026-10-30 10:05:33 · 277 · D4 lane map + sprint end · started
+- 2026-10-30 10:06:04 · 277 · D4 lane map + sprint end · done
+- 2026-10-30 10:06:04 · 277 · verify · started
+- 2026-10-30 10:10:33 · 277 · verify · done
+- 2026-10-30 10:10:33 · 277 · review 1 · started
+- 2026-10-30 10:11:43 · 277 · review 1 · done
+- 2026-10-30 10:11:43 · 277 · D5 review fixes · started
+- 2026-10-30 10:12:16 · 277 · D5 review fixes · done
+- 2026-10-30 10:12:16 · 277 · verify · started
+- 2026-10-30 10:13:24 · 277 · verify · done
+- 2026-10-30 10:13:33 · 277 · story · done
+- 2026-10-30 10:13:42 · 325 · build · started
+- 2026-10-30 10:14:01 · 325 · D1 describe titles carry no ids · started
+- 2026-10-30 10:17:25 · 325 · D1 describe titles carry no ids · done
+- 2026-10-30 10:17:25 · 325 · D2 typed client mocks · started
+- 2026-10-30 10:22:39 · 325 · D2 typed client mocks · done
+- 2026-10-30 10:22:39 · 325 · D3 missing edge-case tests · started
+- 2026-10-30 10:28:43 · 325 · D3 missing edge-case tests · done
+- 2026-10-30 10:28:43 · 325 · D4 locale comments · started
+- 2026-10-30 10:31:01 · 325 · D4 locale comments · done
+- 2026-10-30 10:31:01 · 325 · D5 bare-catch check · started
+- 2026-10-30 10:36:32 · 325 · D5 bare-catch check · done
+- 2026-10-30 10:36:45 · 325 · D6 sweep lib/services/ipc/top-level · started
+- 2026-10-30 10:37:56 · 325 · D6 sweep lib/services/ipc/top-level · done
+- 2026-10-30 10:37:56 · 325 · D7 sweep downloads/home/mods · started
+- 2026-10-30 10:38:56 · 325 · D7 sweep downloads/home/mods · done
+- 2026-10-30 10:38:56 · 325 · D8 sweep config/replays/servers, close baseline · started
+- 2026-10-30 10:40:02 · 325 · D8 sweep config/replays/servers, close baseline · done
+- 2026-10-30 10:40:02 · 325 · D9 config contract invariant notes · started
+- 2026-10-30 10:41:12 · 325 · D9 config contract invariant notes · done
+- 2026-10-30 10:41:12 · 325 · verify · started
+- 2026-10-30 10:43:09 · 325 · verify · done
+- 2026-10-30 10:43:09 · 325 · review 1 · started
+- 2026-10-30 10:44:51 · 325 · review 1 · done
+- 2026-10-30 10:44:51 · 325 · story · done
+- 2026-10-30 10:45:05 · 322 · build · started
+- 2026-10-30 10:45:24 · 322 · story · started
+- 2026-10-30 10:45:33 · 322 · D1 ipc bind before handlers · started
+- 2026-10-30 10:45:33 · 322 · D3 failed module unavailable · started
+- 2026-10-30 10:45:33 · 322 · D4 InstallationsService required deps · started
+- 2026-10-30 10:45:33 · 322 · D5 optional test deps required · started
+- 2026-10-30 10:45:33 · 322 · D7 dead helper and debt rows · started
+- 2026-10-30 10:46:54 · 322 · D1 ipc bind before handlers · done
+- 2026-10-30 10:46:54 · 322 · D3 failed module unavailable · done
+- 2026-10-30 10:46:54 · 322 · D4 InstallationsService required deps · done
+- 2026-10-30 10:46:54 · 322 · D5 optional test deps required · done
+- 2026-10-30 10:46:54 · 322 · D7 dead helper and debt rows · done
+- 2026-10-30 10:46:54 · 322 · D2 boot reorder · started
+- 2026-10-30 10:51:23 · 322 · D2 boot reorder · done
+- 2026-10-30 10:51:23 · 322 · D1b registrar tests follow bound channels · started
+- 2026-10-30 10:51:23 · 322 · D6 unlock leaves AppContext · started
+- 2026-10-30 10:52:32 · 322 · D1b registrar tests follow bound channels · done
+- 2026-10-30 10:52:32 · 322 · D6 unlock leaves AppContext · done
+- 2026-10-30 10:52:48 · 322 · verify · started
+- 2026-10-30 11:03:41 · 322 · verify · done
+- 2026-10-30 11:03:41 · 322 · review 1 · started
+- 2026-10-30 11:05:15 · 322 · review 1 · done
+- 2026-10-30 11:05:26 · 322 · story · done
+- 2026-10-30 11:05:37 · 323 · build · started
+- 2026-10-30 11:05:57 · 323 · D1 update service split · started
+- 2026-10-30 11:05:58 · 323 · D2 update job tests · started
+- 2026-10-30 11:05:58 · 323 · D3 fetch join · started
+- 2026-10-30 11:05:58 · 323 · D4 LAN recheck · started
+- 2026-10-30 11:10:10 · 323 · D1 update service split · done
+- 2026-10-30 11:10:10 · 323 · D2 update job tests · done
+- 2026-10-30 11:10:10 · 323 · D3 fetch join · done
+- 2026-10-30 11:10:10 · 323 · D4 LAN recheck · done
+- 2026-10-30 11:10:13 · 323 · D5 tech debt rows · started
+- 2026-10-30 11:10:13 · 323 · D5 tech debt rows · done
+- 2026-10-30 11:10:16 · 323 · verify · started
+- 2026-10-30 11:15:40 · 323 · verify · done
+- 2026-10-30 11:15:40 · 323 · review 1 · started
+- 2026-10-30 11:17:22 · 323 · review 1 · done
+- 2026-10-30 11:17:24 · 323 · story · done
+- 2026-10-30 11:17:34 · 320 · build · started
+- 2026-10-30 11:17:55 · 320 · D1 pending catalog-defaults toggle · started
+- 2026-10-30 11:20:18 · 320 · D1 pending catalog-defaults toggle · done
+- 2026-10-30 11:20:18 · 320 · D2 keepEmptyAlias · started
+- 2026-10-30 11:21:08 · 320 · D2 keepEmptyAlias · done
+- 2026-10-30 11:21:08 · 320 · D3 withLiveAssignments + no writer mock · started
+- 2026-10-30 11:22:32 · 320 · D3 withLiveAssignments + no writer mock · done
+- 2026-10-30 11:22:32 · 320 · D4 switch bind through save path · started
+- 2026-10-30 11:25:03 · 320 · D4 switch bind through save path · done
+- 2026-10-30 11:25:03 · 320 · D5 switch bind refusal visible + flow · started
+- 2026-10-30 11:27:50 · 320 · D5 switch bind refusal visible + flow · done
+- 2026-10-30 11:27:50 · 320 · D6 draft and list-load edges · started
+- 2026-10-30 11:28:41 · 320 · D6 draft and list-load edges · done
+- 2026-10-30 11:28:41 · 320 · D7 stale electron mock + debt rows · started
+- 2026-10-30 11:29:16 · 320 · D7 stale electron mock + debt rows · done
+- 2026-10-30 11:29:16 · 320 · verify · started
+- 2026-10-30 11:33:56 · 320 · verify · done
+- 2026-10-30 11:33:56 · 320 · review 1 · started
+- 2026-10-30 11:35:21 · 320 · review 1 · done
+- 2026-10-30 11:35:21 · 320 · review fix 1 · started
+- 2026-10-30 11:37:19 · 320 · review fix 1 · done
+- 2026-10-30 11:37:19 · 320 · verify 2 · started
+- 2026-10-30 11:41:57 · 320 · verify 2 · done
+- 2026-10-30 11:41:57 · 320 · story · done
+- 2026-10-30 11:42:08 · 321 · build · started
+- 2026-10-30 11:42:34 · 321 · D1 missing game dir refused · started
+- 2026-10-30 11:42:34 · 321 · D3 stop settles without exit · started
+- 2026-10-30 11:42:34 · 321 · D4 action-bar stop refusal · started
+- 2026-10-30 11:44:16 · 321 · D1 · done
+- 2026-10-30 11:44:16 · 321 · D3 · done
+- 2026-10-30 11:44:16 · 321 · D4 · done
+- 2026-10-30 11:44:23 · 321 · D2 single-flight play and trust failure · started
+- 2026-10-30 11:44:23 · 321 · D5 quit restores stage values (hard) · started
+- 2026-10-30 11:44:23 · 321 · D6 origins and latest geometry · started
+- 2026-10-30 11:44:23 · 321 · D7 Alt+Enter race · started
+- 2026-10-30 11:44:23 · 321 · D8 replace dialog value · started
+- 2026-10-30 11:44:23 · 321 · D9 Join hidden by filter · started
+- 2026-10-30 11:52:19 · 321 · D2 single-flight play and trust failure · done
+- 2026-10-30 11:52:19 · 321 · D6 origins and latest geometry · done
+- 2026-10-30 11:52:19 · 321 · D7 Alt+Enter race · done
+- 2026-10-30 11:52:19 · 321 · D8 replace dialog value · done
+- 2026-10-30 11:52:19 · 321 · D9 Join hidden by filter · done
+- 2026-10-30 11:52:19 · 321 · D5 quit restores stage values (hard) · partial, re-dispatching
+- 2026-10-30 11:52:19 · 321 · D5 quit restores stage values (hard) retry · started
+- 2026-10-30 11:58:38 · 321 · D5 quit restores stage values (hard) retry · done
+- 2026-10-30 11:58:38 · 321 · D10 docs · started
+- 2026-10-30 12:01:30 · 321 · D10 docs · done
+- 2026-10-30 12:01:30 · 321 · verify · started
+- 2026-10-30 12:17:35 · 321 · verify · blocked: docs line limit + 6 flows red, fixing
+- 2026-10-30 12:17:35 · 321 · verify fix 1 · started
+- 2026-10-30 12:37:17 · 321 · verify fix 1 · done
+- 2026-10-30 12:37:17 · 321 · verify 2 · started
+- 2026-10-30 12:52:00 · 321 · verify 2 · done
+- 2026-10-30 12:52:00 · 321 · review 1 · started
+- 2026-10-30 12:54:29 · 321 · review 1 · done
+- 2026-10-30 12:54:29 · 321 · review fix 1 · started
+- 2026-10-30 13:00:22 · 321 · review fix 1 · done
+- 2026-10-30 13:00:22 · 321 · verify 3 · started
+- 2026-10-30 13:15:27 · 321 · verify 3 · done
+- 2026-10-30 13:15:27 · 321 · review 2 (hard) · started
+- 2026-10-30 13:23:17 · 321 · review 2 (hard) · done
+- 2026-10-30 13:23:17 · 321 · review fix 2 · started
+- 2026-10-30 13:25:13 · 321 · review fix 2 · done
+- 2026-10-30 13:25:13 · 321 · verify 4 · started
+- 2026-10-30 13:41:09 · 321 · verify 4 · done
+- 2026-10-30 13:41:24 · 321 · story · done
+- 2026-10-30 13:41:27 · 321 · story · done
+- 2026-10-30 13:41:43 · 326 · build · started
+- 2026-10-30 13:42:03 · 326 · D1 playback seam + guard · started
+- 2026-10-30 13:43:13 · 326 · D1 playback seam + guard · done
+- 2026-10-30 13:43:13 · 326 · D2 X11 connection honesty · started
+- 2026-10-30 13:45:17 · 326 · D2 X11 connection honesty · done
+- 2026-10-30 13:45:17 · 326 · D3 keeper parked + ABOVE order · started
+- 2026-10-30 13:46:10 · 326 · D3 keeper parked + ABOVE order · done
+- 2026-10-30 13:46:10 · 326 · D4 docs · started
+- 2026-10-30 13:46:41 · 326 · D4 docs · done
+- 2026-10-30 13:46:41 · 326 · verify · started
+- 2026-10-30 13:48:08 · 326 · verify · done
+- 2026-10-30 13:48:08 · 326 · review 1 · started
+- 2026-10-30 13:49:13 · 326 · review 1 · done
+- 2026-10-30 13:49:13 · 326 · story · done
+- 2026-10-30 13:49:16 · 326 · story · done
+- 2026-10-30 13:49:35 · 327 · build · started
+- 2026-10-30 13:49:53 · 327 · D1 OpenTDM content-only package · started
+- 2026-10-30 13:49:56 · 327 · D2 content-only flow remove + refusal · started
+- 2026-10-30 13:51:17 · 327 · D1 OpenTDM content-only package · done
+- 2026-10-30 13:51:17 · 327 · D2 content-only flow remove + refusal · done
+- 2026-10-30 13:51:17 · 327 · verify · started
+- 2026-10-30 14:11:49 · 327 · verify · done
+- 2026-10-30 14:11:50 · 327 · review 1 · started
+- 2026-10-30 14:12:45 · 327 · review 1 · done
+- 2026-10-30 14:12:46 · 327 · story · done
+- 2026-10-30 14:13:01 · 324 · build · started
+- 2026-10-30 14:13:29 · 324 · D1 colour literals · started
+- 2026-10-30 14:14:15 · 324 · D1 colour literals · done
+- 2026-10-30 14:14:15 · 324 · D2 typography tokens CSS · started
+- 2026-10-30 14:15:12 · 324 · D2 typography tokens CSS · done
+- 2026-10-30 14:15:12 · 324 · D3 size sweep shell+ui · started
+- 2026-10-30 14:15:12 · 324 · D4 size sweep views+small modules · started
+- 2026-10-30 14:16:21 · 324 · D3 size sweep shell+ui · done
+- 2026-10-30 14:16:21 · 324 · D4 size sweep views+small modules · done
+- 2026-10-30 14:16:34 · 324 · D5 size sweep config/replays/servers + check · started
+- 2026-10-30 14:17:38 · 324 · D5 size sweep config/replays/servers + check · done
+- 2026-10-30 14:17:38 · 324 · D6 radio floor · started
+- 2026-10-30 14:17:38 · 324 · D7 dialog confirm + tabpanel · started
+- 2026-10-30 14:17:38 · 324 · D8 controls rows memo (hard) · started
+- 2026-10-30 14:22:57 · 324 · D6 radio floor · done
+- 2026-10-30 14:22:57 · 324 · D7 dialog confirm + tabpanel · done
+- 2026-10-30 14:22:57 · 324 · D8 controls rows memo (hard) · done
+- 2026-10-30 14:22:57 · 324 · D9 docs close debt · started
+- 2026-10-30 14:23:26 · 324 · D9 docs close debt · done
+- 2026-10-30 14:23:26 · 324 · verify · started
+- 2026-10-30 14:38:03 · 324 · verify · blocked: controls-extra-keys red, affected shard 1/2 exceeded ceiling
+- 2026-10-30 14:42:53 · 324 · verify · done
+- 2026-10-30 14:42:53 · 324 · review 1 · started
+- 2026-10-30 14:47:21 · 324 · review 1 · done
+- 2026-10-30 14:47:21 · 324 · story · done
+- 2026-10-30 14:47:36 · gate · short-suites · started
+- 2026-10-30 14:52:01 · gate · e2e-all · started
+- 2026-10-30 15:14:00 · gate · e2e-all · done green 181/181
+- 2026-10-30 15:32:33 · gate · recorded
+- 2026-10-30 15:37:53 · review · done
+- 2026-10-30 15:38:01 · gate · roadmap-check · started
+- 2026-10-30 15:40:56 · gate · release-verify · started
+- 2026-10-30 15:43:35 · gate · release-verify · red (check: update-job.test.ts 2 tests)
+- 2026-10-30 15:48:42 · gate · release-verify · started (round 2)

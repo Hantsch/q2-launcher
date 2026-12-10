@@ -14,10 +14,11 @@ import {
 import { waitForWindow } from '../lib/harness.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, windowLines } from '../lib/replays-copy-in.mjs'
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_TIMELINE_VARIANT
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const ENGINE_TIMEOUT_MS = 5_000
 const SETTLE_MS = 700
 
@@ -93,7 +94,7 @@ export default async function replaysCinemaEnter({ page, app, log, step, shot })
             width: p.bounds.width * p.scaleFactor,
             height: p.bounds.height * p.scaleFactor,
           }
-    return `set vid_geometry ${Math.round(r.width)}x${Math.round(r.height)}+${Math.round(r.x)}+${Math.round(r.y)}`
+    return `set vid_geometry ${Math.round(r.width)}x${Math.round(r.height)}${Math.round(r.x) < 0 ? '' : '+'}${Math.round(r.x)}${Math.round(r.y) < 0 ? '' : '+'}${Math.round(r.y)}`
   })
   await cinema.click({ timeout: TIMEOUT_MS })
   await waitForWindow(app, 'cinema.html', log)

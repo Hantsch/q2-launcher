@@ -19,6 +19,7 @@ export interface SidesFieldProps {
   detail: DemoDetail
   readOnly: boolean
   onRowPatched: RowPatcher
+  livePovName?: string | null
 }
 
 function normalisedSides(draft: SidecarDraft): string {
@@ -31,7 +32,7 @@ function normalisedSides(draft: SidecarDraft): string {
  * a local draft; moving focus out of the field saves the normalised sides, Escape drops the draft.
  * (story 243)
  */
-export function SidesField({ row, detail, readOnly, onRowPatched }: SidesFieldProps) {
+export function SidesField({ row, detail, readOnly, onRowPatched, livePovName }: SidesFieldProps) {
   const { t } = useTranslation()
   const [draft, setDraftState] = useState<SidecarDraft | null>(null)
   const [refused, setRefused] = useState(false)
@@ -114,7 +115,7 @@ export function SidesField({ row, detail, readOnly, onRowPatched }: SidesFieldPr
         if (!(event.target as HTMLElement).closest('summary')) open()
       }}
     >
-      <DemoPlayersPanel groups={detail.playerGroups} />
+      <DemoPlayersPanel groups={detail.playerGroups} livePovName={livePovName} />
       {!readOnly && (
         <IconButton
           label={t('replays.detail.sides.edit')}

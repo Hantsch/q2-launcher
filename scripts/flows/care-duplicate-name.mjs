@@ -11,7 +11,8 @@
 //   config.care.item.tidy.title.duplicateAlias          CareItemRow.tsx, via lib/care-items.ts
 //   config.care.action.showDetails ("Show details")      CareItemRow.tsx's disclosure
 //   config.care.tidyUp.action.deleteEntry / .rename      CareItemRow.tsx's CareDetailRow
-const TIMEOUT_MS = 8_000
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 export default async function careDuplicateName({ page, shot, step }) {
   step('open config module')

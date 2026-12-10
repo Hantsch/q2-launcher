@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { selectedTint } from './selection'
 
 export interface TabItem {
   id: string
@@ -68,9 +69,7 @@ export function Tabs({
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               'flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors duration-[--dur-fast]',
-              selected
-                ? 'bg-flame-900/30 text-flame-200'
-                : 'text-ink-dim hover:bg-hover hover:text-ink',
+              selected ? selectedTint : 'text-ink-dim hover:bg-hover hover:text-ink',
             )}
           >
             {item.label}

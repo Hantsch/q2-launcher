@@ -1,12 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Job } from '@shared/types'
 import { makeJobRunner } from '../../test-support/job-runner'
 import type { RunJobSpec } from './job-runner'
 import { StateStore } from './state'
+import { makeTempDir, removeTempDir } from '../../test-support/temp-dir'
 
 const INSTALLATION = 'inst-1'
 
@@ -334,7 +333,7 @@ describe('module jobs', () => {
   })
 
   it("a job's state write is on disk when the job turns terminal", async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'q2-job-state-'))
+    const dir = await makeTempDir('q2-job-state-')
     try {
       const file = join(dir, 'state.json')
       const store = new StateStore(file, { migrations: 'none' })
@@ -365,7 +364,7 @@ describe('module jobs', () => {
 
       expect(onDiskAtTerminal).toContain('written-by-job')
     } finally {
-      await rm(dir, { recursive: true, force: true })
+      await removeTempDir(dir)
     }
   })
 
@@ -436,20 +435,5 @@ describe('module jobs', () => {
       return source.includes(needle) ? [] : [file]
     })
     expect(missing).toEqual([])
-  })
-})
-
-describe('docs', () => {
-  const docs = join(__dirname, '..', '..', '..', 'docs')
-
-  it('the architecture doc describes the runner', () => {
-    const architecture = readFileSync(join(docs, 'ARCHITECTURE.md'), 'utf8')
-    expect(architecture).not.toContain('No module produces jobs yet')
-    expect(architecture).toContain('JobRunner.run')
-    expect(architecture).toContain('installationBusy')
-
-    const roadmap = readFileSync(join(docs, 'ROADMAP.md'), 'utf8')
-    expect(roadmap).not.toContain('A mid-copy `PACKAGE_INCOMPLETE` failure can leave')
-    expect(roadmap).not.toContain('renders that placeholder unfilled')
   })
 })

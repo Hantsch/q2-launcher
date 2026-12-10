@@ -10,7 +10,7 @@ created: 2026-09-27
 Tournament demo packs arrive as a `.zip`. The user should not have to unpack them to see what is
 inside: every demo entry in the archive appears as its own row, with the same parsed facts as a
 loose file, and the archive itself stays exactly as it is (concept
-`docs/concepts/demo-browser.md` §2, §3, DEMO-2).
+`docs/systems/demo-browser.md` §2, §3, DEMO-2).
 
 Archives are **read-only** by decision: no sidecar, no rename for an entry ([[158]] shows those
 actions disabled with the reason). Playing an entry extracts it temporarily ([[160]]). The zip

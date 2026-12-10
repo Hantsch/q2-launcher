@@ -8,7 +8,7 @@ created: 2026-09-27
 ## Requirement
 
 A user wants to send a demo to a friend, upload it, or open its folder. From any demo they can
-reveal it in the system file manager or copy its path (concept `docs/concepts/demo-browser.md` §3,
+reveal it in the system file manager or copy its path (concept `docs/systems/demo-browser.md` §3,
 §13, DEMO-20). Both work on Windows and Linux through `shell.showItemInFolder` and the clipboard.
 
 ## Acceptance Criteria

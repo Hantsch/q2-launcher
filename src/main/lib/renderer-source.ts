@@ -1,4 +1,9 @@
+import { join } from 'node:path'
+
+import { AAC_POLYFILL } from '../../shared/aac-polyfill-flag'
+
 import { isSafeNewsImageFileName } from './news-image-paths'
+import type { UiHarness } from './ui-harness'
 
 /**
  * Story 035: the whole decidable part of "how does the renderer document get to the window,
@@ -21,6 +26,14 @@ export const RENDERER_INDEX_URL = `${RENDERER_ORIGIN}/index.html`
 export const RENDERER_CINEMA_URL = `${RENDERER_ORIGIN}/cinema.html`
 
 /**
+ * The polyfill's encoder runs in a blob Worker, so only a build that ships it may name `blob:` as a
+ * worker source; any other build keeps its policy byte-for-byte (story 306).
+ */
+export function cspFor(base: string, opts: { aacPolyfill: boolean }): string {
+  return opts.aacPolyfill ? `${base}; worker-src 'self' blob:` : base
+}
+
+/**
  * Defence in depth for the renderer: a strict CSP, no permission grants, and no navigation away
  * from our own content. The renderer is local, trusted code - these are the guardrails that keep
  * it that way if a dependency turns hostile.
@@ -29,8 +42,8 @@ export const RENDERER_CINEMA_URL = `${RENDERER_ORIGIN}/cinema.html`
  * 'unsafe-inline'` is a deliberate dev-only allowance - Vite/React Fast Refresh injects
  * `<style>` blocks for HMR - and is not drift from `PRODUCTION_CSP` below.
  */
-export const DEV_CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: http://localhost:* http://127.0.0.1:*"
+const DEV_CSP_BASE =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: http://localhost:* http://127.0.0.1:*"
 
 /**
  * Production allows no inline styles: dynamic values go through React's `style` prop (and CSS
@@ -38,8 +51,13 @@ export const DEV_CSP =
  * `style-src` does not govern at all. Only parsed `style="..."` HTML attributes and literal
  * `<style>` blocks are subject to this directive, and the renderer has neither.
  */
-export const PRODUCTION_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+// Invariant: only 'wasm-unsafe-eval' is allowed here, never 'unsafe-eval' - the engine's
+// WebAssembly is compiled in the launcher document, which must not gain string-eval (story 288).
+const PRODUCTION_CSP_BASE =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+export const DEV_CSP = cspFor(DEV_CSP_BASE, { aacPolyfill: AAC_POLYFILL })
+export const PRODUCTION_CSP = cspFor(PRODUCTION_CSP_BASE, { aacPolyfill: AAC_POLYFILL })
 
 export interface ResolveRendererSourceInput {
   isDev: boolean
@@ -90,6 +108,7 @@ const MIME_TYPES: Record<string, string> = {
   '.avif': 'image/avif',
   '.ico': 'image/vnd.microsoft.icon',
   '.json': 'application/json',
+  '.wasm': 'application/wasm',
   // Story 084: the remaining extensions the news-image cache is ever allowed to hold
   // (`SAFE_NEWS_IMAGE_EXTENSIONS` in `lib/news-image-paths.ts`; `.png` is already above).
   // Cached slide images are served through the same content-type inference as the bundle.
@@ -155,6 +174,83 @@ export interface NewsImageSource {
   readFile: (path: string) => Promise<Buffer>
 }
 
+/** Path prefix the engine artefacts are served under, a path on the existing host (story 288). */
+export const ENGINE_PATH_PREFIX = '/engine/'
+
+/** The only names the engine route ever serves. */
+export const ENGINE_FILE_NAMES = ['q2pro.js', 'q2pro.wasm'] as const
+
+/** The engine artefact directory as far as serving it is concerned (story 288). */
+export interface EngineSource {
+  /** Absolute path to the directory holding the engine artefacts. */
+  root: string
+  readFile: (path: string) => Promise<Buffer>
+  /** Called when an engine read fails, at most once per handler instance. */
+  onMissing: () => void
+}
+
+/**
+ * The directory the engine route serves from. Only an open harness gate may redirect it, so a
+ * production launch never reads `Q2L_UI_ENGINE_DIR`; the file-name allowlist applies either way.
+ */
+export function resolveEngineRoot(harness: UiHarness, shippedRoot: string, debug: boolean): string {
+  const override = harness.read('Q2L_UI_ENGINE_DIR')
+  if (override !== undefined && override.length > 0) return override
+  return debug ? join(shippedRoot, 'debug') : shippedRoot
+}
+
+/** The debug engine build is a developer switch: a packaged launcher never honours it. */
+export function engineDebugRequested(
+  env: Readonly<Record<string, string | undefined>>,
+  isPackaged: boolean,
+): boolean {
+  return !isPackaged && env.Q2L_ENGINE_DEBUG === '1'
+}
+
+/** Path prefix the integrated demo session's game data is served under (story 289). */
+export const ENGINE_DATA_PATH_PREFIX = '/engine-data/'
+
+/**
+ * A file the session has already opened and verified. The route streams from it and never
+ * re-opens anything by path: a path opened after the check could be swapped in between (story 329).
+ */
+export interface EngineDataFile {
+  stream: () => ReadableStream<Uint8Array>
+  close: () => Promise<void>
+}
+
+export type EngineDataEntry =
+  | { kind: 'file'; file: EngineDataFile; size: number }
+  | { kind: 'bytes'; bytes: Uint8Array; size: number }
+
+/** What the engine-data route asks main for; the route never sees a path from the request. */
+export interface EngineDataSource {
+  resolve: (token: string, index: number) => Promise<EngineDataEntry | null>
+}
+
+/**
+ * The Vite dev server knows neither the engine artefacts nor a session's game data. Returns the
+ * scheme URL main answers such a dev-origin request from, or null when the dev server answers it.
+ */
+export function devEngineRequestUrl(requestUrl: string, devServerUrl: string): string | null {
+  let url: URL
+  let devServer: URL
+  try {
+    url = new URL(requestUrl)
+    devServer = new URL(devServerUrl)
+  } catch {
+    // An unparsable URL is no engine route: the dev server answers it.
+    return null
+  }
+  if (url.origin !== devServer.origin) return null
+  const engineRoute =
+    url.pathname.startsWith(ENGINE_PATH_PREFIX) || url.pathname.startsWith(ENGINE_DATA_PATH_PREFIX)
+  return engineRoute ? `${RENDERER_ORIGIN}${url.pathname}` : null
+}
+
+const ENGINE_DATA_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+const ENGINE_DATA_INDEX = /^(0|[1-9][0-9]{0,5})$/
+
 export interface CreateRendererProtocolHandlerInput {
   /** Absolute path to the built renderer directory (`out/renderer` in production). */
   root: string
@@ -169,6 +265,10 @@ export interface CreateRendererProtocolHandlerInput {
    * would mean downloaded content living inside `out/renderer`.
    */
   newsImages?: NewsImageSource
+  /** Third root, for the engine artefacts; absent means every `/engine/` request is a 404. */
+  engine?: EngineSource
+  /** Game data of a live integrated session; absent means every `/engine-data/` request is a 404. */
+  engineData?: EngineDataSource
 }
 
 /**
@@ -179,7 +279,8 @@ export interface CreateRendererProtocolHandlerInput {
 export function createRendererProtocolHandler(
   input: CreateRendererProtocolHandlerInput,
 ): (request: Request) => Promise<Response> {
-  const { root, csp, readFile, newsImages } = input
+  const { root, csp, readFile, newsImages, engine, engineData } = input
+  let engineMissingReported = false
 
   // Every response this handler returns must carry the CSP - including 404s, so a missing or
   // corrupt file inside the packaged asar still produces a policy-protected document instead of
@@ -188,29 +289,34 @@ export function createRendererProtocolHandler(
     new Response(null, { status: 404, headers: { 'Content-Security-Policy': csp } })
 
   /**
-   * Story 084: serves one cached slide image, given the decoded path *after* the
-   * `/news-image/` prefix. This branch never falls through to the renderer root - every failure
-   * returns a 404 here - and it accepts nothing but a bare file name: `isSafeNewsImageFileName`
-   * (the one owner of what the cache may ever contain, `lib/news-image-paths.ts`) matches
-   * 64 lowercase hex characters plus an allowed extension and therefore rejects a `/` or `\`
-   * separator, a `..` token, a nested path and an unexpected extension in a single check - a name
-   * validated as a name, not a path sanitised after the fact.
+   * Serves one file from a side root, given the decoded path *after* the route prefix (story 084
+   * news images, story 288 engine). A side route never falls through to the renderer root - every
+   * failure returns a 404 here - and accepts nothing but a bare file name approved by
+   * `isAllowedName`: a name validated as a name, not a path sanitised after the fact. For news
+   * images that is `isSafeNewsImageFileName` (the one owner of what the cache may ever contain,
+   * `lib/news-image-paths.ts`), which rejects a separator, a `..` token and a nested path.
    */
-  const serveNewsImage = async (fileName: string): Promise<Response> => {
-    if (!newsImages) return notFound()
-    if (!isSafeNewsImageFileName(fileName)) return notFound()
+  const serveFromSideRoot = async (
+    source: { root: string; readFile: (path: string) => Promise<Buffer> },
+    fileName: string,
+    isAllowedName: (name: string) => boolean,
+    onReadFailure?: () => void,
+  ): Promise<Response> => {
+    if (!isAllowedName(fileName)) return notFound()
 
     // Defence in depth at the statement that actually reads, mirroring the "re-check the rule
     // where it matters" discipline of `modules/home/images/image-cache.ts`'s delete path: a name
     // that got this far cannot contain a separator, so this can only ever be a direct child of
-    // the cache root - and if that ever stops being true, the containment check says no.
-    const resolvedPath = resolveWithinRoot(newsImages.root, fileName)
+    // the root - and if that ever stops being true, the containment check says no.
+    const resolvedPath = resolveWithinRoot(source.root, fileName)
     if (resolvedPath === null) return notFound()
 
     let contents: Buffer
     try {
-      contents = await newsImages.readFile(resolvedPath)
+      contents = await source.readFile(resolvedPath)
     } catch {
+      // ENOENT: a side-root file that is gone is a 404
+      onReadFailure?.()
       return notFound()
     }
 
@@ -223,11 +329,78 @@ export function createRendererProtocolHandler(
     })
   }
 
+  const serveNewsImage = (fileName: string): Promise<Response> =>
+    newsImages
+      ? serveFromSideRoot(newsImages, fileName, isSafeNewsImageFileName)
+      : Promise.resolve(notFound())
+
+  // The engine artefacts: same shape as the news-image route, with a fixed allowlist (story 288).
+  const serveEngine = (fileName: string): Promise<Response> =>
+    engine
+      ? serveFromSideRoot(
+          engine,
+          fileName,
+          (name) => (ENGINE_FILE_NAMES as readonly string[]).includes(name),
+          () => {
+            if (engineMissingReported) return
+            engineMissingReported = true
+            engine.onMissing()
+          },
+        )
+      : Promise.resolve(notFound())
+
+  // The shape is validated before `resolve` is asked: only `<uuid>/<index>` ever reaches main,
+  // and the file served is whatever the session pinned for that token, never a request path.
+  const serveEngineData = async (rest: string): Promise<Response> => {
+    if (!engineData) return notFound()
+    const parts = rest.split('/')
+    const [token, indexText] = parts
+    if (
+      parts.length !== 2 ||
+      token === undefined ||
+      indexText === undefined ||
+      !ENGINE_DATA_TOKEN.test(token) ||
+      !ENGINE_DATA_INDEX.test(indexText)
+    ) {
+      return notFound()
+    }
+
+    let entry: EngineDataEntry | null
+    try {
+      entry = await engineData.resolve(token, Number(indexText))
+    } catch {
+      // A stale token or index is a plain 404; the renderer never learns why.
+      return notFound()
+    }
+    if (entry === null) return notFound()
+
+    const headers = {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(entry.size),
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': csp,
+    }
+    if (entry.kind === 'bytes') {
+      // A Uint8Array is a valid BodyInit at runtime; the node tsconfig lacks the DOM BodyInit typing.
+      return new Response(entry.bytes as unknown as ArrayBuffer, { status: 200, headers })
+    }
+    let stream: ReadableStream<Uint8Array>
+    try {
+      stream = entry.file.stream()
+    } catch {
+      // An unreadable handle is a 404 like any missing entry; the handle must not leak.
+      void entry.file.close().catch(() => undefined)
+      return notFound()
+    }
+    return new Response(stream, { status: 200, headers })
+  }
+
   return async function handleRendererRequest(request: Request): Promise<Response> {
     let url: URL
     try {
       url = new URL(request.url)
     } catch {
+      // a malformed request URL is a 404
       return notFound()
     }
 
@@ -242,6 +415,7 @@ export function createRendererProtocolHandler(
     try {
       decodedPath = decodeURIComponent(url.pathname)
     } catch {
+      // URIError: a malformed percent-escape in the path is a 404
       return notFound()
     }
 
@@ -255,6 +429,17 @@ export function createRendererProtocolHandler(
       return serveNewsImage(decodedPath.slice(NEWS_IMAGE_PATH_PREFIX.length))
     }
 
+    // Same rule as the news-image route: decided on the decoded path, before the renderer root.
+    if (decodedPath.startsWith(ENGINE_PATH_PREFIX)) {
+      return serveEngine(decodedPath.slice(ENGINE_PATH_PREFIX.length))
+    }
+
+    if (decodedPath.startsWith(ENGINE_DATA_PATH_PREFIX)) {
+      // An encoded separator is never legitimate here: the token and index are single segments.
+      if (/%(2f|5c)/i.test(url.pathname)) return notFound()
+      return serveEngineData(decodedPath.slice(ENGINE_DATA_PATH_PREFIX.length))
+    }
+
     const requestPath = decodedPath === '' || decodedPath === '/' ? '/index.html' : decodedPath
 
     const resolvedPath = resolveWithinRoot(root, requestPath)
@@ -264,6 +449,7 @@ export function createRendererProtocolHandler(
     try {
       contents = await readFile(resolvedPath)
     } catch {
+      // ENOENT/EISDIR: a missing renderer file is a 404
       return notFound()
     }
 

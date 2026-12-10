@@ -42,8 +42,9 @@
 // Unlike `ui:verify`, `ui:flow` never reseeds the fixture before launching (`scripts/flow.mjs`'s
 // `withApp()` opens the chosen variant's userData as-is) - a re-run needs a fresh `npm run ui:seed`
 // first, the same caveat every other flow in this folder's own doc comment already gives.
+import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-const TIMEOUT_MS = 8_000
+const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
 function fileRow(page, index) {
   return page.getByTestId('config-import-file-row').nth(index)

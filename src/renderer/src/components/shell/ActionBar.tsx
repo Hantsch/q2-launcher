@@ -15,6 +15,7 @@ import {
 } from '../../lib/format'
 import { type ContributedAction, usePrimaryActionStore } from '../../lib/primary-action'
 import { isPlayable, statusTone } from '../../lib/status'
+import { toastOutcomeError } from '../../lib/toast'
 import { useModuleQuery } from '../../lib/useModuleQuery'
 import { useActiveInstallation, useActiveJob, useLauncher } from '../../store/useLauncher'
 import { IconButton, PlayButton } from '../ui/Button'
@@ -46,6 +47,7 @@ export function ActionBar() {
   const cancelJob = useLauncher((state) => state.cancelJob)
   const updateInstallation = useLauncher((state) => state.updateInstallation)
   const openDialog = useLauncher((state) => state.openDialog)
+  const pushToast = useLauncher((state) => state.pushToast)
   const runFix = useFixAction()
   const demo = useDemoStop()
   const switchGameDir = useSwitchGameDir()
@@ -88,7 +90,9 @@ export function ActionBar() {
         })
         return
       case 'stop':
-        void demo.stop()
+        void demo.stop().then((error) => {
+          if (error) toastOutcomeError(pushToast, { ok: false, error })
+        })
         return
       case 'busy':
         return
@@ -113,7 +117,7 @@ export function ActionBar() {
 
         <div className="min-w-0 space-y-1">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="truncate font-display text-sm tracking-[0.08em] text-ink uppercase">
+            <div className="truncate font-display text-sm tracking-title text-ink uppercase">
               {installation?.name ?? t('common.label.noInstallationSelected')}
             </div>
             {installation && (
@@ -126,7 +130,7 @@ export function ActionBar() {
 
           {installation ? (
             <>
-              <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+              <div className="flex items-center gap-2 text-2xs text-ink-muted">
                 <StatusDot className={statusTone(installation.status).dot} />
                 <span className={statusTone(installation.status).text}>
                   {t(statusTone(installation.status).labelKey)}
@@ -157,7 +161,7 @@ ${installation.activeGameDir}`}
               )}
             </>
           ) : (
-            <p className="text-[11px] text-ink-muted">{t('empty.body')}</p>
+            <p className="text-2xs text-ink-muted">{t('empty.body')}</p>
           )}
         </div>
       </div>
@@ -237,7 +241,7 @@ ${installation.activeGameDir}`}
           </PlayButton>
         </div>
         {appVersion && (
-          <span className="stencil text-[9px] tracking-[0.2em]">
+          <span className="stencil text-2xs tracking-label">
             {t('actionbar.buildLabel', { version: appVersion })}
           </span>
         )}
@@ -259,9 +263,10 @@ function GameDirSelect({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="stencil text-[9px]">{t('dialog.gameDir.label')}</span>
+      <span className="stencil text-2xs">{t('dialog.gameDir.label')}</span>
       <Select
-        className="h-6 w-44 py-0 text-xs"
+        size="xs"
+        className="w-44"
         aria-label={t('dialog.gameDir.label')}
         value={installation.activeGameDir}
         onChange={(event) => onChange(event.target.value)}
@@ -344,9 +349,10 @@ function MapSelect({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="stencil text-[9px]">{t('common.label.map')}</span>
+      <span className="stencil text-2xs">{t('common.label.map')}</span>
       <Select
-        className="h-6 w-44 py-0 text-xs"
+        size="xs"
+        className="w-44"
         aria-label={t('common.label.map')}
         data-testid="actionbar-map"
         disabled={query.state === 'loading'}
@@ -367,7 +373,7 @@ function JobReadout({ job, onCancel }: { job: Job; onCancel: () => void }) {
   return (
     <>
       <div className="flex items-baseline justify-between gap-3">
-        <div className="numeric flex items-baseline gap-3 text-[11px] tracking-wide text-ink-dim uppercase">
+        <div className="numeric flex items-baseline gap-3 text-2xs tracking-wide text-ink-dim uppercase">
           {/* Story 091: a waiting job names its reason (mirrors `RunningStep.tsx`'s
               `job.error` rendering) instead of reusing the download readout, which would read as
               a generic "queued" state. */}
@@ -409,7 +415,7 @@ function JobReadout({ job, onCancel }: { job: Job; onCancel: () => void }) {
         {...(job.playableAtRatio !== undefined ? { playableAtRatio: job.playableAtRatio } : {})}
       />
 
-      <div className="flex items-center justify-between gap-3 text-[10px]">
+      <div className="flex items-center justify-between gap-3 text-2xs">
         {job.playableAtRatio !== undefined ? (
           <span
             className="stencil flex items-center gap-1 text-strogg-500"
@@ -470,9 +476,9 @@ function LaunchReadout({
   // unlabelled path floating in the middle of the bar.
   return (
     <div className="min-w-0 space-y-0.5">
-      <div className="stencil text-[9px]">{t('common.label.engineExecutable')}</div>
+      <div className="stencil text-2xs">{t('common.label.engineExecutable')}</div>
       <p
-        className="numeric truncate text-[11px] text-ink-muted"
+        className="numeric truncate text-2xs text-ink-muted"
         title={installation.executablePath ?? ''}
       >
         {installation.executablePath

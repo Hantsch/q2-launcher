@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { installShutdown, type ShutdownApp } from '../../shutdown'
+import { makeTempDir, removeTempDir } from '../../../test-support/temp-dir'
 import { StateStore } from '../state'
 import type { Job, UpdateDownloadProgress, UpdateState } from '@shared/types'
 import type { UpdateCheckStoreData } from './store'
@@ -138,7 +137,7 @@ async function downloaded(parts: Parameters<typeof build>[0] = {}) {
   return harness
 }
 
-describe('AC3/AC4 - the state machine: available -> downloading -> downloaded, and no further', () => {
+describe('the state machine: available -> downloading -> downloaded, and no further', () => {
   it('walks available -> downloading -> downloaded, publishing progress on the way', async () => {
     const { service, states, report, finish } = build()
 
@@ -208,7 +207,7 @@ describe('AC3/AC4 - the state machine: available -> downloading -> downloaded, a
   })
 })
 
-describe('AC6 - the restart guard refuses and cancels nothing', () => {
+describe('the restart guard refuses and cancels nothing', () => {
   it('refuses while a game started by this launcher is running, and does not stop it', async () => {
     const launch = { isRunning: vi.fn(() => true), cancel: vi.fn() }
     const { service, backend } = await downloaded({ isGameRunning: () => launch.isRunning() })
@@ -261,7 +260,7 @@ describe('AC6 - the restart guard refuses and cancels nothing', () => {
 
 describe('quitAndInstall under the held before-quit', () => {
   it("quitAndInstall's quit runs through the held before-quit and state is on disk before the app exits", async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'q2-update-quit-'))
+    const dir = await makeTempDir('q2-update-quit-')
     try {
       const file = join(dir, 'state.json')
       const store = new StateStore(file, { migrations: 'none' })
@@ -309,12 +308,12 @@ describe('quitAndInstall under the held before-quit', () => {
       expect(onDisk[0]).toContain('/written-before-install')
       expect(events.filter((name) => name === 'exit')).toHaveLength(1)
     } finally {
-      await rm(dir, { recursive: true, force: true })
+      await removeTempDir(dir)
     }
   })
 })
 
-describe('AC7 - a failed download falls back to available with its reason', () => {
+describe('a failed download falls back to available with its reason', () => {
   it.each([
     ['offline', 'appUpdate.error.offline'],
     ['checksum', 'appUpdate.error.checksum'],
@@ -464,7 +463,7 @@ describe('a known release the server no longer offers', () => {
   })
 })
 
-describe('AC5 - dismissal', () => {
+describe('dismissal', () => {
   it('marks the state dismissed without touching the update, and is never persisted', async () => {
     const fake = fakeBackend()
     const save = vi.fn(async (_next: UpdateCheckStoreData): Promise<void> => undefined)
