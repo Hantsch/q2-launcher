@@ -7,12 +7,15 @@ import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import type {
   DemoRow as DemoRowData,
   ReplaysScanProgress,
+  ReplaysSidecarChanged,
   ReplaysSourceError,
+  SidecarState,
 } from '@shared/modules/replays'
 import { demoSourceKey } from '@shared/modules/replays'
+import type { SidecarFields } from '@shared/replays/sidecar'
 import type { DiscoveredFolder } from '@shared/replays/demo-folders'
 import type { ModCatalogState } from '@shared/modules/mods'
-import type { Outcome } from '@shared/types'
+import { fail, ok, type Outcome } from '@shared/types'
 import { EMPTY_DEMO_LIST_FILTER, type DemoListFilter } from '@shared/replays/list-filter'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import { en } from '../../i18n/bundle'
@@ -43,6 +46,7 @@ const {
   foldersReadMock,
   scanStartMock,
   onScanProgressMock,
+  onSidecarChangedMock,
   getListSortMock,
   setListSortMock,
   getListFilterMock,
@@ -54,6 +58,7 @@ const {
   foldersReadMock: vi.fn(),
   scanStartMock: vi.fn(async () => ({ ok: true as const, value: { started: true } })),
   onScanProgressMock: vi.fn((_listener: (progress: ReplaysScanProgress) => void) => () => {}),
+  onSidecarChangedMock: vi.fn((_listener: (payload: ReplaysSidecarChanged) => void) => () => {}),
   // Story 152 D3: the persisted list-sort mocks - default to "no sort persisted" so every
   // pre-existing test in this file keeps seeing the default favourites-first order.
   getListSortMock: vi.fn(async (): Promise<{ ok: true; value: DemoListSort | null }> => ({
@@ -81,10 +86,12 @@ const {
   })),
 }))
 
-const sidecarReadMock = vi.fn(async () => ({
-  ok: true as const,
-  value: { state: { state: 'none' as const }, values: {} },
-}))
+const sidecarReadMock = vi.fn(
+  async (
+    _demoId: string,
+  ): Promise<Outcome<{ state: SidecarState; values: Partial<SidecarFields> }>> =>
+    ok({ state: { state: 'none' }, values: {} }),
+)
 const playDemoMock = vi.fn()
 
 vi.mock('./client', (importOriginal) =>
@@ -94,6 +101,7 @@ vi.mock('./client', (importOriginal) =>
     demoFoldersRead: async () => ({ ok: true as const, value: { folders: [] } }),
     scanStart: scanStartMock,
     onScanProgress: onScanProgressMock,
+    onSidecarChanged: onSidecarChangedMock,
     getListSort: getListSortMock,
     setListSort: setListSortMock,
     getListFilter: getListFilterMock,
@@ -145,6 +153,7 @@ afterEach(() => {
   useDemoEditorStore.getState().close()
   vi.clearAllMocks()
   onScanProgressMock.mockImplementation(() => () => {})
+  onSidecarChangedMock.mockImplementation(() => () => {})
 })
 
 /** A row with nothing known beyond identity/source - mirrors `DemoRow.test.tsx`'s `BASE_ROW`, since
@@ -186,23 +195,30 @@ const DEMO: DemoRowData = {
   },
 }
 
-/** Captures the listener `onScanProgress` was called with, so a test can push a progress payload
- * as if main had emitted `scan.progress`. */
-function captureProgressListener(): { push: (progress: ReplaysScanProgress) => void } {
-  let listener: ((progress: ReplaysScanProgress) => void) | undefined
-  onScanProgressMock.mockImplementation((cb: (progress: ReplaysScanProgress) => void) => {
+/** Captures the listener a client `on*` subscription was called with, so a test can push a payload
+ * as if main had emitted the event. */
+function captureListener<T>(
+  subscription: {
+    mockImplementation: (impl: (cb: (payload: T) => void) => () => void) => unknown
+  },
+  name: string,
+): { push: (payload: T) => void } {
+  let listener: ((payload: T) => void) | undefined
+  subscription.mockImplementation((cb) => {
     listener = cb
     return () => {}
   })
   return {
-    push: (progress) => {
-      if (!listener) throw new Error('onScanProgress listener was never registered')
+    push: (payload) => {
+      if (!listener) throw new Error(`${name} listener was never registered`)
       act(() => {
-        listener?.(progress)
+        listener?.(payload)
       })
     },
   }
 }
+
+const captureProgressListener = () => captureListener(onScanProgressMock, 'onScanProgress')
 
 function sourceLabelOf(demo: DemoRowData): string {
   return demo.source.kind === 'installation'
@@ -1269,5 +1285,73 @@ describe('ReplaysView - the list is scoped to the active installation', () => {
     expect(screen.getAllByTestId('replays-folder-row')).toHaveLength(2)
     expect(screen.getByTestId('replays-scope-label').textContent).toBe('All installations')
     expect(screen.getByText('Other Install · baseq2')).toBeTruthy()
+  })
+})
+
+describe('ReplaysView - a sidecar saved in another window', () => {
+  const COMMENT_TEXT = 'nice rocket'
+
+  type SidecarReadResult = Awaited<ReturnType<typeof sidecarReadMock>>
+
+  /** Selects the one `row`, then lets another window save `demoId`'s sidecar, which now reads as
+   * `read` (an `Error` makes the read reject). */
+  async function openDemoAndFireChange(
+    demoId: string,
+    read?: SidecarReadResult | Error,
+    row: DemoRowData = DEMO,
+  ): Promise<void> {
+    const changed = captureListener(onSidecarChangedMock, 'onSidecarChanged')
+    await renderView([row])
+    fireEvent.click(screen.getAllByTestId('replays-demo-row')[0]!)
+    await screen.findByTestId('replays-detail')
+    sidecarReadMock.mockClear()
+    if (read instanceof Error) sidecarReadMock.mockRejectedValueOnce(read)
+    else if (read !== undefined) sidecarReadMock.mockResolvedValueOnce(read)
+    changed.push({ demoId })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+  }
+
+  const commentTexts = (): (string | null)[] =>
+    screen.queryAllByTestId('replays-comment-text').map((node) => node.textContent)
+
+  it("a sidecar changed in another window updates the row's comments", async () => {
+    await openDemoAndFireChange(
+      DEMO.id,
+      ok({ state: { state: 'ok' }, values: { comments: [{ atMs: 12000, text: COMMENT_TEXT }] } }),
+    )
+
+    expect(sidecarReadMock).toHaveBeenCalledWith(DEMO.id)
+    expect(commentTexts()).toEqual([COMMENT_TEXT])
+  })
+
+  it('a change to a demo this window does not hold reads nothing', async () => {
+    await openDemoAndFireChange('ffffffffffffffff')
+
+    expect(sidecarReadMock).not.toHaveBeenCalled()
+    expect(commentTexts()).toEqual([])
+  })
+
+  describe('on a row that already carries a comment', () => {
+    const SEEDED: DemoRowData = {
+      ...DEMO,
+      sidecar: { state: 'ok', values: { comments: [{ atMs: 5000, text: 'seeded' }] } },
+    }
+
+    it('a refused read leaves the row as it was', async () => {
+      await openDemoAndFireChange(DEMO.id, fail('replays.error.failed'), SEEDED)
+
+      expect(sidecarReadMock).toHaveBeenCalledWith(DEMO.id)
+      expect(commentTexts()).toEqual(['seeded'])
+    })
+
+    it('a rejected read leaves the row as it was', async () => {
+      await openDemoAndFireChange(DEMO.id, new Error('unreachable'), SEEDED)
+
+      expect(sidecarReadMock).toHaveBeenCalledWith(DEMO.id)
+      expect(commentTexts()).toEqual(['seeded'])
+    })
   })
 })

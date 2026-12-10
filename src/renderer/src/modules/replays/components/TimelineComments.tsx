@@ -7,7 +7,7 @@ import { Button, IconButton } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/controls'
 import { cn } from '../../../lib/cn'
 import { useDemoEditorStore, type RowPatcher } from '../demo-editor-store'
-import { commentFailureKey, commentKeys } from './DemoCommentsList'
+import { commentFailureKey, commentKeys } from './CommentsList'
 
 export interface CommentMarksProps {
   comments: readonly SidecarComment[]

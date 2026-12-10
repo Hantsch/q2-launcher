@@ -84,6 +84,7 @@ import {
   moveDemo,
   readModWarning,
   onScanProgress,
+  onSidecarChanged,
   scanStart,
   setListFilter,
   setListSort,
@@ -335,13 +336,33 @@ export function ReplaysView() {
 
   // Story 155: a notes save patches just that one row from its fresh `sidecar.read` - no rescan,
   // no `index.read`, so the list keeps its place and no loading strip flashes.
-  const handleRowPatched: RowPatcher = (demoId, sidecar) => {
+  const handleRowPatched = useCallback<RowPatcher>((demoId, sidecar) => {
     setDemos((current) =>
       current === null
         ? current
         : current.map((demo) => (demo.id === demoId ? rowWithSidecar(demo, sidecar) : demo)),
     )
-  }
+  }, [])
+
+  // A sidecar saved elsewhere (another window) patches only the row this window holds; the ref
+  // keeps the long-lived subscription reading the current list rather than the first render's.
+  const demosRef = useRef(demos)
+  useEffect(() => {
+    demosRef.current = demos
+  }, [demos])
+  useEffect(
+    () =>
+      onSidecarChanged(({ demoId }) => {
+        if (!demosRef.current?.some((demo) => demo.id === demoId)) return
+        sidecarRead(demoId)
+          .then((read) => {
+            if (read.ok) handleRowPatched(demoId, read.value)
+          })
+          // A failed read leaves the row as it was; the next change event refreshes it.
+          .catch(() => {})
+      }),
+    [handleRowPatched],
+  )
 
   // Story 157: a rename swaps the row's id (and file name) out from under the selection - the
   // list is patched in place (old id -> the freshly composed row) and the selection follows the
@@ -845,7 +866,12 @@ export function ReplaysView() {
         </aside>
 
         {stageMode && (
-          <DemoStage mode={playerMode} onPlayInEngineMode={() => void playInEngineMode()} />
+          <DemoStage
+            mode={playerMode}
+            onPlayInEngineMode={() => void playInEngineMode()}
+            demo={sessionDemo}
+            onRowPatched={handleRowPatched}
+          />
         )}
         <div
           className={cn(

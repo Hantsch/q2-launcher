@@ -176,6 +176,8 @@ export const REPLAYS_EVENTS = {
   playbackState: 'playback.state',
   /** A `ReplaysPlaybackDisplay` - pushed when the demo goes fullscreen or comes back. */
   playbackDisplay: 'playback.display',
+  /** A `ReplaysSidecarChanged` - pushed after `sidecar.write` saved a demo's sidecar. */
+  sidecarChanged: 'sidecar.changed',
 } as const
 
 export interface ReplaysPlaybackPosition {
@@ -200,6 +202,16 @@ export interface ReplaysPlaybackDisplay {
   stageNotice: { key: string } | null
   /** Why the playback controls cannot work for this engine (an i18n key), or null. */
   controlsUnavailable?: { key: string } | null
+  /**
+   * The demo the live engine session plays and whether it comes from an archive; null with no live
+   * session and for r1q2, which has no control channel.
+   */
+  demo: { id: string; archived: boolean } | null
+}
+
+/** The sidecar of this demo was saved - views holding its fields reload them. */
+export interface ReplaysSidecarChanged {
+  demoId: string
 }
 
 export interface ReplaysPlaybackState {
@@ -1060,5 +1072,6 @@ export type ReplaysContract = {
     [REPLAYS_EVENTS.playbackPosition]: ReplaysPlaybackPosition
     [REPLAYS_EVENTS.playbackState]: ReplaysPlaybackState
     [REPLAYS_EVENTS.playbackDisplay]: ReplaysPlaybackDisplay
+    [REPLAYS_EVENTS.sidecarChanged]: ReplaysSidecarChanged
   }
 }

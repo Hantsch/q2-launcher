@@ -79,3 +79,31 @@
 - 2026-12-10 20:24:58 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · started
 - 2026-12-10 20:29:13 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · done (changed flows, unit, lint, scripts re-run green)
 - 2026-12-10 20:30:21 · 360 · story · done
+- 2026-12-10 20:30:44 · 359 · build · started
+- 2026-12-10 20:30:58 · 359 · build · started (resumed)
+- 2026-12-10 20:31:13 · 359 · D1 main names the playing demo, announces sidecar writes · started
+- 2026-12-10 20:34:39 · 359 · D1 main names the playing demo, announces sidecar writes · done
+- 2026-12-10 20:34:39 · 359 · D2 launcher window follows sidecar written elsewhere · started
+- 2026-12-10 20:34:40 · 359 · D3 one comments list for detail and cinema popup · started
+- 2026-12-10 20:37:32 · 359 · D2 launcher window follows sidecar written elsewhere · done
+- 2026-12-10 20:38:36 · 359 · D3 one comments list for detail and cinema popup · done
+- 2026-12-10 20:38:36 · 359 · D4 overlay knows the demo's comments in both modes · started
+- 2026-12-10 20:41:51 · 359 · D4 overlay knows the demo's comments in both modes · done
+- 2026-12-10 20:41:52 · 359 · D5 comments in cinema: marks, Add comment, Comments popup (hard) · started
+- 2026-12-10 20:58:15 · 359 · D5 comments in cinema: marks, Add comment, Comments popup (hard) · done (4 flows green; index.test.ts 1508 lines over the 1500 cap)
+- 2026-12-10 20:58:19 · 359 · D6 move the sidecar-announce test out of index.test.ts (1500-line cap) · started
+- 2026-12-10 21:00:13 · 359 · D6 move the sidecar-announce test out of index.test.ts (1500-line cap) · done
+- 2026-12-10 21:00:13 · 359 · verify · started
+- 2026-12-10 21:20:32 · 359 · verify · blocked: i18n bundle snapshot + duplicate 'Comments' value (keys.test.ts, bundle.test.ts); flows 107/107 green
+- 2026-12-10 21:20:32 · 359 · D7 i18n: cinema Comments label reuses the existing key · started
+- 2026-12-10 21:22:24 · 359 · D7 i18n: cinema Comments label reuses the existing key · done
+- 2026-12-10 21:23:07 · 359 · verify · done (re-run after the i18n fix green: --changed HEAD 81 files / 1184 tests; 8 e2e slices 107/107 green before it, replays-cinema-comments re-run green after)
+- 2026-12-10 21:23:07 · 359 · review 1 · started
+- 2026-12-10 21:32:11 · 359 · review 1 · done (PASS; 5 mediums: F11 and focus-outside-field key routing, vacuous archive flow check, two proof gaps)
+- 2026-12-10 21:32:11 · 359 · D8 review fix: cinema key routing + overlay tests · started
+- 2026-12-10 21:37:14 · 359 · D8 review fix: cinema key routing + overlay tests · done (units 794 green, 3 cinema flows green)
+- 2026-12-10 21:37:14 · 359 · D9 review fix: archive flow seed, hook/view test proof, import shim, docs, areas · started
+- 2026-12-10 21:41:41 · 359 · D9 review fix: archive flow seed, hook/view test proof, import shim, docs, areas · done (zip demo cannot carry a comment: vacuous checks removed, unit covers it)
+- 2026-12-10 21:41:41 · 359 · verify (after review fixes) · started
+- 2026-12-10 21:52:38 · 359 · verify (after review fixes) · done (unit/scripts/lint/typecheck/build green; 11 named cinema+comments flows green in 2 slices)
+- 2026-12-10 21:54:51 · 359 · story · done

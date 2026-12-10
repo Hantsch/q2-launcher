@@ -73,6 +73,8 @@ export interface PlaybackControl {
     volumePercent?: number
     /** `r1q2` has no control channel (default `q2pro`). */
     engine?: 'q2pro' | 'r1q2'
+    /** The demo this session plays; `display()` names it for as long as the session lives. */
+    demo?: ReplaysPlaybackDisplay['demo']
   }): Promise<PlaybackPrepared>
   /** The game is up: start the channel on Linux (it needs the engine's pipes); Windows started in `prepare`. */
   attach(io?: EngineIo): Promise<void>
@@ -116,6 +118,7 @@ interface Prepared {
   /** The channel was started in `prepare` (Windows): `attach` must not start it again. */
   startedEarly: boolean
   engine: 'q2pro' | 'r1q2'
+  demo: ReplaysPlaybackDisplay['demo']
 }
 
 interface Session extends Prepared {
@@ -166,6 +169,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         : c.availability,
       stageNotice: deps.stageNotice?.() ?? null,
       controlsUnavailable: noControls ? { key: R1Q2_CONTROLS_UNAVAILABLE } : null,
+      demo: noControls ? null : (live?.demo ?? null),
     }
   }
 
@@ -241,7 +245,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
   }
 
   return {
-    async prepare({ gameDirPath, durationMs, format, volumePercent, engine = 'q2pro' }) {
+    async prepare({ gameDirPath, durationMs, format, volumePercent, engine = 'q2pro', demo }) {
       subscribe()
       changedVolume = null
       if (prepared) void prepared.channel.close().catch(() => undefined)
@@ -273,6 +277,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         bindIo,
         startedEarly,
         engine,
+        demo: demo ?? null,
       }
       if (startedEarly) await channel.start()
       return { argsBeforeDemo: channel.argsBeforeDemo, argsAfterDemo: channel.argsAfterDemo }

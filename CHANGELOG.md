@@ -15,6 +15,7 @@ version section when a release actually ships.
 ### Added
 
 - A comment's time can be typed when adding it and corrected when editing it.
+- Comments in cinema mode: see the marks, add one, edit or delete them in a popup.
 
 ### Changed
 

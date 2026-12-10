@@ -318,7 +318,12 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
     demoId: string,
     launchInput: LaunchInput,
     copyPath: string | null,
-    playbackInfo: { gameDirPath: string; durationMs: number | null; format: DemoFormat },
+    playbackInfo: {
+      gameDirPath: string
+      durationMs: number | null
+      format: DemoFormat
+      demo: { id: string; archived: boolean }
+    },
     stage: ReplaysStageRect | undefined,
     configPath: string | null,
     engine: DemoPlayEngine,
@@ -506,6 +511,7 @@ export function createDemoPlay(deps: DemoPlayDeps): DemoPlay {
         gameDirPath: join(installation.rootPath, target.gameDir),
         durationMs: demo.durationMs,
         format: demo.format,
+        demo: { id: demoId, archived: file.archiveEntry !== null },
       }
       // Checked before anything is staged or a channel prepared: both write into the game dir and
       // would otherwise fail with a raw ENOENT (an acknowledged mod-missing play reaches here).

@@ -199,6 +199,7 @@ describe('demo.play in an R1Q2 installation', () => {
         durationMs: R1Q2_DEMO.durationMs,
         format: 'dm2',
         engine: 'r1q2',
+        demo: { id: 'r', archived: false },
       })
       const [input, options] = startOf(h)
       expect(input.extraArgs, platform).toEqual(['+demomap', 'r.dm2'])
@@ -267,6 +268,7 @@ describe('demo.play in an R1Q2 installation', () => {
       durationMs: BASE_DEMO.durationMs,
       format: 'dm2',
       volumePercent: 70,
+      demo: { id: 'base', archived: false },
     })
     const [input, options] = startOf(h)
     expect(input.extraArgs).toEqual([

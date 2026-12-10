@@ -353,6 +353,7 @@ describe('playback control', () => {
       cinemaAvailability: { available: true },
       stageNotice: null,
       controlsUnavailable: null,
+      demo: null,
     })
     await t.control.prepare({ gameDirPath: 'g', durationMs: null, format: 'dm2' })
     await t.control.attach()
@@ -371,6 +372,7 @@ describe('playback control', () => {
       cinemaAvailability: { available: true },
       stageNotice: null,
       controlsUnavailable: null,
+      demo: null,
     })
 
     // Fullscreen wins over an open overlay; availability is read at push time.
@@ -390,6 +392,7 @@ describe('playback control', () => {
       },
       stageNotice: null,
       controlsUnavailable: null,
+      demo: null,
     })
     expect(t.control.display()).toEqual(displays().at(-1))
 
@@ -399,6 +402,38 @@ describe('playback control', () => {
     expect(states).toEqual(['playing', 'finished', 'ended'])
     // The next session starts at normal speed.
     expect(t.control.display().speed).toBe(1)
+  })
+
+  it('the display names the playing demo and drops it when the session ends', async () => {
+    const t = setup('win32')
+    expect(t.control.display().demo).toBeNull()
+
+    await t.control.prepare({
+      gameDirPath: 'g',
+      durationMs: null,
+      format: 'dm2',
+      demo: { id: 'demo-1', archived: true },
+    })
+    await t.control.attach()
+    expect(t.control.display().demo).toEqual({ id: 'demo-1', archived: true })
+    t.control.setSpeed(2)
+    expect(t.events.filter((e) => e.type === 'playback.display').at(-1)?.payload).toMatchObject({
+      demo: { id: 'demo-1', archived: true },
+    })
+
+    t.fl.exit()
+    await vi.runAllTimersAsync()
+    expect(t.control.display().demo).toBeNull()
+
+    await t.control.prepare({
+      gameDirPath: 'g',
+      durationMs: null,
+      format: 'dm2',
+      engine: 'r1q2',
+      demo: { id: 'demo-2', archived: false },
+    })
+    await t.control.attach()
+    expect(t.control.display().demo).toBeNull()
   })
 
   it('the display carries the session volume', async () => {

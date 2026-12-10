@@ -1054,7 +1054,8 @@
         "src/main/modules/replays/cinema*.ts",
         "src/renderer/cinema.html",
         "src/renderer/src/cinema/**",
-        "src/renderer/src/modules/replays/cinema/**"
+        "src/renderer/src/modules/replays/cinema/**",
+        "src/renderer/src/modules/replays/components/CommentsList.tsx"
       ],
       "flows": [
         "replays-cinema",
@@ -1062,6 +1063,8 @@
         "replays-cinema-fullscreen",
         "replays-cinema-unavailable",
         "replays-integrated-cinema",
+        "replays-cinema-comments",
+        "replays-demo-comments-archive",
         "replays-stage",
         "replays-fullscreen"
       ],

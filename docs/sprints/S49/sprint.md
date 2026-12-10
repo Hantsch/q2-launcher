@@ -18,7 +18,7 @@ The user feedback of 2026-12-10 is in: the demo player's controls and comments b
 - [x] 361 — A paused demo is silent
 - [x] 358 — Adding a comment to a paused demo keeps it paused
 - [x] 360 — I correct a comment's time
-- [ ] 359 — I see, add and edit comments in cinema mode
+- [x] 359 — I see, add and edit comments in cinema mode
 - [ ] 357 — I switch the POV of an MVD2 demo with a key or a button
 - [ ] 363 — A demo plays in integrated mode on an r1q2 installation
 - [ ] 356 — Moving demos to a picked folder starts in the installation

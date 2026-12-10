@@ -23,6 +23,7 @@ import {
   type ReplaysPlaybackState,
   type ReplaysScanProgress,
   type ReplaysScanStartResult,
+  type ReplaysSidecarChanged,
   type SidecarSaveResult,
   type SidecarState,
 } from '@shared/modules/replays'
@@ -293,6 +294,11 @@ export function folderRename(
 
 export function onScanProgress(listener: (payload: ReplaysScanProgress) => void): () => void {
   return client.on(REPLAYS_EVENTS.scanProgress, listener)
+}
+
+/** A demo's sidecar was saved, possibly from another window. */
+export function onSidecarChanged(listener: (payload: ReplaysSidecarChanged) => void): () => void {
+  return client.on(REPLAYS_EVENTS.sidecarChanged, listener)
 }
 
 /**
