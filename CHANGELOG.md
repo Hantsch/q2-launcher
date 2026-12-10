@@ -12,6 +12,8 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+## 0.10.0 — 2026-12-10
+
 ### Added
 
 - Demo playback: a HUD menu turns 2D, status bar, crosshair, chat, demo bar and pause on or off.
