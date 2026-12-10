@@ -35,4 +35,5 @@ export const ALLOWED_MAIN_SPAWN_NETWORK_FILES: ReadonlySet<string> = new Set([
   'src/main/lib/archive/extractor.ts', // shell-owned download/extract infrastructure (story 209)
   'src/main/lib/archive/7za-path.ts', // shell-owned download/extract infrastructure (story 209)
   'src/main/services/package-staging.ts', // shell-owned download/extract infrastructure (story 209)
+  'src/main/index.ts', // dev-server mode only: forwards the requests it does not answer itself with net.fetch
 ])

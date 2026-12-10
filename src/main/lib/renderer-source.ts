@@ -239,6 +239,7 @@ export function devEngineRequestUrl(requestUrl: string, devServerUrl: string): s
     url = new URL(requestUrl)
     devServer = new URL(devServerUrl)
   } catch {
+    // An unparsable URL is no engine route: the dev server answers it.
     return null
   }
   if (url.origin !== devServer.origin) return null

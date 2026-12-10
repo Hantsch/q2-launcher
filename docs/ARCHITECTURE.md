@@ -57,6 +57,7 @@ file to `ALLOWED_MAIN_SPAWN_NETWORK_FILES` requires a row here.
 | `src/main/lib/archive/extractor.ts`           | story 209: shell-owned download/extract infrastructure              |
 | `src/main/lib/archive/7za-path.ts`            | story 209: shell-owned download/extract infrastructure              |
 | `src/main/services/package-staging.ts`        | story 209: shell-owned download/extract infrastructure              |
+| `src/main/index.ts`                           | dev-server mode only: forwards unanswered requests with `net.fetch` |
 
 ## The IPC contract
 
