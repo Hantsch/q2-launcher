@@ -81,6 +81,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const setCinema = usePlaybackStore((state) => state.setCinema)
   const setVolume = usePlaybackStore((state) => state.setVolume)
   const step = usePlaybackStore((state) => state.step)
+  const pause = usePlaybackStore((state) => state.pause)
   const exporting = useExportStore(selectExportLocked)
   const [error, setError] = useState<LocalizedMessage | null>(null)
   // The native speed popup paints above the page (and the game window): park the game while it is open.
@@ -210,7 +211,14 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     // Pinned to what the strip shows at the click, before the pause round-trip moves the clock.
     const clicked = hasDuration ? Math.min(durationMs, displayedMs) : displayedMs
     const atMs = Math.max(0, Math.round(clicked))
-    if (!paused && !ended && !(await send({ kind: 'togglePause' }, 'toggle'))) return
+    if (!ended) {
+      setError(null)
+      const refusal = await pause()
+      if (refusal) {
+        setError(refusal)
+        return
+      }
+    }
     setComposing({ demoId: demo.id, atMs })
   }
 

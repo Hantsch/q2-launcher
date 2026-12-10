@@ -9,14 +9,14 @@
 // player's audio output is suspended while the engine is paused (also for Add comment) and runs again
 // on resume.
 //
-// Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,comment-mark}`,
+// Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,add-comment,comment-field,comment-mark}`,
 // `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
 import { writeReplaysIntegratedPlayFixture } from '../lib/fixture.mjs'
 import { setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
-import { makeFail } from '../lib/flow-common.mjs'
+import { makeFail, sleep } from '../lib/flow-common.mjs'
 import {
   expectToggleFace,
   openDemos,
@@ -207,6 +207,20 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   await page.getByTestId('replays-timeline-speed').focus()
   await page.keyboard.press('.')
   await expectAt('"." on the speed select', at)
+
+  step('a paused integrated demo stays paused when a comment starts')
+  const pausedAt = await expectAt('the paused position')
+  await page.getByTestId('replays-timeline-add-comment').click({ timeout: TIMEOUT_MS })
+  const commentField = page.getByTestId('replays-timeline-comment-field')
+  await commentField.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  // A negative observation: the clock is sampled every 100 ms for a second and may never move.
+  for (let i = 0; i < 10; i++) {
+    await sleep(100)
+    await expectAt('Add comment on a paused demo', pausedAt)
+  }
+  await expectToggleFace(toggle, 'Play', 'after Add comment on a paused demo')
+  await commentField.press('Escape')
+  await commentField.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 
   step('a comment mark jumps to its whole second')
   await page.getByTestId('replays-timeline-comment-mark').click({ timeout: TIMEOUT_MS })

@@ -586,6 +586,24 @@ describe('optimistic timeline in the store', () => {
     expect(handlers.timeline).not.toHaveBeenCalled()
   })
 
+  it("pausing sends the player's pause, never a toggle", async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(10_000)
+
+    expect(await usePlaybackStore.getState().pause()).toBeNull()
+
+    expect(fake.send.mock.calls.map(([c]) => c)).toEqual([{ kind: 'pause' }])
+    expect(handlers.timeline).not.toHaveBeenCalled()
+    expect(sess().optimistic.pause).toHaveLength(0)
+  })
+
+  it('pausing without a session sends nothing', async () => {
+    expect(await usePlaybackStore.getState().pause()).toBeNull()
+
+    expect(fake.send).not.toHaveBeenCalled()
+    expect(handlers.timeline).not.toHaveBeenCalled()
+  })
+
   it('a refused engine command rolls the optimistic chain back and returns the refusal', async () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
     position(10_000)

@@ -4,7 +4,7 @@
 // only the UI's own state. The demo starts with a legacy sidecar (schemaVersion 1, no comments).
 //
 // Selectors - read `DemoTimeline.tsx`, `TimelineComments.tsx` and `DemoCommentsList.tsx` before changing:
-//   replays-timeline / replays-timeline-{seek,add-comment,comment-form,comment-field,comment-mark,comment-bubble}
+//   replays-timeline / replays-timeline-{seek,toggle,add-comment,comment-form,comment-field,comment-mark,comment-bubble}
 //   replays-detail-comment-play
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,12 +18,16 @@ import {
 import { sleep } from '../lib/flow-common.mjs'
 import {
   commands,
+  commentFieldS,
+  expectFrozen,
   makeEngineCommandsExpecter,
   openDemos,
   openFolder,
   positionS,
   rowFor,
+  waitForFrozen,
   waitForScan,
+  waitForToggleFace,
 } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -44,7 +48,11 @@ export async function setup() {
   sidecarPath = join(fixture.installRoot, 'ctf', 'demos', `${REPLAYS_PLAY_CTF_DEMO}.json`)
   writeFileSync(sidecarPath, JSON.stringify(LEGACY_SIDECAR))
   return {
-    env: { Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog, Q2L_UI_ENGINE_QUIT_FILE: files.quitFile },
+    env: {
+      Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog,
+      Q2L_UI_ENGINE_QUIT_FILE: files.quitFile,
+      Q2L_UI_ENGINE_KEYS_FILE: files.keysFile,
+    },
   }
 }
 
@@ -101,6 +109,8 @@ async function quitGame(page) {
 
 export default async function replaysDemoComments({ page, step, shot }) {
   const seekBar = page.getByTestId('replays-timeline-seek')
+  const toggle = page.getByTestId('replays-timeline-toggle')
+  const addComment = page.getByTestId('replays-timeline-add-comment')
   const field = page.getByTestId('replays-timeline-comment-field')
   const marks = page.getByTestId('replays-timeline-comment-mark')
   const bubble = page.getByTestId('replays-timeline-comment-bubble')
@@ -115,14 +125,11 @@ export default async function replaysDemoComments({ page, step, shot }) {
 
   step('Add comment pauses the demo and opens a field at the current position')
   const clickedS = await positionS(page)
-  await page.getByTestId('replays-timeline-add-comment').click({ timeout: TIMEOUT_MS })
+  await addComment.click({ timeout: TIMEOUT_MS })
   n += 2
   await expectCommands(['pause', 'stopsound'], 'Add comment')
   await field.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  const formText = (await page.getByTestId('replays-timeline-comment-form').textContent()) ?? ''
-  const shownTime = /Comment at (\d+):(\d\d)/.exec(formText)
-  if (!shownTime) fail(`the field shows no time: ${JSON.stringify(formText)}`)
-  const shownS = Number(shownTime[1]) * 60 + Number(shownTime[2])
+  const shownS = await commentFieldS(page)
   if (Math.abs(shownS - clickedS) > 1)
     fail(`the field says ${mmss(shownS)}, the strip showed ${mmss(clickedS)} at the click`)
   const frozen = await positionS(page)
@@ -151,6 +158,50 @@ export default async function replaysDemoComments({ page, step, shot }) {
       fail(`${key} became ${JSON.stringify(saved[key])}, was ${JSON.stringify(value)}`)
   }
   if (typeof saved.schemaVersion !== 'number') fail('the sidecar lost its schemaVersion')
+
+  /** Add comment on a paused demo sends no command: the field opens at the frozen time (story 358). */
+  async function expectCommentOnPausedDemo(pausedS, label) {
+    await addComment.click({ timeout: TIMEOUT_MS })
+    await field.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    const shownS = await commentFieldS(page)
+    if (Math.abs(shownS - pausedS) > 1)
+      fail(`${label}: the field says ${mmss(shownS)}, the demo is paused at ${mmss(pausedS)}`)
+    await expectCommands(n, label)
+    await expectFrozen(page, pausedS, label)
+    await field.press('Escape')
+    await field.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  }
+
+  step('a demo paused with the timeline button stays paused when a comment starts')
+  await waitForToggleFace(toggle, 'Play')
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await expectCommands(++n, 'resume from the timeline')
+  await waitForToggleFace(toggle, 'Pause')
+  const resumedS = await positionS(page)
+  await waitForPosition(page, (s) => s > resumedS, 'the resumed demo moving on')
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await expectCommands((n += 2), 'pause from the timeline')
+  await waitForToggleFace(toggle, 'Play')
+  await expectCommentOnPausedDemo(
+    await waitForFrozen(page, 'the timeline pause'),
+    'Add comment after a timeline pause',
+  )
+
+  step('a demo paused in the engine window stays paused when a comment starts')
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await expectCommands(++n, 'resume before the engine window pause')
+  await waitForToggleFace(toggle, 'Pause')
+  const playingS = await positionS(page)
+  await waitForPosition(page, (s) => s > playingS, 'the resumed demo moving on')
+  // `!` runs the press ahead of the launcher's control loop, which starves a queued one on Windows. The
+  // stub logs a keys-file pause itself and the launcher adds the `stopsound` of the paused edge.
+  writeFileSync(files.keysFile, '!pause\n')
+  await expectCommands((n += 2), 'pause from the engine window')
+  await waitForToggleFace(toggle, 'Play')
+  await expectCommentOnPausedDemo(
+    await waitForFrozen(page, 'the engine window pause'),
+    'Add comment after an engine window pause',
+  )
 
   step('each comment is a mark on the seek bar and shows its text on hover and focus')
   await marks.first().waitFor({ state: 'visible', timeout: TIMEOUT_MS })

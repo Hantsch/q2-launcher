@@ -8,6 +8,7 @@ import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
 import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
+import type { ReplaysPlaybackPosition } from '@shared/modules/replays'
 
 /** Story 165 D3. Stubbed client, real store - same idiom as `DemoPlayAction.test.tsx`. */
 vi.hoisted(() => {
@@ -35,6 +36,7 @@ vi.mock('../demo-player', async (importOriginal) => {
 })
 
 const playbackTimeline = vi.fn()
+const positionListeners = new Set<(p: ReplaysPlaybackPosition) => void>()
 const playbackStop = vi.fn()
 const playbackCinema = vi.fn()
 const setWindowFullScreen = vi.fn(async (_enter: boolean) => {})
@@ -45,7 +47,10 @@ vi.mock('../client', (importOriginal) =>
     playbackCinema: (...args: unknown[]) => playbackCinema(...args),
     setWindowFullScreen: (enter: boolean) => setWindowFullScreen(enter),
     playbackDisplayRead: () => new Promise(() => {}),
-    onPlaybackPosition: () => () => {},
+    onPlaybackPosition: (listener: (p: ReplaysPlaybackPosition) => void) => {
+      positionListeners.add(listener)
+      return () => positionListeners.delete(listener)
+    },
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
@@ -645,12 +650,22 @@ describe('DemoTimeline comments', () => {
     render(createElement(DemoTimeline, { demo: demoRow(comments), onRowPatched }))
   }
 
+  /** The engine's own position report, delivered to the player the way main pushes it. */
+  function engineReports(positionMs: number, paused: boolean): void {
+    act(() => {
+      for (const listener of [...positionListeners]) {
+        listener({ positionMs, durationMs: 125_000, paused })
+      }
+    })
+  }
+
   afterEach(() => {
     commentEdit.mockReset()
   })
 
   it('add comment while playing pauses first and pins the clicked position', async () => {
     playDemo([])
+    engineReports(65_000, false)
     const clickedMs = Number(testid('seek').getAttribute('data-position-ms'))
 
     await act(async () => {
@@ -679,6 +694,22 @@ describe('DemoTimeline comments', () => {
     expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
   })
 
+  it('add comment on a demo the engine reports paused sends nothing and opens the field at the paused time', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    // Resumed from the strip, then paused again in the engine's own window before the resume was read back.
+    fireEvent.click(testid('toggle'))
+    engineReports(65_000, true)
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
+
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    expect(playbackTimeline.mock.calls.map(([action]) => action)).toEqual([{ kind: 'togglePause' }])
+    expect(testid('comment-form').textContent).toContain('Comment at 1:05')
+  })
+
   it('a refused pause opens no comment field', async () => {
     playbackTimeline.mockResolvedValue({ ok: false, error: { key: 'replays.timeline.error' } })
     playDemo([])
@@ -693,7 +724,7 @@ describe('DemoTimeline comments', () => {
 
   it('Escape closes the field without saving', async () => {
     playDemo([])
-    act(() => usePlaybackStore.getState().applyPosition(65_000, null, true))
+    engineReports(65_000, true)
     await act(async () => {
       fireEvent.click(testid('add-comment'))
     })

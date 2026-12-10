@@ -450,3 +450,4 @@ second roadmap.
 - 368 — The stop button sits next to play/pause, in red · S49 · Stop sits directly after play/pause in the danger variant, engine and integrated, with its flow keyboard walk updated
 - 362 — The play/pause button shows what it will do · S49 · One toggle-face rule: Play when paused, finished or failed to start, Pause while playing; a finished demo's toggle is inert and dimmed, strip and cinema, proven in the flows
 - 361 — A paused demo is silent · S49 · A reported pause is followed by one stopsound in engine mode, integrated audio suspend pinned; new replays-pause-silent flow covers timeline, key, cinema and Add comment
+- 358 — Adding a comment to a paused demo keeps it paused · S49 · Add comment sends the player's idempotent pause instead of a toggle from the strip's guess; unit test and a stale-readback flow fail on the old code

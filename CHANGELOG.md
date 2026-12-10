@@ -20,6 +20,7 @@ version section when a release actually ships.
 
 - Demo timeline: play/pause shows Play when paused or finished, Pause while playing.
 - A paused demo is silent: the last sound no longer loops.
+- Adding a comment to a paused demo no longer resumes it.
 
 ## 0.10.0 — 2026-12-10
 

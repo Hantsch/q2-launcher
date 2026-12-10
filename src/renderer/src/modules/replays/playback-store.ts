@@ -4,7 +4,7 @@ import {
   type PlaybackView,
   type TimelineAction,
 } from '@shared/replays/timeline'
-import { fail, type LocalizedMessage, type Outcome } from '@shared/types'
+import { fail, ok, type LocalizedMessage, type Outcome } from '@shared/types'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import {
   type DemoPlayer,
@@ -147,6 +147,8 @@ interface PlaybackStoreState {
   sendTimeline: (action: TimelineAction) => Promise<LocalizedMessage | null>
   /** Steps one frame forward or back while paused (integrated); resolves to the refusal, or null. */
   step: (frames: 1 | -1) => Promise<LocalizedMessage | null>
+  /** Pauses the demo, never resumes it; resolves to the refusal, or null. */
+  pause: () => Promise<LocalizedMessage | null>
   /** Sends one console line to the playing demo; resolves to the refusal to show, or null. */
   sendConsole: (line: string) => Promise<LocalizedMessage | null>
   setSpeed: (speed: number) => void
@@ -601,6 +603,14 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     sendCommand({ kind: 'step', frames }, () =>
       Promise.resolve(fail('replays.playback.error.noSession')),
     ),
+  pause: () =>
+    sendCommand({ kind: 'pause' }, () => {
+      // No player to ask: main only toggles, so a demo the view already shows paused is left alone.
+      const session = get().session
+      return session === null || session.view?.paused === true
+        ? Promise.resolve(ok(undefined))
+        : playbackTimeline({ kind: 'togglePause' })
+    }),
   sendConsole: (line) =>
     sendCommand(
       { kind: 'console', line },

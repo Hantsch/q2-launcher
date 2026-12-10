@@ -50,3 +50,17 @@
 - 2026-12-10 18:40:53 · 361 · review 1 · started
 - 2026-12-10 18:48:48 · 361 · review 1 · done
 - 2026-12-10 18:49:13 · 361 · story · done
+- 2026-12-10 18:49:38 · 358 · build · started
+- 2026-12-10 18:50:02 · 358 · D1 Add comment pauses idempotently (renderer) · started
+- 2026-12-10 18:54:26 · 358 · D1 Add comment pauses idempotently (renderer) · done
+- 2026-12-10 18:54:50 · 358 · D2 Flows prove it on the real surface · started
+- 2026-12-10 19:02:39 · 358 · D2 Flows prove it on the real surface · done (steps pass but do not discriminate old code)
+- 2026-12-10 19:02:39 · 358 · D3 flow step that fails on the old toggle-from-strip behaviour · started
+- 2026-12-10 19:14:23 · 358 · D3 flow step that fails on the old toggle-from-strip behaviour · done
+- 2026-12-10 19:14:39 · 358 · verify · started
+- 2026-12-10 19:33:28 · 358 · verify · done
+- 2026-12-10 19:33:28 · 358 · review 1 · started
+- 2026-12-10 19:41:17 · 358 · review 1 · done (PASS; one medium: D3 flow Windows-only)
+- 2026-12-10 19:41:17 · 358 · D4 review fix: platform guard in the stale-readback flow · started
+- 2026-12-10 19:43:03 · 358 · D4 review fix: platform guard in the stale-readback flow · done (flow, lint, vitest scripts re-run green)
+- 2026-12-10 19:43:33 · 358 · story · done
