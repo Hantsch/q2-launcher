@@ -116,6 +116,8 @@ describe('Linux jobs never gate and never end red', () => {
   // An `if:` without a status function implies `success()`, which a continue-on-error failure
   // leaves true; the `contains` is what skips the rest of the job.
   const SKIP_AFTER_FAILURE = "${{ !contains(steps.*.outcome, 'failure') }}"
+  // release.yml runs on a push to main; its Linux jobs are pinned by their own tests.
+  const PUSH_PR_EXCEPTED = ['release.yml']
 
   /** Every runner a job resolves to, with a `matrix.os` runs-on expanded to its values. */
   const runnersOf = (def) =>
@@ -131,8 +133,7 @@ describe('Linux jobs never gate and never end red', () => {
 
   const linuxJobs = () =>
     loadWorkflows()
-      // release.yml is dispatch-only; its Linux jobs are pinned by their own tests (story 278)
-      .filter(({ file, doc }) => !onPushOrPr(doc) && file !== 'release.yml')
+      .filter(({ file, doc }) => !onPushOrPr(doc) && !PUSH_PR_EXCEPTED.includes(file))
       .flatMap(({ file, doc }) =>
         Object.entries(doc.jobs)
           .filter(([, def]) => isLinux(def))
@@ -141,7 +142,7 @@ describe('Linux jobs never gate and never end red', () => {
 
   test('no push or pull-request workflow runs a Linux job', () => {
     const offenders = loadWorkflows()
-      .filter(({ doc }) => onPushOrPr(doc))
+      .filter(({ file, doc }) => onPushOrPr(doc) && !PUSH_PR_EXCEPTED.includes(file))
       .flatMap(({ file, doc }) =>
         Object.entries(doc.jobs)
           .filter(([, def]) => !runnersOf(def).every((r) => r.includes('windows')))
@@ -223,20 +224,10 @@ describe('Linux jobs never gate and never end red', () => {
 })
 
 describe('perf lane', () => {
-  test('the perf lane runs only on manual dispatch and no push or pull-request workflow runs it', () => {
-    const workflows = loadWorkflows()
-    const perf = workflows.find((w) => w.file === 'perf.yml').doc
-    expect(Object.keys(perf.on)).toEqual(['workflow_dispatch'])
-    const runs = Object.values(perf.jobs).flatMap((j) => j.steps.map((s) => String(s.run ?? '')))
-    expect(runs).toContain('npm run test:perf')
-
-    const offenders = workflows
-      .filter(({ doc }) => 'push' in doc.on || 'pull_request' in doc.on)
-      .flatMap(({ file }) =>
-        allSteps(workflows.filter((w) => w.file === file))
-          .filter(({ step }) => /test:perf|vitest\.perf\.config/.test(String(step.run ?? '')))
-          .map(({ job }) => `${file}:${job}`),
-      )
+  test('the perf lane is local: no workflow runs it', () => {
+    const offenders = allSteps()
+      .filter(({ step }) => /test:perf|vitest\.perf\.config/.test(String(step.run ?? '')))
+      .map(({ file, job }) => `${file}:${job}`)
     expect(offenders).toEqual([])
   })
 })
@@ -276,8 +267,10 @@ describe('workflow setup', () => {
 describe('release workflow', () => {
   const release = () => loadYaml(join(WORKFLOWS_DIR, 'release.yml'))
 
-  test('a release starts only by dispatch', () => {
-    expect(Object.keys(release().on)).toEqual(['workflow_dispatch'])
+  test('a release starts on a push to main or by dispatch', () => {
+    const { on } = release()
+    expect(Object.keys(on).sort()).toEqual(['push', 'workflow_dispatch'])
+    expect(on.push).toEqual({ branches: ['main'] })
   })
 
   test('the release runs the ci checks on its own commit before plan', () => {
