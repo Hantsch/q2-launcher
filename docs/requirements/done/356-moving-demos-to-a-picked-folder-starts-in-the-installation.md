@@ -1,7 +1,7 @@
 ---
 id: 356
 title: Moving demos to a folder I pick starts in the active installation's folder
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -22,13 +22,12 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — "Choose folder…" in the move dialog opens the OS folder dialog in the active
+- [x] **AC1** — "Choose folder…" in the move dialog opens the OS folder dialog in the active
       installation's base directory.
-- [ ] **AC2** — When that folder no longer exists, the dialog opens as it does today and the move
+- [x] **AC2** — When that folder no longer exists, the dialog opens as it does today and the move
       still works.
 
 ## Open Questions
-
 
 ## Decisions (Sprint)
 
@@ -102,3 +101,28 @@ Main process only; no IPC contract, preload or renderer change.
   stays covered by the existing flow `scripts/flows/replays-bulk-tag-move.mjs`.
 
 ## Done
+
+"Choose folder…" in the demo move dialog now opens the OS folder dialog in the active installation's root (`Installation.rootPath`, the folder holding
+`baseq2`). Main resolves it from `activeInstallationId` + the installation list and passes it only when it is still a directory; otherwise the dialog opens
+as before. The IPC payload stays `{ kind: 'pick' }`, any folder remains pickable. `DialogService.pickFolder` takes an optional `{ defaultPath }`.
+
+Change type: feat
+
+Commit message: `356: moving demos to a picked folder starts the dialog in the active installation's folder`
+
+Decisions (build): the lookup is `app.installations.list().find(...)` inline in the `demosMove` pick branch (the nearest existing shape, `importPickerStartFolder`
+in the config module, has other semantics — `baseq2` subfolder, last-installation fallback, no directory check — and modules may not import each other);
+the harness stub ignores `defaultPath`, as it does for config files; no flow added (the native dialog cannot be driven, the existing pick-move flow covers
+the real surface).
+
+Verification, narrow gate (`cmd.exe`, Windows `node_modules`): build, typecheck, lint, prettier green; `npx vitest run --changed HEAD` 10 files / 122 tests
+green; e2e-story `npm run ui:flows -- --affected scripts/flows/replays-bulk-tag-move.mjs --parallel=4 --shard=k/8`, k = 1..8: 24 flows OK
+(`replays-bulk-tag-move` in slice 1), neither flaky integrated-engine flow selected. Review stage 1 PASS; fixed: the AC1 unit test now holds a second,
+inactive installation listed first (mutation-checked: a `list()[0]` implementation fails both picker tests), the cancel test's name states both of its
+assertions. After the fixes: units, build, typecheck, lint and prettier green; the e2e slices were not repeated (test files only).
+Left unfixed (low): `movingContext` in `replays/index.test.ts` repeats the registry/launch-stub/scan setup of three neighbouring describes.
+AC to test (all ran and passed): AC1 `index.test.ts` "moving to a picked folder opens the picker in the active installation's root" + `dialog.test.ts`
+"pickFolder opens the dialog in the folder it is given"; AC2 `index.test.ts` "moving to a picked folder opens the picker as before when the installation
+folder is gone" + flow `replays-bulk-tag-move`. Manual residue: that the native OS folder dialog visibly opens there (Playwright cannot drive a native dialog).
+
+tiers: D 2 / hard 0 · review default · cycles 1 · agents 5

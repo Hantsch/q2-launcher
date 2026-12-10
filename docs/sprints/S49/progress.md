@@ -140,3 +140,15 @@
 - 2026-12-10 23:48:56 · 363 · verify (after review fixes) · started
 - 2026-12-10 23:51:38 · 363 · verify (after review fixes) · done (build/typecheck/lint green; --changed HEAD 18 files / 195 tests; flow-select+fixture 21 green; 3 integrated flows OK; 41/41 named+neighbour units; prettier red only on the story file, formatted with the Done fill)
 - 2026-12-10 23:52:18 · 363 · story · done
+- 2026-12-10 23:52:36 · 356 · build · started
+- 2026-12-10 23:53:00 · 356 · D1 pick dialog starts in the active installation's root · started
+- 2026-12-10 23:55:21 · 356 · D1 pick dialog starts in the active installation's root · done
+- 2026-12-10 23:55:33 · 356 · verify · started
+- 2026-12-11 00:02:27 · 356 · verify · done (build/typecheck/lint green; --changed HEAD 10 files / 122 tests; 8 e2e slices 8/8 green, 24 flows incl. replays-bulk-tag-move)
+- 2026-12-11 00:02:27 · 356 · review 1 · started
+- 2026-12-11 00:04:52 · 356 · review 1 · done (PASS; findings: AC1 test passes with a list()[0] implementation since the fixture has one installation, cancel-test name omits the new assertion; low: movingContext copies setup)
+- 2026-12-11 00:04:52 · 356 · D2 review fix: two-installation fixture, test name · started
+- 2026-12-11 00:06:15 · 356 · D2 review fix: two-installation fixture, test name · done (mutation-checked: list()[0] fails both tests; units/typecheck/lint/prettier green)
+- 2026-12-11 00:06:15 · 356 · verify (after review fixes) · started
+- 2026-12-11 00:07:32 · 356 · verify (after review fixes) · done (build/typecheck/lint/prettier green; --changed HEAD 10 files / 122 tests)
+- 2026-12-11 00:07:53 · 356 · story · done

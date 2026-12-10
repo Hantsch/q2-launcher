@@ -21,6 +21,7 @@ version section when a release actually ships.
 ### Changed
 
 - Demo playback: Stop sits next to play/pause and is red.
+- Moving demos: “Choose folder…” starts in the active installation's folder.
 
 ### Fixed
 
