@@ -24,8 +24,8 @@
 // skips the rest, and a missing or unreachable Docker is that failure, never a skip), then the
 // audit, the release plan, `engine:source` at the planned version, the Electron binary, the Windows UI verify (fetch:7za, build:dev, ui:verify and
 // every flow ui-flows.yml's windows-verify job runs, read from the snapshot), the packaged launch
-// smoke (package:dir:smoke, then about-release-notes and packaged-engine against the unpacked
-// app), `release.mjs --dry-run` at the planned version (the release job's own code minus commit,
+// smoke (package:dir:smoke, ui:seed, then about-release-notes and packaged-engine against the
+// unpacked app), `release.mjs --dry-run` at the planned version (the release job's own code minus commit,
 // tag and publish) and last `test:engine`. Missing engine data is an error, not a skip, and this
 // script never runs `engine:data`. After the two
 // gates a failing step is reported and the run goes on, so one run names every red step. A test (scripts/verify-release.test.mjs) fails when a blocking CI step has
