@@ -198,9 +198,10 @@ describe('release pipeline docs', () => {
     expect(readme).toContain('github.com/Hantsch/q2-launcher/releases')
   })
 
-  test('CLAUDE.md states that a release runs only when dispatched, after its own ci checks', () => {
+  test('CLAUDE.md states that a release runs on a push to main or a dispatch, after its own ci checks', () => {
     const lines = read('CLAUDE.md').split(/\r?\n/)
-    const ok = (l) => /only when dispatched/.test(l) && /`ci`/.test(l) && /skip_ci_guard/.test(l)
+    const ok = (l) =>
+      /push to `main`/.test(l) && /dispatch/.test(l) && /`ci`/.test(l) && /skip_ci_guard/.test(l)
     expect(lines.some(ok)).toBe(true)
   })
 
