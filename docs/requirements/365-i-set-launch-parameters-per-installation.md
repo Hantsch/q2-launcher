@@ -1,7 +1,7 @@
 ---
 id: 365
 title: I set launch parameters per installation
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -37,13 +37,106 @@ Context:
 ## Decisions (Sprint)
 
 - Launch parameters apply to normal launches only, not to engine-mode demo playback (which builds its own arguments). Default taken without a clarify round.
+- Demo launches (`launch.start(…, { demo })` and `{ playback }`) stop carrying `installation.launchArgs`; today `buildLaunchArgs` adds them to every launch, so honouring the decision above is a main change, not only UI.
+- Quoting: double quotes only, no backslash escapes; a quote toggles quoting and is not part of the argument, `""` is an empty argument — Windows paths keep their backslashes and Q2 console quoting is double-quote only.
+- The text is parsed in the renderer by one pure helper in `src/shared/launch/launch-params.ts`; the 64 / 500 limits move there as constants that `ipc-schemas.ts` uses too, so field and IPC schema cannot drift.
+- The field shows the stored arguments re-joined with an argument quoted when it is empty or contains whitespace, so `+set name "a b"` reads back as typed.
+- Explicit Save (button, Enter in the field), disabled while the text equals the stored value — AC2 speaks of "saving", and a per-keystroke write would store half-typed input.
+- With Steam as the chosen runner the field stays usable but shows a visible hint that Steam starts the game without these parameters — Steam's hand-off carries no arguments, and CLAUDE.md forbids a silent omission.
+- The section sits in the Library installation row after the Runner section, same `border-t` section shape — that row is "the installation's settings in Library".
+- AC2's restart is proven at unit level (persisted-state round trip), not by relaunching the app in a flow — the flow harness has no relaunch helper and the persisted schema is the thing that survives a restart.
 
 ## Plan
 
+1. **Shared parser** — `src/shared/launch/launch-params.ts`: `parseLaunchParams(text)` → args or an
+   i18n error key, `formatLaunchParams(args)` → display text, and the limit constants
+   `ipc-schemas.ts` switches to.
+2. **Main** — demo/playback launches omit `installation.launchArgs`; Play, Join and the `launch:plan`
+   preview keep them (`launch-plan.ts`, `launch.ts`).
+3. **Renderer** — `LaunchParamsSection` in each Library installation row: label, `Input`, Save, hint
+   or error under the field, Steam hint; saves through `updateInstallation({ id, launchArgs })`.
+4. **e2e** — one new flow `installation-launch-params` walks Library → save → Play → Join →
+   refused input → empty field, reading the "launching" log line.
+
+Order D1 → D2 → D3; D2 and D3 only share D1.
+
 ## Deliverables
+
+- **D1 — Launch-parameter text ⇄ argument list (shared, pure).** New
+  `src/shared/launch/launch-params.ts` (sibling of `src/shared/launch/userinfo.ts`; no node/DOM):
+  - `LAUNCH_ARGS_MAX_COUNT = 64`, `LAUNCH_ARG_MAX_LENGTH = 500`; `src/shared/ipc-schemas.ts`
+    line ~111 (`launchArgs: z.array(z.string().max(500)).max(64)`) uses them instead of literals.
+  - `parseLaunchParams(text: string)` → `{ ok: true, args: string[] } | { ok: false, key, params? }`.
+    Splits on whitespace; `"` toggles quoting and is dropped; `""` yields an empty argument; no
+    escapes (backslashes literal). Whitespace-only → `[]`. Refusals, as i18n keys:
+    `installations.launchParams.error.unbalancedQuote`, `…error.tooMany` `{ max }`,
+    `…error.tooLong` `{ max }`.
+  - `formatLaunchParams(args)` → joined with single spaces; an argument that is empty or contains
+    whitespace is wrapped in `"…"`. `parseLaunchParams(formatLaunchParams(a))` returns `a` for any
+    `a` without `"`.
+  - Tests in `src/shared/launch/launch-params.test.ts`: "a quoted value stays one argument",
+    "an unbalanced quote is refused", "more than 64 arguments or one over 500 characters is
+    refused", "whitespace-only text yields no arguments", "formatting and parsing round-trip".
+
+- **D2 — Demo launches leave the installation's launch parameters out (main).** Files:
+  `src/main/services/launch-plan.ts` (`buildLaunchArgs` gets an option to skip
+  `installation.launchArgs`; default keeps today's behaviour), `src/main/services/launch.ts`
+  (`startReserved` passes it when `demo || playback`; `plan()` — also the `launch:plan` preview —
+  keeps the args for an ordinary call), tests in `src/main/services/launch.test.ts`:
+  "a demo or playback launch does not carry the installation's launch parameters" and
+  "Play and Join carry the installation's launch parameters" (one `start` each, assert on the
+  spawned args, Join's land before `+connect`). Persistence tests:
+  `src/main/services/installations.test.ts` › "launch parameters are stored for that installation
+  only" (two installations, update one, other unchanged); `src/main/lib/schemas.persisted-state.test.ts`
+  › "launch parameters survive a persisted-state round trip".
+
+- **D3 — "Launch parameters" in the Library installation row (renderer) + its flow.**
+  Archetype DS-A1 collection page, reference `#collection` (Library) in `docs/design/README.md`.
+  Need → component: section heading → `SectionLabel`; the text field with hint/error below →
+  `Field` + `Input size="sm"` (`components/ui/controls.tsx`); Save → `Button size="sm"`
+  (`components/ui/Button.tsx`); error under the field in `danger` via `Field`'s `error` (DS-S3).
+  No raw `<input>`/`<button>`.
+  - New `src/renderer/src/components/installations/LaunchParamsSection.tsx`, section shape of
+    `RunnerSection.tsx` (`space-y-2 border-t border-line pt-3`); draft initialised from
+    `formatLaunchParams(installation.launchArgs)` and reset when that changes; Save/Enter runs
+    `parseLaunchParams` (D1) — refusal shows the translated reason and calls nothing; success
+    calls `useLauncher.updateInstallation({ id, launchArgs })`. Save disabled while the draft
+    equals the stored text. Hint text: "Added to every Play and Join of this installation."
+    When `installation.runner === STEAM_RUNNER_CHOICE`: visible text "Steam starts the game
+    without these parameters." Test ids: `installation-launch-params` (input),
+    `installation-launch-params-save`, `installation-launch-params-error`,
+    `installation-launch-params-steam`.
+  - `src/renderer/src/views/LibraryView.tsx`: render it after `<RunnerSection>` (~line 407).
+  - `src/renderer/src/i18n/locales/en.shell.json`: label, hint, save, Steam hint, the three D1
+    error keys.
+  - `CHANGELOG.md` `## Unreleased` → `### Added`: "Library: set launch parameters per
+    installation, added to every Play and Join."
+  - Component test `LaunchParamsSection.test.tsx`: "shows the stored parameters as typed",
+    "refused input shows its reason and saves nothing", "Steam as runner shows that Steam
+    ignores the parameters".
+  - New flow `scripts/flows/installation-launch-params.mjs` (fixture `writeJoinFixture` with one
+    loopback responder, setup/teardown as in `scripts/flows/servers-actionbar-join.mjs`; launch
+    lines via `launchLines`/`nextLaunchLine` from `scripts/lib/flow-common.mjs` — no own poll
+    loop, no sleeps). Steps, in order: "the field shows the stored value" (empty) → type
+    `+set rate 25000 +set name "a b"`, Save → "Play starts the game with the parameters"
+    (Library Play; line contains `+set rate 25000`) → "Join starts the game with the parameters"
+    (Servers, select the server, Join; `+set rate 25000` before `+connect`) → "an unbalanced
+    quote is refused and nothing is saved" (error visible; `installations:list` still has the
+    saved args) → "an emptied field launches without parameters" (clear, Save, Play; no
+    `+set rate`).
 
 ## Model Hints
 
+All Ds default tier.
+
+Review: → default
+
 ## Acceptance Tests
+
+- AC1 → e2e `scripts/flows/installation-launch-params.mjs` › flow `installation-launch-params`, step "the field shows the stored value"; unit `src/renderer/src/components/installations/LaunchParamsSection.test.tsx` › "shows the stored parameters as typed" (D3)
+- AC2 → unit `src/main/services/installations.test.ts` › "launch parameters are stored for that installation only" and `src/main/lib/schemas.persisted-state.test.ts` › "launch parameters survive a persisted-state round trip" (D2); the save itself through the real surface in the flow's Play step (D3)
+- AC3 → e2e `scripts/flows/installation-launch-params.mjs` › flow `installation-launch-params`, steps "Play starts the game with the parameters" and "Join starts the game with the parameters" (D3); unit `src/main/services/launch.test.ts` › "Play and Join carry the installation's launch parameters" and "a demo or playback launch does not carry the installation's launch parameters" (D2, the Sprint decision)
+- AC4 → unit `src/shared/launch/launch-params.test.ts` › "a quoted value stays one argument", "an unbalanced quote is refused", "more than 64 arguments or one over 500 characters is refused" (D1); e2e `scripts/flows/installation-launch-params.mjs` › step "an unbalanced quote is refused and nothing is saved" and unit `LaunchParamsSection.test.tsx` › "refused input shows its reason and saves nothing" (D3)
+- AC5 → unit `src/shared/launch/launch-params.test.ts` › "whitespace-only text yields no arguments" (D1); e2e `scripts/flows/installation-launch-params.mjs` › step "an emptied field launches without parameters" (D3)
 
 ## Done
