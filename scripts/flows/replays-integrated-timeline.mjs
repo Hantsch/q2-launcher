@@ -5,7 +5,9 @@
 // assertion depends on elapsed time. Engine mode runs in the fixture's stub engine.
 //
 // The toggle names what a click would do, so it reads `Play` while the demo is paused and `Pause`
-// while it plays, and a seek or a speed change leaves it as it is.
+// while it plays, and a seek or a speed change leaves it as it is. A paused demo is silent: the
+// player's audio output is suspended while the engine is paused (also for Add comment) and runs again
+// on resume.
 //
 // Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,comment-mark}`,
 // `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
@@ -13,6 +15,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
 import { writeReplaysIntegratedPlayFixture } from '../lib/fixture.mjs'
+import { setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import {
   expectToggleFace,
@@ -28,6 +31,9 @@ export const variant = REPLAYS_INTEGRATED_VARIANT
 
 const COMMENT_AT_MS = 12_345
 const STEP_MS = 100
+// Longer than the whole flow: the fake engine ends its demo on a wall-clock timer, and a finished demo
+// disables the paused step.
+const DEMO_LENGTH_MS = 600_000
 
 export async function setup() {
   const fixture = writeReplaysIntegratedPlayFixture()
@@ -89,6 +95,7 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
       TIMEOUT_MS,
     )
     await waitForToggleFace(toggle, paused ? 'Play' : 'Pause')
+    await waitForAudioState(page, paused ? 'suspended' : 'running')
     if (!paused) return
     await poll(
       'the strip to settle on the paused position',
@@ -119,6 +126,7 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
+  await setFakeDemoLength(page, DEMO_LENGTH_MS)
   await playSelected()
   await timeline.waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByTestId('replays-engine-canvas').waitFor({ state: 'visible', timeout: 15_000 })
@@ -152,6 +160,22 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   await changeSpeed('2')
   await expectToggleFace(toggle, 'Pause', 'after a speed change while playing')
   await changeSpeed('1')
+  await setPaused(true)
+
+  step('Add comment silences the demo like a pause and cancelling then resuming restores the sound')
+  await setPaused(false)
+  await page.getByTestId('replays-timeline-add-comment').click({ timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-comment-form').waitFor({ state: 'visible' })
+  await poll(
+    'the engine to pause for the comment',
+    async () => (await page.evaluate(() => globalThis.__q2lFakeEngine?.state.paused)) === 1,
+    TIMEOUT_MS,
+  )
+  await waitForAudioState(page, 'suspended')
+  await page.getByTestId('replays-timeline-comment-cancel').click({ timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-comment-form').waitFor({ state: 'detached' })
+  await waitForToggleFace(toggle, 'Play')
+  await setPaused(false)
   await setPaused(true)
 
   step('the timeline names the map, the watched player and the HUD values')

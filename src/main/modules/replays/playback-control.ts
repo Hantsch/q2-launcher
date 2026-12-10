@@ -127,6 +127,8 @@ interface Session extends Prepared {
   ending: boolean
   speed: number
   volume: { percent: number; muted: boolean }
+  /** The `paused` of the last poll, null before the first or when the engine reports none. */
+  lastPaused: boolean | null
 }
 
 export const DEFAULT_VOLUME_PERCENT = 70
@@ -174,6 +176,12 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
   const startTimer = (s: Session): void => {
     s.timer = setInterval(() => {
       const { positionMs, paused } = s.channel.latest()
+      // Q2PRO's pause leaves the mixer and DMA buffer running; stopsound clears both (story 361).
+      if (paused === true && s.lastPaused !== true) {
+        const silenced = s.channel.send('stopsound')
+        if (!silenced.ok) log.warn(`stopsound after pause failed: ${silenced.error.key}`)
+      }
+      s.lastPaused = paused
       emit(REPLAYS_EVENTS.playbackPosition, {
         positionMs,
         durationMs: s.durationMs,
@@ -285,6 +293,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         ending: false,
         speed: 1,
         volume: { percent: p.volumePercent, muted: false },
+        lastPaused: null,
       }
       session = s
       try {

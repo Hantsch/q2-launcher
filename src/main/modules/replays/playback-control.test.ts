@@ -10,14 +10,22 @@ const NO_SESSION = { ok: false, error: { key: 'replays.playback.error.noSession'
 function fakeChannel(name: string, order: string[]) {
   const finished = new Set<() => void>()
   let closeResolve: (() => void) | null = null
-  const state = { positionMs: 0 as number | null, deferClose: false }
+  const state = {
+    positionMs: 0 as number | null,
+    paused: undefined as boolean | null | undefined,
+    deferClose: false,
+  }
   const displayCbs = new Set<(d: 'stage' | 'fullscreen') => void>()
   const channel = {
     argsBeforeDemo: [`+before-${name}`],
     argsAfterDemo: [`+after-${name}`],
     start: vi.fn(async () => undefined),
-    send: vi.fn((): Outcome<void> => ok(undefined)),
-    latest: vi.fn(() => ({ positionMs: state.positionMs, finished: false })),
+    send: vi.fn((_line: string): Outcome<void> => ok(undefined)),
+    latest: vi.fn(() => ({
+      positionMs: state.positionMs,
+      paused: state.paused,
+      finished: false,
+    })),
     onFinished: vi.fn((cb: () => void) => {
       finished.add(cb)
       return () => finished.delete(cb)
@@ -158,6 +166,64 @@ describe('playback control', () => {
       { positionMs: 1234, durationMs: 90_000 },
       { positionMs: 1234, durationMs: 90_000 },
     ])
+  })
+
+  describe('a paused demo is silent', () => {
+    const sentLines = (t: ReturnType<typeof setup>): string[] =>
+      t.win.channel.send.mock.calls.map((call) => String(call[0]))
+
+    async function playing(): Promise<ReturnType<typeof setup>> {
+      const t = setup('win32')
+      await t.control.prepare({ gameDirPath: 'g', durationMs: 90_000, format: 'dm2' })
+      await t.control.attach()
+      return t
+    }
+
+    it('a pause the engine reports is followed by exactly one stopsound', async () => {
+      const t = await playing()
+      t.win.state.paused = false
+      vi.advanceTimersByTime(500)
+      expect(sentLines(t)).toEqual([])
+      t.control.send('pause')
+      t.win.state.paused = true
+      vi.advanceTimersByTime(1000)
+      expect(sentLines(t)).toEqual(['pause', 'stopsound'])
+    })
+
+    it('resuming sends no stopsound', async () => {
+      const t = await playing()
+      t.win.state.paused = true
+      vi.advanceTimersByTime(250)
+      t.win.channel.send.mockClear()
+      t.win.state.paused = false
+      vi.advanceTimersByTime(1000)
+      expect(sentLines(t)).toEqual([])
+    })
+
+    it('a second pause after a resume silences again', async () => {
+      const t = await playing()
+      for (const paused of [true, false, true]) {
+        t.win.state.paused = paused
+        vi.advanceTimersByTime(250)
+      }
+      expect(sentLines(t)).toEqual(['stopsound', 'stopsound'])
+    })
+
+    it('a session whose engine reports no pause state sends no stopsound', async () => {
+      const t = await playing()
+      t.win.state.paused = null
+      vi.advanceTimersByTime(1000)
+      expect(sentLines(t)).toEqual([])
+    })
+
+    it('a stopsound the game refuses does not end the session or stop the position pushes', async () => {
+      const t = await playing()
+      t.win.channel.send.mockReturnValue({ ok: false, error: { key: 'x' } })
+      t.win.state.paused = true
+      vi.advanceTimersByTime(750)
+      expect(positions(t.events)).toHaveLength(3)
+      expect(sentLines(t)).toEqual(['stopsound'])
+    })
   })
 
   it('finished stops the position pushes and refuses sends', async () => {

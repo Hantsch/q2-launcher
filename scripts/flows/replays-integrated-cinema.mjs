@@ -5,6 +5,8 @@
 // renderer's fake engine (`__q2lFakeEngine`). Under the offscreen harness `window:setFullScreen`
 // does not fullscreen the window, so only the mode the stage reports is asserted.
 //
+// Space pauses the demo and silences it (the audio output suspends), the next Space resumes both.
+//
 // Selectors: `replays-timeline-cinema`, `cinema-root[data-mode][data-controls]`, `cinema-controls`,
 // `cinema-fullscreen`, `replays-engine-canvas`, `actionbar-play[data-action="view"]`.
 import {
@@ -12,7 +14,7 @@ import {
   REPLAYS_PLAY_CTF_DEMO,
   writeReplaysIntegratedPlayFixture,
 } from '../lib/fixture.mjs'
-import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
+import { fakeEngineCounters, setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
@@ -139,6 +141,7 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
     async () => (await fakeEngineCounters(page)).state.paused === 1,
     TIMEOUT_MS,
   )
+  await waitForAudioState(page, 'suspended')
   // Space toggles from the state the player has read back, which lands a frame after the engine's.
   await poll(
     'the cinema controls to show the pause',
@@ -151,6 +154,7 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
     async () => (await fakeEngineCounters(page)).state.paused === 0,
     TIMEOUT_MS,
   )
+  await waitForAudioState(page, 'running')
   const keys = (await fakeEngineCounters(page)).keyEvents
   if (keys !== 0) fail(`the engine saw ${keys} key events in cinema`)
 

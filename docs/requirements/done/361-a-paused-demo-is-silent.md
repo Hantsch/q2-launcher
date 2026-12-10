@@ -1,7 +1,7 @@
 ---
 id: 361
 title: A paused demo is silent
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -24,12 +24,12 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Pausing an engine-mode demo on an r1q2 installation: no sound plays while paused.
-- [ ] **AC2** — Pausing an engine-mode demo on a Q2PRO installation: no sound plays while paused.
-- [ ] **AC3** — Pausing a demo in integrated mode: no sound plays while paused.
-- [ ] **AC4** — AC1–AC3 hold however the pause was made: timeline button, bound key, cinema
+- [x] **AC1** — Pausing an engine-mode demo on an r1q2 installation: no sound plays while paused.
+- [x] **AC2** — Pausing an engine-mode demo on a Q2PRO installation: no sound plays while paused.
+- [x] **AC3** — Pausing a demo in integrated mode: no sound plays while paused.
+- [x] **AC4** — AC1–AC3 hold however the pause was made: timeline button, bound key, cinema
       controls, and the pause before a new comment.
-- [ ] **AC5** — Resuming plays sound normally again in every mode.
+- [x] **AC5** — Resuming plays sound normally again in every mode.
 
 ## Open Questions
 
@@ -82,7 +82,7 @@ Order: D1 → D2 → D3 (D3 is independent of D1).
 
 ## Deliverables
 
-- [ ] **D1 — A reported pause is followed by one `stopsound` (main).** In
+- [x] **D1 — A reported pause is followed by one `stopsound` (main).** In
       `src/main/modules/replays/playback-control.ts` add `lastPaused: boolean | null` to `Session`
       (start `null`). In `startTimer`'s interval, after reading `s.channel.latest()`: when
       `paused === true && s.lastPaused !== true`, call `s.channel.send('stopsound')` (ignore a failed
@@ -97,7 +97,7 @@ Order: D1 → D2 → D3 (D3 is independent of D1).
       `playback-sessions.ts / playback-control.ts …` bullet gets "a playing → paused edge of the polled
       `cl_paused` sends one `stopsound` (Q2PRO keeps mixing while paused)". `CHANGELOG.md` under
       `## Unreleased` → `### Fixed`: "- A paused demo is silent: the last sound no longer loops."
-- [ ] **D2 — Engine-mode flow: every pause trigger silences, resume does not.** New
+- [x] **D2 — Engine-mode flow: every pause trigger silences, resume does not.** New
       `scripts/flows/replays-pause-silent.mjs`, `export const variant = REPLAYS_TIMELINE_VARIANT`; mirror
       the setup, `expectCommands`/command-log reading and keys-file lever of
       `scripts/flows/replays-timeline.mjs` and `scripts/flows/replays-fullscreen.mjs` (`Q2L_UI_ENGINE_KEYS_FILE`
@@ -113,7 +113,7 @@ Order: D1 → D2 → D3 (D3 is independent of D1).
       (expected: `replays-timeline.mjs`, `replays-timeline-optimistic.mjs`, `replays-timeline-burst.mjs`,
       `replays-demo-comments.mjs`, `replays-cinema.mjs`, `replays-fullscreen.mjs`) by expecting it after a
       pause — never by removing the assertion.
-- [ ] **D3 — Integrated flows pin the suspended sound.** In
+- [x] **D3 — Integrated flows pin the suspended sound.** In
       `scripts/flows/replays-integrated-timeline.mjs`: after the toggle pause (line ~90) poll
       `globalThis.__q2lAudio?.state === 'suspended'`; after a resume poll `'running'`; add one step: while
       playing, Add comment → `__q2lAudio.state === 'suspended'` and the fake engine `state.paused === 1`,
@@ -149,3 +149,35 @@ Review: → default
 Coverage: AC1 D1 · AC2 D1+D2 · AC3 D3 · AC4 D2+D3 · AC5 D1+D2+D3.
 
 ## Done
+
+A demo that the engine reports paused is now followed by one `stopsound` (main, `playback-control.ts`, on the playing → paused edge
+of the polled `cl_paused`, never on resume), so a Q2PRO session — also the Q2PRO an r1q2 installation plays in — goes silent however
+the pause was made. Integrated mode needed no code: its suspended `AudioContext` is now pinned in the flows. The new flow
+`replays-pause-silent` covers timeline, bound key, cinema and Add comment; the engine-mode flows with exact command lists now expect
+the `stopsound` after a pause.
+
+Change type: fix
+
+Commit message: `361: a paused demo is silent — stopsound on the paused edge, flows pin engine and integrated audio`
+
+Verification, narrow gate (`node_modules` is the Windows install, so commands ran through `cmd.exe`):
+
+- build, typecheck, lint: green (design scan skipped: no UI source changed). `npx vitest run --changed HEAD`: 17 files, 250 tests green.
+- e2e-story `npm run ui:flows -- --affected <replays-pause-silent, replays-integrated-timeline, replays-integrated-cinema> --parallel=4 --shard=k/8`,
+  k = 1..8: 27 flows, all OK first time, no confirmation runs.
+- AC to test: AC1/AC2 `playback-control.test.ts` "a pause the engine reports is followed by exactly one stopsound"; AC2/AC4 `replays-pause-silent`
+  (timeline, bound key, cinema, Add comment); AC3 `replays-integrated-timeline`; AC4 also `replays-integrated-cinema` (Space; the flow never clicks the
+  cinema button); AC5 "resuming sends no stopsound", "a second pause after a resume silences again", the resume steps of `replays-pause-silent` and the
+  `running` assertions in both integrated flows — all ran and passed.
+- Manual residue: a pure-R1Q2 session (no channel into R1Q2, see Decisions) and hearing a real Q2PRO/r1q2 binary's output (the stub has no sound).
+- Review stage 1 (default): PASS, no fix cycle. Left unfixed: (medium) a bound-key pause made while the engine is in native fullscreen is not silenced — the
+  position poll is stopped in fullscreen (`playback-control.ts` `onDisplayChange`), so no edge is seen; closing it needs a timer-lifecycle change beyond
+  this plan, recorded as a gap for TECH-DEBT. Low: `replays-module.md` integrated-sound line does not mention the pause suspend; `expectPausedSilenced` is a
+  near copy of `expectPaused` in `replays-timeline.mjs`; `stub-engine.cjs` answers `stopsound` as an unknown command (it still logs it).
+- Flows made stale by this story: `replays-timeline`, `-optimistic`, `replays-demo-comments`, `replays-stage` (expect `stopsound` after a pause).
+  Made stale by story 362 and fixed here: `toggle-face.ts` was in no `areas.json` row (`flow-select.test.mjs`), now in `replays-player`.
+
+- Decisions (build): `replays-integrated-timeline` pins a 600 s fake demo length before Play, because the fake engine's 1500 ms wall-clock end would
+  disable the paused step after the extra resume cycles; the new flow joins the `replays-playback` area row (now 12 flows, the maximum).
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 5

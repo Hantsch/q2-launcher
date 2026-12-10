@@ -38,3 +38,15 @@
 - 2026-12-10 17:57:55 · 362 · verify · started (after review fixes)
 - 2026-12-10 18:14:26 · 362 · verify · done (two unrelated integrated flows flaky across the runs, each passed its confirmation run and alone)
 - 2026-12-10 18:16:22 · 362 · story · done
+- 2026-12-10 18:16:49 · 361 · build · started
+- 2026-12-10 18:17:09 · 361 · D1 reported pause followed by one stopsound (main) · started
+- 2026-12-10 18:18:37 · 361 · D1 reported pause followed by one stopsound (main) · done
+- 2026-12-10 18:18:51 · 361 · D2 engine-mode flow replays-pause-silent · started
+- 2026-12-10 18:28:52 · 361 · D2 engine-mode flow replays-pause-silent · done
+- 2026-12-10 18:28:55 · 361 · D3 integrated flows pin suspended sound · started
+- 2026-12-10 18:33:19 · 361 · D3 integrated flows pin suspended sound · done
+- 2026-12-10 18:33:38 · 361 · verify · started
+- 2026-12-10 18:40:53 · 361 · verify · done
+- 2026-12-10 18:40:53 · 361 · review 1 · started
+- 2026-12-10 18:48:48 · 361 · review 1 · done
+- 2026-12-10 18:49:13 · 361 · story · done

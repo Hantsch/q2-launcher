@@ -104,6 +104,15 @@ export default async function replaysTimeline({ page, step, shot }) {
   const toggle = page.getByTestId('replays-timeline-toggle')
   let n = 0
 
+  /** A pause that lands on "paused" is `pause` plus exactly one `stopsound`; a resume is a lone `pause`. */
+  async function expectPaused(label) {
+    const ran = await expectCommands((n += 2), label)
+    if (ran.at(-2) !== 'pause' || ran.at(-1) !== 'stopsound')
+      throw new Error(
+        `replays-timeline: ${label}: engine ended with ${JSON.stringify(ran.slice(-2))}, expected pause, stopsound`,
+      )
+  }
+
   step('the timeline appears while a demo plays and disappears when the game exits')
   await openDemos(page)
   await openFolder(page, 'ctf')
@@ -143,7 +152,7 @@ export default async function replaysTimeline({ page, step, shot }) {
   step("play/pause toggles the engine's pause")
   await expectToggleFace(toggle, 'Pause', 'while the demo plays')
   await toggle.click({ timeout: TIMEOUT_MS })
-  await expectLast(++n, 'pause', 'first toggle')
+  await expectPaused('first toggle')
   await waitForToggleFace(toggle, 'Play')
   const frozen = await positionS(page)
   await sleep(1_500)
@@ -201,7 +210,7 @@ export default async function replaysTimeline({ page, step, shot }) {
   await page.keyboard.press('Tab')
   await expectFocus(page, 'replays-timeline-toggle')
   await page.keyboard.press('Enter')
-  await expectLast(++n, 'pause', 'toggle by Enter')
+  await expectPaused('toggle by Enter')
   // Stop sits directly after play/pause; focus only, so the demo keeps playing.
   await page.keyboard.press('Tab')
   await expectFocus(page, 'replays-timeline-stop')
@@ -247,7 +256,7 @@ export default async function replaysTimeline({ page, step, shot }) {
   // command on top would make it two.
   await waitForToggleFace(toggle, 'Pause')
   writeFileSync(files.keysFile, '!pause\n')
-  await expectLast(++n, 'pause', 'pause from the engine window')
+  await expectPaused('pause from the engine window')
   await waitForToggleFace(toggle, 'Play')
   writeFileSync(files.keysFile, '!pause\n')
   await expectLast(++n, 'pause', 'resume from the engine window')
@@ -255,7 +264,7 @@ export default async function replaysTimeline({ page, step, shot }) {
 
   step("seek and speed keep the toggle's face")
   await toggle.click({ timeout: TIMEOUT_MS })
-  await expectLast(++n, 'pause', 'pause before the paused seek')
+  await expectPaused('pause before the paused seek')
   await waitForToggleFace(toggle, 'Play')
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2)
   await expectLast(++n, /^seek \d+$/, 'bar click while paused')

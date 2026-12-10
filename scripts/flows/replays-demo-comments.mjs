@@ -116,8 +116,8 @@ export default async function replaysDemoComments({ page, step, shot }) {
   step('Add comment pauses the demo and opens a field at the current position')
   const clickedS = await positionS(page)
   await page.getByTestId('replays-timeline-add-comment').click({ timeout: TIMEOUT_MS })
-  if ((await lastCommand(++n, 'Add comment')) !== 'pause')
-    fail('Add comment did not pause the engine')
+  n += 2
+  await expectCommands(['pause', 'stopsound'], 'Add comment')
   await field.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   const formText = (await page.getByTestId('replays-timeline-comment-form').textContent()) ?? ''
   const shownTime = /Comment at (\d+):(\d\d)/.exec(formText)

@@ -805,6 +805,7 @@
       "paths": [
         "src/renderer/src/modules/replays/components/UnavailableHint.tsx",
         "src/renderer/src/modules/replays/control-availability.ts",
+        "src/renderer/src/modules/replays/toggle-face.ts",
         "src/renderer/src/modules/replays/demo-player.ts",
         "src/renderer/src/modules/replays/native/native-player.ts"
       ],
@@ -952,6 +953,7 @@
         "replays-timeline",
         "replays-timeline-burst",
         "replays-timeline-optimistic",
+        "replays-pause-silent",
         "replays-volume",
         "replays-play-r1q2",
         "replays-playback-mode",
