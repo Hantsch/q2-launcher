@@ -274,7 +274,10 @@
         "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}"
       },
       "pov": {
-        "label": "Watch player"
+        "label": "Watch player",
+        "previous": "Previous player",
+        "next": "Next player",
+        "keys": "Switch player: [ previous · ] next"
       },
       "hud": {
         "label": "HUD",

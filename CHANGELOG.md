@@ -16,6 +16,7 @@ version section when a release actually ships.
 
 - A comment's time can be typed when adding it and corrected when editing it.
 - Comments in cinema mode: see the marks, add one, edit or delete them in a popup.
+- Demo playback: switch the MVD2 player with [ / ] or the buttons by the picker.
 
 ### Changed
 

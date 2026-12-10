@@ -453,3 +453,4 @@ second roadmap.
 - 358 — Adding a comment to a paused demo keeps it paused · S49 · Add comment sends the player's idempotent pause instead of a toggle from the strip's guess; unit test and a stale-readback flow fail on the old code
 - 360 — I correct a comment's time · S49 · A comment's time is a field in the new-comment strip and the detail list's edit row: whole-second m:ss/h:mm:ss, refused outside the demo, saved with the text kept
 - 359 — I see, add and edit comments in cinema mode · S49 · Cinema (engine overlay and integrated) shows comment marks, adds a comment at the shown time and lists, edits and deletes them in a popup; main announces sidecar writes so the launcher follows
+- 357 — I switch the POV of an MVD2 demo with a key or a button · S49 · Previous/Next player buttons and [ ] keys step the watched player in client order with wrap (integrated MVD2); dm2 and engine mode keep them disabled with the picker's reason

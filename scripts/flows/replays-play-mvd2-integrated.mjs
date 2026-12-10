@@ -1,10 +1,12 @@
 // An MVD2 demo plays in the integrated mode like a DM2: no engine-mode refusal, the picture shows,
-// pause, +-10 s, a click seek and the speed act on the engine, and the player picker switches the
-// watched player. The "engine" is the renderer's fake engine (`__q2lFakeEngine`): a `.mvd2` name
-// makes it report two players, `FlowPlayer` and `FlowRival`.
+// pause, +-10 s, a click seek and the speed act on the engine, and the player picker, the previous
+// and next buttons and the [ ] keys (also in cinema) switch the watched player. The "engine" is the
+// renderer's fake engine (`__q2lFakeEngine`): a `.mvd2` name makes it report two players,
+// `FlowPlayer` and `FlowRival`.
 //
 // Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
-// `replays-timeline-pov-<clientNum>`, `replays-live-info`, `replays-playback-mode-integrated`.
+// `replays-timeline-pov-{previous,next,keys,<clientNum>}`, `cinema-root[data-mode]`, `replays-timeline-cinema`,
+// `replays-live-info`, `replays-playback-mode-integrated`.
 import {
   REPLAYS_INTEGRATED_VARIANT,
   REPLAYS_PLAY_MVD2_DEMO,
@@ -106,6 +108,54 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   if (!calls.some((c) => c[0] === 'q2l_set_pov' && c[1] === 1))
     fail(`the engine never got q2l_set_pov 1: ${JSON.stringify(calls)}`)
   await shot('mvd2-integrated-pov')
+
+  const setPovCalls = async () =>
+    (await fakeEngineCounters(page)).bridgeCalls.filter((c) => c[0] === 'q2l_set_pov')
+  // Waits for a new q2l_set_pov, not just the old one still being the last: the roster has two players.
+  async function switchesTo(what, name, clientNum, trigger) {
+    const before = (await setPovCalls()).length
+    await trigger()
+    await poll(
+      `${what} to watch ${name}`,
+      async () => {
+        const sent = await setPovCalls()
+        return (
+          sent.length > before &&
+          sent.at(-1)[1] === clientNum &&
+          ((await liveInfo.textContent()) ?? '').includes(name)
+        )
+      },
+      TIMEOUT_MS,
+    )
+  }
+
+  step('the next and previous buttons and the [ ] keys switch the watched player and wrap')
+  await switchesTo('the next button', 'FlowPlayer', 0, () =>
+    page.getByTestId('replays-timeline-pov-next').click({ timeout: TIMEOUT_MS }),
+  )
+  await page.getByTestId('replays-timeline-pov').click({ timeout: TIMEOUT_MS })
+  const watched = await page
+    .getByTestId('replays-timeline-pov-0')
+    .getAttribute('aria-checked', { timeout: TIMEOUT_MS })
+  if (watched !== 'true') fail(`the picker does not mark FlowPlayer as watched (${watched})`)
+  await page.keyboard.press('Escape')
+  await switchesTo('the previous button', 'FlowRival', 1, () =>
+    page.getByTestId('replays-timeline-pov-previous').click({ timeout: TIMEOUT_MS }),
+  )
+  await switchesTo(']', 'FlowPlayer', 0, () => page.keyboard.press(']'))
+  await switchesTo('[', 'FlowRival', 1, () => page.keyboard.press('['))
+  const keyHint = (await page.getByTestId('replays-timeline-pov-keys').textContent()) ?? ''
+  if (!keyHint.includes('[') || !keyHint.includes(']'))
+    fail(`the key hint does not name the player keys: ${keyHint}`)
+
+  step('a ] in cinema switches the watched player')
+  await page.getByTestId('replays-timeline-cinema').click({ timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="cinema-root"][data-mode="cinema"]')
+    .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+  await switchesTo(']', 'FlowPlayer', 0, () => page.keyboard.press(']'))
+  await page.keyboard.press('Escape')
+  await page.getByTestId('cinema-root').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached', timeout: 10_000 })
 }

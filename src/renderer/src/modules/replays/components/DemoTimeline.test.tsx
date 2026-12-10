@@ -625,6 +625,121 @@ describe('DemoTimeline frame steps and integrated view', () => {
     expect(setWindowFullScreen).toHaveBeenCalledWith(true)
     expect(playerSend).not.toHaveBeenCalledWith({ kind: 'togglePause' })
   })
+
+  describe('switching the watched player', () => {
+    // Client order is 1, 3, 5; alice (1) is watched and the inert player never reports a change.
+    const roster = [
+      { clientNum: 5, name: 'carol' },
+      { clientNum: 1, name: 'alice' },
+      { clientNum: 3, name: 'bob' },
+    ]
+    const watchAlice = (): void => {
+      beginKind('integrated')
+      setView({ players: roster, pov: roster[1] })
+      playerSend.mockClear()
+    }
+    const press = async (target: Element, key: string): Promise<void> => {
+      await act(async () => {
+        fireEvent.keyDown(target, { key })
+      })
+    }
+
+    it('the next player button watches the next player in client order', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      await act(async () => {
+        fireEvent.click(testid('pov-next'))
+      })
+      expect(playerSend.mock.calls).toEqual([[{ kind: 'setPov', clientNum: 3 }]])
+      await act(async () => {
+        fireEvent.click(testid('pov-previous'))
+      })
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
+    })
+
+    it('] and [ on the page switch the watched player', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      await press(document.body, ']')
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 3 })
+      await press(document.body, '[')
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
+      expect(playerSend).toHaveBeenCalledTimes(2)
+    })
+
+    it('a bracket typed into a text field switches no player', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      const field = document.body.appendChild(document.createElement('input'))
+      field.focus()
+      expect(document.activeElement).toBe(field)
+      await press(field, ']')
+      await press(field, '[')
+      expect(playerSend).not.toHaveBeenCalled()
+      await press(document.body, ']')
+      expect(playerSend).toHaveBeenCalledTimes(1)
+      field.remove()
+    })
+
+    // jsdom does not implement `isContentEditable`; a browser reports it for an editing host.
+    it.each([
+      ['a select', () => document.createElement('select')],
+      [
+        'an editable element',
+        () => {
+          const editable = document.createElement('div')
+          editable.setAttribute('contenteditable', 'true')
+          Object.defineProperty(editable, 'isContentEditable', { value: true })
+          return editable
+        },
+      ],
+      [
+        'a dialog',
+        () => {
+          const dialog = document.createElement('div')
+          dialog.setAttribute('role', 'dialog')
+          dialog.appendChild(document.createElement('button'))
+          return dialog
+        },
+      ],
+    ])('a bracket typed into %s switches no player', async (_name, build) => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      const host = document.body.appendChild(build())
+      const target = host.firstElementChild ?? host
+      await press(target, ']')
+      await press(target, '[')
+      expect(playerSend).not.toHaveBeenCalled()
+      expect(usePlaybackStore.getState().session?.playerView?.pov?.clientNum).toBe(1)
+      host.remove()
+    })
+
+    it('without players to watch the buttons say why and no key switches', async () => {
+      beginKind('integrated')
+      playerSend.mockClear()
+      render(createElement(DemoTimeline))
+      for (const id of ['pov-previous', 'pov-next']) {
+        expect(testid(id).getAttribute('aria-disabled')).toBe('true')
+        expect(testid(id).getAttribute('aria-describedby')).toBe(testid('pov-reason').id)
+        await act(async () => {
+          fireEvent.click(testid(id))
+        })
+      }
+      await press(document.body, ']')
+      expect(playerSend).not.toHaveBeenCalled()
+    })
+
+    it('the key hint names the player keys while switching is available', () => {
+      watchAlice()
+      const { unmount } = render(createElement(DemoTimeline))
+      expect(testid('pov-keys').textContent).toContain('[')
+      expect(testid('pov-keys').textContent).toContain(']')
+      unmount()
+      beginKind('integrated')
+      render(createElement(DemoTimeline))
+      expect(screen.queryByTestId('replays-timeline-pov-keys')).toBeNull()
+    })
+  })
 })
 
 describe('DemoTimeline comments', () => {

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent
 import { useTranslation } from 'react-i18next'
 import {
   AppWindow,
+  ChevronLeft,
+  ChevronRight,
   Maximize2,
   MessageSquarePlus,
   MonitorPlay,
@@ -49,6 +51,7 @@ import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
 import { createTimeline } from '../optimistic-timeline'
 import { useExpectedTimeline } from './useExpectedTimeline'
+import { usePovKeys } from './usePovKeys'
 
 // `outline-solid` re-enables the outline style the shared Select's `focus:outline-none` switches off.
 // Only read when there is no session, where the component renders nothing anyway.
@@ -82,6 +85,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const setVolume = usePlaybackStore((state) => state.setVolume)
   const step = usePlaybackStore((state) => state.step)
   const pause = usePlaybackStore((state) => state.pause)
+  const stepPlayer = usePlaybackStore((state) => state.stepPov)
   const exporting = useExportStore(selectExportLocked)
   const [error, setError] = useState<LocalizedMessage | null>(null)
   // The native speed popup paints above the page (and the game window): park the game while it is open.
@@ -113,6 +117,23 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
       session.kind !== 'integrated' &&
       !(session.view?.ended ?? false),
   )
+
+  // Derived above the early return: the key listener below must be registered on every render.
+  const povPlayers = session?.playerView?.players ?? []
+  const povReasonKey =
+    session === null
+      ? null
+      : (unavailableReason(session.capabilities, 'pov') ??
+        (povPlayers.length === 0 ? POV_NEEDS_MVD2_KEY : null))
+  const povBlocked = session === null || povReasonKey !== null || exporting
+
+  async function stepPov(direction: 1 | -1): Promise<void> {
+    if (povBlocked) return
+    setError(null)
+    const refusal = await stepPlayer(direction)
+    if (refusal) setError(refusal)
+  }
+  usePovKeys((direction) => void stepPov(direction), !povBlocked)
 
   if (session === null) return null
 
@@ -188,11 +209,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
 
   const comments = demo?.sidecar.values.comments ?? []
   const canExport = session.capabilities.export
-  const povPlayers = session.playerView?.players ?? []
-  const povReasonKey =
-    unavailableReason(session.capabilities, 'pov') ??
-    (povPlayers.length === 0 ? POV_NEEDS_MVD2_KEY : null)
-  const povAvailable = povReasonKey === null
   const canClip = availability.clip.enabled
   const clipRecording = clipPhase === 'recording'
   const commentReason =
@@ -316,6 +332,28 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     void send(action, action.kind === 'jump' ? 'jump' : 'seek')
   }
 
+  const povStepButton = (direction: 'previous' | 'next') => (
+    <IconButton
+      size="lg"
+      label={
+        direction === 'previous' ? t('replays.player.pov.previous') : t('replays.player.pov.next')
+      }
+      disabled={frozen}
+      // Stays focusable when unavailable so its reason is reachable.
+      aria-disabled={povBlocked || undefined}
+      aria-describedby={povReasonKey === null ? undefined : povReasonId}
+      aria-keyshortcuts={direction === 'previous' ? '[' : ']'}
+      onClick={() => void stepPov(direction === 'previous' ? -1 : 1)}
+      className={cn(FOCUS_RING, povBlocked && 'cursor-not-allowed opacity-45')}
+      data-testid={`replays-timeline-pov-${direction}`}
+    >
+      {direction === 'previous' ? (
+        <ChevronLeft className="size-6" />
+      ) : (
+        <ChevronRight className="size-6" />
+      )}
+    </IconButton>
+  )
   const showsPlay = toggleShowsPlay({ paused, ended, failed: startFailed })
   const stateText = startFailed
     ? null
@@ -552,14 +590,16 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         {/* Story 187: YouTube-style view buttons - cinema (theater) and fullscreen; none once fullscreen. */}
         {!fullscreen && (
           <>
+            {povStepButton('previous')}
             <PovMenu
               player={getSessionPlayer()}
               povClientNum={pv?.pov?.clientNum ?? null}
               players={pv?.players ?? []}
-              available={povAvailable && !exporting}
+              available={!povBlocked}
               describedBy={povReasonKey === null ? undefined : povReasonId}
               focusRing={FOCUS_RING}
             />
+            {povStepButton('next')}
             <HudMenu
               mode={session.kind}
               player={getSessionPlayer()}
@@ -653,6 +693,11 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           reasonKey={povReasonKey}
           testId="replays-timeline-pov-reason"
         />
+      )}
+      {!povBlocked && !fullscreen && (
+        <p className="text-xs text-ink-muted" data-testid="replays-timeline-pov-keys">
+          {t('replays.player.pov.keys')}
+        </p>
       )}
       {demo !== null && !fullscreen && !canExport && (
         <UnavailableHint

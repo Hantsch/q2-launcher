@@ -9,13 +9,17 @@
 // player's audio output is suspended while the engine is paused (also for Add comment) and runs again
 // on resume.
 //
+// A `.dm2` carries one player: the previous and next player buttons stay visible but aria-disabled with
+// the picker's reason in text, and `]` sends the engine no `q2l_set_pov`.
+//
 // Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,add-comment,comment-field,comment-mark}`,
+// `replays-timeline-pov-{previous,next,reason}`,
 // `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
 import { writeReplaysIntegratedPlayFixture } from '../lib/fixture.mjs'
-import { setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
+import { fakeEngineCounters, setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import {
   expectToggleFace,
@@ -196,6 +200,27 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
     TIMEOUT_MS,
   )
   await shot('timeline-live-info')
+
+  step('a .dm2 keeps next and previous player disabled with its reason, and ] switches nothing')
+  for (const direction of ['previous', 'next']) {
+    const button = page.getByTestId(`replays-timeline-pov-${direction}`)
+    await button.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    if ((await button.getAttribute('aria-disabled')) !== 'true')
+      fail(`the ${direction} player button must be aria-disabled for a .dm2`)
+  }
+  const povReason = page.getByTestId('replays-timeline-pov-reason')
+  await povReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const povReasonText = ((await povReason.textContent()) ?? '').trim()
+  if (povReasonText !== "Only MVD2 demos carry other players' views.")
+    fail(`the player reason reads ${JSON.stringify(povReasonText)}`)
+  const setPovCalls = async () =>
+    (await fakeEngineCounters(page)).bridgeCalls.filter((c) => c[0] === 'q2l_set_pov').length
+  const setPovBefore = await setPovCalls()
+  // A click on plain text leaves focus on the page, so the key is not swallowed as typing into a field.
+  await liveInfo.click({ timeout: TIMEOUT_MS })
+  await page.keyboard.press(']')
+  await positions()
+  if ((await setPovCalls()) !== setPovBefore) fail('] sent q2l_set_pov for a .dm2')
 
   step('a paused step moves the position by one frame')
   let at = await expectAt('the paused position')

@@ -107,3 +107,19 @@
 - 2026-12-10 21:41:41 · 359 · verify (after review fixes) · started
 - 2026-12-10 21:52:38 · 359 · verify (after review fixes) · done (unit/scripts/lint/typecheck/build green; 11 named cinema+comments flows green in 2 slices)
 - 2026-12-10 21:54:51 · 359 · story · done
+- 2026-12-10 21:55:11 · 357 · build · started
+- 2026-12-10 21:55:32 · 357 · D1 pov-cycle + stepPov store action · started
+- 2026-12-10 21:57:11 · 357 · D1 pov-cycle + stepPov store action · done
+- 2026-12-10 21:57:16 · 357 · D2 strip buttons, usePovKeys, hint, locale, mvd2-integrated flow · started
+- 2026-12-10 22:03:34 · 357 · D2 strip buttons, usePovKeys, hint, locale, mvd2-integrated flow · done
+- 2026-12-10 22:03:34 · 357 · D3 negative flow steps, replays-module.md, CHANGELOG · started
+- 2026-12-10 22:06:24 · 357 · D3 negative flow steps, replays-module.md, CHANGELOG · done
+- 2026-12-10 22:06:24 · 357 · verify · started
+- 2026-12-10 22:23:49 · 357 · verify · done (build/typecheck/lint/design scan green; --changed HEAD 180 files / 1807 tests; 8 e2e slices 93/93 flows green)
+- 2026-12-10 22:23:49 · 357 · review 1 · started
+- 2026-12-10 22:29:43 · 357 · review 1 · done (PASS; 1 medium: engine-mode store test cannot fail; lows: key-guard tests, hint string pinned, changelog length, header comment)
+- 2026-12-10 22:29:43 · 357 · D4 review fix: engine-mode store test, key-guard tests, changelog, header comment · started
+- 2026-12-10 22:32:43 · 357 · D4 review fix: engine-mode store test, key-guard tests, changelog, header comment · done
+- 2026-12-10 22:32:43 · 357 · verify (after review fixes) · started
+- 2026-12-10 22:35:50 · 357 · verify (after review fixes) · done (unit/lint/typecheck/prettier green; 3 named flows OK)
+- 2026-12-10 22:35:51 · 357 · story · done

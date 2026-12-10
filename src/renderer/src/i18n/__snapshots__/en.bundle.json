@@ -3247,7 +3247,10 @@
         "lockedWhilePlaying": "Stop the demo to switch"
       },
       "pov": {
-        "label": "Watch player"
+        "keys": "Switch player: [ previous · ] next",
+        "label": "Watch player",
+        "next": "Next player",
+        "previous": "Previous player"
       },
       "unavailable": {
         "clipEngineMode": "Clip recording is only available in integrated mode.",

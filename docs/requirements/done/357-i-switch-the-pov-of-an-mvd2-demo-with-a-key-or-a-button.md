@@ -1,7 +1,7 @@
 ---
 id: 357
 title: I switch the POV of an MVD2 demo with a key or a button
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -25,15 +25,15 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With an MVD2 playing in integrated mode, a "Next player" and a "Previous player"
+- [x] **AC1** — With an MVD2 playing in integrated mode, a "Next player" and a "Previous player"
       button switch the watched player in client order and wrap around at the ends.
-- [ ] **AC2** — A keyboard shortcut does the same for next and previous while the Demos view or
+- [x] **AC2** — A keyboard shortcut does the same for next and previous while the Demos view or
       cinema has focus; the timeline's key hint names the keys.
-- [ ] **AC3** — After every switch the picker's check mark and the live player info show the new
+- [x] **AC3** — After every switch the picker's check mark and the live player info show the new
       player.
-- [ ] **AC4** — For a dm2 demo the buttons and the shortcut do nothing; the buttons are disabled
+- [x] **AC4** — For a dm2 demo the buttons and the shortcut do nothing; the buttons are disabled
       with the visible reason the picker already shows.
-- [ ] **AC5** — In engine mode the buttons are visible; whether they work there is settled in Open
+- [x] **AC5** — In engine mode the buttons are visible; whether they work there is settled in Open
       Questions — if not, they are disabled with the visible engine-mode reason.
 
 ## Open Questions
@@ -187,8 +187,8 @@ Review: → default
 - AC2 → e2e `scripts/flows/replays-play-mvd2-integrated.mjs` › "the next and previous buttons and
   the [ ] keys switch the watched player and wrap" (keys + hint) and "a ] in cinema switches the
   watched player"; component `src/renderer/src/modules/replays/components/DemoTimeline.test.tsx` ›
-  "a bracket typed into a text field switches no player", "the key hint names the player keys
-  while switching is available".
+  "a bracket typed into a text field switches no player" (and the select, editable and dialog
+  cases), "the key hint names the player keys while switching is available".
 - AC3 → e2e `scripts/flows/replays-play-mvd2-integrated.mjs` › "the next and previous buttons and
   the [ ] keys switch the watched player and wrap" (check mark + `replays-live-info`).
 - AC4 → e2e `scripts/flows/replays-integrated-timeline.mjs` › "a .dm2 keeps next and previous
@@ -197,6 +197,31 @@ Review: → default
   sends nothing".
 - AC5 → e2e `scripts/flows/replays-play-mvd2.mjs` › `expectPovUnavailable` (engine-mode MVD2: the
   previous/next buttons aria-disabled with "Choosing a player needs integrated mode."); unit
-  `playback-store.test.ts` › "stepping the player in engine mode sends nothing".
+  `playback-store.test.ts` › "stepping the player in engine mode sends nothing" and "stepping the
+  player without the pov capability sends nothing".
 
 ## Done
+
+Previous/Next player buttons sit either side of the picker and `[` / `]` on the page (Demos view, integrated cinema) do the same: `adjacentPov`
+walks the live roster in client order and wraps; `stepPov` sends `setPov` for an integrated session with the `pov` capability only. A dm2 and
+engine mode keep the buttons visible and disabled with the picker's reason; the `[ ]` hint shows while switching is available.
+
+Change type: feat
+
+Commit message: `357: previous/next player buttons and [ ] keys switch the POV of an MVD2 demo`
+
+Decisions (build): the POV derivations and `usePovKeys` sit above `DemoTimeline`'s early `session === null` return (`povAvailable` became `povBlocked`);
+the key listener is `enabled = !blocked` as planned, so it also works in fullscreen where buttons and hint are hidden, and held keys are not throttled;
+button labels are a literal ternary of the two i18n keys (`keys.test.ts`). Left as low review findings: a third text-target helper in the module,
+a `]` refusal in cinema lands in the strip's hidden error line, a one-player roster enables the controls, open menus do not block the keys.
+
+Verification, narrow gate (`node_modules` is the Windows install, run through `cmd.exe`): build, typecheck, lint, design scan (0 hits) green;
+`npx vitest run --changed HEAD` 180 files / 1812 tests green; e2e-story `npm run ui:flows -- --affected <the 3 named flows> --parallel=4 --shard=k/8`,
+k = 1..8 (before the review fixes): 93/93 flows OK, no flaky confirmations. After the review fixes (tests, a flow header comment, the changelog line) unit, lint,
+typecheck, prettier and the 3 named flows alone were green; the 8 slices were not repeated.
+AC to test (all ran and passed): AC1 `pov-cycle.test.ts` + `replays-play-mvd2-integrated` next/previous/keys step; AC2 that step, the cinema step,
+`DemoTimeline.test.tsx` (text field, select, editable, dialog, hint); AC3 the same step (check mark, live info); AC4 `replays-integrated-timeline` dm2 step +
+`playback-store.test.ts` "no roster"; AC5 `replays-play-mvd2` `expectPovUnavailable` + store tests "in engine mode", "without the pov capability". Manual residue: none.
+Review stage 1: PASS; the medium (engine-mode store test could not fail) and the lows on missing guard/repeat tests, the pinned hint string and the changelog length are fixed.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 7

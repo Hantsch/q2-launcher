@@ -31,6 +31,7 @@ import { hudDiffFromDefaults } from '@shared/replays/hud-options'
 import { useHudOptionsStore } from './hud-options-store'
 import { createDemoPlayer } from './demo-player'
 import { createHudThrottle, type HudThrottle } from './live-hud-throttle'
+import { adjacentPov } from './pov-cycle'
 import {
   applyReadback,
   confirmSpeed,
@@ -147,6 +148,8 @@ interface PlaybackStoreState {
   sendTimeline: (action: TimelineAction) => Promise<LocalizedMessage | null>
   /** Steps one frame forward or back while paused (integrated); resolves to the refusal, or null. */
   step: (frames: 1 | -1) => Promise<LocalizedMessage | null>
+  /** Watches the next or previous player (integrated, mvd2); null and nothing sent when there is none. */
+  stepPov: (direction: 1 | -1) => Promise<LocalizedMessage | null>
   /** Pauses the demo, never resumes it; resolves to the refusal, or null. */
   pause: () => Promise<LocalizedMessage | null>
   /** Sends one console line to the playing demo; resolves to the refusal to show, or null. */
@@ -603,6 +606,20 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     sendCommand({ kind: 'step', frames }, () =>
       Promise.resolve(fail('replays.playback.error.noSession')),
     ),
+  stepPov: async (direction) => {
+    const session = get().session
+    if (session?.kind !== 'integrated' || !session.capabilities.pov) return null
+    // From the engine-reported pov, never a pending request: two quick presses must not skip a player.
+    const clientNum = adjacentPov(
+      session.playerView?.players ?? [],
+      session.playerView?.pov?.clientNum ?? null,
+      direction,
+    )
+    if (clientNum === null) return null
+    return sendCommand({ kind: 'setPov', clientNum }, () =>
+      Promise.resolve(fail('replays.playback.error.noSession')),
+    )
+  },
   pause: () =>
     sendCommand({ kind: 'pause' }, () => {
       // No player to ask: main only toggles, so a demo the view already shows paused is left alone.
