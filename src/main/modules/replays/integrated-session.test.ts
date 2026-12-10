@@ -3,6 +3,8 @@ import { mkdir, open, realpath, rename, rm, stat, symlink, writeFile } from 'nod
 import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { replaysIntegratedPrepareSchema, type DiscoveredDemo } from '@shared/modules/replays'
+import type { Installation } from '@shared/types'
+import { pakWith } from '../../../test-support/pak'
 import { installTempDir } from '../../../test-support/temp-dir'
 import { unwrapOk } from '../../../test-support/outcome'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
@@ -20,8 +22,19 @@ const CTF_DEMO = demo({
   id: 'd1',
   fileName: 'match.dm2',
   gameDir: 'ctf',
+  map: 'q2ctf1',
   source: { kind: 'installation', installationId: 'q2', installationName: 'Q2', gameDir: 'ctf' },
 })
+
+/** A demo of the test installation recorded in `gameDir` on `map`. */
+const demoOn = (id: string, gameDir: string, map: string | null): DiscoveredDemo =>
+  demo({
+    id,
+    fileName: 'match.dm2',
+    gameDir,
+    map,
+    source: { kind: 'installation', installationId: 'q2', installationName: 'Q2', gameDir },
+  })
 
 async function put(path: string, content: string | Buffer = 'x'): Promise<string> {
   await mkdir(dirname(path), { recursive: true })
@@ -57,13 +70,28 @@ const CTF_VPATHS = [
   'baseq2/pak1.pak',
   'ctf/extra.pkz',
   'ctf/maps/q2ctf1.bsp',
-  'ctf/maps/sub/deep.bsp',
+  'ctf/other.pak',
   'ctf/pak0.pak',
   'ctf/textures/e1u1/wall.wal',
 ]
 
+/** An installation with only `baseq2`, whose pak0 is a real pak listing `pakEntries`; no mod folder. */
+async function baseOnly(pakEntries: string[]): Promise<{ root: string; demoPath: string }> {
+  const base = await realpath(tempDir())
+  const root = join(base, 'Quake2')
+  await put(join(root, 'BaseQ2', 'pak0.pak'), pakWith(pakEntries))
+  const demoPath = await put(join(base, 'demos', 'match.dm2'), 'demo-bytes')
+  return { root, demoPath }
+}
+
+const MISSING = (file: string) => ({
+  ok: false,
+  error: { key: 'replays.integrated.error.missingData', params: { file } },
+})
+
 interface SessionSetup {
   root: string
+  engineKind?: Installation['engineKind']
   home?: string
   demos?: DiscoveredDemo[]
   files?: Record<string, { absolutePath: string; archiveEntry: DiscoveredDemo['archiveEntry'] }>
@@ -87,7 +115,13 @@ function session(setup: SessionSetup) {
   const s = createIntegratedSession({
     readDemos: setup.readDemos ?? (async () => demos),
     resolveFile: (id) => files[id],
-    installations: () => [installation({ id: 'q2', rootPath: setup.root })],
+    installations: () => [
+      installation({
+        id: 'q2',
+        rootPath: setup.root,
+        ...(setup.engineKind ? { engineKind: setup.engineKind } : {}),
+      }),
+    ],
     activeInstallationId: () => setup.active ?? 'q2',
     discoveryContext: () => ({
       platform: setup.platform ?? 'win32',
@@ -223,6 +257,165 @@ describe('preparing an integrated session', () => {
     const empty = session({ root, demos: [modDemo('emptymod')], files }).s
     expect((await empty.prepare('d1', 'q2')).ok).toBe(true)
   })
+
+  it('a loose map in baseq2, an env sky and a pack not named pak are served; a missing mod folder does not refuse', async () => {
+    const { root, demoPath } = await baseOnly(['pics/colormap.pcx'])
+    await put(join(root, 'BaseQ2', 'Maps', 'Q2DM1.bsp'))
+    await put(join(root, 'BaseQ2', 'env', 'unit1_bk.pcx'))
+    await put(join(root, 'BaseQ2', 'MapPack.PKZ'))
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'ctf', 'q2dm1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(manifest.files.map((f) => f.vpath)).toEqual([
+      'baseq2/env/unit1_bk.pcx',
+      'baseq2/mappack.pkz',
+      'baseq2/maps/q2dm1.bsp',
+      'baseq2/pak0.pak',
+    ])
+    expect(manifest.gameDir).toBe('ctf')
+    expect(manifest.demo.vpath).toBe('ctf/demos/_launcher/d1.dm2')
+  })
+
+  it("loose maps other than the demo's are not served", async () => {
+    const { root, demoPath } = await fixture()
+    const files = { d1: { absolutePath: demoPath, archiveEntry: null } }
+    const maps = async (map: string | null) => {
+      const { s } = session({ root, demos: [demoOn('d1', 'ctf', map)], files })
+      const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+      return manifest.files.map((f) => f.vpath).filter((v) => v.endsWith('.bsp'))
+    }
+    expect(await maps('Q2CTF1')).toEqual(['ctf/maps/q2ctf1.bsp'])
+    // A map name that is no safe file name filters nothing.
+    const every = ['baseq2/maps/base1.bsp', 'ctf/maps/q2ctf1.bsp', 'ctf/maps/sub/deep.bsp']
+    expect(await maps('../base1')).toEqual(every)
+    expect(await maps(null)).toEqual(every)
+  })
+
+  it('a map in no loose folder and no readable pack is refused naming maps/<map>.bsp', async () => {
+    const { root, demoPath } = await baseOnly(['maps/q2dm2.bsp'])
+    await put(join(root, 'BaseQ2', 'pak1.pak'), pakWith(['pics/x.pcx']))
+    await put(join(root, 'BaseQ2', 'maps', 'q2dm2.bsp'))
+    await put(join(root, 'Ctf', 'maps', 'q2dm3.bsp'))
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'ctf', 'Q2DM1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    expect(await s.prepare('d1', 'q2')).toEqual(MISSING('maps/q2dm1.bsp'))
+    expect(await served(s, 'tok-1', 0)).toBeNull()
+  })
+
+  it('a loose map in the game dir plays when the readable pak0 lacks it, and is refused once the file is gone', async () => {
+    const { root, demoPath } = await baseOnly(['pics/colormap.pcx'])
+    const loose = await put(join(root, 'Ctf', 'Maps', 'Q2DM1.BSP'))
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'ctf', 'q2dm1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(manifest.files.map((f) => f.vpath)).toEqual(['baseq2/pak0.pak', 'ctf/maps/q2dm1.bsp'])
+
+    await rm(loose)
+    expect(await s.prepare('d1', 'q2')).toEqual(MISSING('maps/q2dm1.bsp'))
+  })
+
+  it.each([
+    ['Ctf', 'maps/sub/q2dm1.bsp'],
+    ['Ctf', 'textures/q2dm1.bsp'],
+    ['BaseQ2', 'maps/sub/q2dm1.bsp'],
+    ['BaseQ2', 'textures/q2dm1.bsp'],
+  ])(
+    'a q2dm1.bsp at %s/%s is not the map: the demo is refused naming maps/q2dm1.bsp',
+    async (folder, rel) => {
+      const { root, demoPath } = await baseOnly(['pics/colormap.pcx'])
+      await put(join(root, folder, ...rel.split('/')))
+      const { s } = session({
+        root,
+        demos: [demoOn('d1', 'ctf', 'q2dm1')],
+        files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+      })
+      expect(await s.prepare('d1', 'q2')).toEqual(MISSING('maps/q2dm1.bsp'))
+    },
+  )
+
+  it('a missing pak0 is refused as pak0.pak even when the map is nowhere either', async () => {
+    const { root, demoPath } = await baseOnly(['pics/colormap.pcx'])
+    await rm(join(root, 'BaseQ2', 'pak0.pak'))
+    await put(join(root, 'BaseQ2', 'pak1.pak'), pakWith(['pics/other.pcx']))
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'baseq2', 'q2dm1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    expect(await s.prepare('d1', 'q2')).toEqual(MISSING('pak0.pak'))
+  })
+
+  it('a map that is nowhere is refused as missing data before the size limit is applied', async () => {
+    const { root, demoPath } = await baseOnly(['maps/q2dm2.bsp'])
+    const demos = [demoOn('d1', 'baseq2', 'q2dm1'), demoOn('d2', 'baseq2', 'q2dm2')]
+    const file = { absolutePath: demoPath, archiveEntry: null }
+    const { s } = session({ root, demos, files: { d1: file, d2: file }, limitBytes: 1 })
+    // The cap is reached by the data of both demos: only the map tells them apart.
+    expect(await s.prepare('d2', 'q2')).toMatchObject({
+      ok: false,
+      error: { key: 'replays.integrated.error.dataTooLarge' },
+    })
+    expect(await s.prepare('d1', 'q2')).toEqual(MISSING('maps/q2dm1.bsp'))
+  })
+
+  it('a map inside a served pak plays', async () => {
+    const { root, demoPath } = await baseOnly(['maps/q2dm2.bsp'])
+    await put(join(root, 'Ctf', 'mymaps.pak'), pakWith(['MAPS\\Q2DM1.BSP']))
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'ctf', 'q2dm1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(manifest.files.map((f) => f.vpath)).toEqual(['baseq2/pak0.pak', 'ctf/mymaps.pak'])
+  })
+
+  it('an unreadable pack makes the map check inconclusive and does not refuse', async () => {
+    const { root, demoPath } = await baseOnly(['pics/colormap.pcx'])
+    await put(join(root, 'BaseQ2', 'pak1.pak'), 'not a pak')
+    const { s } = session({
+      root,
+      demos: [demoOn('d1', 'baseq2', 'q2dm1')],
+      files: { d1: { absolutePath: demoPath, archiveEntry: null } },
+    })
+    const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(manifest.files.map((f) => f.vpath)).toEqual(['baseq2/pak0.pak', 'baseq2/pak1.pak'])
+  })
+
+  it('a baseq2 asset folder linked outside the installation is refused', async () => {
+    const { root } = await fixture()
+    const outsideEnv = join(root, '..', 'outside-env')
+    await put(join(outsideEnv, 'unit1_bk.pcx'))
+    await symlink(outsideEnv, join(root, 'BaseQ2', 'env'), 'junction')
+    expect(await session({ root }).s.prepare('d1', 'q2')).toEqual(OUTSIDE('BaseQ2'))
+  })
+
+  it.each(['r1q2', 'q2pro'] as const)(
+    'an r1q2 and a q2pro installation with the same data get the same manifest and the same refusal',
+    async (engineKind) => {
+      const { root, demoPath } = await baseOnly(['maps/q2dm1.bsp'])
+      const file = { absolutePath: demoPath, archiveEntry: null }
+      const { s } = session({
+        root,
+        engineKind,
+        platform: 'linux',
+        demos: [demoOn('d1', 'ctf', 'q2dm1'), demoOn('d2', 'ctf', 'q2dm9')],
+        files: { d1: file, d2: file },
+      })
+      const manifest = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+      expect(manifest.files.map((f) => f.vpath)).toEqual(['baseq2/pak0.pak'])
+      expect(await s.prepare('d2', 'q2')).toEqual(MISSING('maps/q2dm9.bsp'))
+    },
+  )
 
   it('an MVD2 demo is served to the integrated engine', async () => {
     const { root } = await fixture()

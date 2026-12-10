@@ -123,3 +123,20 @@
 - 2026-12-10 22:32:43 · 357 · verify (after review fixes) · started
 - 2026-12-10 22:35:50 · 357 · verify (after review fixes) · done (unit/lint/typecheck/prettier green; 3 named flows OK)
 - 2026-12-10 22:35:51 · 357 · story · done
+- 2026-12-10 22:36:18 · 363 · build · started
+- 2026-12-10 22:36:44 · 363 · D1 pack-entry helper + map-presence · started
+- 2026-12-10 22:39:03 · 363 · D1 pack-entry helper + map-presence · done
+- 2026-12-10 22:39:03 · 363 · D2 integrated-session manifest + map pre-check (hard) · started
+- 2026-12-10 22:43:51 · 363 · D2 integrated-session manifest + map pre-check (hard) · done
+- 2026-12-10 22:43:51 · 363 · D3 R1Q2 flow fixture + replays-integrated-r1q2 flow · started
+- 2026-12-10 22:49:45 · 363 · D3 R1Q2 flow fixture + replays-integrated-r1q2 flow · done (flow green; flow-select.test red on 357's pov-cycle.ts/usePovKeys.ts area rows, fixing)
+- 2026-12-10 22:50:10 · 363 · verify · started
+- 2026-12-10 23:16:36 · 363 · verify · partial (build/typecheck/lint/188 unit green; e2e slices 2,7 of 8 green, 6 slices cut by the 180 s call mark: re-running them observed through a log)
+- 2026-12-10 23:37:21 · 363 · verify · done (build/typecheck/lint green; --changed HEAD 18 files / 188 tests; 8 e2e slices 8/8 green, 180 flows incl. replays-integrated-r1q2, replays-play-integrated, replays-integrated-errors; flow-select + fixture tests green)
+- 2026-12-10 23:37:21 · 363 · review 1 · started
+- 2026-12-10 23:44:59 · 363 · review 1 · done (PASS; findings: 3 unit-test gaps (game-dir loose map, check order, nested .bsp), stale gameDirMissing doc line, pack-entry.ts missing from map-presence's area, 2 copied shapes)
+- 2026-12-10 23:44:59 · 363 · D4 review fix: test gaps, doc line, area row, shared helpers · started
+- 2026-12-10 23:48:56 · 363 · D4 review fix: test gaps, doc line, area row, shared helpers · done (units 38 green, mutation-checked; both integrated flows OK)
+- 2026-12-10 23:48:56 · 363 · verify (after review fixes) · started
+- 2026-12-10 23:51:38 · 363 · verify (after review fixes) · done (build/typecheck/lint green; --changed HEAD 18 files / 195 tests; flow-select+fixture 21 green; 3 integrated flows OK; 41/41 named+neighbour units; prettier red only on the story file, formatted with the Done fill)
+- 2026-12-10 23:52:18 · 363 · story · done

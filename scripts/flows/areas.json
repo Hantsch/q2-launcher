@@ -90,7 +90,8 @@
         "src/renderer/src/components/shell/ActionBar*",
         "src/main/lib/game-dir-fs.ts",
         "src/main/services/map-list.ts",
-        "src/main/modules/mods/map-presence.ts"
+        "src/main/modules/mods/map-presence.ts",
+        "src/main/lib/pack-entry.ts"
       ],
       "flows": ["footer-map", "launch-with-scope", "action-bar-view", "mods-view"],
       "why": "The footer Map select and Play: the map list read from the game directory and the launch that starts in the saved map."
@@ -190,6 +191,7 @@
         "src/main/lib/resource-path.ts",
         "src/main/lib/zip-entries.ts",
         "src/main/lib/pak-directory.ts",
+        "src/main/lib/pack-entry.ts",
         "src/main/lib/content-repo.ts"
       ],
       "flows": [
@@ -990,12 +992,16 @@
         "src/renderer/src/modules/replays/integrated/**",
         "src/renderer/src/modules/replays/live-hud-throttle.ts",
         "src/main/modules/replays/integrated-session.ts",
+        "src/main/lib/pack-entry.ts",
+        "src/renderer/src/modules/replays/pov-cycle.ts",
+        "src/renderer/src/modules/replays/components/usePovKeys.ts",
         "src/main/services/engine-data-port.ts"
       ],
       "flows": [
         "replays-integrated-canvas",
         "replays-integrated-cinema",
         "replays-integrated-errors",
+        "replays-integrated-r1q2",
         "replays-clip-record",
         "replays-integrated-export",
         "replays-integrated-timeline",

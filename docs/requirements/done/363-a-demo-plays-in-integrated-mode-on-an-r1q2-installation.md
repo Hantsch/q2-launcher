@@ -1,7 +1,7 @@
 ---
 id: 363
 title: A demo plays in integrated mode on an r1q2 installation
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -27,11 +27,11 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — On an r1q2 installation that holds the demo's map and mod, the repro demo plays in
+- [x] **AC1** — On an r1q2 installation that holds the demo's map and mod, the repro demo plays in
       integrated mode: picture on the stage, the timeline moves.
-- [ ] **AC2** — When something the demo needs is missing, Play is refused with a visible reason that
+- [x] **AC2** — When something the demo needs is missing, Play is refused with a visible reason that
       names it (for example the map), never a blank stage.
-- [ ] **AC3** — The same demo with the same data on a Q2PRO installation behaves the same.
+- [x] **AC3** — The same demo with the same data on a Q2PRO installation behaves the same.
 
 ## Open Questions
 
@@ -118,7 +118,7 @@ Order D1 → D2 → D3. No renderer change: a prepare failure already reaches th
     else ask `packHoldsEntry` (D1) for every served `.pak` (in vpath order) and then every `.pkz`,
     reading the pinned `realPath`, stop at the first `true`. No `true` and at least one `null` →
     inconclusive, continue. All `false` → `fail('replays.integrated.error.missingData',
-    { file: 'maps/<map>.bsp' })`. Zip deps come from `context.zipDeps` (`DiscoverContext`).
+{ file: 'maps/<map>.bsp' })`. Zip deps come from `context.zipDeps` (`DiscoverContext`).
   - Tests (temp-dir installs as in the file's existing setup; a PAK writer helper local to the test):
     "a loose map in baseq2, an env sky and a pack not named pak are served; a missing mod folder does
     not refuse"; "loose maps other than the demo's are not served"; "a map in no loose folder and no
@@ -174,6 +174,33 @@ Order D1 → D2 → D3. No renderer change: a prepare failure already reaches th
 - AC3 → unit `src/main/modules/replays/integrated-session.test.ts` › "an r1q2 and a q2pro
   installation with the same data get the same manifest and the same refusal".
 
+Hardening units in `integrated-session.test.ts` (review): game-dir loose map, check order pak0 / map / size, nested or foreign-folder `.bsp`.
+
 Coverage: AC1 ← D2 (+D1 for packs), D3; AC2 ← D1, D2, D3; AC3 ← D2.
 
 ## Done
+
+Integrated mode now serves what native Q2PRO reads: every `*.pak`/`*.pkz`, `baseq2`'s loose asset folders and a loose `.bsp` only for the demo's map; a
+missing mod folder no longer refuses. Main checks `maps/<map>.bsp` (loose or in a readable pack) before the engine starts and refuses with `missingData`
+naming it; an unreadable pack leaves the check inconclusive. `packHoldsEntry` (`src/main/lib/pack-entry.ts`) is shared with `map-presence`.
+
+Change type: fix
+
+Commit message: `363: integrated playback serves baseq2 loose folders and every pack, refuses a missing map by name`
+
+Decisions (build): a linked top-level asset folder pointing outside the root is now refused with `gameDirOutside` (game dir too; it was skipped
+silently, which made the baseq2 guarantee impossible); PAK writer shared as `src/test-support/pak.ts`; `writeReplaysIntegratedFixture` takes an optional
+`variant`; `scripts/lib/replays-integrated-stage.mjs` extracted from `replays-integrated-errors.mjs`; `areas.json` got the new flow, `pack-entry.ts` and
+the rows story 357 left unmapped (`flow-select.test.mjs` was red on `pov-cycle.ts`, `usePovKeys.ts`). Left unfixed (low): `writeMinimalPak` is a
+single-entry sibling of `buildPack` in `servers-detail-local-content.mjs`; a large HD pack in `baseq2` can hit the unchanged 1 GiB cap (visible
+`dataTooLarge`); a linked asset folder's refusal names the mod folder.
+
+Verification, narrow gate (`cmd.exe`, Windows `node_modules`): build, typecheck, lint green; `npx vitest run --changed HEAD` 18 files / 195 tests green;
+e2e-story `npm run ui:flows -- --affected scripts/flows/replays-integrated-r1q2.mjs --parallel=4 --shard=k/8`, k = 1..8: 180 flows OK, no flaky
+confirmation (`replays-play-integrated`, `replays-integrated-errors` first time). Review stage 1 PASS; fixed: tests for the game-dir loose map, check order
+and nested `.bsp` (mutation-checked), a stale systems-doc line, area rows, two copied shapes. After the fixes: units, lint, typecheck, build and the three
+integrated flows green; the 8 slices were not repeated. AC to test (all ran and passed): AC1 flow step "the demo plays once its map is in baseq2/maps" +
+two units; AC2 flow step "a demo whose map is nowhere names the map and offers engine mode" + two units + `pack-entry.test.ts` null case; AC3 the
+r1q2/q2pro unit. Manual residue: playback of the third-party repro demos on a real binary (custom maps; the engine lane ships shareware data only).
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 8

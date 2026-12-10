@@ -3,8 +3,8 @@ import { isSafeGameName } from '@shared/mods/server-local-content'
 import type { ModMapPresence } from '@shared/modules/mods'
 import { isFile } from '../../lib/fs-utils'
 import { asciiLower, listNames, matching, matchingChildren } from '../../lib/game-dir-fs'
-import { readPakDirectory } from '../../lib/pak-directory'
-import { listZipEntries, type ZipDeps } from '../../lib/zip-entries'
+import { packHoldsEntry } from '../../lib/pack-entry'
+import type { ZipDeps } from '../../lib/zip-entries'
 
 /**
  * Story 192: does an installation have a server's map - loose, in a `.pak` or in a `.pkz`?
@@ -28,11 +28,6 @@ export interface MapPresenceDeps {
   zipDeps: ZipDeps
 }
 
-/** `entry` names the wanted map: `maps/<map>.bsp` after `\` -> `/`, ignoring ASCII case. */
-function isMapEntry(entry: string, target: string): boolean {
-  return asciiLower(entry.replace(/\\/g, '/')) === target
-}
-
 async function hasMapInGameDir(dir: string, map: string, deps: MapPresenceDeps): Promise<boolean> {
   const bspName = `${map}.bsp`
   const names = await listNames(dir)
@@ -47,15 +42,11 @@ async function hasMapInGameDir(dir: string, map: string, deps: MapPresenceDeps):
     names.filter((n) => asciiLower(n).endsWith(ext)).map((n) => join(dir, n))
 
   for (const pak of archives('.pak')) {
-    const listing = await readPakDirectory(pak)
-    if (listing.ok && listing.names.some((n) => isMapEntry(n, target))) return true
+    if ((await packHoldsEntry(pak, target, deps.zipDeps)) === true) return true
   }
   // Last: listing a pkz spawns 7-Zip, so it only runs once everything cheaper has missed.
   for (const pkz of archives('.pkz')) {
-    const listing = await listZipEntries(pkz, deps.zipDeps)
-    if (listing.ok && listing.entries.some((e) => !e.isFolder && isMapEntry(e.path, target))) {
-      return true
-    }
+    if ((await packHoldsEntry(pkz, target, deps.zipDeps)) === true) return true
   }
   return false
 }

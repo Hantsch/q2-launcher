@@ -367,12 +367,13 @@ export function replaysIntegratedEngineDir() {
   return join(UI_VERIFY_ROOT, 'fixture', 'replays-integrated-engine')
 }
 
-/** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine. */
-export function writeReplaysIntegratedFixture() {
+/** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine.
+ * `variant` names the user-data directory the state is written to. */
+export function writeReplaysIntegratedFixture(variant = REPLAYS_INTEGRATED_VARIANT) {
   const engineDir = replaysIntegratedEngineDir()
   rmDirBestEffort(engineDir)
   writeFakeEngine(engineDir)
-  const fixture = writeReplaysPlayFixture(REPLAYS_INTEGRATED_VARIANT, {
+  const fixture = writeReplaysPlayFixture(variant, {
     engineLifetimeMs: REPLAYS_TIMELINE_ENGINE_LIFETIME_MS,
   })
   const statePath = join(fixture.userDataDir, STATE_FILE)
@@ -380,6 +381,49 @@ export function writeReplaysIntegratedFixture() {
   state.replays = { ...state.replays, playbackMode: 'integrated' }
   writeJson(statePath, state)
   return { ...fixture, engineDir, env: { Q2L_UI_ENGINE_DIR: engineDir } }
+}
+
+/** Writes a PAK of `entries` (name -> Buffer): the 12-byte header (`PACK`, directory offset and
+ * length, little-endian int32), the entry data, then the directory of 64-byte entries (56-byte
+ * NUL-padded name, offset, length). */
+function writeMinimalPak(path, entries) {
+  const names = Object.keys(entries)
+  const data = Buffer.concat(names.map((name) => entries[name]))
+  const directory = Buffer.alloc(names.length * 64)
+  let offset = 12
+  names.forEach((name, i) => {
+    directory.write(name, i * 64, 56, 'latin1')
+    directory.writeInt32LE(offset, i * 64 + 56)
+    directory.writeInt32LE(entries[name].length, i * 64 + 60)
+    offset += entries[name].length
+  })
+  const header = Buffer.alloc(12)
+  header.write('PACK', 0, 'latin1')
+  header.writeInt32LE(12 + data.length, 4)
+  header.writeInt32LE(directory.length, 8)
+  writeFileSync(path, Buffer.concat([header, data, directory]))
+}
+
+export const REPLAYS_INTEGRATED_R1Q2_VARIANT = 'replays-integrated-r1q2'
+
+/** The integrated fixture on its R1Q2 installation, made the active one: a readable `pak0.pak`
+ * without the map of `baseq2/demos/play-tdm.dm2` (`q2rdm2`) and no `opentdm` folder, so the demo
+ * has to ask about the missing mod and finds its map nowhere until a loose one is dropped in. */
+export function writeReplaysIntegratedR1q2Fixture() {
+  const fixture = writeReplaysIntegratedFixture(REPLAYS_INTEGRATED_R1Q2_VARIANT)
+  const statePath = join(fixture.userDataDir, STATE_FILE)
+  const state = JSON.parse(readFileSync(statePath, 'utf8'))
+  state.settings = { ...state.settings, activeInstallationId: REPLAYS_PLAY_R1Q2_ID }
+  writeJson(statePath, state)
+
+  const baseq2 = join(fixture.r1q2Root, 'baseq2')
+  writeMinimalPak(join(baseq2, 'pak0.pak'), { 'maps/demo1.bsp': Buffer.from('demo1') })
+  mkdirSync(join(baseq2, 'demos'), { recursive: true })
+  copyFileSync(
+    join(REPO_ROOT, 'docs', 'fixtures', 'demos', 'test.dm2'),
+    join(baseq2, 'demos', REPLAYS_PLAY_MISSING_MOD_DEMO),
+  )
+  return fixture
 }
 
 export const REPLAYS_INTEGRATED_GZ_DEMO = 'play-gz.dm2.gz'

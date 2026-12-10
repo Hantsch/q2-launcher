@@ -454,3 +454,4 @@ second roadmap.
 - 360 — I correct a comment's time · S49 · A comment's time is a field in the new-comment strip and the detail list's edit row: whole-second m:ss/h:mm:ss, refused outside the demo, saved with the text kept
 - 359 — I see, add and edit comments in cinema mode · S49 · Cinema (engine overlay and integrated) shows comment marks, adds a comment at the shown time and lists, edits and deletes them in a popup; main announces sidecar writes so the launcher follows
 - 357 — I switch the POV of an MVD2 demo with a key or a button · S49 · Previous/Next player buttons and [ ] keys step the watched player in client order with wrap (integrated MVD2); dm2 and engine mode keep them disabled with the picker's reason
+- 363 — A demo plays in integrated mode on an r1q2 installation · S49 · Integrated mode serves baseq2's loose asset folders and every pak/pkz, no longer refuses a missing mod folder, and refuses a demo whose map is nowhere with missingData naming it

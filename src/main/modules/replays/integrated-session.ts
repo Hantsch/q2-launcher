@@ -9,11 +9,15 @@ import {
 } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
+import { isSafeGameName } from '@shared/mods/server-local-content'
 import type { DiscoveredDemo } from '@shared/modules/replays'
 import { DEMO_BASE_GAME_DIR, demoGameDir } from '@shared/replays/demo-play'
 import { fail, ok, type Installation, type Outcome } from '@shared/types'
 import { isInside, listDir } from '../../lib/fs-utils'
+import { asciiLower } from '../../lib/game-dir-fs'
+import { packHoldsEntry } from '../../lib/pack-entry'
 import type { EngineDataEntry, EngineDataFile } from '../../lib/renderer-source'
+import type { ZipDeps } from '../../lib/zip-entries'
 import { SAFE_FILE_NAME, WRONG_INSTALLATION } from './demo-play'
 import { LAUNCHER_DIR_NAME, readDemoEntry, stagedFileName } from './demo-staging'
 import { effectiveWriteDirs, type DiscoverContext } from './discovery'
@@ -48,7 +52,9 @@ const ASSET_FOLDERS = new Set([
   'players',
   'env',
 ])
-const PACK_FILE = /^pak.*\.pak$|\.pkz$/i
+const PACK_FILE = /\.(pak|pkz)$/i
+/** A pack the engine mounts: directly in `baseq2` or the game dir, never inside an asset folder. */
+const PACK_VPATH = /^[^/]+\/[^/]+\.(pak|pkz)$/
 
 /** The slice of `node:fs/promises` the session reads through - a seam for tests. */
 export interface IntegratedSessionFs {
@@ -146,6 +152,34 @@ function streamFrom(handle: FileHandle): EngineDataFile {
 
 const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
+/**
+ * Whether the served data holds `target` (`maps/<map>.bsp`): loose under `baseq2` or the game dir,
+ * else in a pack - every `.pak` before any `.pkz`, as listing a `.pkz` spawns 7-Zip. `null` means
+ * no pack held it and at least one could not be read; that is not "absent", or a demo the engine
+ * can play would be refused. (story 363)
+ */
+async function servedDataHolds(
+  files: readonly { vpath: string; source: PinnedFile }[],
+  target: string,
+  gameKey: string,
+  zipDeps: ZipDeps,
+): Promise<boolean | null> {
+  const loose = [`${DEMO_BASE_GAME_DIR}/${target}`, `${gameKey}/${target}`]
+  if (files.some((f) => loose.includes(f.vpath))) return true
+  const packs = files.filter((f) => PACK_VPATH.test(f.vpath))
+  const ordered = [
+    ...packs.filter((f) => f.vpath.endsWith('.pak')),
+    ...packs.filter((f) => f.vpath.endsWith('.pkz')),
+  ]
+  let unreadable = false
+  for (const { source } of ordered) {
+    const held = await packHoldsEntry(source.realPath, target, zipDeps)
+    if (held === true) return true
+    if (held === null) unreadable = true
+  }
+  return unreadable ? null : false
+}
+
 /** Regular files under `dir`, depth-first in name order; a symlinked or junctioned dir is not entered. */
 async function walk(dir: string, rel: string[]): Promise<{ path: string; rel: string[] }[]> {
   let entries: Dirent[]
@@ -211,10 +245,12 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
    * Pins the game data of one root into `found`; returns the name of a game dir holding a file
    * that links outside the root. Such a file refuses the prepare rather than being left out:
    * playing on without it would be a silently incomplete game. (story 329)
+   * `mapFile`, when known, is the only loose `.bsp` served, as native Q2PRO loads no other.
    */
   async function collect(
     root: LocatedRoot,
     gameKey: string,
+    mapFile: string | null,
     found: Map<string, PinnedFile>,
   ): Promise<string | null> {
     let linkedOut: string | null = null
@@ -236,28 +272,44 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       if (info.isFile()) found.set(vpath, pinFile(realPath, info))
     }
 
-    const packDirs: [string | null, string][] = [[root.baseDir, DEMO_BASE_GAME_DIR]]
-    if (gameKey !== DEMO_BASE_GAME_DIR) packDirs.push([root.gameDir, gameKey])
-    for (const [dir, prefix] of packDirs) {
-      if (dir === null) continue
+    const dataDirs: [string, string][] = []
+    if (root.baseDir !== null) dataDirs.push([root.baseDir, DEMO_BASE_GAME_DIR])
+    if (root.gameDir !== null && gameKey !== DEMO_BASE_GAME_DIR) {
+      dataDirs.push([root.gameDir, gameKey])
+    }
+    for (const [dir, prefix] of dataDirs) {
       const names = (await listDir(dir)).files.filter((name) => PACK_FILE.test(name)).sort(byName)
       for (const name of names) await add(dir, `${prefix}/${name.toLowerCase()}`, join(dir, name))
     }
 
-    const gameDir = root.gameDir
-    if (gameDir === null) return linkedOut
-    let entries: Dirent[]
-    try {
-      entries = await readdir(gameDir, { withFileTypes: true })
-    } catch {
-      // the game dir vanished since it was located
-      return linkedOut
-    }
-    entries.sort((a, b) => byName(a.name, b.name))
-    for (const entry of entries) {
-      if (!entry.isDirectory() || !ASSET_FOLDERS.has(entry.name.toLowerCase())) continue
-      for (const file of await walk(join(gameDir, entry.name), [entry.name])) {
-        await add(gameDir, `${gameKey}/${file.rel.join('/').toLowerCase()}`, file.path)
+    for (const [dir, prefix] of dataDirs) {
+      let entries: Dirent[]
+      try {
+        entries = await readdir(dir, { withFileTypes: true })
+      } catch {
+        // the folder vanished since it was located
+        continue
+      }
+      entries.sort((a, b) => byName(a.name, b.name))
+      for (const entry of entries) {
+        if (!ASSET_FOLDERS.has(entry.name.toLowerCase())) continue
+        const folder = join(dir, entry.name)
+        if (entry.isSymbolicLink()) {
+          // A linked asset folder is never entered, but one leading out of the root would silently
+          // drop its data, so it refuses like a linked file. (story 363)
+          try {
+            if (!isInside(root.realRoot, await fs.realpath(folder))) return basename(dir)
+          } catch {
+            // a dangling link holds nothing
+          }
+          continue
+        }
+        if (!entry.isDirectory()) continue
+        for (const file of await walk(folder, [entry.name])) {
+          const name = asciiLower(file.rel[file.rel.length - 1])
+          if (mapFile !== null && name.endsWith('.bsp') && name !== mapFile) continue
+          await add(dir, `${prefix}/${file.rel.join('/').toLowerCase()}`, file.path)
+        }
       }
     }
     return linkedOut
@@ -327,7 +379,6 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     if (!roots.some((r) => r.baseDir !== null)) {
       return fail(GAME_DIR_MISSING, { mod: DEMO_BASE_GAME_DIR })
     }
-    if (!roots.some((r) => r.gameDir !== null)) return fail(GAME_DIR_MISSING, { mod: gameDir })
     // A linked-out game dir is refused even when it would hold nothing: served empty, it would
     // look like a working mod with no data. (story 329)
     const linked = roots.find((r) => r.linkedOut !== null)?.linkedOut
@@ -336,9 +387,12 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     const demoSource = await pinDemo(file, context)
     if (!demoSource.ok) return demoSource
 
+    // The header's map name is only compared with names, never joined into a path.
+    const mapFile =
+      demo.map !== null && isSafeGameName(demo.map) ? `${asciiLower(demo.map)}.bsp` : null
     const found = new Map<string, PinnedFile>()
     for (const root of roots) {
-      const linkedOut = await collect(root, gameKey, found)
+      const linkedOut = await collect(root, gameKey, mapFile, found)
       if (linkedOut !== null) return fail(GAME_DIR_OUTSIDE, { dir: linkedOut })
     }
     const files = [...found.entries()]
@@ -346,6 +400,13 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       .map(([vpath, source]) => ({ vpath, source }))
 
     if (!found.has('baseq2/pak0.pak')) return fail(MISSING_DATA, { file: 'pak0.pak' })
+    if (mapFile !== null) {
+      const target = `maps/${mapFile}`
+      // Inconclusive (`null`) plays on: the engine's own missingData stays the fallback.
+      if ((await servedDataHolds(files, target, gameKey, context.zipDeps)) === false) {
+        return fail(MISSING_DATA, { file: target })
+      }
+    }
 
     const total = files.reduce((sum, f) => sum + f.source.size, demoSource.value.size)
     if (total > limitBytes) return fail(DATA_TOO_LARGE, { sizeMb: Math.ceil(total / 2 ** 20) })
