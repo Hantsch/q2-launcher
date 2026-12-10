@@ -215,6 +215,20 @@ describe('EngineCanvas', () => {
     )
   })
 
+  it('after a failed engine load the next Play clears the text and attaches the instance', async () => {
+    const { host, loader, finishLoad } = fakeLoader()
+    vi.mocked(loader.load).mockImplementationOnce(() => Promise.reject(new Error('boom')))
+    render(<EngineCanvas loader={loader} />)
+    await act(async () => {})
+    expect(screen.getByRole('status')).toBeTruthy()
+
+    act(() => usePlaybackStore.setState({ integratedPhase: 'loading' }))
+    await finishLoad()
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(host.canvas.isConnected).toBe(true)
+  })
+
   it('a lost WebGL context shows the restart text', async () => {
     const { host, loader, finishLoad } = fakeLoader()
     render(<EngineCanvas loader={loader} />)
@@ -263,6 +277,8 @@ describe('EngineCanvas', () => {
 
     expect(screen.queryByRole('status')).toBeNull()
     expect(loader.load).toHaveBeenCalledTimes(2)
+    // The play that is loading owns the sound by now.
+    expect(closeIntegratedAudio).not.toHaveBeenCalled()
   })
 
   it('a loss during loading keeps the lost text until the next Play', async () => {

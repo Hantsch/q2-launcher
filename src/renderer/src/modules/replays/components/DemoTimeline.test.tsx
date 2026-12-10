@@ -420,6 +420,31 @@ describe('DemoTimeline integrated playback', () => {
     expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
     expect((testid('volume') as HTMLInputElement).disabled).toBe(false)
   })
+
+  it('after a failed start the toggle is Play and retries instead of pausing', () => {
+    begin()
+    const retryIntegrated = vi.fn().mockResolvedValue(null)
+    act(() =>
+      usePlaybackStore.setState({
+        integratedPhase: 'failed',
+        stageReason: { key: 'replays.integrated.error.engineStartFailed' },
+        retryIntegrated,
+      }),
+    )
+    render(createElement(DemoTimeline))
+    playerSend.mockClear()
+
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).not.toBe('true')
+    expect(testid('state').textContent).toBe('')
+    expect(testid('back').getAttribute('aria-disabled')).toBe('true')
+    expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
+
+    fireEvent.click(testid('toggle'))
+
+    expect(retryIntegrated).toHaveBeenCalledOnce()
+    expect(playerSend).not.toHaveBeenCalled()
+  })
 })
 
 describe('DemoTimeline frame steps and integrated view', () => {

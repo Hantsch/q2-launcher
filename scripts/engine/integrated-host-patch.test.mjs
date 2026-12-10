@@ -25,6 +25,14 @@ const patch8 = readFileSync(
   'utf8',
 ).replace(/\r\n/g, '\n')
 
+const patch17 = readFileSync(
+  new URL(
+    '../../engine/patches/0017-web-the-engine-never-requests-fullscreen.patch',
+    import.meta.url,
+  ),
+  'utf8',
+).replace(/\r\n/g, '\n')
+
 const added = patch.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 const removed = patch.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'))
 const has = (lines, re) => lines.some((l) => re.test(l))
@@ -53,6 +61,15 @@ describe('integrated canvas host engine patch', () => {
     expect(patch).toMatch(
       /\+EMSCRIPTEN_KEEPALIVE void q2l_resize\(void\)\n\+\{\n\+ {4}mode_changed\(\);/,
     )
+  })
+
+  it("a config's vid_fullscreen never becomes a browser fullscreen request", () => {
+    const lines = patch17.split('\n')
+    expect(has(lines, /^-.*emscripten_request_fullscreen_strategy/)).toBe(true)
+    // Context lines are the code that remains: it resets the cvar and asks the browser nothing.
+    const kept = lines.filter((l) => !l.startsWith('-'))
+    expect(has(kept, /emscripten_(request|exit)_fullscreen/)).toBe(false)
+    expect(has(kept, /Cvar_SetInteger\(vid_fullscreen, 0, FROM_CODE\)/)).toBe(true)
   })
 
   it('the main loop is paused and resumed through exported functions', () => {

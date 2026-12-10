@@ -228,6 +228,25 @@ export interface EngineDataSource {
   resolve: (token: string, index: number) => Promise<EngineDataEntry | null>
 }
 
+/**
+ * The Vite dev server knows neither the engine artefacts nor a session's game data. Returns the
+ * scheme URL main answers such a dev-origin request from, or null when the dev server answers it.
+ */
+export function devEngineRequestUrl(requestUrl: string, devServerUrl: string): string | null {
+  let url: URL
+  let devServer: URL
+  try {
+    url = new URL(requestUrl)
+    devServer = new URL(devServerUrl)
+  } catch {
+    return null
+  }
+  if (url.origin !== devServer.origin) return null
+  const engineRoute =
+    url.pathname.startsWith(ENGINE_PATH_PREFIX) || url.pathname.startsWith(ENGINE_DATA_PATH_PREFIX)
+  return engineRoute ? `${RENDERER_ORIGIN}${url.pathname}` : null
+}
+
 const ENGINE_DATA_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ENGINE_DATA_INDEX = /^(0|[1-9][0-9]{0,5})$/
 

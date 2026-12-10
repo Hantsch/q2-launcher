@@ -108,7 +108,8 @@ export interface PlaybackSession {
   waiting: ReadonlySet<TimelineChain>
 }
 
-export type IntegratedPhase = 'loading' | 'playing' | 'finished'
+/** `failed`: the start was refused before the demo loaded; `retryIntegrated` tries again. */
+export type IntegratedPhase = 'loading' | 'playing' | 'finished' | 'failed'
 
 export interface StageRect {
   x: number
@@ -426,7 +427,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
             }
             return
           }
-          get().setIntegratedPhase(null)
+          get().setIntegratedPhase('failed')
           get().setStageReason(
             { key: event.key, ...(event.params ? { params: event.params } : {}) },
             true,
@@ -487,7 +488,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
           },
           () => Promise.resolve(fail('replays.playback.error.noSession')),
         )
-        if (result !== null && get().session !== null) get().setStageReason(result, true)
+        if (result !== null && get().session !== null) {
+          get().setIntegratedPhase('failed')
+          get().setStageReason(result, true)
+        }
       })()
       return
     }
@@ -519,7 +523,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     const session = get().session
     if (session?.kind !== 'integrated' || session.demoId === null) return null
     const startAtMs = session.playerView?.positionMs
-    return sendCommand(
+    // Cleared before the load is sent: its failure may arrive before the send resolves.
+    const failedStart = get().integratedPhase === 'failed'
+    if (failedStart) {
+      get().setIntegratedPhase(null)
+      get().setStageReason(null)
+    }
+    const refusal = await sendCommand(
       {
         kind: 'load',
         demoId: session.demoId,
@@ -528,6 +538,11 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       },
       () => Promise.resolve(fail('replays.playback.error.noSession')),
     )
+    if (failedStart && refusal !== null && get().session !== null) {
+      get().setIntegratedPhase('failed')
+      get().setStageReason(refusal, true)
+    }
+    return refusal
   },
   requestStop: async () => {
     const setStopping = (stopping: boolean): void =>

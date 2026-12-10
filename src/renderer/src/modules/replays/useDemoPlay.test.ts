@@ -329,7 +329,7 @@ describe('useDemoPlay', () => {
       params: { sizeMb: '612' },
     })
     expect(state.stageEngineModeOffer).toBe(true)
-    expect(state.integratedPhase).toBeNull()
+    expect(state.integratedPhase).toBe('failed')
   })
 
   it('playing in engine mode switches the mode and ends the integrated session', async () => {

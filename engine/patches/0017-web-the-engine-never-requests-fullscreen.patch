@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 17/17] web: the engine never requests fullscreen
+
+A default.cfg from a pak sets vid_fullscreen 1. The browser's fullscreen request resizes the canvas to the screen before it asks, and the launcher refuses the request, so the canvas kept that size. set_mode now only resets the cvar: the launcher owns the element and its size.
+---
+ src/unix/video/emscripten.c | 23 ++---------------------
+ 1 file changed, 3 insertions(+), 20 deletions(-)
+
+diff --git a/src/unix/video/emscripten.c b/src/unix/video/emscripten.c
+--- a/src/unix/video/emscripten.c
++++ b/src/unix/video/emscripten.c
+@@ -69,35 +69,18 @@
+     SCR_ModeChanged();
+ }
+ 
+-static bool canvas_resized_cb(int type, const void *reserved, void *data)
+-{
+-    mode_changed();
+-    return true;
+-}
+-
+ static bool window_resized_cb(int type, const EmscriptenUiEvent *event, void *data)
+ {
+     mode_changed();
+     return false;
+ }
+ 
++// The launcher owns the element: a fullscreen request would resize the canvas
++// to the screen, so a config's vid_fullscreen never reaches the browser.
+ static void set_mode(void)
+ {
+-    if (vid_fullscreen->integer) {
+-        EmscriptenFullscreenStrategy strategy = {
+-            .scaleMode                 = EMSCRIPTEN_FULLSCREEN_SCALE_STRETCH,
+-            .canvasResolutionScaleMode = EMSCRIPTEN_FULLSCREEN_CANVAS_SCALE_HIDEF,
+-            .filteringMode             = EMSCRIPTEN_FULLSCREEN_FILTERING_DEFAULT,
+-            .canvasResizedCallback     = canvas_resized_cb,
+-        };
+-
+-        if (emscripten_request_fullscreen_strategy(TARGET, false, &strategy) >= 0)
+-            return;
+-
++    if (vid_fullscreen->integer)
+         Cvar_SetInteger(vid_fullscreen, 0, FROM_CODE);
+-    }
+-
+-    emscripten_exit_fullscreen();
+ 
+     if (htm.need_resize) {
+         window_resized_cb(0, NULL, NULL);

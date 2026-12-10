@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BrowserWindow, app, protocol, screen, session } from 'electron'
+import { BrowserWindow, app, net, protocol, screen, session } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { createCinemaWindow } from './cinema-window'
 import { boot } from './boot'
@@ -16,6 +16,7 @@ import {
   RENDERER_INDEX_URL,
   RENDERER_SCHEME,
   createRendererProtocolHandler,
+  devEngineRequestUrl,
   engineDebugRequested,
   resolveEngineRoot,
   rendererSourceFromEnv,
@@ -223,6 +224,7 @@ function applySecurityPolicies(source: RendererSource): void {
         },
       })
     })
+    serveEngineToDevServer(source.url)
     logger.info(`renderer source: dev server at ${source.url}, dev CSP via onHeadersReceived`)
   } else {
     serveRendererFromScheme()
@@ -235,52 +237,66 @@ function applySecurityPolicies(source: RendererSource): void {
   })
 }
 
-function serveRendererFromScheme(): void {
-  protocol.handle(
-    RENDERER_SCHEME,
-    createRendererProtocolHandler({
-      // The same base directory `window.loadFile(join(__dirname, '../renderer/index.html'))` used:
-      // main runs as `out/main/index.js` and the renderer bundle sits beside it in `out/renderer/`.
-      // electron-builder packs `out/` into `app.asar` unchanged, so the relative step holds inside
-      // the archive too - and `fs.readFile` reads asar paths transparently.
-      root: join(__dirname, '../renderer'),
-      csp: PRODUCTION_CSP,
+/**
+ * Dev-server mode only: main answers the engine and engine-data routes for the dev origin, so the
+ * integrated player works under `npm run dev`; every other request goes to the network untouched.
+ */
+function serveEngineToDevServer(devServerUrl: string): void {
+  const answer = rendererRequestHandler(DEV_CSP)
+  protocol.handle('http', (request) => {
+    const engineUrl = devEngineRequestUrl(request.url, devServerUrl)
+    return engineUrl !== null
+      ? answer(new Request(engineUrl))
+      : net.fetch(request, { bypassCustomProtocolHandlers: true })
+  })
+}
+
+function rendererRequestHandler(csp: string): (request: Request) => Promise<Response> {
+  return createRendererProtocolHandler({
+    // The same base directory `window.loadFile(join(__dirname, '../renderer/index.html'))` used:
+    // main runs as `out/main/index.js` and the renderer bundle sits beside it in `out/renderer/`.
+    // electron-builder packs `out/` into `app.asar` unchanged, so the relative step holds inside
+    // the archive too - and `fs.readFile` reads asar paths transparently.
+    root: join(__dirname, '../renderer'),
+    csp,
+    readFile: (path) => readFile(path),
+    // Story 084: cached slide images are served from their own root under `userData`, on the
+    // same origin as the document (a second host would be a second origin and `img-src 'self'`
+    // would need widening). The directory need not exist yet - it is created when the first
+    // image is fetched, and until then every request here is simply a 404.
+    newsImages: {
+      root: getNewsImagesCacheDir(app.getPath('userData')),
       readFile: (path) => readFile(path),
-      // Story 084: cached slide images are served from their own root under `userData`, on the
-      // same origin as the document (a second host would be a second origin and `img-src 'self'`
-      // would need widening). The directory need not exist yet - it is created when the first
-      // image is fetched, and until then every request here is simply a 404.
-      newsImages: {
-        root: getNewsImagesCacheDir(app.getPath('userData')),
-        readFile: (path) => readFile(path),
-      },
-      // Engine artefacts ship under resources/engine. Nothing is read at boot; a
-      // missing file is only noticed (and logged once) on the first request for it (story 288).
-      engine: (() => {
-        const engineRoot = resolveEngineRoot(
-          resolveUiHarness(process.env),
-          resolveResourcePath(
-            { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
-            'engine',
-          ),
-          engineDebugRequested(process.env, app.isPackaged),
-        )
-        if (engineDebugRequested(process.env, app.isPackaged)) {
-          logger.info(`engine debug build requested: serving ${engineRoot}`)
-        }
-        return {
-          root: engineRoot,
-          readFile: (path: string) => readFile(path),
-          onMissing: () => logger.warn(`engine artifacts missing: ${engineRoot}`),
-        }
-      })(),
-      // The handler is registered before the context exists, so the port is read late.
-      engineData: {
-        resolve: (token, index) =>
-          context?.engineData.resolve(token, index) ?? Promise.resolve(null),
-      },
-    }),
-  )
+    },
+    // Engine artefacts ship under resources/engine. Nothing is read at boot; a
+    // missing file is only noticed (and logged once) on the first request for it (story 288).
+    engine: (() => {
+      const engineRoot = resolveEngineRoot(
+        resolveUiHarness(process.env),
+        resolveResourcePath(
+          { isPackaged: app.isPackaged, resourcesPath: process.resourcesPath },
+          'engine',
+        ),
+        engineDebugRequested(process.env, app.isPackaged),
+      )
+      if (engineDebugRequested(process.env, app.isPackaged)) {
+        logger.info(`engine debug build requested: serving ${engineRoot}`)
+      }
+      return {
+        root: engineRoot,
+        readFile: (path: string) => readFile(path),
+        onMissing: () => logger.warn(`engine artifacts missing: ${engineRoot}`),
+      }
+    })(),
+    // The handler is registered before the context exists, so the port is read late.
+    engineData: {
+      resolve: (token, index) => context?.engineData.resolve(token, index) ?? Promise.resolve(null),
+    },
+  })
+}
+
+function serveRendererFromScheme(): void {
+  protocol.handle(RENDERER_SCHEME, rendererRequestHandler(PRODUCTION_CSP))
 
   // `protocol.handle` throws on a duplicate registration but says nothing about a scheme that was
   // never privileged, and this story exists because a security guardrail failed open quietly once

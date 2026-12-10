@@ -7,6 +7,7 @@ import {
   type EngineDataSource,
   DEV_CSP,
   cspFor,
+  devEngineRequestUrl,
   ENGINE_DATA_PATH_PREFIX,
   ENGINE_FILE_NAMES,
   ENGINE_PATH_PREFIX,
@@ -134,6 +135,45 @@ function fakeFileSystem(files: Record<string, string>): (path: string) => Promis
 }
 
 const ROOT = 'C:/app/out/renderer'
+
+describe('devEngineRequestUrl', () => {
+  const DEV = 'http://localhost:5173'
+
+  it("the dev origin's engine and engine-data requests are answered from the scheme", () => {
+    expect(devEngineRequestUrl(`${DEV}/engine/q2pro.wasm`, DEV)).toBe(
+      'q2launcher://app/engine/q2pro.wasm',
+    )
+    expect(devEngineRequestUrl(`${DEV}/engine-data/abc/0`, `${DEV}/`)).toBe(
+      'q2launcher://app/engine-data/abc/0',
+    )
+  })
+
+  it('every other request is left to the dev server or the network', () => {
+    expect(devEngineRequestUrl(`${DEV}/src/main.tsx`, DEV)).toBeNull()
+    expect(devEngineRequestUrl(`${DEV}/engineering/x.js`, DEV)).toBeNull()
+    expect(devEngineRequestUrl('http://localhost:9999/engine/q2pro.js', DEV)).toBeNull()
+    expect(devEngineRequestUrl('http://example.org/engine/q2pro.js', DEV)).toBeNull()
+    expect(devEngineRequestUrl('not a url', DEV)).toBeNull()
+  })
+
+  it('a dev-origin engine request reaches the engine route of the handler', async () => {
+    const handler = createRendererProtocolHandler({
+      root: '/renderer',
+      csp: DEV_CSP,
+      readFile: async () => Buffer.from('never'),
+      engine: {
+        root: '/engine',
+        readFile: async (path) => Buffer.from(path),
+        onMissing: () => undefined,
+      },
+    })
+    const url = devEngineRequestUrl(`${DEV}/engine/q2pro.js`, DEV)
+    const response = await handler(new Request(url ?? ''))
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Content-Type')).toBe('text/javascript')
+    expect(await response.text()).toBe('/engine/q2pro.js')
+  })
+})
 
 describe('createRendererProtocolHandler', () => {
   const files: Record<string, string> = {

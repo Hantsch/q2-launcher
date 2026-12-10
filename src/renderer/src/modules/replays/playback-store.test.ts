@@ -297,7 +297,44 @@ describe('playback store', () => {
     const state = usePlaybackStore.getState()
     expect(state.stageReason).toEqual({ key: 'replays.integrated.error.loadFailed' })
     expect(state.stageEngineModeOffer).toBe(true)
+    expect(state.integratedPhase).toBe('failed')
     expect(state.session?.playerView).toBeNull()
+  })
+
+  it('Retry after a failed start clears the refusal and loads the demo again', async () => {
+    beginIntegrated()
+    emit({ kind: 'error', key: 'replays.integrated.error.engineStartFailed' })
+    fake.send.mockClear()
+    expect(await usePlaybackStore.getState().retryIntegrated()).toBeNull()
+    const state = usePlaybackStore.getState()
+    expect(fake.send.mock.calls).toEqual([[{ kind: 'load', demoId: 'x', installationId: 'i1' }]])
+    expect(state.stageReason).toBeNull()
+    expect(state.stageEngineModeOffer).toBe(false)
+    expect(state.integratedPhase).toBeNull()
+  })
+
+  it('a second failed start keeps the refusal that arrived while Retry was sending', async () => {
+    beginIntegrated()
+    emit({ kind: 'error', key: 'replays.integrated.error.engineStartFailed' })
+    fake.send.mockImplementationOnce(() => {
+      emit({ kind: 'error', key: 'replays.integrated.error.loadFailed' })
+      return { ok: true, value: undefined }
+    })
+    await usePlaybackStore.getState().retryIntegrated()
+    const state = usePlaybackStore.getState()
+    expect(state.integratedPhase).toBe('failed')
+    expect(state.stageReason).toEqual({ key: 'replays.integrated.error.loadFailed' })
+  })
+
+  it('a refused Retry after a failed start stays failed and shows the refusal', async () => {
+    beginIntegrated()
+    emit({ kind: 'error', key: 'replays.integrated.error.engineStartFailed' })
+    fake.send.mockReturnValueOnce(refused)
+    expect(await usePlaybackStore.getState().retryIntegrated()).toEqual(refused.error)
+    const state = usePlaybackStore.getState()
+    expect(state.integratedPhase).toBe('failed')
+    expect(state.stageReason).toEqual(refused.error)
+    expect(state.stageEngineModeOffer).toBe(true)
   })
 
   it('an error after loaded shows on the stage without the engine-mode offer', () => {

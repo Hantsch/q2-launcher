@@ -26,11 +26,11 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
   const [attempt, setAttempt] = useState(0)
   const phase = usePlaybackStore((s) => s.integratedPhase)
 
-  // The lost text stays until a Play starts loading after the loss. A loss while still loading
+  // A problem text stays until a Play starts loading after it. A loss while still loading
   // waits for the phase to leave 'loading' first: the in-flight play still drives the old module.
   const lostDuringLoading = useRef(false)
   useEffect(() => {
-    if (problem !== 'lost') return
+    if (problem === null) return
     if (phase !== 'loading') lostDuringLoading.current = false
     else if (!lostDuringLoading.current) {
       setProblem(null)
@@ -48,6 +48,9 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
       setAttempt((n) => n + 1)
     }
   }, [discarded, phase])
+
+  // Only on unmount: a re-attach happens while the next play, which owns the sound by then, loads.
+  useEffect(() => closeIntegratedAudio, [])
 
   useEffect(() => {
     const container = containerRef.current
@@ -116,7 +119,6 @@ export function EngineCanvas({ loader = engineLoader }: EngineCanvasProps) {
     return () => {
       unmounted.abort()
       stopFrames()
-      closeIntegratedAudio()
       const old = host
       host = null
       if (!old) return

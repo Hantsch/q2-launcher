@@ -73,6 +73,10 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const session = usePlaybackStore((state) => state.session)
   const sendTimeline = usePlaybackStore((state) => state.sendTimeline)
   const requestStop = usePlaybackStore((state) => state.requestStop)
+  const retryIntegrated = usePlaybackStore((state) => state.retryIntegrated)
+  // The start was refused before the demo loaded: the toggle is the retry, nothing else steers.
+  const startFailed = usePlaybackStore((state) => state.integratedPhase === 'failed')
+  const startRefusal = usePlaybackStore((state) => state.stageReason)
   const setCinema = usePlaybackStore((state) => state.setCinema)
   const setVolume = usePlaybackStore((state) => state.setVolume)
   const step = usePlaybackStore((state) => state.step)
@@ -138,7 +142,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     paused,
     ended,
     fullscreen,
-    failed: pv?.error ?? null,
+    failed: pv?.error ?? (startFailed ? startRefusal : null),
   })
   // R1Q2 case of the helper: one combined reason line stands for every control.
   const gate = (control: SteeringControl) =>
@@ -212,6 +216,16 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   function closeComment(): void {
     setComposing(null)
     addCommentRef.current?.focus()
+  }
+
+  function toggle(): void {
+    if (!startFailed) {
+      void send({ kind: 'togglePause' }, 'toggle')
+      return
+    }
+    // The stage shows a refused retry; a refusal from before the failure must not linger here.
+    setError(null)
+    void retryIntegrated()
   }
 
   async function stop(): Promise<void> {
@@ -293,11 +307,13 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     void send(action, action.kind === 'jump' ? 'jump' : 'seek')
   }
 
-  const stateText = ended
-    ? t('replays.timeline.stateFinished')
-    : paused
-      ? t('replays.timeline.statePaused')
-      : t('replays.timeline.statePlaying')
+  const stateText = startFailed
+    ? null
+    : ended
+      ? t('replays.timeline.stateFinished')
+      : paused
+        ? t('replays.timeline.statePaused')
+        : t('replays.timeline.statePlaying')
 
   return (
     <section
@@ -368,15 +384,15 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
       <div className="flex items-center gap-1">
         <IconButton
           size="lg"
-          label={paused ? t('common.action.play') : t('replays.timeline.pause')}
+          label={paused || startFailed ? t('common.action.play') : t('replays.timeline.pause')}
           disabled={frozen}
-          onClick={() => void send({ kind: 'togglePause' }, 'toggle')}
+          onClick={toggle}
           className={FOCUS_RING}
           data-testid="replays-timeline-toggle"
           {...busy('pause')}
-          {...gate('toggle')}
+          {...(startFailed ? {} : gate('toggle'))}
         >
-          {paused ? <Play className="size-7" /> : <Pause className="size-7" />}
+          {paused || startFailed ? <Play className="size-7" /> : <Pause className="size-7" />}
         </IconButton>
         <IconButton
           size="lg"

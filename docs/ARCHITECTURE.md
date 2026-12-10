@@ -375,6 +375,9 @@ The seams a module is built on, each described once:
   [Dynamic styles under the production CSP](#dynamic-styles-under-the-production-csp)). The Q2PRO
   engine artefacts (`q2pro.js`, `q2pro.wasm` allowlist) come from `resources/engine/` under
   `q2launcher://app/engine/`; the CSP allows `'wasm-unsafe-eval'` for them and never `'unsafe-eval'`.
+  Under `npm run dev` the document's origin is the Vite server, which knows neither `/engine/` nor
+  `/engine-data/`: main answers those two routes for the dev origin with the same handler
+  (`serveEngineToDevServer`) and forwards every other request untouched.
 - **The UI harness.** `app.harness` is the `Q2L_UI_*` environment gate resolved once at boot
   (`resolveUiHarness` in `src/main/lib/ui-harness.ts`); a module reads its fixture overrides
   through it, never through `process.env` — see
