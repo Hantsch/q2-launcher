@@ -1,5 +1,6 @@
 // The renderer's fake engine publishes its counters on `globalThis.__q2lFakeEngine`; a flow reads
 // a copy, so a later frame cannot change a value the flow already compared.
+import { pollUntil } from './flow-common.mjs'
 
 /** A snapshot of the fake engine's counters (`FakeEngineCounters` in `fake-engine.ts`). */
 export const fakeEngineCounters = (page) => page.evaluate(() => ({ ...globalThis.__q2lFakeEngine }))
@@ -62,3 +63,15 @@ export const setFakeFailOn = (page, mode, message) =>
     },
     { mode, message: message ?? null },
   )
+
+/**
+ * Waits for the integrated player's AudioContext (`globalThis.__q2lAudio`, published only under the
+ * fake engine) to be `expected`: `running`, `suspended` or `closed`. A failure names the state it read.
+ */
+export const waitForAudioState = (page, expected) => {
+  const read = () => page.evaluate(() => globalThis.__q2lAudio?.state)
+  return pollUntil(
+    async () => (await read()) === expected,
+    async () => `the audio output to be ${expected} (it is ${await read()})`,
+  )
+}

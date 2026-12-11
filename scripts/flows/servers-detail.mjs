@@ -4,8 +4,8 @@
 // fields - against real loopback responders, plus that a malformed field (a bad `protocol`, an
 // absent `gamename`/`maxclients`) degrades to a dash instead of breaking the pane.
 //
-// D4 (players) extends this same flow with a players-section phase - this file only covers the
-// header, per this deliverable's own scope.
+// The players section's q2stats ratings (story 367) are proved against a loopback stub of the
+// `rank_player` API (`scripts/lib/q2stats-stub.mjs`), never the real site.
 //
 // ## Wire protocol - mirrored, not imported
 //
@@ -22,10 +22,11 @@
 // - A: a normal, fully-populated server - `hostname`, `mapname q2dm1`, `gamename baseq2`,
 //   `maxclients 16`, `protocol 35` (r1q2), `deathmatch 1`, `needpass 1` (odd -> password on, per
 //   `scan-service.ts`'s `readServerInfoFields` bit-0 rule), three players (scores 12/0/5, one with
-//   `ping 0` - proves a zero ping is shown, not mistaken for "unknown").
+//   `ping 0` - proves a zero ping is shown, not mistaken for "unknown"; that ping-0 player is a
+//   likely bot, so the roster has two real players and its ratings are the 1v1 ones).
 // - B: the same info/status shape as A but zero players - not directly asserted on by name in this
 //   D's phases, but keeps the round realistic (an all-full-house fixture would be suspicious) and is
-//   free groundwork for D4's players-section flow.
+//   what the players section's empty state is shown against.
 // - C: the malformed one - no `gamename` key at all, `maxclients x` (non-numeric) and `protocol abc`
 //   (non-numeric), two players. Proves mod/maxclients/engine/protocol all degrade to `—` rather than
 //   throwing or showing garbage, while name/map/address (which don't depend on those keys) still
@@ -39,11 +40,15 @@
 // `nav-servers` (TitleBar.tsx), `servers-refresh` (ServersView.tsx), `servers-row-<address>` (click
 // to select/open detail), `servers-detail` (the pane itself), `servers-detail-field-<key>`
 // (ServerDetailHeader.tsx, story 122 D3), `servers-detail-empty`, `servers-list-column`,
-// `servers-detail-close` (asserted absent, story 256).
+// `servers-detail-close` (asserted absent, story 256), `servers-detail-players-rating-header`,
+// `servers-detail-player-link`, `servers-detail-player-rating`, `servers-detail-ratings-unavailable`.
 import { SERVERS_DISABLED_SOURCES, writePopulatedFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
 import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
+import { pollUntil } from '../lib/flow-common.mjs'
+import { readRecordedList } from '../lib/harness.mjs'
+import { Q2STATS_BASE_ENV, startQ2statsStub } from '../lib/q2stats-stub.mjs'
 
 export const variant = 'servers-detail'
 
@@ -57,10 +62,14 @@ const bindResponder = makeResponderBinder((infoLine, playerLines) => ({ infoLine
 
 const FIXED_ADDED_AT = '2026-01-01T00:00:00.000Z'
 
+/** Alpha2 is deliberately absent: an unranked name. */
+const Q2STATS_ELOS = { Alpha1: 1623.4, Alpha3: 1488.6 }
+
 let serverA = null
 let serverB = null
 let serverC = null
 let responders = []
+let q2stats = null
 
 export async function setup() {
   serverA = await bindResponder(
@@ -79,6 +88,7 @@ export async function setup() {
     ['3 10 "Charlie1"', '1 20 "Charlie2"'],
   )
   responders = [serverA, serverB, serverC]
+  q2stats = await startQ2statsStub(Q2STATS_ELOS)
 
   writePopulatedFixture({
     variant,
@@ -106,11 +116,37 @@ export async function setup() {
     },
   })
 
-  return {}
+  return { env: { [Q2STATS_BASE_ENV]: q2stats.baseUrl } }
 }
 
 export async function teardown() {
   await Promise.all(responders.map((responder) => closeResponder(responder)))
+  await q2stats?.close()
+}
+
+/** Waits until every named player's rating cell reads the expected text (`{ name: text }`). */
+async function waitForRatings(page, expectedByName) {
+  const read = () =>
+    page
+      .getByTestId('servers-detail-player-row')
+      .evaluateAll((rows) =>
+        Object.fromEntries(
+          rows.map((row) => [
+            row.querySelector('[data-testid="servers-detail-player-link"]')?.textContent?.trim() ??
+              '',
+            row
+              .querySelector('[data-testid="servers-detail-player-rating"]')
+              ?.textContent?.trim() ?? '',
+          ]),
+        ),
+      )
+  await pollUntil(
+    async () =>
+      JSON.stringify(Object.entries(await read()).sort()) ===
+      JSON.stringify(Object.entries(expectedByName).sort()),
+    async () =>
+      `rating cells ${JSON.stringify(expectedByName)}, saw ${JSON.stringify(await read())}`,
+  )
 }
 
 async function fieldText(page, key) {
@@ -209,6 +245,63 @@ export default async function serversDetail({ page, step, shot }) {
   )
   await shot('detail-server-a-players-sorted-by-ping')
 
+  step('server A shows the 1v1 rating column: rounded elo for a ranked player, a dash for the rest')
+  const ratingHeader = page.getByTestId('servers-detail-players-rating-header')
+  await ratingHeader.waitFor({ timeout: TIMEOUT_MS })
+  const ratingHeaderText = (await ratingHeader.textContent())?.trim()
+  if (ratingHeaderText !== '1v1') {
+    throw new Error(
+      `expected the rating column header "1v1", got ${JSON.stringify(ratingHeaderText)}`,
+    )
+  }
+  await waitForRatings(page, { Alpha1: '1623', Alpha2: '—', Alpha3: '1489' })
+  const unavailableOnA = await page.getByTestId('servers-detail-ratings-unavailable').count()
+  if (unavailableOnA !== 0) throw new Error('server A must not say "Ratings unavailable"')
+  const askedKinds = [...new Set(q2stats.requests.map((q) => new URLSearchParams(q).get('type')))]
+  if (askedKinds.join(',') !== '1v1') {
+    throw new Error(`expected q2stats to be asked for 1v1 only, got ${JSON.stringify(askedKinds)}`)
+  }
+  const askedNames = q2stats.requests.map((q) => new URLSearchParams(q).get('rank_player')).sort()
+  if (askedNames.join(',') !== 'Alpha1,Alpha2,Alpha3') {
+    throw new Error(`expected one lookup per roster name, got ${JSON.stringify(askedNames)}`)
+  }
+  await page.getByTestId('servers-detail-players').scrollIntoViewIfNeeded({ timeout: TIMEOUT_MS })
+  await shot('detail-server-a-ratings')
+
+  step("a player's name opens their q2stats page through the external path")
+  const playerUrl = `https://q2stats.com/player.html?name=${encodeURIComponent('Alpha1')}`
+  await page
+    .getByTestId('servers-detail-player-link')
+    .filter({ hasText: 'Alpha1' })
+    .click({ timeout: TIMEOUT_MS })
+  await pollUntil(
+    () => readRecordedList(variant, 'ui-harness-external.json').includes(playerUrl),
+    `${playerUrl} never reached app:openExternal`,
+  )
+
+  step('with q2stats unreachable, server C still lists its players and says Ratings unavailable')
+  await q2stats.close()
+  await page.getByTestId(`servers-row-${serverC.address}`).click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId('servers-detail-ratings-unavailable')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const unavailableText = (
+    await page.getByTestId('servers-detail-ratings-unavailable').textContent()
+  )?.trim()
+  if (unavailableText !== 'Ratings unavailable') {
+    throw new Error(`expected "Ratings unavailable", got ${JSON.stringify(unavailableText)}`)
+  }
+  const rosterC = await page
+    .getByTestId('servers-detail-player-row')
+    .evaluateAll((rows) => rows.map((row) => row.textContent ?? ''))
+  if (rosterC.length !== 2 || !rosterC[0].includes('Charlie') || !rosterC[1].includes('Charlie')) {
+    throw new Error(
+      `expected server C's two players to stay listed, got ${JSON.stringify(rosterC)}`,
+    )
+  }
+  await page.getByTestId('servers-detail-players').scrollIntoViewIfNeeded({ timeout: TIMEOUT_MS })
+  await shot('detail-server-c-ratings-unavailable')
+
   step('clicking server C shows dashes for the malformed fields, real values for the rest')
   await page.getByTestId(`servers-row-${serverC.address}`).click({ timeout: TIMEOUT_MS })
   await page.waitForFunction(
@@ -286,6 +379,8 @@ export default async function serversDetail({ page, step, shot }) {
       '"R1Q2"/protocol 35/gamemode "Deathmatch"/occupancy "3/16"/password marker/a real ping for a ' +
       'well-formed server, and a dash for engine/protocol/mod (while name/map/address still render) ' +
       'for a malformed one - and the pane is there from the start, keeps a re-clicked selection, ' +
-      'has no close button and leaves the list width unchanged.',
+      'has no close button and leaves the list width unchanged. The players table adds a q2stats ' +
+      'rating column - "1v1", rounded elo or a dash, asked of the stub as 1v1 - with the name as an ' +
+      'external link and a "Ratings unavailable" note, roster intact, when q2stats cannot be reached.',
   )
 }

@@ -157,7 +157,8 @@
       "autoScanOnOpen": true,
       "doubleClickJoins": true,
       "autoRefreshEnabled": false,
-      "autoRefreshIntervalMs": 60000
+      "autoRefreshIntervalMs": 60000,
+      "ratingsLookup": true
     },
     "watchlist": [],
     "quickFilters": []

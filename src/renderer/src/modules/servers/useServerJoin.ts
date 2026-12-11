@@ -24,6 +24,12 @@ export interface ServerJoin {
   doubleClickJoins: boolean
   /** Joins the server at `address` if it is known and joinable; the one guard for every row join. */
   joinAddress: (address: string) => void
+  /**
+   * Joins a typed, already normalized address. A scanned row for it is used whatever the list
+   * filter shows, so its password prompt is never skipped; an unknown address joins as a bare row.
+   */
+  joinTyped: (normalized: string) => void
+  hasInstallation: boolean
 }
 
 /**
@@ -34,6 +40,7 @@ export interface ServerJoin {
 export function useServerJoin(
   resolveServer: (address: string) => ServerListRow | undefined,
   targetAddress: string | null,
+  entries: readonly ServerListRow[],
 ): ServerJoin {
   // `start` is read through a ref: the flow's closure changes every render, and a new contribution
   // identity would republish every time.
@@ -77,5 +84,17 @@ export function useServerJoin(
       const row = resolveServer(address)
       if (row) joinIfAllowed(row)
     },
+    joinTyped: (normalized) => {
+      joinIfAllowed(
+        entries.find((entry) => entry.address === normalized) ?? {
+          address: normalized,
+          favourite: false,
+          origins: [],
+          status: 'pending',
+          lastSeenAt: null,
+        },
+      )
+    },
+    hasInstallation,
   }
 }

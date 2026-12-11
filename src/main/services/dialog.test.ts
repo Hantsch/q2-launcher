@@ -67,13 +67,23 @@ describe('pickFolder', () => {
     expect(dialogMock.showOpenDialog).not.toHaveBeenCalled()
   })
 
-  it('pickFolder opens a directory dialog and is null on cancel outside the harness', async () => {
+  it('pickFolder opens a directory dialog without a start folder by default and is null on cancel outside the harness', async () => {
     dialogMock.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
 
     await expect(service(false).pickFolder()).resolves.toBeNull()
 
     const [, options] = dialogMock.showOpenDialog.mock.calls[0]
     expect(options.properties).toContain('openDirectory')
+    expect(options).not.toHaveProperty('defaultPath')
+  })
+
+  it('pickFolder opens the dialog in the folder it is given', async () => {
+    dialogMock.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
+
+    await service(false).pickFolder({ defaultPath: FIXTURE_FOLDER })
+
+    const [, options] = dialogMock.showOpenDialog.mock.calls[0]
+    expect(options.defaultPath).toBe(FIXTURE_FOLDER)
   })
 })
 

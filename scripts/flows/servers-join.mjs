@@ -50,7 +50,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SERVERS_DISABLED_SOURCES, writeJoinFixture } from '../lib/fixture.mjs'
 import { makeResponderBinder, closeResponder } from '../lib/servers-stub.mjs'
-import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
+import {
+  armPhaseListener,
+  readFinishedAt,
+  waitForFinishedAtChange,
+  waitForPhase,
+} from '../lib/servers-flow.mjs'
 import { invoke, readLog } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -149,29 +154,8 @@ async function readHistory(page) {
   return result.value
 }
 
-/** Arms a fresh `launch:state` phase collector, replacing whatever was armed before - each of the
- * flow's three joins calls this so a later join's phases can never be confused with an earlier
- * one's (mirrors `steam-handoff.mjs`'s own single-arm pattern, just re-armed per join here). */
-async function armPhaseListener(page) {
-  await page.evaluate(() => {
-    window.__q2lPhases = []
-    if (!window.__q2lListenerArmed) {
-      window.__q2lListenerArmed = true
-      window.q2.on('launch:state', (state) => {
-        window.__q2lPhases.push(state.phase)
-      })
-    }
-  })
-}
-
 async function readPhases(page) {
   return page.evaluate(() => window.__q2lPhases ?? [])
-}
-
-async function waitForPhase(page, phase, timeout) {
-  await page.waitForFunction((expected) => (window.__q2lPhases ?? []).includes(expected), phase, {
-    timeout,
-  })
 }
 
 /** Polls `logPath` until its contents contain `substring`, or throws once `timeoutMs` elapses -

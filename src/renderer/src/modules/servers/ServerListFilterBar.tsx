@@ -8,6 +8,7 @@ import {
   MAX_PING_STEPS,
   type MaxPingMs,
   type ServerListFilter,
+  UNKNOWN_MOD,
 } from '@shared/servers/list-filter'
 import {
   applyCriteria,
@@ -140,6 +141,18 @@ export function ServerListFilterBar({
     })
   }, [rows, filter.location, t, locale])
 
+  // `options.mods` already ends with Unknown when a scanned row has no mod; a checked Unknown
+  // stays offered when none does, so it can be unchecked.
+  const modChoices = useMemo(() => {
+    const keepUnknown = filter.mod.includes(UNKNOWN_MOD) && !options.mods.includes(UNKNOWN_MOD)
+    return (keepUnknown ? [...options.mods, UNKNOWN_MOD] : options.mods).map(
+      (value): MultiSelectOption => ({
+        value,
+        label: value === UNKNOWN_MOD ? t('common.label.unknown') : value,
+      }),
+    )
+  }, [options.mods, filter.mod, t])
+
   const gamemodeOptions: SelectOption[] = [
     { value: '', label: t('common.label.any') },
     ...GAMEMODE_OPTIONS.map((gamemode) => ({
@@ -247,7 +260,7 @@ export function ServerListFilterBar({
         <Field label={t('common.label.mod')}>
           <MultiSelect
             label={t('common.label.mod')}
-            options={options.mods}
+            options={modChoices}
             value={filter.mod}
             onChange={(mod) => onChange({ ...filter, mod })}
             summaryCount={(count) => t('servers.filter.modsCount', { count })}

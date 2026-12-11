@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { initI18n } from '../../i18n'
-import { Input, Select, Slider, TextArea, type ControlSize } from './controls'
+import { Field, Input, Select, Slider, TextArea, type ControlSize } from './controls'
 
 beforeAll(async () => {
   await initI18n('en')
@@ -27,6 +27,20 @@ describe('TextArea', () => {
     expect(area.value).toBe('hello')
     fireEvent.change(area, { target: { value: 'changed' } })
     expect(area.value).toBe('changed')
+  })
+})
+
+describe('Field', () => {
+  it('a hidden label still names its control and is visually hidden', () => {
+    render(
+      <Field label="Join by address" hideLabel>
+        <Input size="sm" />
+      </Field>,
+    )
+
+    const input = screen.getByLabelText('Join by address')
+    expect(input.tagName).toBe('INPUT')
+    expect(screen.getByText('Join by address').className).toContain('sr-only')
   })
 })
 

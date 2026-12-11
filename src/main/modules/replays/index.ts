@@ -6,6 +6,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import {
+  REPLAYS_EVENTS,
   REPLAYS_HANDLERS,
   REPLAYS_HANDLER_SCHEMAS,
   type ReplaysContract,
@@ -525,9 +526,16 @@ export const replaysModule: MainModule = {
     )
 
     handle(REPLAYS_HANDLERS.sidecarRead, (payload) => sidecarStore.read(payload.demoId))
-    handle(REPLAYS_HANDLERS.sidecarWrite, (payload) =>
-      sidecarStore.write(payload.demoId, payload.fields, payload.confirmReplace),
-    )
+    handle(REPLAYS_HANDLERS.sidecarWrite, async (payload) => {
+      const outcome = await sidecarStore.write(
+        payload.demoId,
+        payload.fields,
+        payload.confirmReplace,
+      )
+      if (outcome.ok && outcome.value.status === 'saved')
+        emit(REPLAYS_EVENTS.sidecarChanged, { demoId: payload.demoId })
+      return outcome
+    })
 
     handle(REPLAYS_HANDLERS.demosReveal, async (payload) =>
       ok(await demoFileActions.reveal(payload.demoId)),
@@ -547,7 +555,13 @@ export const replaysModule: MainModule = {
         if (!located.ok) return located
         targetDir = located.value.absolutePath
       } else {
-        const picked = await app.dialog.pickFolder()
+        // The dialog starts in the active installation's root; a vanished root opens it as before.
+        const active = app.installations
+          .list()
+          .find((i) => i.id === app.state.settings().activeInstallationId)
+        const picked = await app.dialog.pickFolder(
+          active && (await isDirectory(active.rootPath)) ? { defaultPath: active.rootPath } : {},
+        )
         if (picked === null) return ok({ cancelled: true as const })
         // A picked folder is any directory; it may lie outside every root.
         if (!(await isDirectory(picked))) return fail('replays.bulk.error.notAFolder')

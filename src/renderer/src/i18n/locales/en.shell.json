@@ -241,6 +241,10 @@
           "autoRefreshEnabled": {
             "label": "Keep scanning automatically"
           },
+          "ratingsLookup": {
+            "label": "Show q2stats ratings",
+            "hint": "Sends player names to q2stats.com when you open a server's details."
+          },
           "autoRefreshInterval": {
             "label": "Auto-refresh interval"
           },
@@ -401,6 +405,16 @@
       "iconTooLarge": "That image is too large. Choose a file smaller than {{limit}} MB.",
       "iconUnreadable": "That file could not be read as an image. It may be damaged, or not really an image.",
       "iconStoreFailed": "The icon could not be saved. Check that the launcher can write to its own data folder."
+    },
+    "launchParams": {
+      "label": "Launch parameters",
+      "hint": "Added to every Play and Join of this installation.",
+      "steam": "Steam starts the game without these parameters.",
+      "error": {
+        "unbalancedQuote": "Unbalanced quote — close it or remove it.",
+        "tooMany": "At most {{max}} parameters.",
+        "tooLong": "A parameter is longer than {{max}} characters."
+      }
     },
     "toast": {
       "needsAttention_one": "{{count}} installation needs attention.",

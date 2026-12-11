@@ -19,6 +19,7 @@ import {
   setMode,
   waitForScanIdle,
 } from '../lib/servers-lan-flow.mjs'
+import { clearFilters, setMultiFilter } from '../lib/servers-flow.mjs'
 import {
   SERVERS_STUB_LAN_RESPONDER,
   SERVERS_STUB_LIST_PORT,
@@ -135,6 +136,24 @@ export default async function serversLanMode({ page, step, shot }) {
   assertRows(await rowAddresses(page), [LAN_ADDRESS], 'LAN list filtered by name')
   await shot('lan-filtered')
   await search.fill('')
+
+  step('the Unknown mod choice applies to the LAN list')
+  await setMode(page, 'online')
+  await waitForScanIdle(page)
+  await setMultiFilter(page, 'servers-filter-mod', ['Unknown'])
+  await assertRowsSoon(page, [SERVERS_MANUAL_SERVER_ADDRESS], 'Online under Unknown')
+  await setMode(page, 'lan')
+  await waitForScanIdle(page)
+  await page
+    .getByTestId('servers-filter-no-match')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  assertRows(await rowAddresses(page), [], 'LAN row hidden under Unknown')
+  await setMultiFilter(page, 'servers-filter-mod', ['Unknown', 'baseq2'])
+  await page
+    .getByTestId(`servers-row-${LAN_ADDRESS}`)
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  assertRows(await rowAddresses(page), [LAN_ADDRESS], 'LAN row under Unknown and baseq2')
+  await clearFilters(page)
 
   step('Refresh N shown re-queries the LAN row without emptying the list')
   await search.fill('LAN Server')

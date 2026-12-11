@@ -22,7 +22,9 @@
 // Story 172 D7: `vid_fullscreen` is a cvar (`$vid_fullscreen` echoes it, `q2l_session` / `q2l_armpos`
 // are plain cvars) and a bare `vid_fullscreen N` is appended to the command log. The file named by
 // `Q2L_UI_ENGINE_KEYS_FILE` is a key-press lever: when it appears each line is appended to the console
-// buffer (like a bind press - behind whatever is queued), then the file is deleted.
+// buffer (like a bind press - behind whatever is queued), then the file is deleted. A line starting with
+// `!` is inserted in front instead, so it runs even where the launcher's control loop starves a queued
+// press: the way a flow reaches a command the engine window itself ran (one `!` line per file).
 //
 // Story 184 D4: two latency levers, both off when unset. `Q2L_UI_ENGINE_COMMAND_DELAY_MS=N` runs every
 // launcher command (Windows: the guarded control-file sequence incl. its `ACK` echo; Linux: the stdin
@@ -579,7 +581,11 @@ function pressKeys() {
   } catch {
     return // mid-write: the next frame reads it
   }
-  for (const line of text.split('\n')) if (line.trim() !== '') addText(line.trim())
+  for (const line of text.split('\n')) {
+    const press = line.trim()
+    if (press.startsWith('!')) insertText(press.slice(1))
+    else if (press !== '') addText(press)
+  }
 }
 
 let last = Date.now()

@@ -62,6 +62,8 @@
  * / `ipv6-not-supported`), is there exactly one host and one port (`missing-port`,
  * `port-not-numeric`, `port-out-of-range`), and finally is the host itself well-formed
  * (`ipv4-octet-out-of-range` or `host-empty` / `host-too-long` / `host-label-invalid`).
+ *
+ * Input a person typed goes through `parseTypedServerAddress`, which defaults a missing port.
  */
 
 /** Why `parseServerAddress` rejected a candidate address. */
@@ -208,6 +210,21 @@ export function parseServerAddress(input: string): ServerAddressResult {
     kind: hostResult.kind,
     normalized: formatServerAddress(hostResult.host, port),
   }
+}
+
+/** The port a Quake II server listens on unless its address says otherwise. */
+export const QUAKE2_DEFAULT_PORT = 27910
+
+/**
+ * `parseServerAddress` for input a person typed: a bare host (no `:` and no bracket) gets
+ * `QUAKE2_DEFAULT_PORT`. Kept separate because stored and foreign addresses (a master's reply, the
+ * address book, a pasted `+connect` string) must keep rejecting a missing port — only typed input
+ * defaults. Everything else, including an empty port (`host:`), goes through unchanged.
+ */
+export function parseTypedServerAddress(input: string): ServerAddressResult {
+  const trimmed = input.trim()
+  if (trimmed.length === 0 || /[:[\]]/.test(trimmed)) return parseServerAddress(input)
+  return parseServerAddress(`${trimmed}:${QUAKE2_DEFAULT_PORT}`)
 }
 
 /** Builds the canonical `host:port` form — lowercase host, decimal port. Never fills in a default

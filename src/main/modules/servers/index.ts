@@ -19,6 +19,7 @@ import {
   type QuickFilterMutationResult,
 } from './quick-filter-entries'
 import { createCountryLookup } from '../../lib/geoip/country-lookup'
+import { electronNetFetch } from '../../lib/net/fetcher'
 import { resolveResourcePath } from '../../lib/resource-path'
 import { uiHarnessGeoAddresses, uiHarnessLanTargets } from '../../lib/ui-harness'
 import type { MainModule } from '../types'
@@ -26,6 +27,7 @@ import { addFavourite, removeFavourite } from './favourites'
 import { readServerHistory, recordServerVisit } from './history-log'
 import { addSource, removeSource, reorderSources, updateSource } from './master-sources'
 import { discoverLanServers } from './lan-discovery'
+import { createQ2statsRatings, resolveQ2statsBase } from './q2stats-ratings'
 import { serversState } from './persisted'
 import { createScanCadence } from './scan-cadence'
 import { createScanService, type ScanService } from './scan-service'
@@ -170,6 +172,21 @@ export const serversModule: MainModule = {
     // normalized as a plain string - no destructuring needed.
     handle(SERVERS_HANDLERS.detailRead, async (address) =>
       ok(await scanService.readDetail(address)),
+    )
+
+    // The base is resolved once; `ratingsLookup` is read per call, so switching it off applies to
+    // the next roster without a restart.
+    const ratings = createQ2statsRatings({
+      fetchImpl: electronNetFetch,
+      now: () => Date.now(),
+      baseUrl: resolveQ2statsBase(app.harness),
+    })
+    handle(SERVERS_HANDLERS.ratingsRead, async ({ kind, names }) =>
+      ok(
+        servers.get().scan.ratingsLookup
+          ? await ratings.read(kind, names)
+          : { status: 'disabled' as const },
+      ),
     )
 
     /**

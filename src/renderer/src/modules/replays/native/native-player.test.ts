@@ -59,6 +59,7 @@ const display = (over: Partial<ReplaysPlaybackDisplay> = {}): ReplaysPlaybackDis
   cinemaAvailability: { available: true },
   stageNotice: null,
   controlsUnavailable: null,
+  demo: null,
   ...over,
 })
 

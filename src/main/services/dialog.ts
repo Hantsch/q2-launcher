@@ -84,11 +84,11 @@ export class DialogService {
   }
 
   /**
-   * Opens a native folder picker; `null` on cancel. Under the UI harness no dialog opens:
-   * `Q2L_UI_PICK_FOLDER` is a list, one entry per call with the last repeating, and an empty list
-   * is a cancel.
+   * Opens a native folder picker, starting in `defaultPath` when given; `null` on cancel. Under the
+   * UI harness no dialog opens: `Q2L_UI_PICK_FOLDER` is a list, one entry per call with the last
+   * repeating, and an empty list is a cancel.
    */
-  async pickFolder(): Promise<string | null> {
+  async pickFolder({ defaultPath }: { defaultPath?: string } = {}): Promise<string | null> {
     const stubbed = uiHarnessPickedFolders(resolveUiHarness(process.env))
     if (stubbed !== undefined) {
       if (stubbed.length === 0) return null
@@ -98,7 +98,10 @@ export class DialogService {
     }
 
     const window = this.getMainWindow()
-    const options: Electron.OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'] }
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory'],
+      ...(defaultPath ? { defaultPath } : {}),
+    }
     const result = window
       ? await dialog.showOpenDialog(window, options)
       : await dialog.showOpenDialog(options)

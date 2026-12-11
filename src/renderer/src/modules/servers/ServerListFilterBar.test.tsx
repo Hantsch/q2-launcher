@@ -2,7 +2,11 @@
 import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { EMPTY_SERVER_LIST_FILTER, type ServerListFilter } from '@shared/servers/list-filter'
+import {
+  EMPTY_SERVER_LIST_FILTER,
+  UNKNOWN_MOD,
+  type ServerListFilter,
+} from '@shared/servers/list-filter'
 import { quickFilterCriteriaSchema, type ServerListEntry } from '@shared/modules/servers'
 import type { QuickFilter } from '@shared/servers/quick-filters'
 import { initI18n } from '../../i18n'
@@ -24,12 +28,13 @@ function renderBar(
   shown = 2,
   total = 2,
   rows: readonly ServerListEntry[] = [],
+  mods: string[] = ['baseq2', 'ctf'],
 ) {
   render(
     createElement(ServerListFilterBar, {
       filter,
       onChange,
-      options: { mods: ['baseq2', 'ctf'], maps: ['q2dm1', 'q2dm2'] },
+      options: { mods, maps: ['q2dm1', 'q2dm2'] },
       rows,
       shown,
       total,
@@ -61,6 +66,28 @@ describe('ServerListFilterBar - each control writes its own field', () => {
 
     fireEvent.click(options[0])
     expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_SERVER_LIST_FILTER, mod: [] })
+  })
+
+  it('the mod filter offers Unknown last and checking it writes the unknown token', () => {
+    const onChange = vi.fn()
+    renderBar(EMPTY_SERVER_LIST_FILTER, onChange, 2, 2, [], ['baseq2', 'ctf', UNKNOWN_MOD])
+
+    fireEvent.click(screen.getByTestId('servers-filter-mod'))
+    const options = screen.getAllByTestId('servers-filter-mod-option')
+    expect(options.map((o) => o.textContent)).toEqual(['baseq2', 'ctf', 'Unknown'])
+
+    fireEvent.click(options[2])
+    expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_SERVER_LIST_FILTER, mod: [UNKNOWN_MOD] })
+  })
+
+  it('a checked Unknown stays offered when no scanned server lacks a mod', () => {
+    renderBar({ ...EMPTY_SERVER_LIST_FILTER, mod: [UNKNOWN_MOD] }, vi.fn())
+
+    expect(screen.getByTestId('servers-filter-mod').textContent).toBe('Unknown')
+    fireEvent.click(screen.getByTestId('servers-filter-mod'))
+    const options = screen.getAllByTestId('servers-filter-mod-option')
+    expect(options.map((o) => o.textContent)).toEqual(['baseq2', 'ctf', 'Unknown'])
+    expect(options[2].getAttribute('aria-selected')).toBe('true')
   })
 
   it('gamemode select writes the selected gamemode', () => {

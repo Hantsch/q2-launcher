@@ -56,7 +56,12 @@ import {
   buildInfoReplyBytes,
   buildStatusReplyBytes,
 } from '../lib/servers-stub.mjs'
-import { readFinishedAt, waitForFinishedAtChange } from '../lib/servers-flow.mjs'
+import {
+  armPhaseListener,
+  readFinishedAt,
+  waitForFinishedAtChange,
+  waitForPhase,
+} from '../lib/servers-flow.mjs'
 import { invoke } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -281,24 +286,6 @@ async function waitForRowState(page, id, state, timeout) {
     { testId: `servers-watchlist-row-${id}`, expected: state },
     { timeout },
   )
-}
-
-async function armPhaseListener(page) {
-  await page.evaluate(() => {
-    window.__q2lPhases = []
-    if (!window.__q2lListenerArmed) {
-      window.__q2lListenerArmed = true
-      window.q2.on('launch:state', (state) => {
-        window.__q2lPhases.push(state.phase)
-      })
-    }
-  })
-}
-
-async function waitForPhase(page, phase, timeout) {
-  await page.waitForFunction((expected) => (window.__q2lPhases ?? []).includes(expected), phase, {
-    timeout,
-  })
 }
 
 async function waitForLogContains(logPath, substring, timeoutMs) {

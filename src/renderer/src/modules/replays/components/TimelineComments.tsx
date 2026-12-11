@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { resolveCommentTime } from '@shared/replays/demo-comments'
 import { SIDECAR_LIMITS, type SidecarComment } from '@shared/replays/sidecar'
 import { formatPlaybackPosition } from '@shared/replays/timeline'
 import { Button, IconButton } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/controls'
 import { cn } from '../../../lib/cn'
 import { useDemoEditorStore, type RowPatcher } from '../demo-editor-store'
-import { commentFailureKey, commentKeys } from './DemoCommentsList'
+import { commentFailureKey, commentKeys } from './CommentsList'
 
 export interface CommentMarksProps {
   comments: readonly SidecarComment[]
@@ -96,30 +97,41 @@ export interface CommentFieldProps {
   demoId: string
   /** The position the comment is pinned to - taken at the Add click, not when the pause lands. */
   atMs: number
+  /** The demo's length when known; a typed time past it is refused. */
+  durationMs: number | null
   onRowPatched: RowPatcher
   onClose: () => void
 }
 
 /**
  * The one-line field that adds a comment at `atMs`; it lives inside the strip, below the seek bar,
- * and keeps its row with the error inline so the strip's fixed height in stage mode holds. (story 241)
+ * and keeps its row with the error inline so the strip's fixed height in stage mode holds. The time
+ * is editable but never seeks the demo, and an untouched one saves the exact pinned `atMs`. (story 241)
  */
-export function CommentField({ demoId, atMs, onRowPatched, onClose }: CommentFieldProps) {
+export function CommentField({
+  demoId,
+  atMs,
+  durationMs,
+  onRowPatched,
+  onClose,
+}: CommentFieldProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
+  const [timeDraft, setTimeDraft] = useState(() => formatPlaybackPosition(atMs))
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const saving = useRef(false)
-  const time = formatPlaybackPosition(atMs)
 
   const save = async (): Promise<void> => {
     if (saving.current) return
     const text = draft.trim()
     if (text === '') return setErrorKey('replays.comments.error.empty')
+    const resolved = resolveCommentTime(timeDraft, atMs, durationMs)
+    if (!resolved.ok) return setErrorKey(resolved.key)
     saving.current = true
     try {
       const result = await useDemoEditorStore
         .getState()
-        .commentEdit(demoId, { kind: 'add', atMs, text }, onRowPatched)
+        .commentEdit(demoId, { kind: 'add', atMs: resolved.atMs, text }, onRowPatched)
       if (result.status === 'saved') onClose()
       else setErrorKey(commentFailureKey(result))
     } finally {
@@ -127,16 +139,37 @@ export function CommentField({ demoId, atMs, onRowPatched, onClose }: CommentFie
     }
   }
 
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onClose()
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      void save()
+    }
+  }
+
   return (
     <div className="flex items-center gap-2" data-testid="replays-timeline-comment-form">
-      <label className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="shrink-0 text-sm text-ink-muted tabular-nums">
-          {t('replays.comments.fieldLabel', { time })}
-        </span>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Input
+          value={timeDraft}
+          aria-label={t('replays.comments.timeLabel')}
+          aria-invalid={errorKey !== null}
+          size="sm"
+          className="w-16! shrink-0 tabular-nums"
+          data-testid="replays-timeline-comment-time"
+          onChange={(event) => {
+            setTimeDraft(event.target.value)
+            setErrorKey(null)
+          }}
+          onKeyDown={onKeyDown}
+        />
         <Input
           autoFocus
           value={draft}
           maxLength={SIDECAR_LIMITS.comment}
+          aria-label={t('replays.comments.textLabel')}
           aria-invalid={errorKey !== null}
           size="sm"
           className="min-w-0 flex-1"
@@ -145,17 +178,9 @@ export function CommentField({ demoId, atMs, onRowPatched, onClose }: CommentFie
             setDraft(event.target.value)
             setErrorKey(null)
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault()
-              onClose()
-            } else if (event.key === 'Enter') {
-              event.preventDefault()
-              void save()
-            }
-          }}
+          onKeyDown={onKeyDown}
         />
-      </label>
+      </div>
       {errorKey !== null && (
         <span
           role="alert"

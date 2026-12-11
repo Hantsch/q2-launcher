@@ -32,6 +32,18 @@ export const EXPORT_FFMPEG_CASE = 'export-ffmpeg'
 export const MVD2_CASE = 'mvd2'
 export const MVD2_DEMO = 'two-players'
 
+// The .dm2 demos the lane plays: every one in the folder except those the repro-only manifest lists.
+// A manifest entry with no demo behind it throws, so a renamed or deleted demo cannot leave a stale
+// exclusion; an unlisted demo the shareware data cannot play stays in and fails the run.
+export function playableDemos(files, reproOnly) {
+  const stale = Object.keys(reproOnly).filter((name) => !files.includes(name))
+  if (stale.length > 0) throw new Error(`repro-only.json lists ${stale.join(', ')}: no such demo`)
+  return files
+    .filter((name) => name.endsWith('.dm2') && !(name in reproOnly))
+    .map((name) => name.slice(0, -'.dm2'.length))
+    .sort()
+}
+
 // The cases that draw no golden frames; --update and --break-frame make no sense for them.
 export const SOUND_CASES = [
   AUDIO_CAPTURE_CASE,

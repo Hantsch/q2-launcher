@@ -12,6 +12,28 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Added
+
+- Server details show players' q2stats ratings; click a name for their stats.
+- Servers: the Mod filter offers Unknown for servers whose mod the launcher cannot tell.
+- Library: set launch parameters per installation, added to every Play and Join.
+- Join a server by typing its address on the Servers tab.
+- A comment's time can be typed when adding it and corrected when editing it.
+- Comments in cinema mode: see the marks, add one, edit or delete them in a popup.
+- Demo playback: switch the MVD2 player with [ / ] or the buttons by the picker.
+
+### Changed
+
+- Demo playback: Stop sits next to play/pause and is red.
+- Moving demos: “Choose folder…” starts in the active installation's folder.
+
+### Fixed
+
+- Demo timeline: play/pause shows Play when paused or finished, Pause while playing.
+- A paused demo is silent: the last sound no longer loops.
+- Adding a comment to a paused demo no longer resumes it.
+- Integrated playback finds maps in baseq2 and any pack, and names a missing map.
+
 ## 0.10.0 — 2026-12-10
 
 ### Added

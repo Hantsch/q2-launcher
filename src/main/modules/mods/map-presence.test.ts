@@ -2,25 +2,12 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { pakWith } from '../../../test-support/pak'
 import { installTempDir } from '../../../test-support/temp-dir'
 import type { ZipDeps } from '../../lib/zip-entries'
 import { resolveExtractorPath } from '../../lib/archive/7za-path'
 import { mapPresence } from './map-presence'
 import { mapPresenceInputSchema } from '@shared/modules/mods'
-
-/** Header + directory only (file data is never read, so entries may all point at offset 12). */
-function pakWith(names: string[]): Buffer {
-  const header = Buffer.alloc(12)
-  const directory = Buffer.alloc(names.length * 64)
-  names.forEach((name, i) => {
-    directory.write(name, i * 64, 56, 'latin1')
-    directory.writeInt32LE(12, i * 64 + 56)
-  })
-  header.write('PACK', 0, 'latin1')
-  header.writeInt32LE(12, 4)
-  header.writeInt32LE(directory.length, 8)
-  return Buffer.concat([header, directory])
-}
 
 const realBinary = resolveExtractorPath({ isPackaged: false })
 

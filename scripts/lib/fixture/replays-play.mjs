@@ -367,12 +367,13 @@ export function replaysIntegratedEngineDir() {
   return join(UI_VERIFY_ROOT, 'fixture', 'replays-integrated-engine')
 }
 
-/** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine. */
-export function writeReplaysIntegratedFixture() {
+/** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine.
+ * `variant` names the user-data directory the state is written to. */
+export function writeReplaysIntegratedFixture(variant = REPLAYS_INTEGRATED_VARIANT) {
   const engineDir = replaysIntegratedEngineDir()
   rmDirBestEffort(engineDir)
   writeFakeEngine(engineDir)
-  const fixture = writeReplaysPlayFixture(REPLAYS_INTEGRATED_VARIANT, {
+  const fixture = writeReplaysPlayFixture(variant, {
     engineLifetimeMs: REPLAYS_TIMELINE_ENGINE_LIFETIME_MS,
   })
   const statePath = join(fixture.userDataDir, STATE_FILE)
@@ -380,6 +381,49 @@ export function writeReplaysIntegratedFixture() {
   state.replays = { ...state.replays, playbackMode: 'integrated' }
   writeJson(statePath, state)
   return { ...fixture, engineDir, env: { Q2L_UI_ENGINE_DIR: engineDir } }
+}
+
+/** Writes a PAK of `entries` (name -> Buffer): the 12-byte header (`PACK`, directory offset and
+ * length, little-endian int32), the entry data, then the directory of 64-byte entries (56-byte
+ * NUL-padded name, offset, length). */
+function writeMinimalPak(path, entries) {
+  const names = Object.keys(entries)
+  const data = Buffer.concat(names.map((name) => entries[name]))
+  const directory = Buffer.alloc(names.length * 64)
+  let offset = 12
+  names.forEach((name, i) => {
+    directory.write(name, i * 64, 56, 'latin1')
+    directory.writeInt32LE(offset, i * 64 + 56)
+    directory.writeInt32LE(entries[name].length, i * 64 + 60)
+    offset += entries[name].length
+  })
+  const header = Buffer.alloc(12)
+  header.write('PACK', 0, 'latin1')
+  header.writeInt32LE(12 + data.length, 4)
+  header.writeInt32LE(directory.length, 8)
+  writeFileSync(path, Buffer.concat([header, data, directory]))
+}
+
+export const REPLAYS_INTEGRATED_R1Q2_VARIANT = 'replays-integrated-r1q2'
+
+/** The integrated fixture on its R1Q2 installation, made the active one: a readable `pak0.pak`
+ * without the map of `baseq2/demos/play-tdm.dm2` (`q2rdm2`) and no `opentdm` folder, so the demo
+ * has to ask about the missing mod and finds its map nowhere until a loose one is dropped in. */
+export function writeReplaysIntegratedR1q2Fixture() {
+  const fixture = writeReplaysIntegratedFixture(REPLAYS_INTEGRATED_R1Q2_VARIANT)
+  const statePath = join(fixture.userDataDir, STATE_FILE)
+  const state = JSON.parse(readFileSync(statePath, 'utf8'))
+  state.settings = { ...state.settings, activeInstallationId: REPLAYS_PLAY_R1Q2_ID }
+  writeJson(statePath, state)
+
+  const baseq2 = join(fixture.r1q2Root, 'baseq2')
+  writeMinimalPak(join(baseq2, 'pak0.pak'), { 'maps/demo1.bsp': Buffer.from('demo1') })
+  mkdirSync(join(baseq2, 'demos'), { recursive: true })
+  copyFileSync(
+    join(REPO_ROOT, 'docs', 'fixtures', 'demos', 'test.dm2'),
+    join(baseq2, 'demos', REPLAYS_PLAY_MISSING_MOD_DEMO),
+  )
+  return fixture
 }
 
 export const REPLAYS_INTEGRATED_GZ_DEMO = 'play-gz.dm2.gz'
@@ -478,15 +522,13 @@ export function writeReplaysPlayMvd2Fixture(
 
 // --- story 160 D3: the copy-in flows' fixture ----------------------------------------------------
 //
-// The `replays-play` install plus (a) a stand-in client that LINGERS ~3s instead of exiting at once
-// - the copy under `demos/_launcher/` only exists while the game runs, so the flow needs a window
-// to see it in: off Windows a shell script that sleeps 3s; on Windows a copy of `cmd.exe` named
-// `q2pro.exe` whose installation `launchArgs` are `/d /c ping -n 4 127.0.0.1 >nul & rem`, so the
-// launcher's own trailing `+set game ... +demo _launcher/<id>` args land inside the `rem` comment
-// (still recorded in main.log's `launching` line); (b) an extra demo folder inside the variant's own
-// userData dir holding `copy-a.dm2` and, when 7za is vendored, `copy-pack.zip` with one entry; and
-// (c) optionally a `_launcher/leftover.dm2` (sweep flow) or a plain FILE named `_launcher` (the
-// not-writable flow).
+// The `replays-play` install plus (a) its stub engine configured to LINGER ~3s instead of exiting
+// at once - the copy under `demos/_launcher/` only exists while the game runs, so the flow needs a
+// window to see it in; the stub's own `stub-engine.json` lifetime provides it, never the
+// installation's `launchArgs` (demo and playback launches do not carry them); (b) an extra demo
+// folder inside the variant's own userData dir holding `copy-a.dm2` and, when 7za is vendored,
+// `copy-pack.zip` with one entry; and (c) optionally a `_launcher/leftover.dm2` (sweep flow) or a
+// plain FILE named `_launcher` (the not-writable flow).
 export const REPLAYS_COPY_IN_INPLACE_DEMO = REPLAYS_PLAY_BASE_DEMO
 
 export const REPLAYS_COPY_IN_EXTRA_DEMO = 'copy-a.dm2'
@@ -496,6 +538,8 @@ export const REPLAYS_COPY_IN_ZIP = 'copy-pack.zip'
 export const REPLAYS_COPY_IN_ZIP_ENTRY = 'copy-entry.dm2'
 
 export const REPLAYS_COPY_IN_KEEP_DEMO = 'keep.dm2'
+
+const REPLAYS_COPY_IN_ENGINE_LIFETIME_MS = 3_000
 
 export function replaysCopyInExtraFolder(variant) {
   return join(variantUserDataDir(variant), 'copy-in-demos')
@@ -507,18 +551,10 @@ export function replaysCopyInDemosDir() {
 
 /** `mode`: 'plain' | 'leftover' (seed `_launcher/leftover.dm2` + `keep.dm2`) | 'blocked' (`_launcher` is a file). */
 export function writeReplaysCopyInFixture(variant, mode = 'plain') {
-  const result = writeReplaysPlayFixture(variant)
+  const result = writeReplaysPlayFixture(variant, {
+    engineLifetimeMs: REPLAYS_COPY_IN_ENGINE_LIFETIME_MS,
+  })
   const demosDir = replaysCopyInDemosDir()
-
-  if (process.platform === 'win32') {
-    copyFileSync(
-      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe'),
-      result.executablePath,
-    )
-  } else {
-    writeFileSync(result.executablePath, '#!/bin/sh\nsleep 3\nexit 0\n')
-    chmodSync(result.executablePath, 0o755)
-  }
 
   const folder = replaysCopyInExtraFolder(variant)
   rmDirBestEffort(folder)
@@ -547,19 +583,6 @@ export function writeReplaysCopyInFixture(variant, mode = 'plain') {
 
   const statePath = join(result.userDataDir, STATE_FILE)
   const state = JSON.parse(readFileSync(statePath, 'utf8'))
-  if (process.platform === 'win32') {
-    state.installations[0].launchArgs = [
-      '/d',
-      '/c',
-      'ping',
-      '-n',
-      '4',
-      '127.0.0.1',
-      '>nul',
-      '&',
-      'rem',
-    ]
-  }
   state.replays = {
     extraFolders: [{ id: `fixture-${variant}-folder`, path: folder, addedAt: FIXED_TIMESTAMP }],
   }

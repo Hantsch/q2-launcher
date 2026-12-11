@@ -16,6 +16,12 @@ import type { LocationToken, ServerLocation } from './location'
 export const MAX_PING_STEPS = [50, 100, 150, 200] as const
 export type MaxPingMs = (typeof MAX_PING_STEPS)[number]
 
+/**
+ * The `mod` filter token for "the launcher cannot tell the mod": a row matches it when its `mod` is
+ * `undefined` or `''` - the rows `orDash` shows as a dash, unreachable ones included.
+ */
+export const UNKNOWN_MOD = ''
+
 export interface ServerListFilter {
   search: string
   mod: string[]
@@ -101,6 +107,14 @@ function matchesText(value: string | undefined, filterValue: string): boolean {
   return equalsIgnoreCase(value, filterValue)
 }
 
+function matchesMod(mod: string | undefined, token: string): boolean {
+  return token === UNKNOWN_MOD ? isUnknownMod(mod) : matchesText(mod, token)
+}
+
+function isUnknownMod(mod: string | undefined): boolean {
+  return mod === undefined || mod === UNKNOWN_MOD
+}
+
 /**
  * Whether `row` satisfies every active criterion in `f` (search plus each select/toggle that is not
  * at its "not applied" value). An inactive field is skipped entirely rather than evaluated.
@@ -108,7 +122,7 @@ function matchesText(value: string | undefined, filterValue: string): boolean {
 export function matchesFilter(row: ServerListRow, f: ServerListFilter): boolean {
   if (!matchesSearch(row, f.search)) return false
 
-  if (f.mod.length > 0 && !f.mod.some((m) => matchesText(row.mod, m))) return false
+  if (f.mod.length > 0 && !f.mod.some((m) => matchesMod(row.mod, m))) return false
   if (f.map.length > 0 && !f.map.some((m) => matchesText(row.map, m))) return false
   if (f.location.length > 0 && !f.location.some((t) => matchesLocationToken(row.location, t))) {
     return false
@@ -146,7 +160,7 @@ export function filterServers<T extends ServerListEntry>(
 function distinctSorted(values: (string | undefined)[]): string[] {
   const seen = new Map<string, string>()
   for (const value of values) {
-    if (value === undefined) continue
+    if (value === undefined || value === '') continue
     const key = value.toLowerCase()
     if (!seen.has(key)) seen.set(key, value)
   }
@@ -154,15 +168,15 @@ function distinctSorted(values: (string | undefined)[]): string[] {
 }
 
 /** The distinct `mod`/`map` values across `rows`, deduped case-insensitively (first spelling
- * encountered wins) and sorted with `localeCompare`, for populating filter dropdowns. */
+ * encountered wins) and sorted with `localeCompare`, for populating filter dropdowns. `mods` ends
+ * with `UNKNOWN_MOD` when some row's mod is unknown. */
 export function filterOptions(rows: readonly ServerListEntry[]): {
   mods: string[]
   maps: string[]
 } {
-  return {
-    mods: distinctSorted(rows.map((r) => r.mod)),
-    maps: distinctSorted(rows.map((r) => r.map)),
-  }
+  const mods = distinctSorted(rows.map((r) => r.mod))
+  if (rows.some((r) => isUnknownMod(r.mod))) mods.push(UNKNOWN_MOD)
+  return { mods, maps: distinctSorted(rows.map((r) => r.map)) }
 }
 
 /**

@@ -1,6 +1,7 @@
-// Mod and map filters are sets on the real Servers surface: four loopback `dgram` responders
-// (A opentdm, B baseq2, C baseq2, D ctf), the closed control naming its selection, cross-field
-// narrowing, vanished values, quick-filter persistence and keyboard-only operation (story 248).
+// Mod and map filters are sets on the real Servers surface: five loopback `dgram` responders
+// (A opentdm, B baseq2, C baseq2, D ctf, E no mod), the closed control naming its selection,
+// cross-field narrowing, vanished values, quick-filter persistence and keyboard-only operation
+// (story 248), and the Unknown mod choice for the server that reports none (story 366).
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
 import { SERVERS_DISABLED_SOURCES, writePopulatedFixture } from '../lib/fixture.mjs'
@@ -44,12 +45,14 @@ const SEEDED_QUICK_FILTERS = [
   { id: 'seed-legacy', name: 'Legacy CTF', criteria: { ...NO_CRITERIA, mod: 'ctf' } },
   { id: 'seed-gone-mod', name: 'Gone mod', criteria: { ...NO_CRITERIA, mod: 'vanishedmod' } },
   { id: 'seed-gone-map', name: 'Gone map', criteria: { ...NO_CRITERIA, map: 'vanishedmap' } },
+  { id: 'seed-unknown-mod', name: 'Unknown mod', criteria: { ...NO_CRITERIA, mod: [''] } },
 ]
 
 let serverA = null
 let serverB = null
 let serverC = null
 let serverD = null
+let serverE = null
 let responders = []
 
 export async function setup() {
@@ -77,7 +80,13 @@ export async function setup() {
     maxclients: 8,
     extraInfoFlags: '\\ctf\\1',
   })
-  responders = [serverA, serverB, serverC, serverD]
+  serverE = await bindResponder('Fixture Server E', ['2 5 "Echo"'], {
+    mod: '',
+    map: 'q2dm8',
+    maxclients: 8,
+    extraInfoFlags: '\\deathmatch\\1',
+  })
+  responders = [serverA, serverB, serverC, serverD, serverE]
 
   writePopulatedFixture({
     variant,
@@ -117,6 +126,7 @@ const visibleLabels = makeVisibleLabels(() => [
   ['B', serverB],
   ['C', serverC],
   ['D', serverD],
+  ['E', serverE],
 ])
 
 function assertEq(actual, expected, label) {
@@ -143,6 +153,15 @@ async function clearFilters(page) {
   await page.getByTestId('servers-filter-clear').click({ timeout: TIMEOUT_MS })
 }
 
+async function saveQuickFilterNamed(page, name) {
+  await page.getByTestId('servers-quickfilter-save').click({ timeout: TIMEOUT_MS })
+  const nameInput = page.getByTestId('servers-quickfilter-name')
+  await nameInput.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await nameInput.fill(name)
+  await page.getByTestId('servers-quickfilter-dialog-save').click({ timeout: TIMEOUT_MS })
+  await chipNamed(page, name).waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+}
+
 /** AC1-AC4 for one field; `a`/`b` are two values with `both` the servers they list together. */
 async function fieldSteps(page, step, shot, spec) {
   const { prefix, testId, a, b, both, extraField, vanished } = spec
@@ -166,7 +185,7 @@ async function fieldSteps(page, step, shot, spec) {
   step(`${prefix}AC3: unchecking every ${prefix ? 'map' : 'mod'} shows Any and all servers`)
   await setMultiFilter(page, testId, [])
   assertEq(await triggerText(page, testId), 'Any', `${prefix}control reads Any`)
-  assertEq(await visibleLabels(page), ['A', 'B', 'C', 'D'], `${prefix}all servers`)
+  assertEq(await visibleLabels(page), ['A', 'B', 'C', 'D', 'E'], `${prefix}all servers`)
 
   step(
     `${prefix}AC4: a selected ${prefix ? 'map' : 'mod'} no server reports stays checked and named in the control`,
@@ -192,7 +211,7 @@ export default async function serversMultiFilter({ page, step, shot }) {
   await page
     .getByTestId(`servers-row-${serverA.address}`)
     .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
-  assertEq(await visibleLabels(page), ['A', 'B', 'C', 'D'], 'unfiltered')
+  assertEq(await visibleLabels(page), ['A', 'B', 'C', 'D', 'E'], 'unfiltered')
 
   await fieldSteps(page, step, shot, {
     prefix: '',
@@ -208,12 +227,7 @@ export default async function serversMultiFilter({ page, step, shot }) {
     'AC5: a two-mod quick filter persists as an array, and the legacy chip applies as a set of one',
   )
   await setMultiFilter(page, 'servers-filter-mod', ['opentdm', 'ctf'])
-  await page.getByTestId('servers-quickfilter-save').click({ timeout: TIMEOUT_MS })
-  const nameInput = page.getByTestId('servers-quickfilter-name')
-  await nameInput.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  await nameInput.fill('Two mods')
-  await page.getByTestId('servers-quickfilter-dialog-save').click({ timeout: TIMEOUT_MS })
-  await chipNamed(page, 'Two mods').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await saveQuickFilterNamed(page, 'Two mods')
   const stored = await waitForStateJson(
     variantUserDataDir(variant),
     (doc) => doc.servers?.quickFilters?.some((q) => q.name === 'Two mods'),
@@ -268,10 +282,60 @@ export default async function serversMultiFilter({ page, step, shot }) {
     vanished: { chip: 'Gone map', value: 'vanishedmap' },
   })
 
+  step('the mod filter offers Unknown last')
+  const modList = multiRoot(page, 'servers-filter-mod').getByRole('listbox')
+  await page.getByTestId('servers-filter-mod').click({ timeout: TIMEOUT_MS })
+  await modList.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const offered = (await page.getByTestId('servers-filter-mod-option').allTextContents()).map((x) =>
+    x.trim(),
+  )
+  await shot('mod-unknown-offered')
+  await page.keyboard.press('Escape')
+  await modList.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  assertEq(offered, ['baseq2', 'ctf', 'opentdm', 'Unknown'], 'mod options')
+
+  step('Unknown alone shows only the server without a mod')
+  await setMultiFilter(page, 'servers-filter-mod', ['Unknown'])
+  assertEq(await triggerText(page, 'servers-filter-mod'), 'Unknown', 'closed control names Unknown')
+  assertEq(await visibleLabels(page), ['E'], 'Unknown alone')
+
+  step('Unknown with ctf shows servers matching either')
+  await setMultiFilter(page, 'servers-filter-mod', ['Unknown', 'ctf'])
+  assertEq(await visibleLabels(page), ['D', 'E'], 'Unknown + ctf')
+
+  step('a quick filter saves Unknown and restores it')
+  await saveQuickFilterNamed(page, 'Unknown or CTF')
+  const savedUnknown = await waitForStateJson(
+    variantUserDataDir(variant),
+    (doc) => doc.servers?.quickFilters?.some((q) => q.name === 'Unknown or CTF'),
+    'Unknown or CTF in servers.quickFilters',
+  )
+  const unknownOrCtf = savedUnknown.servers.quickFilters.find((q) => q.name === 'Unknown or CTF')
+  assertEq(sorted(unknownOrCtf.criteria.mod), ['', 'ctf'], 'persisted Unknown criteria')
+  await clearFilters(page)
+  await chipNamed(page, 'Unknown or CTF').click({ timeout: TIMEOUT_MS })
+  assertEq(
+    sorted(await readMultiFilter(page, 'servers-filter-mod')),
+    ['Unknown', 'ctf'],
+    'saved chip checks Unknown and ctf',
+  )
+  assertEq(await visibleLabels(page), ['D', 'E'], 'saved chip rows')
+
+  step('a stored Unknown chip restores Unknown')
+  await clearFilters(page)
+  await chipNamed(page, 'Unknown mod').click({ timeout: TIMEOUT_MS })
+  assertEq(
+    await readMultiFilter(page, 'servers-filter-mod'),
+    ['Unknown'],
+    'stored chip checks Unknown',
+  )
+  assertEq(await visibleLabels(page), ['E'], 'stored chip rows')
+  await clearFilters(page)
+
   console.log(
     'servers-multi-filter: mod and map filters are sets - closed control names the selection (AC1), ' +
       'any-of narrowing across fields (AC2), unchecking all returns to Any (AC3), a vanished value stays ' +
       'checked (AC4), quick filters persist arrays and load legacy scalars (AC5), keyboard operation ' +
-      'announces the count (AC6).',
+      'announces the count (AC6), Unknown selects the server without a mod and survives a saved chip.',
   )
 }

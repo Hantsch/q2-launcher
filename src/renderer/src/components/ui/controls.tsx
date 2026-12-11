@@ -53,6 +53,8 @@ export function Field({
   hint,
   error,
   htmlFor,
+  hideLabel,
+  messageTestId,
   children,
   className,
 }: {
@@ -60,6 +62,10 @@ export function Field({
   hint?: string
   error?: string
   htmlFor?: string
+  /** Keeps the label for assistive tech only: for a one-line control in a toolbar or header. */
+  hideLabel?: boolean
+  /** Test id of whichever message (error, else hint) the field shows. */
+  messageTestId?: string
   children: ReactNode
   className?: string
 }) {
@@ -67,14 +73,20 @@ export function Field({
   const controlId = htmlFor ?? generatedId
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label className="stencil block" htmlFor={controlId}>
+      <label className={hideLabel ? 'sr-only' : 'stencil block'} htmlFor={controlId}>
         {label}
       </label>
       <FieldControlIdContext.Provider value={controlId}>{children}</FieldControlIdContext.Provider>
       {error ? (
-        <p className="text-xs text-danger">{error}</p>
+        <p className="text-xs text-danger" data-testid={messageTestId}>
+          {error}
+        </p>
       ) : (
-        hint && <p className="text-xs leading-relaxed text-ink-muted">{hint}</p>
+        hint && (
+          <p className="text-xs leading-relaxed text-ink-muted" data-testid={messageTestId}>
+            {hint}
+          </p>
+        )
       )}
     </div>
   )

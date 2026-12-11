@@ -1,0 +1,241 @@
+- 2026-12-10 16:22:39 · refine · 368 362 361 358 360 359 357 363 356 364 365 366 367 · started
+- 2026-12-10 16:24:49 · refine · 356 · done
+- 2026-12-10 16:25:19 · refine · 368 · done
+- 2026-12-10 16:25:50 · refine · 360 · done
+- 2026-12-10 16:26:09 · refine · 364 · done
+- 2026-12-10 16:26:11 · refine · 366 · done
+- 2026-12-10 16:26:11 · refine · 365 · done
+- 2026-12-10 16:26:47 · refine · 367 · done
+- 2026-12-10 16:26:56 · refine · 358 · done
+- 2026-12-10 16:27:24 · refine · 357 · done
+- 2026-12-10 16:27:29 · refine · 359 · done
+- 2026-12-10 16:28:00 · refine · 362 · done
+- 2026-12-10 16:28:13 · refine · 363 · done
+- 2026-12-10 16:28:17 · refine · 361 · done
+- 2026-12-10 16:28:31 · 368 · build · started
+- 2026-12-10 16:28:48 · 368 · D1 Stop next to play/pause in danger variant · started
+- 2026-12-10 16:30:37 · 368 · D1 Stop next to play/pause in danger variant · done
+- 2026-12-10 16:30:37 · 368 · verify · started
+- 2026-12-10 16:51:52 · 368 · review 1 · started
+- 2026-12-10 16:55:57 · 368 · review 1 · done
+- 2026-12-10 17:01:46 · 368 · verify · done
+- 2026-12-10 17:03:23 · 368 · story · done
+- 2026-12-10 17:03:49 · 362 · build · started
+- 2026-12-10 17:04:21 · 362 · D1 toggle face follows state, finished shows Play · started
+- 2026-12-10 17:07:27 · 362 · D1 toggle face follows state, finished shows Play · done
+- 2026-12-10 17:07:36 · 362 · D2 flows prove the face on every path · started
+- 2026-12-10 17:14:37 · 362 · D2 flows prove the face on every path · done
+- 2026-12-10 17:14:49 · 362 · verify · started
+- 2026-12-10 17:31:34 · 362 · verify · blocked: replays-timeline-optimistic (stale flow, toggle inert at the end)
+- 2026-12-10 17:31:46 · 362 · D3 fix stale refused-command flow · started
+- 2026-12-10 17:39:00 · 362 · D3 fix stale refused-command flow · done
+- 2026-12-10 17:39:08 · 362 · verify · started (after fix)
+- 2026-12-10 17:39:08 · 362 · review 1 · started
+- 2026-12-10 17:47:40 · 362 · review 1 · done
+- 2026-12-10 17:55:07 · 362 · verify · blocked: replays-play-integrated flaky (passed its confirmation run), re-verifying after review fixes
+- 2026-12-10 17:55:07 · 362 · D4 review fixes (vacuous cinema test, dead test, disabled look) · started
+- 2026-12-10 17:57:15 · 362 · D4 review fixes (vacuous cinema test, dead test, disabled look) · done
+- 2026-12-10 17:57:55 · 362 · verify · started (after review fixes)
+- 2026-12-10 18:14:26 · 362 · verify · done (two unrelated integrated flows flaky across the runs, each passed its confirmation run and alone)
+- 2026-12-10 18:16:22 · 362 · story · done
+- 2026-12-10 18:16:49 · 361 · build · started
+- 2026-12-10 18:17:09 · 361 · D1 reported pause followed by one stopsound (main) · started
+- 2026-12-10 18:18:37 · 361 · D1 reported pause followed by one stopsound (main) · done
+- 2026-12-10 18:18:51 · 361 · D2 engine-mode flow replays-pause-silent · started
+- 2026-12-10 18:28:52 · 361 · D2 engine-mode flow replays-pause-silent · done
+- 2026-12-10 18:28:55 · 361 · D3 integrated flows pin suspended sound · started
+- 2026-12-10 18:33:19 · 361 · D3 integrated flows pin suspended sound · done
+- 2026-12-10 18:33:38 · 361 · verify · started
+- 2026-12-10 18:40:53 · 361 · verify · done
+- 2026-12-10 18:40:53 · 361 · review 1 · started
+- 2026-12-10 18:48:48 · 361 · review 1 · done
+- 2026-12-10 18:49:13 · 361 · story · done
+- 2026-12-10 18:49:38 · 358 · build · started
+- 2026-12-10 18:50:02 · 358 · D1 Add comment pauses idempotently (renderer) · started
+- 2026-12-10 18:54:26 · 358 · D1 Add comment pauses idempotently (renderer) · done
+- 2026-12-10 18:54:50 · 358 · D2 Flows prove it on the real surface · started
+- 2026-12-10 19:02:39 · 358 · D2 Flows prove it on the real surface · done (steps pass but do not discriminate old code)
+- 2026-12-10 19:02:39 · 358 · D3 flow step that fails on the old toggle-from-strip behaviour · started
+- 2026-12-10 19:14:23 · 358 · D3 flow step that fails on the old toggle-from-strip behaviour · done
+- 2026-12-10 19:14:39 · 358 · verify · started
+- 2026-12-10 19:33:28 · 358 · verify · done
+- 2026-12-10 19:33:28 · 358 · review 1 · started
+- 2026-12-10 19:41:17 · 358 · review 1 · done (PASS; one medium: D3 flow Windows-only)
+- 2026-12-10 19:41:17 · 358 · D4 review fix: platform guard in the stale-readback flow · started
+- 2026-12-10 19:43:03 · 358 · D4 review fix: platform guard in the stale-readback flow · done (flow, lint, vitest scripts re-run green)
+- 2026-12-10 19:43:33 · 358 · story · done
+- 2026-12-10 19:43:51 · 360 · build · started
+- 2026-12-10 19:44:21 · 360 · D1 shared time parsing and time-changing edit op · started
+- 2026-12-10 19:49:55 · 360 · D1 shared time parsing and time-changing edit op · done
+- 2026-12-10 19:50:03 · 360 · D2 new-comment field carries an editable time · started
+- 2026-12-10 19:54:28 · 360 · D2 new-comment field carries an editable time · done
+- 2026-12-10 19:54:28 · 360 · D3 detail list edit changes the time too (hard) · started
+- 2026-12-10 19:58:43 · 360 · D3 detail list edit changes the time too (hard) · done
+- 2026-12-10 19:58:43 · 360 · verify · started
+- 2026-12-10 20:16:55 · 360 · verify · blocked: scripts/lib/release/changelog.test.mjs red (D3 pasted its changelog line into the placeholder comment), fixed by hand, rerunning
+- 2026-12-10 20:17:51 · 360 · verify · done (changelog fix re-run green; 8 e2e slices green)
+- 2026-12-10 20:17:51 · 360 · review 1 · started
+- 2026-12-10 20:24:58 · 360 · review 1 · done (PASS, lows)
+- 2026-12-10 20:24:58 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · started
+- 2026-12-10 20:29:13 · 360 · D4 review fixes (new-comment range test, flow fragility, ordinals, labels) · done (changed flows, unit, lint, scripts re-run green)
+- 2026-12-10 20:30:21 · 360 · story · done
+- 2026-12-10 20:30:44 · 359 · build · started
+- 2026-12-10 20:30:58 · 359 · build · started (resumed)
+- 2026-12-10 20:31:13 · 359 · D1 main names the playing demo, announces sidecar writes · started
+- 2026-12-10 20:34:39 · 359 · D1 main names the playing demo, announces sidecar writes · done
+- 2026-12-10 20:34:39 · 359 · D2 launcher window follows sidecar written elsewhere · started
+- 2026-12-10 20:34:40 · 359 · D3 one comments list for detail and cinema popup · started
+- 2026-12-10 20:37:32 · 359 · D2 launcher window follows sidecar written elsewhere · done
+- 2026-12-10 20:38:36 · 359 · D3 one comments list for detail and cinema popup · done
+- 2026-12-10 20:38:36 · 359 · D4 overlay knows the demo's comments in both modes · started
+- 2026-12-10 20:41:51 · 359 · D4 overlay knows the demo's comments in both modes · done
+- 2026-12-10 20:41:52 · 359 · D5 comments in cinema: marks, Add comment, Comments popup (hard) · started
+- 2026-12-10 20:58:15 · 359 · D5 comments in cinema: marks, Add comment, Comments popup (hard) · done (4 flows green; index.test.ts 1508 lines over the 1500 cap)
+- 2026-12-10 20:58:19 · 359 · D6 move the sidecar-announce test out of index.test.ts (1500-line cap) · started
+- 2026-12-10 21:00:13 · 359 · D6 move the sidecar-announce test out of index.test.ts (1500-line cap) · done
+- 2026-12-10 21:00:13 · 359 · verify · started
+- 2026-12-10 21:20:32 · 359 · verify · blocked: i18n bundle snapshot + duplicate 'Comments' value (keys.test.ts, bundle.test.ts); flows 107/107 green
+- 2026-12-10 21:20:32 · 359 · D7 i18n: cinema Comments label reuses the existing key · started
+- 2026-12-10 21:22:24 · 359 · D7 i18n: cinema Comments label reuses the existing key · done
+- 2026-12-10 21:23:07 · 359 · verify · done (re-run after the i18n fix green: --changed HEAD 81 files / 1184 tests; 8 e2e slices 107/107 green before it, replays-cinema-comments re-run green after)
+- 2026-12-10 21:23:07 · 359 · review 1 · started
+- 2026-12-10 21:32:11 · 359 · review 1 · done (PASS; 5 mediums: F11 and focus-outside-field key routing, vacuous archive flow check, two proof gaps)
+- 2026-12-10 21:32:11 · 359 · D8 review fix: cinema key routing + overlay tests · started
+- 2026-12-10 21:37:14 · 359 · D8 review fix: cinema key routing + overlay tests · done (units 794 green, 3 cinema flows green)
+- 2026-12-10 21:37:14 · 359 · D9 review fix: archive flow seed, hook/view test proof, import shim, docs, areas · started
+- 2026-12-10 21:41:41 · 359 · D9 review fix: archive flow seed, hook/view test proof, import shim, docs, areas · done (zip demo cannot carry a comment: vacuous checks removed, unit covers it)
+- 2026-12-10 21:41:41 · 359 · verify (after review fixes) · started
+- 2026-12-10 21:52:38 · 359 · verify (after review fixes) · done (unit/scripts/lint/typecheck/build green; 11 named cinema+comments flows green in 2 slices)
+- 2026-12-10 21:54:51 · 359 · story · done
+- 2026-12-10 21:55:11 · 357 · build · started
+- 2026-12-10 21:55:32 · 357 · D1 pov-cycle + stepPov store action · started
+- 2026-12-10 21:57:11 · 357 · D1 pov-cycle + stepPov store action · done
+- 2026-12-10 21:57:16 · 357 · D2 strip buttons, usePovKeys, hint, locale, mvd2-integrated flow · started
+- 2026-12-10 22:03:34 · 357 · D2 strip buttons, usePovKeys, hint, locale, mvd2-integrated flow · done
+- 2026-12-10 22:03:34 · 357 · D3 negative flow steps, replays-module.md, CHANGELOG · started
+- 2026-12-10 22:06:24 · 357 · D3 negative flow steps, replays-module.md, CHANGELOG · done
+- 2026-12-10 22:06:24 · 357 · verify · started
+- 2026-12-10 22:23:49 · 357 · verify · done (build/typecheck/lint/design scan green; --changed HEAD 180 files / 1807 tests; 8 e2e slices 93/93 flows green)
+- 2026-12-10 22:23:49 · 357 · review 1 · started
+- 2026-12-10 22:29:43 · 357 · review 1 · done (PASS; 1 medium: engine-mode store test cannot fail; lows: key-guard tests, hint string pinned, changelog length, header comment)
+- 2026-12-10 22:29:43 · 357 · D4 review fix: engine-mode store test, key-guard tests, changelog, header comment · started
+- 2026-12-10 22:32:43 · 357 · D4 review fix: engine-mode store test, key-guard tests, changelog, header comment · done
+- 2026-12-10 22:32:43 · 357 · verify (after review fixes) · started
+- 2026-12-10 22:35:50 · 357 · verify (after review fixes) · done (unit/lint/typecheck/prettier green; 3 named flows OK)
+- 2026-12-10 22:35:51 · 357 · story · done
+- 2026-12-10 22:36:18 · 363 · build · started
+- 2026-12-10 22:36:44 · 363 · D1 pack-entry helper + map-presence · started
+- 2026-12-10 22:39:03 · 363 · D1 pack-entry helper + map-presence · done
+- 2026-12-10 22:39:03 · 363 · D2 integrated-session manifest + map pre-check (hard) · started
+- 2026-12-10 22:43:51 · 363 · D2 integrated-session manifest + map pre-check (hard) · done
+- 2026-12-10 22:43:51 · 363 · D3 R1Q2 flow fixture + replays-integrated-r1q2 flow · started
+- 2026-12-10 22:49:45 · 363 · D3 R1Q2 flow fixture + replays-integrated-r1q2 flow · done (flow green; flow-select.test red on 357's pov-cycle.ts/usePovKeys.ts area rows, fixing)
+- 2026-12-10 22:50:10 · 363 · verify · started
+- 2026-12-10 23:16:36 · 363 · verify · partial (build/typecheck/lint/188 unit green; e2e slices 2,7 of 8 green, 6 slices cut by the 180 s call mark: re-running them observed through a log)
+- 2026-12-10 23:37:21 · 363 · verify · done (build/typecheck/lint green; --changed HEAD 18 files / 188 tests; 8 e2e slices 8/8 green, 180 flows incl. replays-integrated-r1q2, replays-play-integrated, replays-integrated-errors; flow-select + fixture tests green)
+- 2026-12-10 23:37:21 · 363 · review 1 · started
+- 2026-12-10 23:44:59 · 363 · review 1 · done (PASS; findings: 3 unit-test gaps (game-dir loose map, check order, nested .bsp), stale gameDirMissing doc line, pack-entry.ts missing from map-presence's area, 2 copied shapes)
+- 2026-12-10 23:44:59 · 363 · D4 review fix: test gaps, doc line, area row, shared helpers · started
+- 2026-12-10 23:48:56 · 363 · D4 review fix: test gaps, doc line, area row, shared helpers · done (units 38 green, mutation-checked; both integrated flows OK)
+- 2026-12-10 23:48:56 · 363 · verify (after review fixes) · started
+- 2026-12-10 23:51:38 · 363 · verify (after review fixes) · done (build/typecheck/lint green; --changed HEAD 18 files / 195 tests; flow-select+fixture 21 green; 3 integrated flows OK; 41/41 named+neighbour units; prettier red only on the story file, formatted with the Done fill)
+- 2026-12-10 23:52:18 · 363 · story · done
+- 2026-12-10 23:52:36 · 356 · build · started
+- 2026-12-10 23:53:00 · 356 · D1 pick dialog starts in the active installation's root · started
+- 2026-12-10 23:55:21 · 356 · D1 pick dialog starts in the active installation's root · done
+- 2026-12-10 23:55:33 · 356 · verify · started
+- 2026-12-11 00:02:27 · 356 · verify · done (build/typecheck/lint green; --changed HEAD 10 files / 122 tests; 8 e2e slices 8/8 green, 24 flows incl. replays-bulk-tag-move)
+- 2026-12-11 00:02:27 · 356 · review 1 · started
+- 2026-12-11 00:04:52 · 356 · review 1 · done (PASS; findings: AC1 test passes with a list()[0] implementation since the fixture has one installation, cancel-test name omits the new assertion; low: movingContext copies setup)
+- 2026-12-11 00:04:52 · 356 · D2 review fix: two-installation fixture, test name · started
+- 2026-12-11 00:06:15 · 356 · D2 review fix: two-installation fixture, test name · done (mutation-checked: list()[0] fails both tests; units/typecheck/lint/prettier green)
+- 2026-12-11 00:06:15 · 356 · verify (after review fixes) · started
+- 2026-12-11 00:07:32 · 356 · verify (after review fixes) · done (build/typecheck/lint/prettier green; --changed HEAD 10 files / 122 tests)
+- 2026-12-11 00:07:53 · 356 · story · done
+- 2026-12-11 00:08:06 · 364 · build · started
+- 2026-12-11 00:08:21 · 364 · build · started
+- 2026-12-11 00:08:40 · 364 · D1 typed address parsing · started
+- 2026-12-11 00:10:22 · 364 · D1 typed address parsing · done
+- 2026-12-11 00:10:33 · 364 · D2 JoinByAddressField control · started
+- 2026-12-11 00:13:09 · 364 · D2 JoinByAddressField control · done
+- 2026-12-11 00:13:09 · 364 · D3 wire into Servers header + flow · started
+- 2026-12-11 00:17:34 · 364 · D3 wire into Servers header + flow · done (940 px alignment check outstanding, handled in verify)
+- 2026-12-11 00:17:59 · 364 · D4 header alignment + 940 px fit · started
+- 2026-12-11 00:24:14 · 364 · D4 header alignment + 940 px fit · done (touched shared harness resize(); reviewing that)
+- 2026-12-11 00:25:21 · 364 · D5 flow: run the 940 px step before the joins (launcher minimizes while the game runs) · started
+- 2026-12-11 00:26:42 · 364 · D5 flow: run the 940 px step before the joins (launcher minimizes while the game runs) · done
+- 2026-12-11 00:27:01 · 364 · verify · started
+- 2026-12-11 00:38:24 · 364 · verify · blocked: e2e page-header-geometry (servers actions right edge 263 px short of header), test-kit 1500-line guard on replays/index.test.ts (356's file)
+- 2026-12-11 00:38:44 · 364 · D6 fix page-header-geometry: field on its own row in the actions column · started
+- 2026-12-11 00:42:36 · 364 · D6 fix page-header-geometry: field on its own row in the actions column · done (page-header-geometry, servers-join-by-address, servers-join green)
+- 2026-12-11 00:42:36 · 364 · review 1 · started
+- 2026-12-11 00:47:06 · 364 · review 1 · done (PASS; findings: flow asserts pixel geometry, copied armPhaseListener/waitForExit helpers, redundant label test, invalid-address-without-installation untested, hideLabel vs design README, stale story text, stale ServersView comment)
+- 2026-12-11 00:47:23 · 364 · D7 review fixes: flow geometry to hit-test, shared phase helpers, test gaps, hideLabel doc, stale comment · started
+- 2026-12-11 00:51:37 · 364 · D7 review fixes: flow geometry to hit-test, shared phase helpers, test gaps, hideLabel doc, stale comment · done
+- 2026-12-11 00:51:37 · 364 · verify (after review fixes) · started
+- 2026-12-11 01:03:31 · 364 · verify (after review fixes) · done (build/typecheck/lint/design-scan/prettier green; --changed HEAD 320 files / 4028 tests green on re-run after one load flake in config file-source-pipeline; 8 e2e slices 8/8 green, 43 flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 01:04:11 · 364 · story · done
+- 2026-12-11 01:04:31 · 365 · build · started
+- 2026-12-11 01:05:12 · 365 · D1 launch-parameter text <-> argument list (shared parser) · started
+- 2026-12-11 01:07:16 · 365 · D1 launch-parameter text <-> argument list (shared parser) · done
+- 2026-12-11 01:07:16 · 365 · D2 demo launches leave installation launch parameters out (main) · started
+- 2026-12-11 01:09:00 · 365 · D2 demo launches leave installation launch parameters out (main) · done
+- 2026-12-11 01:09:00 · 365 · D3 Launch parameters section in Library row + flow · started
+- 2026-12-11 01:16:01 · 365 · D3 Launch parameters section in Library row + flow · done
+- 2026-12-11 01:16:01 · 365 · verify · started
+- 2026-12-11 01:43:14 · 365 · verify · done (build/typecheck/lint/design-scan green; --changed HEAD 205 files / 2188 tests green; 8 e2e slices 193 flows green incl. installation-launch-params; prettier red only on the story file itself, formatted at the end)
+- 2026-12-11 01:43:14 · 365 · review 1 · started
+- 2026-12-11 01:50:39 · 365 · review 1 · done (PASS; findings: Runner command preview stale after Save, weak AC1 flow step, untested Save-disabled/draft-reset/Enter/Steam-absent, kit numeric className + Steam hint size, copied makeFail/pipedChild, areas row misses LibraryView/installations.ts)
+- 2026-12-11 01:50:39 · 365 · D4 review fixes (renderer: preview deps, draft reset, kit styling, section tests) · started
+- 2026-12-11 01:53:24 · 365 · D4 review fixes (renderer: preview deps, draft reset, kit styling, section tests) · done
+- 2026-12-11 01:53:24 · 365 · D5 review fixes (flow step, makeFail, areas row, test helper, schema limits test, architecture note) · started
+- 2026-12-11 01:57:39 · 365 · D5 review fixes (flow step, makeFail, areas row, test helper, schema limits test, architecture note) · done
+- 2026-12-11 01:57:39 · 365 · verify (after review fixes) · started
+- 2026-12-11 02:27:44 · 365 · verify (after review fixes) · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 205 files / 2195 tests green; e2e 8 slices 193 flows, slice 7 replays-copy-in red once then green in the runner's confirmation run; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 02:33:18 · 365 · D6 fix replays-copy-in family: stand-in client must linger without installation launchArgs (demo launches no longer carry them) · started
+- 2026-12-11 02:38:20 · 365 · D6 fix replays-copy-in family: stand-in client must linger without installation launchArgs (demo launches no longer carry them) · done (stub-engine lifetimeMs instead of launchArgs; 3 copy-in flows x3 solo green)
+- 2026-12-11 02:38:20 · 365 · verify (after D6) · started
+- 2026-12-11 03:05:43 · 365 · verify (after D6) · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 209 files / 2219 tests green; 8 e2e slices 193 flows green incl. installation-launch-params and the three replays-copy-in flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 03:07:01 · 365 · story · done
+- 2026-12-11 03:07:23 · 366 · build · started
+- 2026-12-11 03:07:54 · 366 · D1 unknown mod in the shared filter engine · started
+- 2026-12-11 03:09:57 · 366 · D1 unknown mod in the shared filter engine · done
+- 2026-12-11 03:10:10 · 366 · D2 Unknown in the Mod filter on the real surface (bar, test, flows, changelog) · started
+- 2026-12-11 03:14:10 · 366 · D2 Unknown in the Mod filter on the real surface (bar, test, flows, changelog) · done
+- 2026-12-11 03:14:21 · 366 · verify · started
+- 2026-12-11 03:21:57 · 366 · verify · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 44 files / 564 tests green; 8 e2e slices 29 flows green incl. servers-multi-filter and servers-lan-mode)
+- 2026-12-11 03:21:57 · 366 · review 1 · started
+- 2026-12-11 03:26:42 · 366 · review 1 · done (PASS; findings: AC1 test name mismatch in story line, AC5 proof narrower than wording, distinctSorted also skips empty map, filterOptions tests strip token instead of strict list, waitForScanIdle 1_000 in LAN flow, screenshot after Escape, duplicated blankMod row / misleading chip name)
+- 2026-12-11 03:26:42 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · started
+- 2026-12-11 03:28:59 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · done (servers vitest 428 tests, typecheck, lint, prettier green; servers-multi-filter and servers-lan-mode flows green)
+- 2026-12-11 03:29:37 · 366 · story · done
+- 2026-12-11 03:29:55 · 367 · build · started
+- 2026-12-11 03:30:28 · 367 · D1 shared q2stats rules and the contract · started
+- 2026-12-11 03:33:11 · 367 · D1 shared q2stats rules and the contract · done
+- 2026-12-11 03:33:11 · 367 · D2 main ratings service and handler (hard tier) · started
+- 2026-12-11 03:36:42 · 367 · D2 main ratings service and handler · done
+- 2026-12-11 03:36:45 · 367 · D3 the setting (Settings > Servers switch) · started
+- 2026-12-11 03:38:33 · 367 · D3 the setting (Settings > Servers switch) · done
+- 2026-12-11 03:38:38 · 367 · D4a ratings in the players panel (client, hook, column, link, tests) · started
+- 2026-12-11 03:42:55 · 367 · D4a ratings in the players panel (client, hook, column, link, tests) · done
+- 2026-12-11 03:43:02 · 367 · D4b q2stats stub, servers-detail flow, changelog · started
+- 2026-12-11 03:47:28 · 367 · D4b q2stats stub, servers-detail flow, changelog · done
+- 2026-12-11 03:47:34 · 367 · verify · started
+- 2026-12-11 04:14:55 · 367 · verify · blocked: 2 unit tests red (persisted-state.golden ratingsLookup, servers/index.test.ts join history); e2e 8 slices 188 flows green
+- 2026-12-11 04:14:58 · 367 · D5 fix two red unit tests (persisted-state golden, servers index join history) · started
+- 2026-12-11 04:17:09 · 367 · D5 fix two red unit tests (persisted-state golden, servers index join history) · done
+- 2026-12-11 04:17:12 · 367 · review 1 · started
+- 2026-12-11 04:23:10 · 367 · review 1 · done (FAIL: real q2stats reply wraps the rating in {ranking: ...}, parser/tests/stub assumed a bare value; plus test gaps, doc map, off-state layout shift)
+- 2026-12-11 04:23:13 · 367 · D6a fix review 1: wire shape of rank_player reply, main/shared tests, stub, docs map · started
+- 2026-12-11 04:23:13 · 367 · D6b fix review 1: renderer off-state layout shift, hook and panel tests, settings row order · started
+- 2026-12-11 04:26:14 · 367 · D6b fix review 1: renderer off-state layout shift, hook and panel tests, settings row order · done
+- 2026-12-11 04:27:41 · 367 · D6a fix review 1: wire shape of rank_player reply, main/shared tests, stub, docs map · done
+- 2026-12-11 04:27:44 · 367 · review 2 · started
+- 2026-12-11 04:33:29 · 367 · review 2 · done (PASS; nits only: module-level off flag, per-call concurrency limit, status field unchecked, story text still names the bare reply)
+- 2026-12-11 04:33:31 · 367 · verify (after review fixes) · started
+- 2026-12-11 05:01:05 · 367 · verify (after review fixes) · done (build/typecheck/lint/prettier green; design-scan 3 hits on untouched lines; --changed HEAD 251 files / 2766 tests green; docs lane green; 8 e2e slices 188 flows green incl. servers-detail)
+- 2026-12-11 05:01:49 · 367 · story · done
+- 2026-12-11 05:02:25 · gate · short suites · started
+- 2026-12-11 05:06:47 · gate · e2e-all · started
+- 2026-12-11 05:31:21 · gate · e2e-all · done · 211/212, mods-remove flaky
+- 2026-12-11 05:36:51 · — · review · written

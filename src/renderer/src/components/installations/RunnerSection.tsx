@@ -34,7 +34,9 @@ export function RunnerSection({ installation }: { installation: Installation }) 
   // component a new `installation` object with the new value (see LibraryView, which renders this
   // component from `state.installations`). Without `steamClient` here, picking a different Steam
   // client (the preview must refresh) would leave the previous client's URL on screen until
-  // something unrelated remounted the component.
+  // something unrelated remounted the component. The plan alone also depends on `launchArgs`: the
+  // preview carries the saved launch parameters. They enter as serialised text because deps compare
+  // by identity, and the array is a new object on every store push.
   const deps = [
     installation.id,
     installation.runner,
@@ -46,7 +48,7 @@ export function RunnerSection({ installation }: { installation: Installation }) 
   })
   const planQuery = useModuleQuery(
     () => invoke('launch:plan', { installationId: installation.id }),
-    { deps },
+    { deps: [...deps, JSON.stringify(installation.launchArgs)] },
   )
 
   // Platform unknown (appInfo not loaded yet): render nothing rather than guessing.

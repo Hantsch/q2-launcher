@@ -245,6 +245,8 @@ export {
   replaysIntegratedEngineDir,
   writeFakeEngine,
   writeReplaysIntegratedFixture,
+  REPLAYS_INTEGRATED_R1Q2_VARIANT,
+  writeReplaysIntegratedR1q2Fixture,
   REPLAYS_INTEGRATED_GZ_DEMO,
   REPLAYS_INTEGRATED_ZIP_ENTRY,
   writeReplaysIntegratedPlayFixture,
@@ -333,6 +335,8 @@ import {
   writeReplaysTimelineFixture,
   REPLAYS_INTEGRATED_VARIANT,
   writeReplaysIntegratedFixture,
+  REPLAYS_INTEGRATED_R1Q2_VARIANT,
+  writeReplaysIntegratedR1q2Fixture,
 } from './fixture/replays-play.mjs'
 import { writeReplaysModInstallFixture } from './fixture/mods.mjs'
 export { writeEngineChoiceFixture } from './fixture/engine-choice.mjs'
@@ -360,6 +364,7 @@ export const VARIANTS = {
   'replays-play-r1q2': () => writeReplaysPlayFixture('replays-play-r1q2', { r1q2Stub: true }),
   [REPLAYS_TIMELINE_VARIANT]: writeReplaysTimelineFixture,
   [REPLAYS_INTEGRATED_VARIANT]: writeReplaysIntegratedFixture,
+  [REPLAYS_INTEGRATED_R1Q2_VARIANT]: writeReplaysIntegratedR1q2Fixture,
   'replays-mod-install': writeReplaysModInstallFixture,
   [REPLAYS_SORT_ORDER_VARIANT]: writeReplaysSortOrderFixture,
   [REPLAYS_TEAMS_VARIANT]: writeReplaysTeamsFixture,

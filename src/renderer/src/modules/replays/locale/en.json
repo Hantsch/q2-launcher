@@ -274,7 +274,10 @@
         "hud": "Health {{health}} · Armor {{armor}} · Ammo {{ammo}} · Frags {{frags}}"
       },
       "pov": {
-        "label": "Watch player"
+        "label": "Watch player",
+        "previous": "Previous player",
+        "next": "Next player",
+        "keys": "Switch player: [ previous · ] next"
       },
       "hud": {
         "label": "HUD",
@@ -655,12 +658,15 @@
       "save": "Save comment",
       "playFromHere": "Play from {{time}}",
       "markLabel": "Comment at {{time}}: {{text}}",
-      "fieldLabel": "Comment at {{time}}",
+      "timeLabel": "Comment time",
+      "textLabel": "Comment text",
       "error": {
         "limit": "A demo holds at most 200 comments.",
         "tooLong": "A comment can be at most 500 characters.",
         "empty": "A comment cannot be empty.",
         "notFound": "That comment changed meanwhile and could not be found.",
+        "timeUnreadable": "Type the time as m:ss, for example 1:05.",
+        "timeOutOfRange": "That time lies outside the demo.",
         "failed": "The comment could not be saved."
       }
     },

@@ -13,7 +13,7 @@ import {
   replaysTimelineEngineFiles,
   writeReplaysTimelineFixture,
 } from '../lib/fixture.mjs'
-import { makeFail, sleep } from '../lib/flow-common.mjs'
+import { makeFail, pollUntil, sleep } from '../lib/flow-common.mjs'
 import { commands, openDemos, openFolder, positionS } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -118,7 +118,8 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
       fail(`AC1: at +1200 ms the toggle reads ${await toggleLabel(page)}, expected Play`)
     if (commands(files.commandLog).includes('pause'))
       fail('AC1: the engine had already run pause at +1200 ms')
-    await waitForCommands(1, 'AC1')
+    // The stopsound the pause earns is delayed like every command; it lands before the next gesture.
+    await waitForCommands(2, 'AC1')
     await sleep(800)
     if ((await toggleLabel(page)) !== 'Play')
       fail('AC1: the toggle flipped back after the engine confirmed pause')
@@ -136,7 +137,7 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
     if (!label.includes('2')) fail(`AC3: speed label ${JSON.stringify(label)}`)
     if (commands(files.commandLog).some((c) => c === 'timescale 2'))
       fail('AC3: the engine had already run timescale 2 at +300 ms')
-    await waitForCommands(2, 'AC3')
+    await waitForCommands(3, 'AC3')
     await sleep(800)
     if ((await speed.inputValue()) !== '2')
       fail('AC3: the speed fell back after the engine confirmed it')
@@ -168,7 +169,7 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
         )
     }
     // Let both jumps land before the next gesture so the final position is deterministic.
-    await waitForCommands(4, 'AC2 jumps')
+    await waitForCommands(5, 'AC2 jumps')
     await sleep(600)
 
     // A seek-bar click and ArrowRight also move at once.
@@ -182,7 +183,7 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
     if (Math.abs(clicked - durationS * 0.25) > 2)
       fail(`AC2: a click at 25% shows ${clicked} s at +300 ms, expected ~${durationS * 0.25} s`)
     expectedS = clicked
-    await waitForCommands(5, 'AC2 bar click')
+    await waitForCommands(6, 'AC2 bar click')
     await sleep(600)
     const t2 = Date.now()
     await seekBar.focus()
@@ -196,18 +197,19 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
 
   step('AC5 readback confirms the seek')
   {
-    await waitForCommands(6, 'AC5')
+    await waitForCommands(7, 'AC5')
     await sleep(2_500)
     const ran = commands(files.commandLog)
-    const seekCmd = ran[4]
+    const seekCmd = ran[5]
     if (!/^seek \d+$/.test(seekCmd ?? '')) fail(`AC5: the bar click ran ${JSON.stringify(seekCmd)}`)
     if (
-      ran.length !== 6 ||
+      ran.length !== 7 ||
       ran[0] !== 'pause' ||
-      ran[1] !== 'timescale 2' ||
-      ran[2] !== 'seek +10' ||
+      ran[1] !== 'stopsound' ||
+      ran[2] !== 'timescale 2' ||
       ran[3] !== 'seek +10' ||
-      ran[5] !== 'seek +10'
+      ran[4] !== 'seek +10' ||
+      ran[6] !== 'seek +10'
     ) {
       fail(
         `AC5: each command must run exactly once, in order; the engine ran ${JSON.stringify(ran)}`,
@@ -289,11 +291,20 @@ export default async function replaysTimelineOptimistic({ page, step, shot }) {
       .getByTestId('replays-timeline-state')
       .filter({ hasText: 'Finished' })
       .waitFor({ state: 'visible', timeout: 15_000 })
-    await sleep(800)
+    const durationMs = Number(await seekBar.getAttribute('aria-valuemax')) * 1000
+    await pollUntil(
+      async () => (await positionMs(page)) >= durationMs,
+      async () =>
+        `the position to reach the end (${durationMs} ms), now ${await positionMs(page)} ms`,
+    )
     const confirmedMs = await positionMs(page)
     const confirmedLabel = await toggleLabel(page)
+    // A finished demo's toggle is inert, so a refused toggle cannot be sent here; the jump is (story 362).
+    if (confirmedLabel !== 'Play')
+      fail(`AC7: the finished demo's toggle reads ${confirmedLabel}, expected Play`)
+    if ((await toggle.getAttribute('aria-disabled')) !== 'true')
+      fail('AC7: the finished demo\'s toggle is not aria-disabled="true"')
     await forward.click({ timeout: TIMEOUT_MS })
-    await toggle.click({ timeout: TIMEOUT_MS })
     await page.getByTestId('replays-timeline-error').waitFor({ state: 'visible', timeout: 6_000 })
     const deadline = Date.now() + 6_000
     let ms = await positionMs(page)

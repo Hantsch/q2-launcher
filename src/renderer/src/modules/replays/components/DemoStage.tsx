@@ -7,6 +7,8 @@ import { Button } from '../../../components/ui/Button'
 import { FullWindowLayer } from '../../../components/ui/FullWindowLayer'
 import { EngineCanvas } from '../integrated/EngineCanvas'
 import { CinemaOverlay } from '../cinema/CinemaOverlay'
+import type { RowPatcher } from '../demo-editor-store'
+import type { DemoRow } from '@shared/modules/replays'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import type { LocalizedMessage } from '@shared/types'
 
@@ -19,13 +21,22 @@ export interface DemoStageProps {
   mode?: PlayerMode
   /** Switches to engine mode and plays the refused demo there; the button shows when the store offers it. */
   onPlayInEngineMode?: () => void
+  /** The playing demo's row for the cinema's comments; null when the list does not hold it. */
+  demo?: DemoRow | null
+  onRowPatched?: RowPatcher
 }
 
 /**
  * Story 170: the free area of the Demos view while a demo plays (or is about to) - a centred 4:3
  * picture box whose measured viewport rect is what the launcher hands `demo.play` as the stage.
  */
-export function DemoStage({ reason, mode = 'engine', onPlayInEngineMode }: DemoStageProps) {
+export function DemoStage({
+  reason,
+  mode = 'engine',
+  onPlayInEngineMode,
+  demo = null,
+  onRowPatched,
+}: DemoStageProps) {
   const { t } = useTranslation()
   const areaRef = useRef<HTMLDivElement>(null)
   const pictureRef = useRef<HTMLDivElement>(null)
@@ -82,7 +93,7 @@ export function DemoStage({ reason, mode = 'engine', onPlayInEngineMode }: DemoS
           )}
           {cinema && (
             <div className="absolute inset-0">
-              <CinemaOverlay />
+              <CinemaOverlay demo={demo} onRowPatched={onRowPatched} />
             </div>
           )}
         </FullWindowLayer>

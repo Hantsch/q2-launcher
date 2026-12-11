@@ -5,7 +5,7 @@
 // `actionbar-play[data-action="view"]`, `actionbar-action-error` (`ActionBar.tsx`), `replays-refresh`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeFail, sleep } from './flow-common.mjs'
+import { makeFail, pollUntil, sleep } from './flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from './flow-wait-budget.mjs'
 
 export const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
@@ -183,6 +183,63 @@ export const makeExpect = (flow) => {
 /** The timeline strip's position in whole seconds. */
 export const positionS = async (page) =>
   Number(await page.getByTestId('replays-timeline-seek').getAttribute('aria-valuenow'))
+
+/** The play/pause toggle's face: its `aria-label` names the click's outcome (`Play` or `Pause`). */
+export const toggleFace = (toggle) => toggle.getAttribute('aria-label')
+
+/** Waits for the toggle to show `expected`, naming the face it showed when the budget ran out. */
+export const waitForToggleFace = (toggle, expected) =>
+  pollUntil(
+    async () => (await toggleFace(toggle)) === expected,
+    async () =>
+      `the play/pause toggle to read "${expected}" (it reads "${await toggleFace(toggle)}")`,
+  )
+
+/** Requires the toggle's face right now, for a state that must not have moved. */
+export async function expectToggleFace(toggle, expected, label) {
+  const face = await toggleFace(toggle)
+  if (face !== expected)
+    throw new Error(`${label}: the toggle reads "${face}", expected "${expected}"`)
+}
+
+/** The paused position must read the same for this long: more than two 250 ms engine readbacks. */
+const FROZEN_SAMPLES = 6
+/** A negative observation window: the position is sampled every 100 ms and may never move. */
+const FROZEN_HOLD_MS = 1_200
+
+/** Waits until the strip's position has read the same for `FROZEN_SAMPLES` samples in a row. */
+export async function waitForFrozen(page, label) {
+  let last = Number.NaN
+  let same = 0
+  await pollUntil(
+    async () => {
+      const seen = await positionS(page)
+      same = seen === last ? same + 1 : 1
+      last = seen
+      return same >= FROZEN_SAMPLES
+    },
+    async () => `the position to freeze after ${label} (it reads ${last} s)`,
+  )
+  return last
+}
+
+/** Requires the strip's position to stay at `frozenS` for `FROZEN_HOLD_MS`. */
+export async function expectFrozen(page, frozenS, label) {
+  for (let i = 0; i < FROZEN_HOLD_MS / 100; i++) {
+    await sleep(100)
+    const seen = await positionS(page)
+    if (seen !== frozenS)
+      throw new Error(`${label}: the position moved from ${frozenS} s to ${seen} s`)
+  }
+}
+
+/** The whole second the open comment field says it is for. */
+export async function commentFieldS(page) {
+  const timeText = await page.getByTestId('replays-timeline-comment-time').inputValue()
+  const shownTime = /^(\d+):(\d\d)$/.exec(timeText)
+  if (!shownTime) throw new Error(`the field shows no time: ${JSON.stringify(timeText)}`)
+  return Number(shownTime[1]) * 60 + Number(shownTime[2])
+}
 
 /**
  * `expectCommands(expected, label)` for a flow's engine command log: waits until the stub ran

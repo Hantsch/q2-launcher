@@ -242,6 +242,7 @@ export function fakeControl() {
       speed: 1,
       cinemaAvailability: { available: true as const },
       stageNotice: null,
+      demo: null,
     })),
     emitDisplay: vi.fn(),
     setSpeed: vi.fn(),

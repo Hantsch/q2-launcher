@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PlayerEvent } from '@shared/replays/player-api'
-import { R1Q2_CAPABILITIES } from '@shared/replays/player-api'
+import type { PlayerCapabilities, PlayerEvent } from '@shared/replays/player-api'
+import {
+  INITIAL_PLAYER_VIEW,
+  INTEGRATED_CAPABILITIES,
+  R1Q2_CAPABILITIES,
+} from '@shared/replays/player-api'
 import { mockClient } from '../../test-support/mock-client'
 
 const handlers = vi.hoisted(() => ({
@@ -281,6 +285,78 @@ describe('playback store', () => {
     fake.send.mockClear()
     await usePlaybackStore.getState().step(-1)
     expect(fake.send.mock.calls).toEqual([[{ kind: 'step', frames: -1 }]])
+  })
+
+  describe('stepping the player', () => {
+    const roster = [
+      { clientNum: 5, name: 'carol' },
+      { clientNum: 1, name: 'alice' },
+      { clientNum: 3, name: 'bob' },
+    ]
+
+    it('stepping the player sends setPov for the neighbour', async () => {
+      beginIntegrated()
+      emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: roster[1]! })
+      emit({ kind: 'players', players: roster })
+      fake.send.mockClear()
+      await usePlaybackStore.getState().stepPov(1)
+      emit({ kind: 'pov', pov: roster[2]! })
+      await usePlaybackStore.getState().stepPov(1)
+      emit({ kind: 'pov', pov: roster[0]! })
+      await usePlaybackStore.getState().stepPov(1)
+      expect(fake.send.mock.calls).toEqual([
+        [{ kind: 'setPov', clientNum: 3 }],
+        [{ kind: 'setPov', clientNum: 5 }],
+        [{ kind: 'setPov', clientNum: 1 }],
+      ])
+    })
+
+    it('stepping the player with no roster sends nothing', async () => {
+      beginIntegrated()
+      emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+      fake.send.mockClear()
+      expect(await usePlaybackStore.getState().stepPov(1)).toBeNull()
+      expect(fake.send).not.toHaveBeenCalled()
+    })
+
+    it('stepping the player twice before the engine confirms sends the same player', async () => {
+      beginIntegrated()
+      emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: roster[1]! })
+      emit({ kind: 'players', players: roster })
+      fake.send.mockClear()
+      await usePlaybackStore.getState().stepPov(1)
+      await usePlaybackStore.getState().stepPov(1)
+      expect(fake.send.mock.calls).toEqual([
+        [{ kind: 'setPov', clientNum: 3 }],
+        [{ kind: 'setPov', clientNum: 3 }],
+      ])
+    })
+
+    // The roster is put into the session directly: engine mode never folds `players` events itself.
+    const seedRoster = (patch: { capabilities?: PlayerCapabilities }): void =>
+      usePlaybackStore.setState((s) => ({
+        session: s.session && {
+          ...s.session,
+          ...patch,
+          playerView: { ...INITIAL_PLAYER_VIEW, players: roster, pov: roster[1]! },
+        },
+      }))
+
+    it('stepping the player in engine mode sends nothing', async () => {
+      usePlaybackStore.getState().beginSession('a.dm2', 90_000, { id: 'x', archived: false })
+      seedRoster({})
+      fake.send.mockClear()
+      expect(await usePlaybackStore.getState().stepPov(1)).toBeNull()
+      expect(fake.send).not.toHaveBeenCalled()
+    })
+
+    it('stepping the player without the pov capability sends nothing', async () => {
+      beginIntegrated()
+      seedRoster({ capabilities: { ...INTEGRATED_CAPABILITIES, pov: false } })
+      fake.send.mockClear()
+      expect(await usePlaybackStore.getState().stepPov(1)).toBeNull()
+      expect(fake.send).not.toHaveBeenCalled()
+    })
   })
 
   it('an integrated refusal of a command is returned to the caller', async () => {
@@ -583,6 +659,24 @@ describe('optimistic timeline in the store', () => {
       { kind: 'togglePause' },
       { kind: 'setSpeed', value: 2 },
     ])
+    expect(handlers.timeline).not.toHaveBeenCalled()
+  })
+
+  it("pausing sends the player's pause, never a toggle", async () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000)
+    position(10_000)
+
+    expect(await usePlaybackStore.getState().pause()).toBeNull()
+
+    expect(fake.send.mock.calls.map(([c]) => c)).toEqual([{ kind: 'pause' }])
+    expect(handlers.timeline).not.toHaveBeenCalled()
+    expect(sess().optimistic.pause).toHaveLength(0)
+  })
+
+  it('pausing without a session sends nothing', async () => {
+    expect(await usePlaybackStore.getState().pause()).toBeNull()
+
+    expect(fake.send).not.toHaveBeenCalled()
     expect(handlers.timeline).not.toHaveBeenCalled()
   })
 

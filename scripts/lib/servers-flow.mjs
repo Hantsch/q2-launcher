@@ -32,6 +32,27 @@ export async function waitForFinishedAtChange(
   )
 }
 
+/** Records the launcher's `launch:state` phases from now on, replacing what an earlier call recorded,
+ * so a later join's phases can never be confused with an earlier one's. */
+export async function armPhaseListener(page) {
+  await page.evaluate(() => {
+    window.__q2lPhases = []
+    if (!window.__q2lListenerArmed) {
+      window.__q2lListenerArmed = true
+      window.q2.on('launch:state', (state) => {
+        window.__q2lPhases.push(state.phase)
+      })
+    }
+  })
+}
+
+/** Waits until `phase` has been recorded since the last `armPhaseListener`. */
+export async function waitForPhase(page, phase, timeout) {
+  await page.waitForFunction((expected) => (window.__q2lPhases ?? []).includes(expected), phase, {
+    timeout,
+  })
+}
+
 /** Waits until `selector` matches at least `count` elements (exactly `count` with `exact`). */
 export async function waitForRowCount(
   page,

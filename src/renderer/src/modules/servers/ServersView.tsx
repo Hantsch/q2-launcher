@@ -124,14 +124,17 @@ export function ServersView() {
   const sortedRows = useMemo(() => sortServerRows(entries, sort), [entries, sort])
   const visible = useMemo(() => filterServers(sortedRows, filter), [sortedRows, filter])
 
-  // Join resolves against the rows the active tab shows, so it is disabled in the very render a
-  // filter hides its target (a selection-clearing effect would leave one enabled render). The filter
-  // is drawn on the list tab only; the watchlist shows its matches unfiltered, like their in-row Join.
+  // The selected-row join resolves against the rows the active tab shows, so it is disabled in the
+  // very render a filter hides its target (a selection-clearing effect would leave one enabled
+  // render). The filter is drawn on the list tab only; the watchlist shows its matches unfiltered,
+  // like their in-row Join. A typed address resolves against every scanned entry, not `visible`:
+  // a list filter must not cost it the password prompt of a server the scan knows.
   const join = useServerJoin(
     activeTab === 'watchlist'
       ? resolveServer
       : (address) => visible.find((row) => row.address === address),
     activeTab === 'watchlist' ? watchlistDetailAddress : selectedAddress,
+    entries,
   )
 
   const { tableRef, navigate: handleRowNavigate } = useRowNavigation(
@@ -246,6 +249,8 @@ export function ServersView() {
             )
           }
           onRefreshFavourites={scan.refreshFavourites}
+          onJoinAddress={join.joinTyped}
+          hasInstallation={join.hasInstallation}
         />
         <div className="min-h-0 flex-1">
           <div className="flex h-full min-h-0">

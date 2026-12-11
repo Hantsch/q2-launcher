@@ -9,6 +9,7 @@ import type { MasterSourceAddressRejection } from '../servers/master-source-addr
 import { QUICK_FILTER_NAME_MAX, hasCriteria } from '../servers/quick-filters'
 import type { QuickFilter } from '../servers/quick-filters'
 import type { ServerLocation } from '../servers/location'
+import { RATING_KINDS } from '../servers/q2stats'
 import type { ServerGamemode } from '../servers/row-markers'
 import type { ServerPlayer, StatusReplySuccess } from '../servers/status-reply'
 
@@ -67,6 +68,8 @@ export const SERVERS_HANDLERS = {
   quickFiltersSave: 'quickFilters.save',
   quickFiltersRename: 'quickFilters.rename',
   quickFiltersRemove: 'quickFilters.remove',
+  /** Resolves to the q2stats ratings of the named players for one rating kind. */
+  ratingsRead: 'ratings.read',
 } as const
 
 /**
@@ -250,6 +253,7 @@ export const SCAN_AUTO_REFRESH_INTERVAL_CHOICES_MS = [
  * - `doubleClickJoins`: whether double-clicking a server row joins it.
  * - `autoRefreshEnabled`: whether the view keeps re-scanning on its own once open.
  * - `autoRefreshIntervalMs`: how often it does so while `autoRefreshEnabled` is on.
+ * - `ratingsLookup`: whether player ratings are looked up on q2stats.com at all.
  */
 export interface ServersScanSettings {
   concurrency: number
@@ -260,6 +264,7 @@ export interface ServersScanSettings {
   doubleClickJoins: boolean
   autoRefreshEnabled: boolean
   autoRefreshIntervalMs: number
+  ratingsLookup: boolean
 }
 
 export const serversScanSettingsSchema = z.object({
@@ -271,6 +276,7 @@ export const serversScanSettingsSchema = z.object({
   doubleClickJoins: z.boolean(),
   autoRefreshEnabled: z.boolean(),
   autoRefreshIntervalMs: z.number(),
+  ratingsLookup: z.boolean(),
 })
 
 /**
@@ -498,6 +504,7 @@ export const DEFAULT_SERVERS_STATE: ServersState = {
     doubleClickJoins: true,
     autoRefreshEnabled: false,
     autoRefreshIntervalMs: 60_000,
+    ratingsLookup: true,
   },
   watchlist: [],
   quickFilters: [],
@@ -865,6 +872,7 @@ export const scanPatchSettingsInputSchema = z
         (SCAN_AUTO_REFRESH_INTERVAL_CHOICES_MS as readonly number[]).includes(value),
       )
       .optional(),
+    ratingsLookup: z.boolean().optional(),
   })
   .strict()
 
@@ -930,6 +938,27 @@ export const quickFiltersSaveInputSchema = z
 export const quickFiltersRenameInputSchema = z.object({ id: z.string(), name: z.string() }).strict()
 export const quickFiltersRemoveInputSchema = z.object({ id: z.string() }).strict()
 
+/** The most names one `ratings.read` asks for, and the longest one - a roster never exceeds either. */
+export const RATINGS_READ_NAMES_MAX = 32
+export const RATINGS_READ_NAME_MAX = 64
+
+export const ratingsReadInputSchema = z
+  .object({
+    kind: z.enum(RATING_KINDS),
+    names: z.array(z.string().min(1).max(RATINGS_READ_NAME_MAX)).min(1).max(RATINGS_READ_NAMES_MAX),
+  })
+  .strict()
+
+/**
+ * `ratings.read`'s result: `ratings` is keyed by each name exactly as sent, `null` for a player
+ * q2stats has no rating for. `unavailable` is a lookup that could not be answered (offline, the
+ * site down); `disabled` is the `ratingsLookup` setting being off - no request was made.
+ */
+export type RatingsReadResult =
+  | { status: 'ok'; ratings: Record<string, number | null> }
+  | { status: 'unavailable' }
+  | { status: 'disabled' }
+
 export const SERVERS_HANDLER_SCHEMAS = {
   [SERVERS_HANDLERS.overviewRead]: serversNoInputSchema,
   [SERVERS_HANDLERS.sourcesList]: sourcesListInputSchema,
@@ -953,6 +982,7 @@ export const SERVERS_HANDLER_SCHEMAS = {
   [SERVERS_HANDLERS.quickFiltersSave]: quickFiltersSaveInputSchema,
   [SERVERS_HANDLERS.quickFiltersRename]: quickFiltersRenameInputSchema,
   [SERVERS_HANDLERS.quickFiltersRemove]: quickFiltersRemoveInputSchema,
+  [SERVERS_HANDLERS.ratingsRead]: ratingsReadInputSchema,
 } satisfies Record<(typeof SERVERS_HANDLERS)[keyof typeof SERVERS_HANDLERS], z.ZodTypeAny>
 
 /** Every servers handler's payload schema, including the feature-gated watchlist ones. */
@@ -1047,6 +1077,10 @@ export type ServersContract = {
     [SERVERS_HANDLERS.quickFiltersRemove]: {
       req: z.infer<ServersSchemas['quickFilters.remove']>
       res: QuickFiltersResult
+    }
+    [SERVERS_HANDLERS.ratingsRead]: {
+      req: z.infer<ServersSchemas['ratings.read']>
+      res: RatingsReadResult
     }
     [SERVERS_WATCHLIST_HANDLERS.read]: {
       req: z.infer<ServersSchemas['watchlist.read']>

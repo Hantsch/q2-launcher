@@ -47,9 +47,14 @@ afterEach(() => {
 
 const ID = '0123456789abcdef'
 
-function rowWith(comments: SidecarComment[], archived = false): DemoRow {
+function rowWith(
+  comments: SidecarComment[],
+  archived = false,
+  durationMs: number | null = null,
+): DemoRow {
   return {
     id: ID,
+    durationMs,
     archiveEntry: archived ? { archivePath: '/demos/a.zip', entryPath: 'x.dm2' } : null,
     sidecar: { state: 'ok', values: { comments } },
   } as unknown as DemoRow
@@ -69,6 +74,9 @@ function startEditing(index: number): HTMLInputElement {
   fireEvent.click(screen.getAllByTestId('replays-comment-edit')[index]!)
   return screen.getByTestId('replays-comment-input') as HTMLInputElement
 }
+
+const timeInput = (): HTMLInputElement =>
+  screen.getByTestId('replays-comment-time-input') as HTMLInputElement
 
 describe('DemoCommentsList', () => {
   it('lists comments sorted by time, each with its time', () => {
@@ -151,6 +159,97 @@ describe('DemoCommentsList', () => {
 
     await waitFor(() => expect(screen.getByTestId('replays-detail-comments-error')).toBeTruthy())
     expect((screen.getByTestId('replays-comment-input') as HTMLInputElement).value).toBe('typed')
+  })
+
+  it("editing a comment's time saves the new time and keeps the text", async () => {
+    commentEdit.mockResolvedValue({ status: 'saved' })
+    renderList(rowWith(COMMENTS, false, 41_000))
+
+    startEditing(0)
+    expect(timeInput().value).toBe('0:41')
+    fireEvent.change(timeInput(), { target: { value: '0:05' } })
+    fireEvent.keyDown(timeInput(), { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(commentEdit).toHaveBeenCalledWith(
+        ID,
+        { kind: 'edit', atMs: 41_000, text: 'flag grab', newText: 'flag grab', newAtMs: 5_000 },
+        expect.any(Function),
+      ),
+    )
+    await waitFor(() => expect(screen.queryByTestId('replays-comment-time-input')).toBeNull())
+  })
+
+  it('moving focus between the time and text fields does not save', async () => {
+    commentEdit.mockResolvedValue({ status: 'saved' })
+    renderList(rowWith(COMMENTS, false, 41_000))
+
+    const input = startEditing(0)
+    fireEvent.change(timeInput(), { target: { value: '0:05' } })
+    fireEvent.blur(timeInput(), { relatedTarget: input })
+    fireEvent.change(input, { target: { value: 'flag taken' } })
+    fireEvent.blur(input, { relatedTarget: timeInput() })
+
+    expect(commentEdit).not.toHaveBeenCalled()
+    expect(timeInput().value).toBe('0:05')
+    expect(input.value).toBe('flag taken')
+
+    fireEvent.blur(timeInput(), { relatedTarget: null })
+    await waitFor(() =>
+      expect(commentEdit).toHaveBeenCalledWith(
+        ID,
+        { kind: 'edit', atMs: 41_000, text: 'flag grab', newText: 'flag taken', newAtMs: 5_000 },
+        expect.any(Function),
+      ),
+    )
+    expect(commentEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('an out-of-range time is refused with a visible reason and nothing is saved', () => {
+    renderList(rowWith(COMMENTS, false, 41_000))
+
+    const input = startEditing(0)
+    fireEvent.change(input, { target: { value: 'flag taken' } })
+    fireEvent.change(timeInput(), { target: { value: '1:00' } })
+    fireEvent.keyDown(timeInput(), { key: 'Enter' })
+
+    expect(screen.getByTestId('replays-detail-comments-error').textContent).toBe(
+      'That time lies outside the demo.',
+    )
+    expect(commentEdit).not.toHaveBeenCalled()
+    expect(timeInput().value).toBe('1:00')
+    expect(input.value).toBe('flag taken')
+  })
+
+  it("a comment past the demo's length stays editable by text", async () => {
+    commentEdit.mockResolvedValue({ status: 'saved' })
+    renderList(rowWith(COMMENTS, false, 41_000))
+
+    const input = startEditing(1)
+    expect(timeInput().value).toBe('2:05')
+    fireEvent.change(input, { target: { value: 'later' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(commentEdit).toHaveBeenCalledWith(
+        ID,
+        { kind: 'edit', atMs: 125_000, text: 'late', newText: 'later' },
+        expect.any(Function),
+      ),
+    )
+  })
+
+  it('Escape in the time field reverts both fields without saving', () => {
+    renderList(rowWith(COMMENTS, false, 41_000))
+
+    const input = startEditing(0)
+    fireEvent.change(input, { target: { value: 'other' } })
+    fireEvent.change(timeInput(), { target: { value: '0:05' } })
+    fireEvent.keyDown(timeInput(), { key: 'Escape' })
+
+    expect(screen.queryByTestId('replays-comment-time-input')).toBeNull()
+    expect(screen.getAllByTestId('replays-comment-time')[0]?.textContent).toBe('0:41')
+    expect(commentEdit).not.toHaveBeenCalled()
   })
 
   it('the delete button removes the comment at once', async () => {

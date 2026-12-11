@@ -190,7 +190,10 @@ export class LaunchService {
    * that cannot be run at all is refused here rather than spawned and reported as a clean exit
    * four seconds later.
    */
-  async plan(input: LaunchInput): Promise<Outcome<LaunchPlan>> {
+  async plan(
+    input: LaunchInput,
+    options: { omitLaunchParams?: boolean } = {},
+  ): Promise<Outcome<LaunchPlan>> {
     const installation = this.installations.find(input.installationId)
     if (!installation) return fail('installations.error.notFound')
 
@@ -247,7 +250,7 @@ export class LaunchService {
       detected = detected.filter((runner) => runner.kind !== 'steam')
     }
 
-    const { args, dropped } = buildLaunchArgs(installation, input)
+    const { args, dropped } = buildLaunchArgs(installation, input, options)
     for (const entry of dropped) {
       log.warn(`dropped unsafe launch value "${entry.value}" (${entry.reason})`)
     }
@@ -403,7 +406,7 @@ export class LaunchService {
       : undefined
     if (cfgPath) await removeConnectCfg(cfgPath)
 
-    const planned = await this.plan(input)
+    const planned = await this.plan(input, { omitLaunchParams: demo || playback })
     if (!planned.ok) return planned
 
     if (planned.value.handoff) {

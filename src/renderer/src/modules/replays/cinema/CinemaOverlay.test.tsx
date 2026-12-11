@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DemoRow } from '@shared/modules/replays'
+import { CINEMA_IDLE_MS } from '@shared/replays/cinema'
 import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
+import { makeDemoRow } from '../../../../../test-support/fixtures'
 import { mockClient } from '../../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { initI18n } from '../../../i18n'
@@ -28,11 +31,18 @@ vi.mock('../client', (importOriginal) =>
 
 let CinemaOverlay: typeof import('./CinemaOverlay').CinemaOverlay
 let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
+type PlaybackActions = Pick<
+  ReturnType<typeof usePlaybackStore.getState>,
+  'pause' | 'setCinema' | 'setWindowFullscreen'
+>
+let realActions: PlaybackActions
 
 beforeAll(async () => {
   await initI18n('en')
   ;({ CinemaOverlay } = await import('./CinemaOverlay'))
   ;({ usePlaybackStore } = await import('../playback-store'))
+  const { pause, setCinema, setWindowFullscreen } = usePlaybackStore.getState()
+  realActions = { pause, setCinema, setWindowFullscreen }
 })
 
 beforeEach(() => {
@@ -47,6 +57,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   usePlaybackStore.getState().endSession()
+  // A test that stubs an action must not leave the stub to the next one.
+  usePlaybackStore.setState(realActions)
   playbackTimeline.mockReset()
   playbackCinema.mockReset()
   vi.useRealTimers()
@@ -127,6 +139,59 @@ describe('CinemaOverlay', () => {
     expect(playbackCinema).toHaveBeenCalledWith(false)
   })
 
+  it('the cinema toggle reads Play when paused or finished and Pause while playing', () => {
+    beginIntegrated({ paused: false })
+    render(createElement(CinemaOverlay))
+    const toggle = screen.getByTestId('cinema-toggle')
+    const label = (): string | null => toggle.getAttribute('aria-label')
+    expect(label()).toBe('Pause')
+    expect(toggle.getAttribute('aria-disabled')).not.toBe('true')
+
+    act(() =>
+      usePlaybackStore.setState((s) => ({
+        session: s.session && {
+          ...s.session,
+          playerView: { ...s.session.playerView!, paused: true },
+        },
+      })),
+    )
+    expect(label()).toBe('Play')
+
+    act(() =>
+      usePlaybackStore.setState((s) => ({
+        session: s.session && {
+          ...s.session,
+          playerView: { ...s.session.playerView!, paused: false, ended: true },
+          view: {
+            positionMs: 60_000,
+            durationMs: 60_000,
+            paused: false,
+            ended: true,
+            stillCount: 0,
+          },
+        },
+      })),
+    )
+    expect(label()).toBe('Play')
+    expect(toggle.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('a finished engine demo shows Play in the cinema toggle and sends nothing', () => {
+    render(createElement(CinemaOverlay))
+    const toggle = screen.getByTestId('cinema-toggle')
+    expect(toggle.getAttribute('aria-label')).toBe('Pause')
+    expect(toggle.classList.contains('opacity-45')).toBe(false)
+    act(() => usePlaybackStore.getState().applyState('finished'))
+    expect(toggle.getAttribute('aria-label')).toBe('Play')
+    expect(toggle.getAttribute('aria-disabled')).toBe('true')
+    expect(toggle.classList.contains('opacity-45')).toBe(true)
+    const root = screen.getByTestId('cinema-root')
+    fireEvent.click(toggle)
+    fireEvent.keyDown(root, { key: ' ', code: 'Space' })
+    fireEvent.keyDown(root, { key: 'k', code: 'KeyK' })
+    expect(sent()).toEqual([])
+  })
+
   it('a click on the picture only shows the controls', () => {
     vi.useFakeTimers()
     render(createElement(CinemaOverlay))
@@ -203,6 +268,182 @@ describe('CinemaOverlay', () => {
       render(createElement(CinemaOverlay))
       fireEvent.doubleClick(screen.getByTestId('cinema-toggle'))
       expect(fullscreen).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('comments', () => {
+    const commentedRow = (): DemoRow =>
+      makeDemoRow({
+        id: 'd1',
+        sidecar: { state: 'ok', values: { comments: [{ atMs: 20_000, text: 'flag grab' }] } },
+      } as Partial<DemoRow>)
+    const renderWithComments = (): void => {
+      render(createElement(CinemaOverlay, { demo: commentedRow(), onRowPatched: vi.fn() }))
+    }
+
+    it('an open comment field or popup keeps the controls from fading', async () => {
+      vi.useFakeTimers()
+      // A stubbed pause leaves the demo playing, so only the field can be what holds the controls.
+      const pause = vi.fn().mockResolvedValue(null)
+      act(() => usePlaybackStore.setState({ pause }))
+      renderWithComments()
+      const root = screen.getByTestId('cinema-root')
+      const idle = (): void => act(() => void vi.advanceTimersByTime(CINEMA_IDLE_MS * 2))
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('cinema-add-comment'))
+      })
+      expect(pause).toHaveBeenCalledTimes(1)
+      const field = screen.getByTestId('replays-timeline-comment-field')
+      idle()
+      expect(root.getAttribute('data-controls')).toBe('visible')
+      fireEvent.keyDown(field, { key: ' ', code: 'Space' })
+      fireEvent.keyDown(field, { key: 'ArrowRight', code: 'ArrowRight' })
+      expect(sent()).toEqual([])
+
+      fireEvent.keyDown(field, { key: 'Escape', code: 'Escape' })
+      expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByTestId('cinema-add-comment'))
+      expect(playbackCinema).not.toHaveBeenCalled()
+      idle()
+      expect(root.getAttribute('data-controls')).toBe('hidden')
+
+      fireEvent.click(screen.getByTestId('cinema-comments'))
+      expect(screen.getByRole('dialog', { name: 'Comments' })).toBeTruthy()
+      idle()
+      expect(root.getAttribute('data-controls')).toBe('visible')
+    })
+
+    it('Escape closes the comment popup and stays in cinema', () => {
+      renderWithComments()
+      fireEvent.click(screen.getByTestId('cinema-comments'))
+      const dialog = screen.getByRole('dialog', { name: 'Comments' })
+      expect(within(dialog).getByText('flag grab')).toBeTruthy()
+
+      fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(playbackCinema).not.toHaveBeenCalled()
+
+      fireEvent.keyDown(screen.getByTestId('cinema-root'), { key: 'Escape', code: 'Escape' })
+      expect(playbackCinema).toHaveBeenCalledWith(false)
+    })
+
+    const stubActions = (): {
+      pause: ReturnType<typeof vi.fn>
+      fullscreen: ReturnType<typeof vi.fn>
+    } => {
+      // A stubbed pause leaves the demo as it is, so a sent action can only come from a key.
+      const pause = vi.fn().mockResolvedValue(null)
+      const fullscreen = vi.fn().mockResolvedValue(null)
+      act(() => usePlaybackStore.setState({ pause, setWindowFullscreen: fullscreen }))
+      return { pause, fullscreen }
+    }
+    const openField = async (): Promise<HTMLElement> => {
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('cinema-add-comment'))
+      })
+      return screen.getByTestId('replays-timeline-comment-field')
+    }
+
+    it('F11 with the comment field open still toggles fullscreen and is prevented', async () => {
+      beginIntegrated()
+      const { fullscreen } = stubActions()
+      renderWithComments()
+      const field = await openField()
+
+      expect(fireEvent.keyDown(field, { key: 'F11' })).toBe(false)
+      expect(fullscreen).toHaveBeenCalledWith(true)
+    })
+
+    it('F11 with the comments popup open still toggles fullscreen and is prevented', () => {
+      beginIntegrated()
+      const { fullscreen } = stubActions()
+      renderWithComments()
+      fireEvent.click(screen.getByTestId('cinema-comments'))
+      const dialog = screen.getByRole('dialog', { name: 'Comments' })
+
+      expect(fireEvent.keyDown(dialog, { key: 'F11' })).toBe(false)
+      expect(fullscreen).toHaveBeenCalledWith(true)
+    })
+
+    it('Escape with focus outside the open comment field closes the field and stays in cinema', async () => {
+      stubActions()
+      renderWithComments()
+      await openField()
+      const seek = screen.getByTestId('cinema-seek')
+      act(() => seek.focus())
+
+      fireEvent.keyDown(seek, { key: 'Escape', code: 'Escape' })
+
+      expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByTestId('cinema-add-comment'))
+      expect(playbackCinema).not.toHaveBeenCalled()
+    })
+
+    it('Space with focus outside the open comment field still toggles pause', async () => {
+      stubActions()
+      renderWithComments()
+      const field = await openField()
+      const seek = screen.getByTestId('cinema-seek')
+      act(() => seek.focus())
+
+      fireEvent.keyDown(seek, { key: ' ', code: 'Space' })
+      expect(sent()).toEqual([{ kind: 'togglePause' }])
+      expect(screen.getByTestId('replays-timeline-comment-field')).toBe(field)
+    })
+
+    it('Add comment on a paused demo opens the field without sending a pause', async () => {
+      beginIntegrated({ positionMs: 42_000, paused: true })
+      const { pause } = stubActions()
+      renderWithComments()
+
+      await openField()
+
+      expect(pause).not.toHaveBeenCalled()
+      expect(sent()).toEqual([])
+      expect((screen.getByTestId('replays-timeline-comment-time') as HTMLInputElement).value).toBe(
+        '0:42',
+      )
+    })
+
+    it("an archived demo's cinema lists comments read-only", async () => {
+      const { pause } = stubActions()
+      const archived = makeDemoRow({
+        id: 'd1',
+        archiveEntry: { archivePath: 'pack.zip', entryPath: 'test.dm2' },
+        sidecar: {
+          state: 'ok',
+          values: {
+            comments: [
+              { atMs: 20_000, text: 'flag grab' },
+              { atMs: 50_000, text: 'rocket jump' },
+            ],
+          },
+        },
+      } as Partial<DemoRow>)
+      render(createElement(CinemaOverlay, { demo: archived, onRowPatched: vi.fn() }))
+
+      expect(screen.getAllByTestId('replays-timeline-comment-mark')).toHaveLength(2)
+      const add = screen.getByTestId('cinema-add-comment')
+      expect(add.getAttribute('aria-disabled')).toBe('true')
+      expect(screen.getByTestId('cinema-comment-reason').textContent).toBe(
+        'Demos inside a zip cannot carry comments',
+      )
+      await act(async () => {
+        fireEvent.click(add)
+      })
+      expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
+      expect(pause).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByTestId('cinema-comments'))
+      const dialog = screen.getByRole('dialog', { name: 'Comments' })
+      expect(within(dialog).getByText('flag grab')).toBeTruthy()
+      expect(within(dialog).getByText('rocket jump')).toBeTruthy()
+      expect(within(dialog).getByTestId('replays-detail-comments-readonly').textContent).toBe(
+        'Demos inside a zip cannot carry comments',
+      )
+      expect(within(dialog).queryByTestId('replays-comment-edit')).toBeNull()
+      expect(within(dialog).queryByTestId('replays-comment-delete')).toBeNull()
     })
   })
 })

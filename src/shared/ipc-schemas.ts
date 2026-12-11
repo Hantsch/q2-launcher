@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { IpcInvokeMap } from './ipc'
+import { LAUNCH_ARGS_MAX_COUNT, LAUNCH_ARG_MAX_LENGTH } from './launch/launch-params'
 import { isSafeGameName } from './mods/server-local-content'
 import type { InstallationIcon } from './types'
 import { MODULE_MANIFESTS, type ModuleId } from './types/module'
@@ -108,7 +109,10 @@ export const updateInstallationInputSchema: z.ZodType<IpcInvokeMap['installation
     rootPath: absolutePathSchema.optional(),
     executablePath: absolutePathSchema.optional(),
     writeDirPath: absolutePathSchema.nullable().optional(),
-    launchArgs: z.array(z.string().max(500)).max(64).optional(),
+    launchArgs: z
+      .array(z.string().max(LAUNCH_ARG_MAX_LENGTH))
+      .max(LAUNCH_ARGS_MAX_COUNT)
+      .optional(),
     activeGameDir: z
       .string()
       .max(64)

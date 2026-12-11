@@ -73,6 +73,8 @@ export interface PlaybackControl {
     volumePercent?: number
     /** `r1q2` has no control channel (default `q2pro`). */
     engine?: 'q2pro' | 'r1q2'
+    /** The demo this session plays; `display()` names it for as long as the session lives. */
+    demo?: ReplaysPlaybackDisplay['demo']
   }): Promise<PlaybackPrepared>
   /** The game is up: start the channel on Linux (it needs the engine's pipes); Windows started in `prepare`. */
   attach(io?: EngineIo): Promise<void>
@@ -116,6 +118,7 @@ interface Prepared {
   /** The channel was started in `prepare` (Windows): `attach` must not start it again. */
   startedEarly: boolean
   engine: 'q2pro' | 'r1q2'
+  demo: ReplaysPlaybackDisplay['demo']
 }
 
 interface Session extends Prepared {
@@ -127,6 +130,8 @@ interface Session extends Prepared {
   ending: boolean
   speed: number
   volume: { percent: number; muted: boolean }
+  /** The `paused` of the last poll, null before the first or when the engine reports none. */
+  lastPaused: boolean | null
 }
 
 export const DEFAULT_VOLUME_PERCENT = 70
@@ -164,6 +169,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         : c.availability,
       stageNotice: deps.stageNotice?.() ?? null,
       controlsUnavailable: noControls ? { key: R1Q2_CONTROLS_UNAVAILABLE } : null,
+      demo: noControls ? null : (live?.demo ?? null),
     }
   }
 
@@ -174,6 +180,12 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
   const startTimer = (s: Session): void => {
     s.timer = setInterval(() => {
       const { positionMs, paused } = s.channel.latest()
+      // Q2PRO's pause leaves the mixer and DMA buffer running; stopsound clears both (story 361).
+      if (paused === true && s.lastPaused !== true) {
+        const silenced = s.channel.send('stopsound')
+        if (!silenced.ok) log.warn(`stopsound after pause failed: ${silenced.error.key}`)
+      }
+      s.lastPaused = paused
       emit(REPLAYS_EVENTS.playbackPosition, {
         positionMs,
         durationMs: s.durationMs,
@@ -233,7 +245,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
   }
 
   return {
-    async prepare({ gameDirPath, durationMs, format, volumePercent, engine = 'q2pro' }) {
+    async prepare({ gameDirPath, durationMs, format, volumePercent, engine = 'q2pro', demo }) {
       subscribe()
       changedVolume = null
       if (prepared) void prepared.channel.close().catch(() => undefined)
@@ -265,6 +277,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         bindIo,
         startedEarly,
         engine,
+        demo: demo ?? null,
       }
       if (startedEarly) await channel.start()
       return { argsBeforeDemo: channel.argsBeforeDemo, argsAfterDemo: channel.argsAfterDemo }
@@ -285,6 +298,7 @@ export function createPlaybackControl(deps: PlaybackControlDeps): PlaybackContro
         ending: false,
         speed: 1,
         volume: { percent: p.volumePercent, muted: false },
+        lastPaused: null,
       }
       session = s
       try {

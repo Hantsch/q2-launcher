@@ -80,6 +80,18 @@ describe('controlAvailability', () => {
     )
   })
 
+  it("a finished demo's toggle is inert", () => {
+    const integrated = {
+      ...base,
+      mode: 'integrated' as const,
+      capabilities: INTEGRATED_CAPABILITIES,
+    }
+    const inert = { enabled: false, reasonKey: null }
+    expect(controlAvailability({ ...base, ended: true }).toggle).toEqual(inert)
+    expect(controlAvailability({ ...integrated, ended: true }).toggle).toEqual(inert)
+    expect(controlAvailability({ ...integrated, ended: false }).toggle.enabled).toBe(true)
+  })
+
   it('integrated mode offers cinema and fullscreen', () => {
     const integrated = {
       ...base,

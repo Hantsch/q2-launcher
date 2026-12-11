@@ -8,6 +8,7 @@ import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
 import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
+import type { ReplaysPlaybackPosition } from '@shared/modules/replays'
 
 /** Story 165 D3. Stubbed client, real store - same idiom as `DemoPlayAction.test.tsx`. */
 vi.hoisted(() => {
@@ -35,6 +36,7 @@ vi.mock('../demo-player', async (importOriginal) => {
 })
 
 const playbackTimeline = vi.fn()
+const positionListeners = new Set<(p: ReplaysPlaybackPosition) => void>()
 const playbackStop = vi.fn()
 const playbackCinema = vi.fn()
 const setWindowFullScreen = vi.fn(async (_enter: boolean) => {})
@@ -45,7 +47,10 @@ vi.mock('../client', (importOriginal) =>
     playbackCinema: (...args: unknown[]) => playbackCinema(...args),
     setWindowFullScreen: (enter: boolean) => setWindowFullScreen(enter),
     playbackDisplayRead: () => new Promise(() => {}),
-    onPlaybackPosition: () => () => {},
+    onPlaybackPosition: (listener: (p: ReplaysPlaybackPosition) => void) => {
+      positionListeners.add(listener)
+      return () => positionListeners.delete(listener)
+    },
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
@@ -96,6 +101,8 @@ describe('DemoTimeline while exporting', () => {
     expect(testid('seek').getAttribute('aria-disabled')).toBe('true')
     expect(testid('speed').hasAttribute('disabled')).toBe(true)
     expect(testid('stop').hasAttribute('disabled')).toBe(true)
+    expect(testid('stop').querySelector('svg')).not.toBeNull()
+    expect(testid('stop').classList.contains('text-danger')).toBe(true)
     expect(testid('fullscreen').hasAttribute('disabled')).toBe(true)
     expect(testid('cinema').getAttribute('aria-disabled')).toBe('true')
     expect(testid('export-locked').textContent).toBe('Timeline locked while exporting')
@@ -162,6 +169,16 @@ describe('DemoTimeline transport', () => {
     const stop = testid('stop') as HTMLButtonElement
     expect(stop.disabled).toBe(true)
     expect(stop.getAttribute('aria-label')).toBe('Stopping…')
+    expect(stop.querySelector('svg')).not.toBeNull()
+    expect(stop.classList.contains('text-danger')).toBe(true)
+  })
+
+  it('the stop button is drawn in the danger colour, at rest and on hover', () => {
+    begin(60_000, 1000)
+    render(createElement(DemoTimeline))
+    const classes = testid('stop').classList
+    expect(classes.contains('text-danger')).toBe(true)
+    expect(classes.contains('hover:text-ink')).toBe(false)
   })
 
   it('the toggle label flips with the inferred paused state', () => {
@@ -169,11 +186,13 @@ describe('DemoTimeline transport', () => {
     render(createElement(DemoTimeline))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
     expect(testid('state').textContent).toBe('Playing')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
     act(() => usePlaybackStore.getState().applyPosition(1000, null))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
     act(() => usePlaybackStore.getState().applyPosition(1000, null))
     expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
     expect(testid('state').textContent).toBe('Paused')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
   })
 
   it('a click on the seek bar seeks to the matching second', () => {
@@ -436,6 +455,7 @@ describe('DemoTimeline integrated playback', () => {
 
     expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
     expect(testid('toggle').getAttribute('aria-disabled')).not.toBe('true')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(false)
     expect(testid('state').textContent).toBe('')
     expect(testid('back').getAttribute('aria-disabled')).toBe('true')
     expect((testid('stop') as HTMLButtonElement).disabled).toBe(false)
@@ -443,6 +463,54 @@ describe('DemoTimeline integrated playback', () => {
     fireEvent.click(testid('toggle'))
 
     expect(retryIntegrated).toHaveBeenCalledOnce()
+    expect(playerSend).not.toHaveBeenCalled()
+  })
+})
+
+describe('DemoTimeline finished demo', () => {
+  it("a finished demo's toggle reads Play and sends nothing", () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000)
+      usePlaybackStore.getState().applyPosition(1000, null)
+      usePlaybackStore.getState().applyState('finished')
+    })
+    render(createElement(DemoTimeline))
+    expect(testid('state').textContent).toBe('Finished')
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).toBe('true')
+    expect(testid('toggle').classList.contains('opacity-45')).toBe(true)
+    fireEvent.click(testid('toggle'))
+    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it("an integrated finished demo's toggle reads Play and sends nothing", () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 60_000, {
+        id: 'd1',
+        archived: false,
+        kind: 'integrated',
+        installationId: 'i1',
+      })
+      usePlaybackStore.setState((state) => ({
+        session: state.session && {
+          ...state.session,
+          playerView: { ...INITIAL_PLAYER_VIEW, paused: false, ended: true },
+          view: {
+            positionMs: 60_000,
+            durationMs: 60_000,
+            paused: false,
+            ended: true,
+            stillCount: 0,
+          },
+        },
+      }))
+    })
+    render(createElement(DemoTimeline))
+    playerSend.mockClear()
+    expect(testid('state').textContent).toBe('Finished')
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Play')
+    expect(testid('toggle').getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(testid('toggle'))
     expect(playerSend).not.toHaveBeenCalled()
   })
 })
@@ -486,6 +554,15 @@ describe('DemoTimeline frame steps and integrated view', () => {
       expect(testid(id).getAttribute('aria-describedby')).toBe(reason.id)
     }
     expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('stop is the control directly after play/pause in engine and integrated mode', () => {
+    for (const kind of ['engine', 'integrated'] as const) {
+      beginKind(kind)
+      const { unmount } = render(createElement(DemoTimeline))
+      expect(testid('toggle').nextElementSibling).toBe(testid('stop'))
+      unmount()
+    }
   })
 
   it('the step keys work only while the seek bar has focus', () => {
@@ -548,6 +625,121 @@ describe('DemoTimeline frame steps and integrated view', () => {
     expect(setWindowFullScreen).toHaveBeenCalledWith(true)
     expect(playerSend).not.toHaveBeenCalledWith({ kind: 'togglePause' })
   })
+
+  describe('switching the watched player', () => {
+    // Client order is 1, 3, 5; alice (1) is watched and the inert player never reports a change.
+    const roster = [
+      { clientNum: 5, name: 'carol' },
+      { clientNum: 1, name: 'alice' },
+      { clientNum: 3, name: 'bob' },
+    ]
+    const watchAlice = (): void => {
+      beginKind('integrated')
+      setView({ players: roster, pov: roster[1] })
+      playerSend.mockClear()
+    }
+    const press = async (target: Element, key: string): Promise<void> => {
+      await act(async () => {
+        fireEvent.keyDown(target, { key })
+      })
+    }
+
+    it('the next player button watches the next player in client order', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      await act(async () => {
+        fireEvent.click(testid('pov-next'))
+      })
+      expect(playerSend.mock.calls).toEqual([[{ kind: 'setPov', clientNum: 3 }]])
+      await act(async () => {
+        fireEvent.click(testid('pov-previous'))
+      })
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
+    })
+
+    it('] and [ on the page switch the watched player', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      await press(document.body, ']')
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 3 })
+      await press(document.body, '[')
+      expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
+      expect(playerSend).toHaveBeenCalledTimes(2)
+    })
+
+    it('a bracket typed into a text field switches no player', async () => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      const field = document.body.appendChild(document.createElement('input'))
+      field.focus()
+      expect(document.activeElement).toBe(field)
+      await press(field, ']')
+      await press(field, '[')
+      expect(playerSend).not.toHaveBeenCalled()
+      await press(document.body, ']')
+      expect(playerSend).toHaveBeenCalledTimes(1)
+      field.remove()
+    })
+
+    // jsdom does not implement `isContentEditable`; a browser reports it for an editing host.
+    it.each([
+      ['a select', () => document.createElement('select')],
+      [
+        'an editable element',
+        () => {
+          const editable = document.createElement('div')
+          editable.setAttribute('contenteditable', 'true')
+          Object.defineProperty(editable, 'isContentEditable', { value: true })
+          return editable
+        },
+      ],
+      [
+        'a dialog',
+        () => {
+          const dialog = document.createElement('div')
+          dialog.setAttribute('role', 'dialog')
+          dialog.appendChild(document.createElement('button'))
+          return dialog
+        },
+      ],
+    ])('a bracket typed into %s switches no player', async (_name, build) => {
+      watchAlice()
+      render(createElement(DemoTimeline))
+      const host = document.body.appendChild(build())
+      const target = host.firstElementChild ?? host
+      await press(target, ']')
+      await press(target, '[')
+      expect(playerSend).not.toHaveBeenCalled()
+      expect(usePlaybackStore.getState().session?.playerView?.pov?.clientNum).toBe(1)
+      host.remove()
+    })
+
+    it('without players to watch the buttons say why and no key switches', async () => {
+      beginKind('integrated')
+      playerSend.mockClear()
+      render(createElement(DemoTimeline))
+      for (const id of ['pov-previous', 'pov-next']) {
+        expect(testid(id).getAttribute('aria-disabled')).toBe('true')
+        expect(testid(id).getAttribute('aria-describedby')).toBe(testid('pov-reason').id)
+        await act(async () => {
+          fireEvent.click(testid(id))
+        })
+      }
+      await press(document.body, ']')
+      expect(playerSend).not.toHaveBeenCalled()
+    })
+
+    it('the key hint names the player keys while switching is available', () => {
+      watchAlice()
+      const { unmount } = render(createElement(DemoTimeline))
+      expect(testid('pov-keys').textContent).toContain('[')
+      expect(testid('pov-keys').textContent).toContain(']')
+      unmount()
+      beginKind('integrated')
+      render(createElement(DemoTimeline))
+      expect(screen.queryByTestId('replays-timeline-pov-keys')).toBeNull()
+    })
+  })
 })
 
 describe('DemoTimeline comments', () => {
@@ -573,12 +765,22 @@ describe('DemoTimeline comments', () => {
     render(createElement(DemoTimeline, { demo: demoRow(comments), onRowPatched }))
   }
 
+  /** The engine's own position report, delivered to the player the way main pushes it. */
+  function engineReports(positionMs: number, paused: boolean): void {
+    act(() => {
+      for (const listener of [...positionListeners]) {
+        listener({ positionMs, durationMs: 125_000, paused })
+      }
+    })
+  }
+
   afterEach(() => {
     commentEdit.mockReset()
   })
 
   it('add comment while playing pauses first and pins the clicked position', async () => {
     playDemo([])
+    engineReports(65_000, false)
     const clickedMs = Number(testid('seek').getAttribute('data-position-ms'))
 
     await act(async () => {
@@ -589,7 +791,7 @@ describe('DemoTimeline comments', () => {
     // The pause lands later and further on; the comment stays where the click was.
     act(() => usePlaybackStore.getState().applyPosition(70_000, null, true))
 
-    expect(testid('comment-form').textContent).toContain('Comment at 1:05')
+    expect((testid('comment-time') as HTMLInputElement).value).toBe('1:05')
     const field = testid('comment-field') as HTMLInputElement
     expect(field.maxLength).toBe(500)
     fireEvent.change(field, { target: { value: 'flag grab' } })
@@ -607,6 +809,76 @@ describe('DemoTimeline comments', () => {
     expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
   })
 
+  it('add comment on a demo the engine reports paused sends nothing and opens the field at the paused time', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    // Resumed from the strip, then paused again in the engine's own window before the resume was read back.
+    fireEvent.click(testid('toggle'))
+    engineReports(65_000, true)
+    expect(testid('toggle').getAttribute('aria-label')).toBe('Pause')
+
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    expect(playbackTimeline.mock.calls.map(([action]) => action)).toEqual([{ kind: 'togglePause' }])
+    expect((testid('comment-time') as HTMLInputElement).value).toBe('1:05')
+  })
+
+  it('a time typed into the new-comment field is what gets saved', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: '0:05' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-time'), { key: 'Enter' })
+    })
+
+    expect(commentEdit).toHaveBeenCalledTimes(1)
+    expect(commentEdit.mock.calls[0]![1]).toEqual({ kind: 'add', atMs: 5000, text: 'rush' })
+    expect(playbackTimeline).not.toHaveBeenCalled()
+  })
+
+  it('an unreadable time in the new-comment field is refused and nothing is saved', async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: 'abc' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-field'), { key: 'Enter' })
+    })
+
+    expect(testid('comment-error').textContent).toBe('Type the time as m:ss, for example 1:05.')
+    expect(commentEdit).not.toHaveBeenCalled()
+    fireEvent.change(testid('comment-time'), { target: { value: '0:05' } })
+    expect(screen.queryByTestId('replays-timeline-comment-error')).toBeNull()
+  })
+
+  it("a time past the demo's length in the new-comment field is refused and nothing is saved", async () => {
+    playDemo([])
+    engineReports(65_000, true)
+    await act(async () => {
+      fireEvent.click(testid('add-comment'))
+    })
+
+    fireEvent.change(testid('comment-time'), { target: { value: '9:00' } })
+    fireEvent.change(testid('comment-field'), { target: { value: 'rush' } })
+    await act(async () => {
+      fireEvent.keyDown(testid('comment-field'), { key: 'Enter' })
+    })
+
+    expect(testid('comment-error').textContent).toBe('That time lies outside the demo.')
+    expect(commentEdit).not.toHaveBeenCalled()
+  })
+
   it('a refused pause opens no comment field', async () => {
     playbackTimeline.mockResolvedValue({ ok: false, error: { key: 'replays.timeline.error' } })
     playDemo([])
@@ -621,7 +893,7 @@ describe('DemoTimeline comments', () => {
 
   it('Escape closes the field without saving', async () => {
     playDemo([])
-    act(() => usePlaybackStore.getState().applyPosition(65_000, null, true))
+    engineReports(65_000, true)
     await act(async () => {
       fireEvent.click(testid('add-comment'))
     })

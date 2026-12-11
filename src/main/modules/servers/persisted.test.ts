@@ -10,6 +10,7 @@ import {
   type ServerHistoryEntry,
   type ServersState,
 } from '@shared/modules/servers'
+import { UNKNOWN_MOD } from '@shared/servers/list-filter'
 import { StateStore } from '../../services/state'
 import { installTempDir } from '../../../test-support/temp-dir'
 import { homeState } from '../home/persisted'
@@ -151,6 +152,29 @@ describe('parseServersState', () => {
     expect(parsed.quickFilters[1].criteria.mod).toEqual([])
   })
 
+  it('a quick filter with the unknown mod loads back with it', () => {
+    const criteria = {
+      mod: [UNKNOWN_MOD, 'ctf'],
+      gamemode: null,
+      map: [],
+      maxPingMs: null,
+      empty: false,
+      hideBotsOnly: false,
+      waitingForOpponent: false,
+      location: [],
+    }
+    const parsed = parseServersState({
+      quickFilters: [{ id: 'a', name: 'Unknown or CTF', criteria }],
+    })
+    expect(parsed.quickFilters).toEqual([{ id: 'a', name: 'Unknown or CTF', criteria }])
+    const alone = parseServersState({
+      quickFilters: [
+        { id: 'b', name: 'Just unknown', criteria: { ...criteria, mod: [UNKNOWN_MOD] } },
+      ],
+    })
+    expect(alone.quickFilters.map((q) => q.criteria.mod)).toEqual([[UNKNOWN_MOD]])
+  })
+
   it('a quick filter with an unknown ping step is dropped', () => {
     const criteria = {
       mod: null,
@@ -280,6 +304,31 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: 120_000,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
+    })
+  })
+
+  it('a missing ratings setting loads as on', () => {
+    const scan = {
+      concurrency: 16,
+      timeoutMs: 1000,
+      retries: 2,
+      minSpacingMs: 15_000,
+      autoScanOnOpen: false,
+      doubleClickJoins: true,
+      autoRefreshEnabled: true,
+      autoRefreshIntervalMs: 120_000,
+    }
+    const base = { sources: [], favourites: [], manualServers: [], history: [] }
+
+    expect(parseServersState({ ...base, scan }).scan.ratingsLookup).toBe(true)
+    expect(parseServersState({ ...base, scan: { ...scan, ratingsLookup: 'yes' } }).scan).toEqual({
+      ...scan,
+      ratingsLookup: true,
+    })
+    expect(parseServersState({ ...base, scan: { ...scan, ratingsLookup: false } }).scan).toEqual({
+      ...scan,
+      ratingsLookup: false,
     })
   })
 
@@ -314,6 +363,7 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: 120_000,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
     })
   })
 
@@ -346,6 +396,7 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: DEFAULT_SERVERS_STATE.scan.autoRefreshIntervalMs,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
     })
   })
 
@@ -569,6 +620,7 @@ describe('serversState', () => {
         doubleClickJoins: true,
         autoRefreshEnabled: false,
         autoRefreshIntervalMs: 60000,
+        ratingsLookup: true,
       },
       listSort: null,
       watchlist: [],

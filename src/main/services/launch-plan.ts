@@ -97,6 +97,11 @@ export function buildLaunchArgs(
     LaunchInput,
     'gameDir' | 'connect' | 'extraArgs' | 'userinfo' | 'spectate' | 'map' | 'engine'
   > = {},
+  /**
+   * `omitLaunchParams`: demo playback builds a command line of its own, so the installation's
+   * launch parameters (a Play/Join setting) stay out of it (story 365).
+   */
+  options: { omitLaunchParams?: boolean } = {},
 ): BuildLaunchArgsResult {
   const args: string[] = []
   const dropped: BuildLaunchArgsResult['dropped'] = []
@@ -121,7 +126,7 @@ export function buildLaunchArgs(
   if (input.map && !map) dropped.push({ reason: 'unsafe-token', value: input.map })
   if (map) args.push('+set', 'deathmatch', '1')
 
-  args.push(...installation.launchArgs)
+  if (!options.omitLaunchParams) args.push(...installation.launchArgs)
   if (input.extraArgs) args.push(...input.extraArgs)
   if (map) args.push('+map', map)
 

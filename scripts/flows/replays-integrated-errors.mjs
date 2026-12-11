@@ -6,7 +6,6 @@
 // Selectors: `replays-engine-canvas`, `replays-stage-reason`, `replays-stage-play-engine`,
 // `replays-engine-lost`, `replays-engine-retry`, `replays-timeline-seek`, `replays-timeline-toggle`,
 // `replays-timeline-stop`, `replays-crumb`, `actionbar-play`.
-import { readFileSync } from 'node:fs'
 import { rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
@@ -17,17 +16,9 @@ import {
 } from '../lib/fixture.mjs'
 import { fakeEngineCounters, setFakeFailOn } from '../lib/fake-engine.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
+import { integratedErrorText, integratedStage } from '../lib/replays-integrated-stage.mjs'
 
 export const variant = REPLAYS_INTEGRATED_VARIANT
-
-const LOCALE = JSON.parse(
-  readFileSync(
-    new URL('../../src/renderer/src/modules/replays/locale/en.json', import.meta.url),
-    'utf8',
-  ),
-)
-const ERRORS = LOCALE.replays.integrated.error
-const fill = (text, params) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => params[k])
 
 let installRoot = ''
 
@@ -38,46 +29,8 @@ export async function setup() {
 }
 
 export default async function replaysIntegratedErrors({ page, step, shot }) {
-  const canvas = page.getByTestId('replays-engine-canvas')
-  const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
-  const reason = page.getByTestId('replays-stage-reason')
-  const engineButton = page.getByTestId('replays-stage-play-engine')
-
-  async function playDemo(folder, name) {
-    // The stage covers the list while a demo or its failure is showing.
-    const stop = page.getByTestId('replays-timeline-stop')
-    if (await stop.isVisible()) await stop.click({ timeout: TIMEOUT_MS })
-    await page.getByTestId('replays-crumb').first().click({ timeout: TIMEOUT_MS })
-    if (folder) await openFolder(page, folder)
-    await selectDemo(page, name)
-    await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
-    await play.click({ timeout: TIMEOUT_MS })
-  }
-
-  async function expectReason(expected) {
-    await reason.waitFor({ state: 'visible', timeout: 15_000 })
-    await poll(
-      `the stage reason to read ${JSON.stringify(expected)}`,
-      async () => ((await reason.textContent()) ?? '').includes(expected),
-      TIMEOUT_MS,
-    )
-  }
-
-  async function expectPlaying(label) {
-    await canvas.waitFor({ state: 'visible', timeout: 15_000 })
-    await poll(
-      `${label}: frames to keep arriving`,
-      async () => {
-        const before = (await fakeEngineCounters(page)).frames
-        await page.evaluate(
-          () =>
-            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-        )
-        return (await fakeEngineCounters(page)).frames > before
-      },
-      TIMEOUT_MS,
-    )
-  }
+  const { play, reason, engineButton, playDemo, expectReason, expectPlaying } =
+    integratedStage(page)
 
   step('a truncated demo shows demoCorrupt and locks the timeline')
   await openDemos(page)
@@ -86,7 +39,7 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
   await play.click({ timeout: TIMEOUT_MS })
-  await expectReason(ERRORS.demoCorrupt)
+  await expectReason(integratedErrorText('demoCorrupt'))
   for (const id of ['replays-timeline-seek', 'replays-timeline-toggle']) {
     await poll(
       `${id} to be aria-disabled`,
@@ -104,7 +57,7 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
   step('missing map data names the map and offers engine mode')
   await setFakeFailOn(page, 'load')
   await playDemo('ctf', REPLAYS_PLAY_CTF_DEMO)
-  await expectReason(fill(ERRORS.missingData, { file: 'maps/q2dm1.bsp' }))
+  await expectReason(integratedErrorText('missingData', { file: 'maps/q2dm1.bsp' }))
   await engineButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await shot('integrated-missing-map')
 
@@ -114,7 +67,7 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
   await rename(pak, aside)
   try {
     await playDemo('baseq2', REPLAYS_PLAY_BASE_DEMO)
-    await expectReason(fill(ERRORS.missingData, { file: 'pak0.pak' }))
+    await expectReason(integratedErrorText('missingData', { file: 'pak0.pak' }))
     await engineButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
     await shot('integrated-missing-pak0')
   } finally {
@@ -127,7 +80,7 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
   await playDemo('ctf', REPLAYS_PLAY_CTF_DEMO)
   await expectPlaying('the demo before the out-of-memory failure')
   await setFakeFailOn(page, 'oom')
-  await expectReason(ERRORS.outOfMemory)
+  await expectReason(integratedErrorText('outOfMemory'))
   await shot('integrated-out-of-memory')
   await playDemo('baseq2', REPLAYS_PLAY_BASE_DEMO)
   await reason.waitFor({ state: 'detached', timeout: 15_000 })

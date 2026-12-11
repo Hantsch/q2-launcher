@@ -17,6 +17,7 @@ import {
   launchGeometry,
   openDemos,
   openFolder,
+  waitForToggleFace,
   windowLines,
 } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
@@ -154,6 +155,7 @@ export default async function replaysCinema({ page, app, log, step, shot }) {
     'pause',
     'pause',
   )
+  await waitForToggleFace(overlay.getByTestId('cinema-toggle'), 'Play')
   await overlay.mouse.move(5, 5)
   await sleep(3_500)
   await waitAttr(root, 'data-controls', 'visible', 'paused demo', 1_000)
@@ -180,6 +182,7 @@ export default async function replaysCinema({ page, app, log, step, shot }) {
   await back()
   await expectAppended(() => overlay.keyboard.press('ArrowRight'), 'seek +10', 'Right')
   await expectAppended(() => overlay.keyboard.press('Space'), 'pause', 'Space resumes')
+  await waitForToggleFace(overlay.getByTestId('cinema-toggle'), 'Pause')
   await expectAppended(() => overlay.keyboard.press('Period'), 'timescale 2', '. speeds up')
 
   step('Esc closes the overlay, the stage is back and the launcher timeline steers again (AC6)')

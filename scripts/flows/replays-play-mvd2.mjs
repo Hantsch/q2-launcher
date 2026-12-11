@@ -48,6 +48,12 @@ async function expectPovUnavailable(page) {
   const text = ((await reason.textContent()) ?? '').trim()
   if (text !== 'Choosing a player needs integrated mode.')
     throw new Error(`replays-play-mvd2: the picker reason reads ${JSON.stringify(text)}`)
+  for (const direction of ['previous', 'next']) {
+    const button = page.getByTestId(`replays-timeline-pov-${direction}`)
+    await button.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    if ((await button.getAttribute('aria-disabled')) !== 'true')
+      throw new Error(`replays-play-mvd2: the ${direction} player button must be aria-disabled`)
+  }
 }
 
 async function playAndCheck(page, logPath, fileName, checkPov = false) {

@@ -30,6 +30,7 @@ import { EngineBadge } from '../components/ui/EngineBadge'
 import { Badge, EmptyState, Panel, SectionLabel, StatusDot } from '../components/ui/primitives'
 import { ChecksList } from '../components/installations/ChecksList'
 import { EngineSection } from '../components/installations/EngineSection'
+import { LaunchParamsSection } from '../components/installations/LaunchParamsSection'
 import { RunnerSection } from '../components/installations/RunnerSection'
 import { InstallationTile } from '../components/installations/InstallationTile'
 import { useAddInstallationEntries } from '../components/installations/useAddInstallationEntries'
@@ -405,6 +406,7 @@ function InstallationRow({ installation }: { installation: Installation }) {
 
       <EngineSection installation={installation} />
       <RunnerSection installation={installation} />
+      <LaunchParamsSection installation={installation} />
     </Panel>
   )
 }

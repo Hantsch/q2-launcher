@@ -21,7 +21,7 @@
 //
 // Run directly (`node scripts/lib/harness.mjs`) for a self-check.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright'
@@ -60,6 +60,17 @@ const STDERR_LINE_LIMIT = 40
 /** userData for a fixture variant. D2 seeds these; D1 only launches into them. */
 export function variantUserDataDir(variant) {
   return join(UI_VERIFY_ROOT, 'fixture', variant, 'userdata')
+}
+
+/** The list a harness recorder (`ui-harness-external.json`, `ui-harness-revealed.json`) wrote into
+ * a variant's userData; a missing or malformed file just means nothing was recorded yet. */
+export function readRecordedList(variant, file) {
+  try {
+    const parsed = JSON.parse(readFileSync(join(variantUserDataDir(variant), file), 'utf8'))
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 }
 
 /**

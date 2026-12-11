@@ -7,6 +7,7 @@ import {
   locationOptions,
   matchesFilter,
   matchesSearch,
+  UNKNOWN_MOD,
 } from './list-filter'
 import type { ServerListFilter } from './list-filter'
 import type { ServerListRow } from '../modules/servers'
@@ -147,6 +148,8 @@ const allRows: ServerListRow[] = [
 ]
 
 describe('each filter applied alone keeps exactly the rows that satisfy it', () => {
+  const blankMod = row({ address: '10.0.0.11:27910', name: 'Blank Mod', mod: '' })
+
   it('mod, case-insensitive, excludes rows with an unknown mod', () => {
     const result = filterServers(allRows, filter({ mod: ['ctf'] }))
     expect(result).toEqual([rocket, stale])
@@ -157,6 +160,18 @@ describe('each filter applied alone keeps exactly the rows that satisfy it', () 
     const expected = allRows.filter((r) => ['ctf', 'baseq2'].includes(r.mod?.toLowerCase() ?? ''))
     expect(result).toEqual(expected)
     expect(result.length).toBeGreaterThan(filterServers(allRows, filter({ mod: ['ctf'] })).length)
+  })
+
+  it('the unknown mod keeps only rows without a mod', () => {
+    const deadNoMod = row({ address: '10.0.0.12:27910', status: 'stale' })
+    const rows = [...allRows, blankMod, deadNoMod]
+    const result = filterServers(rows, filter({ mod: [UNKNOWN_MOD] }))
+    expect(result).toEqual([unknownFields, pending, blankMod, deadNoMod])
+  })
+
+  it('the unknown mod together with a named mod keeps rows matching either', () => {
+    const result = filterServers([...allRows, blankMod], filter({ mod: [UNKNOWN_MOD, 'CTF'] }))
+    expect(result).toEqual([rocket, unknownFields, stale, pending, blankMod])
   })
 
   it('a server passes when its map is any of the selected maps', () => {
@@ -405,20 +420,40 @@ describe('filter options are distinct, case-insensitive and sorted', () => {
       row({ address: 'd', mod: undefined, map: undefined }),
     ]
     const options = filterOptions(rows)
-    expect(options.mods).toEqual(['baseq2', 'CTF'])
+    expect(options.mods).toEqual(['baseq2', 'CTF', UNKNOWN_MOD])
     expect(options.maps).toEqual(['q2dm1', 'q2dm2'])
   })
 
   it('across the full fixture set, gives distinct case-insensitive sorted values', () => {
     const options = filterOptions(allRows)
     // `rocket`'s 'CTF' and `stale`'s 'ctf' collide case-insensitively; `rocket` comes first.
-    expect(options.mods).toContain('CTF')
-    expect(options.mods).not.toContain('ctf')
-    expect(new Set(options.mods.map((m) => m.toLowerCase())).size).toBe(options.mods.length)
-    expect(options.mods).toEqual([...options.mods].sort((a, b) => a.localeCompare(b)))
+    expect(options.mods).toEqual(['baseq2', 'CTF', UNKNOWN_MOD])
     expect(options.maps.length).toBeGreaterThan(0)
     expect(new Set(options.maps.map((m) => m.toLowerCase())).size).toBe(options.maps.length)
     expect(options.maps).toEqual([...options.maps].sort((a, b) => a.localeCompare(b)))
+  })
+})
+
+describe('the mod filter options offer Unknown', () => {
+  const named = [row({ address: 'a', mod: 'ctf' }), row({ address: 'b', mod: 'baseq2' })]
+
+  it('Unknown is listed last, and only when a row has no mod', () => {
+    expect(filterOptions(named).mods).toEqual(['baseq2', 'ctf'])
+    expect(filterOptions([...named, row({ address: 'c', mod: undefined })]).mods).toEqual([
+      'baseq2',
+      'ctf',
+      UNKNOWN_MOD,
+    ])
+    expect(filterOptions([...named, row({ address: 'c', mod: '' })]).mods).toEqual([
+      'baseq2',
+      'ctf',
+      UNKNOWN_MOD,
+    ])
+  })
+
+  it('Unknown is listed once however many rows lack a mod', () => {
+    const rows = [row({ address: 'c', mod: '' }), ...named, row({ address: 'd', mod: undefined })]
+    expect(filterOptions(rows).mods).toEqual(['baseq2', 'ctf', UNKNOWN_MOD])
   })
 })
 

@@ -5,14 +5,18 @@
 // renderer's fake engine (`__q2lFakeEngine`). Under the offscreen harness `window:setFullScreen`
 // does not fullscreen the window, so only the mode the stage reports is asserted.
 //
+// Space pauses the demo and silences it (the audio output suspends), the next Space resumes both.
+// A comment added in cinema shows as a mark and in the Comments popup, whose Escape stays in cinema.
+//
 // Selectors: `replays-timeline-cinema`, `cinema-root[data-mode][data-controls]`, `cinema-controls`,
-// `cinema-fullscreen`, `replays-engine-canvas`, `actionbar-play[data-action="view"]`.
+// `cinema-fullscreen`, `replays-engine-canvas`, `actionbar-play[data-action="view"]`,
+// `cinema-{add-comment,comments}`, `replays-timeline-comment-{field,mark}`, `replays-detail-comment`.
 import {
   REPLAYS_INTEGRATED_VARIANT,
   REPLAYS_PLAY_CTF_DEMO,
   writeReplaysIntegratedPlayFixture,
 } from '../lib/fixture.mjs'
-import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
+import { fakeEngineCounters, setFakeDemoLength, waitForAudioState } from '../lib/fake-engine.mjs'
 import { makeFail, sleep } from '../lib/flow-common.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
@@ -139,6 +143,7 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
     async () => (await fakeEngineCounters(page)).state.paused === 1,
     TIMEOUT_MS,
   )
+  await waitForAudioState(page, 'suspended')
   // Space toggles from the state the player has read back, which lands a frame after the engine's.
   await poll(
     'the cinema controls to show the pause',
@@ -151,6 +156,7 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
     async () => (await fakeEngineCounters(page)).state.paused === 0,
     TIMEOUT_MS,
   )
+  await waitForAudioState(page, 'running')
   const keys = (await fakeEngineCounters(page)).keyEvents
   if (keys !== 0) fail(`the engine saw ${keys} key events in cinema`)
 
@@ -213,4 +219,45 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
     TIMEOUT_MS,
   )
   await shot('back-on-stage')
+
+  step('integrated cinema adds a comment and lists it in the popup')
+  const note = 'integrated cinema note'
+  await enterCinema()
+  await centreMouse()
+  const marks = root.getByTestId('replays-timeline-comment-mark')
+  const marksBefore = await marks.count()
+  await page.getByTestId('cinema-add-comment').click({ timeout: TIMEOUT_MS })
+  const field = root.getByTestId('replays-timeline-comment-field')
+  await field.fill(note)
+  await field.press('Enter')
+  await field.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await poll(
+    'the new comment to show as a mark',
+    async () => (await marks.count()) > marksBefore,
+    TIMEOUT_MS,
+  )
+  await page.getByTestId('cinema-comments').click({ timeout: TIMEOUT_MS })
+  const dialog = page.getByRole('dialog', { name: 'Comments' })
+  await dialog.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if ((await dialog.getByTestId('replays-detail-comment').filter({ hasText: note }).count()) !== 1)
+    fail(`the popup does not list "${note}": ${JSON.stringify(await dialog.textContent())}`)
+  await shot('cinema-comments-popup')
+  await dialog.focus()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await inMode('cinema')
+  await poll(
+    'Add comment to have paused the demo',
+    async () => (await toggle.getAttribute('aria-label')) !== playingLabel,
+    TIMEOUT_MS,
+  )
+  // Still in cinema: the paused demo resumes from Space only while the cinema root takes keys.
+  await page.keyboard.press('Space')
+  await poll(
+    'Space after the popup to resume the demo',
+    async () => (await toggle.getAttribute('aria-label')) === playingLabel,
+    TIMEOUT_MS,
+  )
+  await page.keyboard.press('Escape')
+  await root.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 }

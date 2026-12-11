@@ -674,6 +674,7 @@ describe('demo.play playback channel', () => {
         durationMs: 61_000,
         format: 'dm2',
         volumePercent: 70,
+        demo: { id: 'base', archived: false },
       })
       const [input, options] = h.launch.start.mock.calls[0] as unknown as [LaunchInput, unknown]
       const args = input.extraArgs ?? []
@@ -792,6 +793,7 @@ describe('demo.play on the stage', () => {
         speed: 1,
         cinemaAvailability: { available: true as const },
         stageNotice: null,
+        demo: null,
       })),
       emitDisplay: vi.fn(),
       setSpeed: vi.fn(),
@@ -980,6 +982,7 @@ describe('demo.play stage cvar restore', () => {
         speed: 1,
         cinemaAvailability: { available: true as const },
         stageNotice: null,
+        demo: null,
       })),
       emitDisplay: vi.fn(),
       setSpeed: vi.fn(),

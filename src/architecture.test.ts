@@ -128,6 +128,12 @@ const ALLOWED: ReadonlyArray<AllowedEdge> = [
     story: '236',
     reason: "uses the shell's electron.net fetch",
   })),
+  {
+    from: 'src/main/modules/servers/index.ts',
+    to: 'src/main/lib/net/fetcher',
+    story: '367',
+    reason: "hands the shell's electron.net fetch to the q2stats ratings lookup",
+  },
   ...(
     [
       'downloads/repair/job.ts',

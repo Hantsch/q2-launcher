@@ -142,9 +142,13 @@ export default async function modsRemove({ page, shot, step }) {
   await page.getByTestId('mods-remove-changed-delete').check({ timeout: TIMEOUT_MS })
   await page.getByTestId('mods-remove-confirm').click({ timeout: TIMEOUT_MS })
   await page.getByRole('dialog').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  // The job unlinks every recorded file first and prunes the emptied folders after: wait for the
+  // prune too, or the folder assertion below can read the disk between the two stages.
   await pollUntil(
-    () => Object.keys(modsRemoveFiles.opentdm).every((n) => !existsSync(path(`opentdm/${n}`))),
-    'after removal every recorded file is gone',
+    () =>
+      Object.keys(modsRemoveFiles.opentdm).every((n) => !existsSync(path(`opentdm/${n}`))) &&
+      !existsSync(path('opentdm/maps')),
+    'after removal every recorded file is gone and the emptied maps folder is pruned',
     { timeoutMs: JOB_TIMEOUT_MS },
   )
   check(

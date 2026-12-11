@@ -445,6 +445,21 @@ describe('update', () => {
     expect(installations.find(INSTALLATION_ID)?.activeMap).toBe('q2dm1')
   })
 
+  it('launch parameters are stored for that installation only', async () => {
+    const other = installation({ id: 'other-install', launchArgs: ['+set', 'vid_fullscreen', '0'] })
+    state.setInstallations([installation(), other])
+
+    const result = await installations.update({
+      id: INSTALLATION_ID,
+      launchArgs: ['+set', 'cl_maxfps', '125'],
+    })
+
+    expect(result.ok === true && result.value.launchArgs).toEqual(['+set', 'cl_maxfps', '125'])
+    const listed = new Map(installations.list().map((row) => [row.id, row.launchArgs]))
+    expect(listed.get(INSTALLATION_ID)).toEqual(['+set', 'cl_maxfps', '125'])
+    expect(listed.get('other-install')).toEqual(['+set', 'vid_fullscreen', '0'])
+  })
+
   it('a revalidation that clears the game dir clears the map', async () => {
     const root = join(dir, 'game', 'map-clear')
     await writePlayableRoot(root)

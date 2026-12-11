@@ -90,7 +90,8 @@
         "src/renderer/src/components/shell/ActionBar*",
         "src/main/lib/game-dir-fs.ts",
         "src/main/services/map-list.ts",
-        "src/main/modules/mods/map-presence.ts"
+        "src/main/modules/mods/map-presence.ts",
+        "src/main/lib/pack-entry.ts"
       ],
       "flows": ["footer-map", "launch-with-scope", "action-bar-view", "mods-view"],
       "why": "The footer Map select and Play: the map list read from the game directory and the launch that starts in the saved map."
@@ -190,6 +191,7 @@
         "src/main/lib/resource-path.ts",
         "src/main/lib/zip-entries.ts",
         "src/main/lib/pak-directory.ts",
+        "src/main/lib/pack-entry.ts",
         "src/main/lib/content-repo.ts"
       ],
       "flows": [
@@ -303,6 +305,19 @@
         "linux-user-journey"
       ],
       "why": "Installation records, detection, icons and removal sit behind the rail, the library and the action bar."
+    },
+    {
+      "area": "launch-params",
+      "paths": [
+        "src/shared/launch/launch-params.ts",
+        "src/main/services/launch.ts",
+        "src/main/services/launch-plan.ts",
+        "src/main/services/installations.ts",
+        "src/renderer/src/components/installations/LaunchParamsSection.tsx",
+        "src/renderer/src/views/LibraryView.tsx"
+      ],
+      "flows": ["installation-launch-params"],
+      "why": "An installation's launch parameters: the Library field and the Play and Join launches that carry them."
     },
     {
       "area": "launch",
@@ -805,6 +820,7 @@
       "paths": [
         "src/renderer/src/modules/replays/components/UnavailableHint.tsx",
         "src/renderer/src/modules/replays/control-availability.ts",
+        "src/renderer/src/modules/replays/toggle-face.ts",
         "src/renderer/src/modules/replays/demo-player.ts",
         "src/renderer/src/modules/replays/native/native-player.ts"
       ],
@@ -952,6 +968,7 @@
         "replays-timeline",
         "replays-timeline-burst",
         "replays-timeline-optimistic",
+        "replays-pause-silent",
         "replays-volume",
         "replays-play-r1q2",
         "replays-playback-mode",
@@ -988,12 +1005,16 @@
         "src/renderer/src/modules/replays/integrated/**",
         "src/renderer/src/modules/replays/live-hud-throttle.ts",
         "src/main/modules/replays/integrated-session.ts",
+        "src/main/lib/pack-entry.ts",
+        "src/renderer/src/modules/replays/pov-cycle.ts",
+        "src/renderer/src/modules/replays/components/usePovKeys.ts",
         "src/main/services/engine-data-port.ts"
       ],
       "flows": [
         "replays-integrated-canvas",
         "replays-integrated-cinema",
         "replays-integrated-errors",
+        "replays-integrated-r1q2",
         "replays-clip-record",
         "replays-integrated-export",
         "replays-integrated-timeline",
@@ -1052,7 +1073,8 @@
         "src/main/modules/replays/cinema*.ts",
         "src/renderer/cinema.html",
         "src/renderer/src/cinema/**",
-        "src/renderer/src/modules/replays/cinema/**"
+        "src/renderer/src/modules/replays/cinema/**",
+        "src/renderer/src/modules/replays/components/CommentsList.tsx"
       ],
       "flows": [
         "replays-cinema",
@@ -1060,6 +1082,8 @@
         "replays-cinema-fullscreen",
         "replays-cinema-unavailable",
         "replays-integrated-cinema",
+        "replays-cinema-comments",
+        "replays-demo-comments-archive",
         "replays-stage",
         "replays-fullscreen"
       ],
@@ -1191,6 +1215,8 @@
         "src/renderer/src/modules/servers/server-format.ts",
         "src/renderer/src/modules/servers/useServerScan.ts",
         "src/renderer/src/modules/servers/ServerDetailSection.tsx",
+        "src/renderer/src/modules/servers/useServerRatings.ts",
+        "src/main/modules/servers/q2stats-ratings.ts",
         "src/renderer/src/lib/browser-layout.ts"
       ],
       "flows": [
@@ -1207,7 +1233,7 @@
         "servers-detail-rules",
         "servers-lan-mode"
       ],
-      "why": "Servers list layout, renderer scan state and the server detail section."
+      "why": "Servers list layout, renderer scan state, the server detail section and its players' q2stats ratings."
     },
     {
       "area": "servers-join",
@@ -1218,6 +1244,7 @@
       ],
       "flows": [
         "servers-join",
+        "servers-join-by-address",
         "servers-actionbar-join",
         "servers-double-click-join",
         "servers-keyboard-nav",

@@ -162,12 +162,12 @@ export default async function replaysStage({ page, app, step, shot }) {
 
   step('steering and a console command reach the engine exactly once')
   await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
-  await expectCommands(['pause'], 'timeline pause')
+  await expectCommands(['pause', 'stopsound'], 'timeline pause')
   const input = page.getByTestId('replays-console-input')
   await input.focus()
   await page.keyboard.type('fov 110')
   await page.keyboard.press('Enter')
-  await expectCommands(['pause', 'fov 110'], 'console command')
+  await expectCommands(['pause', 'stopsound', 'fov 110'], 'console command')
 
   step('the launch args carry the stage geometry computed from the picture box')
   const line = await launchLine(logPath)

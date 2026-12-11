@@ -223,6 +223,36 @@ describe('installationSchema - activeMap', () => {
   })
 })
 
+describe('installationSchema - launchArgs', () => {
+  const row = {
+    id: 'install-1',
+    rootPath: '/games/q2',
+    name: 'Quake II',
+    engineKind: 'r1q2',
+    launchArgs: [] as string[],
+    activeGameDir: '',
+    source: 'manual',
+    status: 'ok',
+    checks: [],
+    gameDirs: [],
+    favorite: false,
+    sortOrder: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    totalPlaytimeSeconds: 0,
+  }
+
+  it('launch parameters survive a persisted-state round trip', () => {
+    const launchArgs = ['+set', 'cl_maxfps', '125', '+set', 'vid_fullscreen', '0']
+
+    const parsedOnce = parseInstallation({ ...row, launchArgs })
+    const parsedTwice = parseInstallation(JSON.parse(JSON.stringify(parsedOnce)))
+
+    expect(parsedOnce?.launchArgs).toEqual(launchArgs)
+    expect(parsedTwice?.launchArgs).toEqual(launchArgs)
+  })
+})
+
 describe('installationSchema - recordedEngineKind', () => {
   const row = {
     id: 'install-1',

@@ -2303,6 +2303,16 @@
       "nothingImported": "Nothing was imported.",
       "rootMissing": "The folder {{path}} does not exist."
     },
+    "launchParams": {
+      "error": {
+        "tooLong": "A parameter is longer than {{max}} characters.",
+        "tooMany": "At most {{max}} parameters.",
+        "unbalancedQuote": "Unbalanced quote — close it or remove it."
+      },
+      "hint": "Added to every Play and Join of this installation.",
+      "label": "Launch parameters",
+      "steam": "Steam starts the game without these parameters."
+    },
     "toast": {
       "added": "Added “{{name}}”.",
       "imported_one": "Imported {{count}} installation.",
@@ -2603,6 +2613,10 @@
           "minSpacing": {
             "label": "Minimum time between scans"
           },
+          "ratingsLookup": {
+            "hint": "Sends player names to q2stats.com when you open a server's details.",
+            "label": "Show q2stats ratings"
+          },
           "retries": {
             "label": "Retries"
           },
@@ -2760,13 +2774,16 @@
         "failed": "The comment could not be saved.",
         "limit": "A demo holds at most 200 comments.",
         "notFound": "That comment changed meanwhile and could not be found.",
+        "timeOutOfRange": "That time lies outside the demo.",
+        "timeUnreadable": "Type the time as m:ss, for example 1:05.",
         "tooLong": "A comment can be at most 500 characters."
       },
-      "fieldLabel": "Comment at {{time}}",
       "heading": "Comments",
       "markLabel": "Comment at {{time}}: {{text}}",
       "playFromHere": "Play from {{time}}",
-      "save": "Save comment"
+      "save": "Save comment",
+      "textLabel": "Comment text",
+      "timeLabel": "Comment time"
     },
     "console": {
       "error": {
@@ -3244,7 +3261,10 @@
         "lockedWhilePlaying": "Stop the demo to switch"
       },
       "pov": {
-        "label": "Watch player"
+        "keys": "Switch player: [ previous · ] next",
+        "label": "Watch player",
+        "next": "Next player",
+        "previous": "Previous player"
       },
       "unavailable": {
         "clipEngineMode": "Clip recording is only available in integrated mode.",
@@ -3495,6 +3515,15 @@
         },
         "empty": "Nobody is on this server right now",
         "notFetched": "{{count}} connected, names arrive with the next detailed scan",
+        "rating": {
+          "1v1": "1v1",
+          "team": "Team"
+        },
+        "ratingAria": {
+          "1v1": "1v1 rating",
+          "team": "Team rating"
+        },
+        "ratingsUnavailable": "Ratings unavailable",
         "unknown": "Player data not fetched yet"
       },
       "reachability": {
@@ -3611,6 +3640,10 @@
       "password": {
         "title": "Server password"
       }
+    },
+    "joinAddress": {
+      "label": "Join by address",
+      "placeholder": "IP or host[:port]"
     },
     "lan": {
       "error": {
