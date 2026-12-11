@@ -12,6 +12,7 @@ import { Menu } from '../../components/ui/Menu'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusDot } from '../../components/ui/primitives'
 import { cn } from '../../lib/cn'
+import { JoinByAddressField } from './join/JoinByAddressField'
 import { ServersModeToggle } from './ServersModeToggle'
 
 const BLOCKED_REASON_KEYS: Record<ScanBlockedReason, string> = {
@@ -35,6 +36,9 @@ export interface ServersToolbarProps {
   onRefresh: () => void
   onRefreshShown: () => void
   onRefreshFavourites: () => void
+  /** Joins a typed address (already normalized) through the view's one join flow. */
+  onJoinAddress: (normalized: string) => void
+  hasInstallation: boolean
 }
 
 /**
@@ -55,6 +59,8 @@ export function ServersToolbar({
   onRefresh,
   onRefreshShown,
   onRefreshFavourites,
+  onJoinAddress,
+  hasInstallation,
 }: ServersToolbarProps) {
   const { t } = useTranslation()
   const isBusy = scanState.running
@@ -171,6 +177,8 @@ export function ServersToolbar({
               {t(SCAN_BUSY_REASON_KEY)}
             </p>
           )}
+          {/* Its own row: in the controls row it would push the actions block past the title and wrap it. */}
+          <JoinByAddressField onJoin={onJoinAddress} hasInstallation={hasInstallation} />
         </div>
       }
     />

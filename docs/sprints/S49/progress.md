@@ -152,3 +152,26 @@
 - 2026-12-11 00:06:15 · 356 · verify (after review fixes) · started
 - 2026-12-11 00:07:32 · 356 · verify (after review fixes) · done (build/typecheck/lint/prettier green; --changed HEAD 10 files / 122 tests)
 - 2026-12-11 00:07:53 · 356 · story · done
+- 2026-12-11 00:08:06 · 364 · build · started
+- 2026-12-11 00:08:21 · 364 · build · started
+- 2026-12-11 00:08:40 · 364 · D1 typed address parsing · started
+- 2026-12-11 00:10:22 · 364 · D1 typed address parsing · done
+- 2026-12-11 00:10:33 · 364 · D2 JoinByAddressField control · started
+- 2026-12-11 00:13:09 · 364 · D2 JoinByAddressField control · done
+- 2026-12-11 00:13:09 · 364 · D3 wire into Servers header + flow · started
+- 2026-12-11 00:17:34 · 364 · D3 wire into Servers header + flow · done (940 px alignment check outstanding, handled in verify)
+- 2026-12-11 00:17:59 · 364 · D4 header alignment + 940 px fit · started
+- 2026-12-11 00:24:14 · 364 · D4 header alignment + 940 px fit · done (touched shared harness resize(); reviewing that)
+- 2026-12-11 00:25:21 · 364 · D5 flow: run the 940 px step before the joins (launcher minimizes while the game runs) · started
+- 2026-12-11 00:26:42 · 364 · D5 flow: run the 940 px step before the joins (launcher minimizes while the game runs) · done
+- 2026-12-11 00:27:01 · 364 · verify · started
+- 2026-12-11 00:38:24 · 364 · verify · blocked: e2e page-header-geometry (servers actions right edge 263 px short of header), test-kit 1500-line guard on replays/index.test.ts (356's file)
+- 2026-12-11 00:38:44 · 364 · D6 fix page-header-geometry: field on its own row in the actions column · started
+- 2026-12-11 00:42:36 · 364 · D6 fix page-header-geometry: field on its own row in the actions column · done (page-header-geometry, servers-join-by-address, servers-join green)
+- 2026-12-11 00:42:36 · 364 · review 1 · started
+- 2026-12-11 00:47:06 · 364 · review 1 · done (PASS; findings: flow asserts pixel geometry, copied armPhaseListener/waitForExit helpers, redundant label test, invalid-address-without-installation untested, hideLabel vs design README, stale story text, stale ServersView comment)
+- 2026-12-11 00:47:23 · 364 · D7 review fixes: flow geometry to hit-test, shared phase helpers, test gaps, hideLabel doc, stale comment · started
+- 2026-12-11 00:51:37 · 364 · D7 review fixes: flow geometry to hit-test, shared phase helpers, test gaps, hideLabel doc, stale comment · done
+- 2026-12-11 00:51:37 · 364 · verify (after review fixes) · started
+- 2026-12-11 01:03:31 · 364 · verify (after review fixes) · done (build/typecheck/lint/design-scan/prettier green; --changed HEAD 320 files / 4028 tests green on re-run after one load flake in config file-source-pipeline; 8 e2e slices 8/8 green, 43 flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 01:04:11 · 364 · story · done

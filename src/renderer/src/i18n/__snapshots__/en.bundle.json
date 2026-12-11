@@ -3618,6 +3618,10 @@
         "title": "Server password"
       }
     },
+    "joinAddress": {
+      "label": "Join by address",
+      "placeholder": "IP or host[:port]"
+    },
     "lan": {
       "error": {
         "noInterface": "No local network connection found.",

@@ -249,3 +249,55 @@ describe('ServersView - Join in the action bar', () => {
     expect(playMock).not.toHaveBeenCalled()
   })
 })
+
+describe('ServersView - joining a typed address', () => {
+  const typeAddress = (text: string): void => {
+    fireEvent.change(screen.getByTestId('servers-join-address-input'), { target: { value: text } })
+  }
+  const submit = (): void => {
+    fireEvent.click(screen.getByTestId('servers-join-address-submit'))
+  }
+
+  it('an address nobody scanned joins as typed, with the default port, without a prompt', async () => {
+    seedLauncher(true)
+    await renderViewWithBar([entry(ROW_A)])
+    await screen.findByTestId(`servers-row-${ROW_A}`)
+
+    typeAddress('host.example')
+    submit()
+
+    expect(screen.queryByTestId('servers-join-password')).toBeNull()
+    expect(playMock).toHaveBeenCalledTimes(1)
+    expect(playMock).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ connect: 'host.example:27910' }),
+    )
+  })
+
+  it('an address of a password-protected scanned server asks for the password', async () => {
+    seedLauncher(true)
+    await renderViewWithBar([entry(ROW_A), { ...entry(ROW_B), needpass: true }])
+    await screen.findByTestId(`servers-row-${ROW_B}`)
+
+    typeAddress('5.6.7.8')
+    submit()
+
+    await screen.findByTestId('servers-join-password')
+    expect(playMock).not.toHaveBeenCalled()
+  })
+
+  it('a list filter hiding the password-protected server does not skip its prompt', async () => {
+    seedLauncher(true)
+    await renderViewWithBar([entry(ROW_A), { ...entry(ROW_B), needpass: true }])
+    fireEvent.change(await screen.findByTestId('servers-filter-search'), {
+      target: { value: '1.2.3.4' },
+    })
+    expect(screen.queryByTestId(`servers-row-${ROW_B}`)).toBeNull()
+
+    typeAddress(ROW_B)
+    submit()
+
+    await screen.findByTestId('servers-join-password')
+    expect(playMock).not.toHaveBeenCalled()
+  })
+})

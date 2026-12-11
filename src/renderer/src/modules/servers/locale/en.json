@@ -290,6 +290,10 @@
         "title": "Server password"
       }
     },
+    "joinAddress": {
+      "label": "Join by address",
+      "placeholder": "IP or host[:port]"
+    },
     "addressBook": {
       "action": "Add to address book",
       "title": "Add to address book",

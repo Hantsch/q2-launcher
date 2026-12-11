@@ -456,3 +456,4 @@ second roadmap.
 - 357 — I switch the POV of an MVD2 demo with a key or a button · S49 · Previous/Next player buttons and [ ] keys step the watched player in client order with wrap (integrated MVD2); dm2 and engine mode keep them disabled with the picker's reason
 - 363 — A demo plays in integrated mode on an r1q2 installation · S49 · Integrated mode serves baseq2's loose asset folders and every pak/pkz, no longer refuses a missing mod folder, and refuses a demo whose map is nowhere with missingData naming it
 - 356 — Moving demos to a folder I pick starts in the active installation's folder · S49 · "Choose folder…" in the move dialog opens the OS folder dialog in the active installation's root when that folder exists, otherwise as before
+- 364 — I join a server by typing its address · S49 · A "Join by address" field in the Servers header joins a typed host[:port] (default 27910) through the same join flow, password prompt for known servers

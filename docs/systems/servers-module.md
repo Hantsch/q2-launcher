@@ -64,6 +64,10 @@ This document describes the module as built. `servers` is a registered module; i
   independent of `doubleClickJoins`; Arrow Up/Down move the selection to the neighbouring visible row
   (no wrap) and focus it; Space only selects.
 - `join/useJoinFlow.tsx`, `join/join-flow.ts`, `join/JoinServerButton.tsx` — joining.
+- `join/JoinByAddressField.tsx` — the header field that joins a typed `host[:port]` (port defaults
+  to 27910) through the same join flow: a scanned row for the address is used whatever the list
+  filter shows, so a password-protected server still asks for its password; an unknown address joins
+  without one.
 - `watchlist/WatchlistPanel.tsx` with `watchlist/useWatchlist.ts`; `useServerScan.ts`,
   `useQuickFilters.ts`, `client.ts`, `list-state.ts`, `list-grid.ts`, `locale/en.json`.
 

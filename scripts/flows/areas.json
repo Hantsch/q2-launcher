@@ -1229,6 +1229,7 @@
       ],
       "flows": [
         "servers-join",
+        "servers-join-by-address",
         "servers-actionbar-join",
         "servers-double-click-join",
         "servers-keyboard-nav",

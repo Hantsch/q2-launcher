@@ -22,7 +22,7 @@ The user feedback of 2026-12-10 is in: the demo player's controls and comments b
 - [x] 357 — I switch the POV of an MVD2 demo with a key or a button
 - [x] 363 — A demo plays in integrated mode on an r1q2 installation
 - [x] 356 — Moving demos to a picked folder starts in the installation
-- [ ] 364 — I join a server by typing its address
+- [x] 364 — I join a server by typing its address
 - [ ] 365 — I set launch parameters per installation
 - [ ] 366 — I filter servers whose mod is unknown
 - [ ] 367 — I see players' q2stats ratings and open their stats

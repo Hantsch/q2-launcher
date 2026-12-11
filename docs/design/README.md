@@ -162,6 +162,10 @@ shows the ring on its visible box (`has-[:focus-visible]:`).
 | `ErrorBoundary`                                                                                               | the render-crash fallback, scoped per module                                                    |
 | `FullWindowLayer`                                                                                             | a surface that takes the whole window without remounting its content: integrated cinema         |
 
+A `Field` in a header strip or toolbar may set `hideLabel`: the label stays as the control's
+accessible name and the placeholder carries the hint, like the bare toolbar `SegmentedControl` and
+`ServerListFilterBar`.
+
 ### Planned parts — planned
 
 Built on the reference page (`src/renderer/design/planned.tsx`) from tokens and kit primitives,

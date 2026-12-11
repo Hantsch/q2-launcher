@@ -4,6 +4,7 @@ import { serverAddressSchema } from '../schemas'
 import {
   formatServerAddress,
   parseServerAddress,
+  parseTypedServerAddress,
   serverAddressRejectionKey,
   type ServerAddressRejection,
 } from './address'
@@ -108,6 +109,50 @@ describe('parseServerAddress', () => {
 
   it('never fills in a default port', () => {
     expect(parseServerAddress('example.com')).toEqual({ ok: false, reason: 'missing-port' })
+  })
+})
+
+describe('parseTypedServerAddress', () => {
+  it('a typed address without a port gets the Quake II default port', () => {
+    expect(parseTypedServerAddress('1.2.3.4')).toMatchObject({
+      ok: true,
+      normalized: '1.2.3.4:27910',
+    })
+    expect(parseTypedServerAddress('Host.Example')).toMatchObject({
+      ok: true,
+      normalized: 'host.example:27910',
+    })
+  })
+
+  it('a typed address keeps its own port', () => {
+    expect(parseTypedServerAddress('1.2.3.4:27911')).toMatchObject({
+      ok: true,
+      normalized: '1.2.3.4:27911',
+    })
+    expect(parseTypedServerAddress('host.example:27910')).toMatchObject({
+      ok: true,
+      normalized: 'host.example:27910',
+    })
+  })
+
+  it('a typed address with an empty port is still rejected', () => {
+    expect(parseTypedServerAddress('1.2.3.4:')).toEqual({ ok: false, reason: 'missing-port' })
+  })
+
+  it('a typed address keeps the strict rejections', () => {
+    const cases: Array<[string, ServerAddressRejection]> = [
+      ['a b', 'extra-tokens'],
+      ['+quit', 'argument-token'],
+      ['1.2.3.999', 'ipv4-octet-out-of-range'],
+      ['', 'empty'],
+    ]
+
+    for (const [input, reason] of cases) {
+      expect(parseTypedServerAddress(input), `input: ${JSON.stringify(input)}`).toEqual({
+        ok: false,
+        reason,
+      })
+    }
   })
 })
 
