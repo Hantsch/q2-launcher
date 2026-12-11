@@ -235,3 +235,6 @@
 - 2026-12-11 04:33:31 · 367 · verify (after review fixes) · started
 - 2026-12-11 05:01:05 · 367 · verify (after review fixes) · done (build/typecheck/lint/prettier green; design-scan 3 hits on untouched lines; --changed HEAD 251 files / 2766 tests green; docs lane green; 8 e2e slices 188 flows green incl. servers-detail)
 - 2026-12-11 05:01:49 · 367 · story · done
+- 2026-12-11 05:02:25 · gate · short suites · started
+- 2026-12-11 05:06:47 · gate · e2e-all · started
+- 2026-12-11 05:31:21 · gate · e2e-all · done · 211/212, mods-remove flaky

@@ -46,7 +46,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | DC   | Design baseline C: interaction polish (338, 342, 339, 340) and flow lane (348–350) | done 2026-12-09 | [S47](sprints/done/S47/review.md) | Polish in S46; flow lane 348, 349 finished in S47                    |
 | 12.5 | Sound export, A/V sync, options (304–310)                                          | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                         |
 | 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                        | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target        |
-| FB   | Feedback 2026-12-10: demo controls, comments, POV, servers (356–368) | planned | [S49](sprints/S49/sprint.md) | Thirteen stories, one sprint, ends in a release |
+| FB   | Feedback 2026-12-10: demo controls, comments, POV, servers (356–368)               | planned         | [S49](sprints/S49/sprint.md)      | Thirteen stories, one sprint, ends in a release                      |
 | 12.7 | Packaging, licences, parity (316–319)                                              | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                             |
 
 ## Open / unprioritised
