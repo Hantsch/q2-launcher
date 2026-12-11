@@ -12,6 +12,7 @@ import {
   exitCode,
   flipRows,
   parseArgs,
+  playableDemos,
   pngPlan,
   summaryLine,
 } from './golden.mjs'
@@ -205,6 +206,28 @@ describe('pixel helpers', () => {
     const a = Uint8Array.of(100, 100, 100, 255, 10, 20, 30, 255)
     const b = Uint8Array.of(100, 100, 100, 255, 11, 20, 30, 255)
     expect([...diffRgba(a, b)]).toEqual([25, 25, 25, 255, 255, 0, 0, 255])
+  })
+
+  it('the lane plays the .dm2 demos the repro-only manifest does not list, sorted', () => {
+    const files = [
+      'two-players.mvd2',
+      'b.dm2',
+      'move-fire.dm2.gz',
+      'a.dm2',
+      'repro.dm2',
+      'repro.mvd2',
+    ]
+    expect(
+      playableDemos(files, { 'repro.dm2': 'needs a map', 'repro.mvd2': 'needs a map' }),
+    ).toEqual(['a', 'b'])
+  })
+
+  it('a demo the manifest does not list is played, so one the data cannot play fails the run', () => {
+    expect(playableDemos(['custom-map.dm2'], {})).toEqual(['custom-map'])
+  })
+
+  it('a manifest entry without a demo throws instead of excluding nothing', () => {
+    expect(() => playableDemos(['a.dm2'], { 'gone.dm2': 'needs a map' })).toThrow(/gone\.dm2/)
   })
 
   it('flipRows reverses the row order', () => {

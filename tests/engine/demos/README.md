@@ -10,9 +10,22 @@ recording rather than one synthesized by a writer under test.
 | `record-move-fire.cfg`     | The script that drove the recording.                          |
 | `two-players.mvd2`         | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.    |
 | `record-two-players-*.cfg` | `server`, `mover` and `idle`: the scripts that drove it.      |
+| `repro-only.json`          | Committed repro demos the engine lane does not play.          |
 | `test-demos.test.ts`       | Reads every demo's header and checks the length (`npm test`). |
 
 `pause-section.dm2` is not recorded yet.
+
+## Repro-only demos
+
+`npm run test:engine` plays every `.dm2` here against the shareware data, so a demo on a map the
+shareware `pak0.pak` lacks (anything but `demo1`-`demo3`) cannot be played there: the engine stops with
+`Couldn't load maps/<map>.bsp`. Third-party demos kept as repros for a bug or a story are therefore
+listed in `repro-only.json` (file name -> why it cannot be played). The lane skips them; they stay
+committed and `test-demos.test.ts` still checks their headers.
+
+- Any other demo is played, so one the data cannot play fails the lane; it is never skipped silently.
+- A listed name that is not in the folder, a missing reason, or a listed demo on a shareware map fails
+  `npm test`; so does an unlisted demo on a map outside `demo1`-`demo3`.
 
 ## move-fire.dm2
 

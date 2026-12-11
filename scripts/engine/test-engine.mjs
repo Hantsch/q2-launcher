@@ -1,5 +1,5 @@
-// `npm run test:engine` plays every demo under tests/engine/demos/ twice in the built engine on
-// SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
+// `npm run test:engine` plays every .dm2 demo under tests/engine/demos/ that repro-only.json does not
+// list twice in the built engine on SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
 // then runs the audio-capture case (every capture step yields exactly its own sound frames) and the
 // aac-tiers case (the native and the software AAC encoder give the same audio length), then the
 // export-options case (the first demo with the HUD off equals its own golden and has no status
@@ -56,6 +56,7 @@ import {
   exitCode,
   flipRows,
   parseArgs,
+  playableDemos,
   SOUND_CASES,
   pngPlan,
   statusBarDiffers,
@@ -112,11 +113,15 @@ try {
 // Golden frames are drawn from the shareware data only, whatever retail install is configured.
 const { engineDir, paks } = resolveEngineInputs(fail, { allowRetail: false })
 
-const available = readdirSync(DEMOS_DIR)
-  .filter((name) => name.endsWith('.dm2'))
-  .map((name) => name.slice(0, -'.dm2'.length))
-  .sort()
-if (available.length === 0) fail('tests/engine/demos/ holds no .dm2 demo')
+// Third-party repro demos that need maps the shareware data lacks; they stay committed but are not played.
+const REPRO_ONLY = JSON.parse(readFileSync(join(DEMOS_DIR, 'repro-only.json'), 'utf8'))
+let available
+try {
+  available = playableDemos(readdirSync(DEMOS_DIR), REPRO_ONLY)
+} catch (error) {
+  fail(error.message)
+}
+if (available.length === 0) fail('tests/engine/demos/ holds no playable .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
 const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, MVD2_CASE]

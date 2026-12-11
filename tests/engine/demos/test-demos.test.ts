@@ -25,6 +25,13 @@ const EXPECTED_HEADERS: Record<string, { format: 'dm2' | 'mvd2'; protocol: numbe
 
 const MVD2_NAME = 'two-players.mvd2'
 
+/** Demos that stay committed as repros but need maps the shareware data lacks; the engine lane skips them. */
+const REPRO_ONLY: Record<string, string> = JSON.parse(
+  readFileSync(join(DEMO_DIR, 'repro-only.json'), 'utf8'),
+)
+/** The maps of the shareware pak0 (README: the first unit as demo1-demo3). */
+const SHAREWARE_MAPS = ['demo1', 'demo2', 'demo3']
+
 function readDemo(name: string): Buffer {
   const bytes = readFileSync(join(DEMO_DIR, name))
   return name.endsWith('.gz') ? gunzipSync(bytes) : bytes
@@ -37,6 +44,25 @@ describe('engine test demos', () => {
 
   it('every demo in the folder has an expected header, and every expected header has its demo', () => {
     expect([...demoNames].sort()).toEqual(Object.keys(EXPECTED_HEADERS).sort())
+  })
+
+  it('every repro-only demo is in the folder, with a reason, on a map the shareware data lacks', () => {
+    for (const [name, reason] of Object.entries(REPRO_ONLY)) {
+      expect(demoNames, `${name} is listed repro-only but not in the folder`).toContain(name)
+      expect(reason.trim(), `${name} needs a reason`).not.toBe('')
+      expect(SHAREWARE_MAPS, `${name} is on a shareware map, so it is playable`).not.toContain(
+        EXPECTED_HEADERS[name]?.map,
+      )
+    }
+  })
+
+  it('every demo not listed repro-only is on a shareware map, so the engine lane can play it', () => {
+    const played = demoNames.filter((name) => !(name in REPRO_ONLY))
+    for (const name of played)
+      expect(
+        SHAREWARE_MAPS,
+        `${name}: list it in repro-only.json or record it on a shareware map`,
+      ).toContain(EXPECTED_HEADERS[name]?.map)
   })
 
   it.each(demoNames)('each test demo names its map and protocol: %s', (name) => {
