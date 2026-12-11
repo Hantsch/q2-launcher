@@ -1,6 +1,7 @@
 # Q2 Launcher: community announcement
 
-The post text for announcing Q2 Launcher, and the showcase media that goes with it.
+The post text for announcing Q2 Launcher, and the showcase media that goes with it How the media is
+recorded: [README.md](README.md).
 
 | File                           | What                                     | Use                |
 | ------------------------------ | ---------------------------------------- | ------------------ |
