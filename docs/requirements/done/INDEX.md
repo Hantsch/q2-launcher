@@ -457,3 +457,4 @@ second roadmap.
 - 363 — A demo plays in integrated mode on an r1q2 installation · S49 · Integrated mode serves baseq2's loose asset folders and every pak/pkz, no longer refuses a missing mod folder, and refuses a demo whose map is nowhere with missingData naming it
 - 356 — Moving demos to a folder I pick starts in the active installation's folder · S49 · "Choose folder…" in the move dialog opens the OS folder dialog in the active installation's root when that folder exists, otherwise as before
 - 364 — I join a server by typing its address · S49 · A "Join by address" field in the Servers header joins a typed host[:port] (default 27910) through the same join flow, password prompt for known servers
+- 365 — I set launch parameters per installation · S49 · A "Launch parameters" field in each Library installation row (quote-aware, 64/500 limits shared with IPC) is added to every Play and Join; demo and playback launches omit it.

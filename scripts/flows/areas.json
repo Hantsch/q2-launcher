@@ -307,6 +307,19 @@
       "why": "Installation records, detection, icons and removal sit behind the rail, the library and the action bar."
     },
     {
+      "area": "launch-params",
+      "paths": [
+        "src/shared/launch/launch-params.ts",
+        "src/main/services/launch.ts",
+        "src/main/services/launch-plan.ts",
+        "src/main/services/installations.ts",
+        "src/renderer/src/components/installations/LaunchParamsSection.tsx",
+        "src/renderer/src/views/LibraryView.tsx"
+      ],
+      "flows": ["installation-launch-params"],
+      "why": "An installation's launch parameters: the Library field and the Play and Join launches that carry them."
+    },
+    {
       "area": "launch",
       "paths": [
         "src/main/ipc/launch.ts",

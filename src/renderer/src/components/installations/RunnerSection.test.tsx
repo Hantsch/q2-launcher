@@ -482,6 +482,30 @@ describe('RunnerSection', () => {
     })
   })
 
+  it("the command preview refreshes when the installation's launch parameters change", async () => {
+    const planCalls = () => invokeMock.mock.calls.filter(([channel]) => channel === 'launch:plan')
+    const installation = makeInstallation({ rootPath: POSIX_ROOT, launchArgs: ['+map', 'q2dm1'] })
+    const { rerender } = render(createElement(RunnerSection, { installation }))
+
+    await screen.findByTestId('installation-runner-preview')
+    expect(planCalls()).toHaveLength(1)
+
+    // Equal content in a new array: the preview must not refetch on identity alone.
+    rerender(
+      createElement(RunnerSection, {
+        installation: { ...installation, launchArgs: ['+map', 'q2dm1'] },
+      }),
+    )
+    expect(planCalls()).toHaveLength(1)
+
+    rerender(
+      createElement(RunnerSection, {
+        installation: { ...installation, launchArgs: ['+map', 'q2dm2'] },
+      }),
+    )
+    await waitFor(() => expect(planCalls()).toHaveLength(2))
+  })
+
   it('AC1: the Proton reason text carries the detected build count', async () => {
     invokeMock.mockImplementation((channel: string) => {
       if (channel === 'installations:listRunners') {

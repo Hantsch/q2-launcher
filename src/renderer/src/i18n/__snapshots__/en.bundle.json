@@ -2303,6 +2303,16 @@
       "nothingImported": "Nothing was imported.",
       "rootMissing": "The folder {{path}} does not exist."
     },
+    "launchParams": {
+      "error": {
+        "tooLong": "A parameter is longer than {{max}} characters.",
+        "tooMany": "At most {{max}} parameters.",
+        "unbalancedQuote": "Unbalanced quote — close it or remove it."
+      },
+      "hint": "Added to every Play and Join of this installation.",
+      "label": "Launch parameters",
+      "steam": "Steam starts the game without these parameters."
+    },
     "toast": {
       "added": "Added “{{name}}”.",
       "imported_one": "Imported {{count}} installation.",

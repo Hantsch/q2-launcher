@@ -121,6 +121,18 @@ function fakeChild(): { once: ReturnType<typeof vi.fn>; pid: number } {
   return { once: vi.fn(), pid: 4242 }
 }
 
+type PipedChild = ReturnType<typeof fakeChild> & {
+  kill: ReturnType<typeof vi.fn>
+  stdin: PassThrough
+  stdout: PassThrough
+}
+const pipedChild = (): PipedChild => ({
+  ...fakeChild(),
+  kill: vi.fn(),
+  stdin: new PassThrough(),
+  stdout: new PassThrough(),
+})
+
 function service(
   options: { isWriting?: boolean; installation?: Installation; runners?: DetectedRunner[] } = {},
 ): {
@@ -756,17 +768,6 @@ describe('LaunchService playback session', () => {
   let root: string
   let cfg: string
 
-  type PipedChild = ReturnType<typeof fakeChild> & {
-    kill: ReturnType<typeof vi.fn>
-    stdin: PassThrough
-    stdout: PassThrough
-  }
-  const pipedChild = (): PipedChild => ({
-    ...fakeChild(),
-    kill: vi.fn(),
-    stdin: new PassThrough(),
-    stdout: new PassThrough(),
-  })
   const listener = (
     child: { once: ReturnType<typeof vi.fn> },
     event: string,
@@ -1223,5 +1224,51 @@ describe('LaunchService.onStateChange', () => {
 
     expect(broadcast).toHaveBeenCalledTimes(2)
     expect(healthy).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * Launch parameters are an installation setting for Play and Join; demo playback builds its own
+ * command line and must not inherit them (story 365).
+ */
+describe('LaunchService launch parameters', () => {
+  const withParams = {
+    ...installation,
+    launchArgs: ['+set', 'cl_maxfps', '60'],
+  } as unknown as Installation
+  const PARAMS = '+set cl_maxfps 60'
+  const spawnedArgs = (): string[] => (spawnMock.mock.calls[0]?.[1] ?? []) as string[]
+
+  it("Play and Join carry the installation's launch parameters", async () => {
+    spawnMock.mockImplementation(() => fakeChild() as never)
+
+    const play = service({ installation: withParams })
+    await play.launch.start({ installationId: INSTALLATION })
+    expect(spawnedArgs().join(' ')).toContain(PARAMS)
+    const preview = await play.launch.plan({ installationId: INSTALLATION })
+    expect(preview.ok && preview.value.preview).toContain(PARAMS)
+
+    spawnMock.mockClear()
+    const join = service({ installation: withParams })
+    await join.launch.start({ installationId: INSTALLATION, connect: '1.2.3.4:27910' })
+    // The parameters are in place before the connect handshake, never after it.
+    expect(spawnedArgs().join(' ')).toMatch(/\+set cl_maxfps 60 \+connect 1\.2\.3\.4:27910$/)
+  })
+
+  it("a demo or playback launch does not carry the installation's launch parameters", async () => {
+    const demoInput = { installationId: INSTALLATION, extraArgs: ['+demo', 'duel.dm2'] }
+
+    spawnMock.mockImplementation(() => fakeChild() as never)
+    const demo = service({ installation: withParams })
+    await demo.launch.start(demoInput, { demo: true })
+    expect(spawnedArgs()).toEqual(expect.arrayContaining(['+demo', 'duel.dm2']))
+    expect(spawnedArgs().join(' ')).not.toContain(PARAMS)
+
+    spawnMock.mockReset()
+    spawnMock.mockImplementation(() => pipedChild() as never)
+    const playback = service({ installation: withParams })
+    await playback.launch.start(demoInput, { playback: true })
+    expect(spawnedArgs()).toEqual(expect.arrayContaining(['+demo', 'duel.dm2']))
+    expect(spawnedArgs().join(' ')).not.toContain(PARAMS)
   })
 })

@@ -175,3 +175,25 @@
 - 2026-12-11 00:51:37 · 364 · verify (after review fixes) · started
 - 2026-12-11 01:03:31 · 364 · verify (after review fixes) · done (build/typecheck/lint/design-scan/prettier green; --changed HEAD 320 files / 4028 tests green on re-run after one load flake in config file-source-pipeline; 8 e2e slices 8/8 green, 43 flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
 - 2026-12-11 01:04:11 · 364 · story · done
+- 2026-12-11 01:04:31 · 365 · build · started
+- 2026-12-11 01:05:12 · 365 · D1 launch-parameter text <-> argument list (shared parser) · started
+- 2026-12-11 01:07:16 · 365 · D1 launch-parameter text <-> argument list (shared parser) · done
+- 2026-12-11 01:07:16 · 365 · D2 demo launches leave installation launch parameters out (main) · started
+- 2026-12-11 01:09:00 · 365 · D2 demo launches leave installation launch parameters out (main) · done
+- 2026-12-11 01:09:00 · 365 · D3 Launch parameters section in Library row + flow · started
+- 2026-12-11 01:16:01 · 365 · D3 Launch parameters section in Library row + flow · done
+- 2026-12-11 01:16:01 · 365 · verify · started
+- 2026-12-11 01:43:14 · 365 · verify · done (build/typecheck/lint/design-scan green; --changed HEAD 205 files / 2188 tests green; 8 e2e slices 193 flows green incl. installation-launch-params; prettier red only on the story file itself, formatted at the end)
+- 2026-12-11 01:43:14 · 365 · review 1 · started
+- 2026-12-11 01:50:39 · 365 · review 1 · done (PASS; findings: Runner command preview stale after Save, weak AC1 flow step, untested Save-disabled/draft-reset/Enter/Steam-absent, kit numeric className + Steam hint size, copied makeFail/pipedChild, areas row misses LibraryView/installations.ts)
+- 2026-12-11 01:50:39 · 365 · D4 review fixes (renderer: preview deps, draft reset, kit styling, section tests) · started
+- 2026-12-11 01:53:24 · 365 · D4 review fixes (renderer: preview deps, draft reset, kit styling, section tests) · done
+- 2026-12-11 01:53:24 · 365 · D5 review fixes (flow step, makeFail, areas row, test helper, schema limits test, architecture note) · started
+- 2026-12-11 01:57:39 · 365 · D5 review fixes (flow step, makeFail, areas row, test helper, schema limits test, architecture note) · done
+- 2026-12-11 01:57:39 · 365 · verify (after review fixes) · started
+- 2026-12-11 02:27:44 · 365 · verify (after review fixes) · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 205 files / 2195 tests green; e2e 8 slices 193 flows, slice 7 replays-copy-in red once then green in the runner's confirmation run; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 02:33:18 · 365 · D6 fix replays-copy-in family: stand-in client must linger without installation launchArgs (demo launches no longer carry them) · started
+- 2026-12-11 02:38:20 · 365 · D6 fix replays-copy-in family: stand-in client must linger without installation launchArgs (demo launches no longer carry them) · done (stub-engine lifetimeMs instead of launchArgs; 3 copy-in flows x3 solo green)
+- 2026-12-11 02:38:20 · 365 · verify (after D6) · started
+- 2026-12-11 03:05:43 · 365 · verify (after D6) · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 209 files / 2219 tests green; 8 e2e slices 193 flows green incl. installation-launch-params and the three replays-copy-in flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
+- 2026-12-11 03:07:01 · 365 · story · done

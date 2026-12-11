@@ -522,15 +522,13 @@ export function writeReplaysPlayMvd2Fixture(
 
 // --- story 160 D3: the copy-in flows' fixture ----------------------------------------------------
 //
-// The `replays-play` install plus (a) a stand-in client that LINGERS ~3s instead of exiting at once
-// - the copy under `demos/_launcher/` only exists while the game runs, so the flow needs a window
-// to see it in: off Windows a shell script that sleeps 3s; on Windows a copy of `cmd.exe` named
-// `q2pro.exe` whose installation `launchArgs` are `/d /c ping -n 4 127.0.0.1 >nul & rem`, so the
-// launcher's own trailing `+set game ... +demo _launcher/<id>` args land inside the `rem` comment
-// (still recorded in main.log's `launching` line); (b) an extra demo folder inside the variant's own
-// userData dir holding `copy-a.dm2` and, when 7za is vendored, `copy-pack.zip` with one entry; and
-// (c) optionally a `_launcher/leftover.dm2` (sweep flow) or a plain FILE named `_launcher` (the
-// not-writable flow).
+// The `replays-play` install plus (a) its stub engine configured to LINGER ~3s instead of exiting
+// at once - the copy under `demos/_launcher/` only exists while the game runs, so the flow needs a
+// window to see it in; the stub's own `stub-engine.json` lifetime provides it, never the
+// installation's `launchArgs` (demo and playback launches do not carry them); (b) an extra demo
+// folder inside the variant's own userData dir holding `copy-a.dm2` and, when 7za is vendored,
+// `copy-pack.zip` with one entry; and (c) optionally a `_launcher/leftover.dm2` (sweep flow) or a
+// plain FILE named `_launcher` (the not-writable flow).
 export const REPLAYS_COPY_IN_INPLACE_DEMO = REPLAYS_PLAY_BASE_DEMO
 
 export const REPLAYS_COPY_IN_EXTRA_DEMO = 'copy-a.dm2'
@@ -540,6 +538,8 @@ export const REPLAYS_COPY_IN_ZIP = 'copy-pack.zip'
 export const REPLAYS_COPY_IN_ZIP_ENTRY = 'copy-entry.dm2'
 
 export const REPLAYS_COPY_IN_KEEP_DEMO = 'keep.dm2'
+
+const REPLAYS_COPY_IN_ENGINE_LIFETIME_MS = 3_000
 
 export function replaysCopyInExtraFolder(variant) {
   return join(variantUserDataDir(variant), 'copy-in-demos')
@@ -551,18 +551,10 @@ export function replaysCopyInDemosDir() {
 
 /** `mode`: 'plain' | 'leftover' (seed `_launcher/leftover.dm2` + `keep.dm2`) | 'blocked' (`_launcher` is a file). */
 export function writeReplaysCopyInFixture(variant, mode = 'plain') {
-  const result = writeReplaysPlayFixture(variant)
+  const result = writeReplaysPlayFixture(variant, {
+    engineLifetimeMs: REPLAYS_COPY_IN_ENGINE_LIFETIME_MS,
+  })
   const demosDir = replaysCopyInDemosDir()
-
-  if (process.platform === 'win32') {
-    copyFileSync(
-      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe'),
-      result.executablePath,
-    )
-  } else {
-    writeFileSync(result.executablePath, '#!/bin/sh\nsleep 3\nexit 0\n')
-    chmodSync(result.executablePath, 0o755)
-  }
 
   const folder = replaysCopyInExtraFolder(variant)
   rmDirBestEffort(folder)
@@ -591,19 +583,6 @@ export function writeReplaysCopyInFixture(variant, mode = 'plain') {
 
   const statePath = join(result.userDataDir, STATE_FILE)
   const state = JSON.parse(readFileSync(statePath, 'utf8'))
-  if (process.platform === 'win32') {
-    state.installations[0].launchArgs = [
-      '/d',
-      '/c',
-      'ping',
-      '-n',
-      '4',
-      '127.0.0.1',
-      '>nul',
-      '&',
-      'rem',
-    ]
-  }
   state.replays = {
     extraFolders: [{ id: `fixture-${variant}-folder`, path: folder, addedAt: FIXED_TIMESTAMP }],
   }

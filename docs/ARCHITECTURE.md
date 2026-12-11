@@ -255,9 +255,13 @@ impossible to verify by launching a game:
   hand-rolled parser never undoes.
 
 So a value that cannot survive the trip is dropped and logged rather than emitted
-broken. Install paths are never passed as arguments at all — the root goes in as
-the process working directory, which sidesteps the problem for the one value most
-likely to contain spaces.
+broken. The installation's own launch parameters are the exception: they are the
+user's input and are appended verbatim as the separate arguments the Library field
+parsed them into (the launcher groups quoted text into one argument; what r1q2 does
+with a quote or a space inside a value is not the launcher's to fix), and demo and
+playback launches omit them. Install paths are never passed as arguments at all —
+the root goes in as the process working directory, which sidesteps the problem for
+the one value most likely to contain spaces.
 
 Verifying the rest of the UI without launching a game — screenshots and an
 accessibility report per screen, driven against the built app — is

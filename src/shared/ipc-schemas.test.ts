@@ -260,4 +260,13 @@ describe('updateInstallationInputSchema', () => {
     expect(parse('../x')).toBe(false)
     expect(parse('a b')).toBe(false)
   })
+
+  it('an installation update with more than 64 launch arguments or one over 500 characters is refused', () => {
+    const parse = (launchArgs: string[]) =>
+      updateInstallationInputSchema.safeParse({ id: 'i', launchArgs }).success
+    expect(parse(Array.from({ length: 64 }, () => '+set'))).toBe(true)
+    expect(parse(Array.from({ length: 65 }, () => '+set'))).toBe(false)
+    expect(parse(['x'.repeat(500)])).toBe(true)
+    expect(parse(['x'.repeat(501)])).toBe(false)
+  })
 })
