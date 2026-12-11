@@ -1,7 +1,7 @@
 ---
 id: 367
 title: I see players' q2stats ratings and open their stats
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -20,8 +20,10 @@ Context:
 - q2stats.com (Beta) has a public read API without a key, checked 2026-12-10 (OpenAPI:
   `https://q2stats.com/api/docs/openapi.json`):
   `GET https://q2stats.com/.netlify/functions/elo?type=1v1|team` — rankings, `limit` ≤ 100,
-  `offset`; `rank_player=<exact name>` returns one player's ranking or `null`. Fields: `player`,
-  `elo`, `rd`, `matches`, `wins`, `losses`, `winrate`. Names match exactly, case included. Ratings
+  `offset`; `rank_player=<exact name>` returns a wrapper `{ status, type, algorithm_version, player,
+ranking }` whose `ranking` is `null` for an unranked name, else `{ rank, player, rating_player,
+country_code, elo, rd, matches, wins, losses, winrate }` (found in review: the first reading took
+  the reply for the bare ranking). Names match exactly, case included. Ratings
   are recalculated from time to time — no long-lived cache. No terms or rate limits are published.
 - Player page (from the user): `https://q2stats.com/player.html?name=<player name>`.
 - The roster makes no player/observer distinction today (`ServerPlayersPanel.tsx`, story 122): a
@@ -30,18 +32,17 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With at most two players in the game, every player and observer row shows the 1v1
+- [x] **AC1** — With at most two players in the game, every player and observer row shows the 1v1
       rating.
-- [ ] **AC2** — With more than two players in the game, every row shows the team rating.
-- [ ] **AC3** — The column says which rating it shows (1v1 or Team).
-- [ ] **AC4** — A player without a q2stats rating shows no number (a dash), never a default 1500.
-- [ ] **AC5** — Clicking a player opens `https://q2stats.com/player.html?name=<URL-encoded name>` in
+- [x] **AC2** — With more than two players in the game, every row shows the team rating.
+- [x] **AC3** — The column says which rating it shows (1v1 or Team).
+- [x] **AC4** — A player without a q2stats rating shows no number (a dash), never a default 1500.
+- [x] **AC5** — Clicking a player opens `https://q2stats.com/player.html?name=<URL-encoded name>` in
       the default browser.
-- [ ] **AC6** — When q2stats cannot be reached, the roster still shows, with a visible "Ratings
+- [x] **AC6** — When q2stats cannot be reached, the roster still shows, with a visible "Ratings
       unavailable" line.
 
 ## Open Questions
-
 
 ## Decisions (Sprint)
 
@@ -85,9 +86,10 @@ transport is the injected `electronNetFetch`, as `scan-service.ts` does it.
   from `src/shared/servers/row-markers.ts`; ≤ 2 → `'1v1'`); `q2statsName(name)` (reuse
   `fromAltCharset` from `src/shared/config/syntax/q2-charset.ts`, drop chars < 0x20, trim);
   `q2statsPlayerUrl(name)` → `https://q2stats.com/player.html?name=` + `encodeURIComponent(q2statsName(name))`;
-  `Q2STATS_API_BASE = 'https://q2stats.com'`; a zod schema for one `rank_player` reply (`null`, or an
-  object with numeric `elo`; anything else is a parse failure) and `parseRankReply` → `number | null`
-  (elo rounded) or failure. In `src/shared/modules/servers.ts` (mirror `scanGetSettings`/`favouritesAdd`):
+  `Q2STATS_API_BASE = 'https://q2stats.com'`; a zod schema for one `rank_player` reply (the wrapper
+  object whose `ranking` is `null` or an object with numeric `elo`; anything else, a bare `null` or
+  bare `{elo}` included, is a parse failure) and `parseRankReply` → `number | null` (elo rounded) or
+  failure. In `src/shared/modules/servers.ts` (mirror `scanGetSettings`/`favouritesAdd`):
   handler `ratingsRead`, input `{ kind: '1v1' | 'team', names: string[] }` (1–32 names, each 1–64
   chars), result `{ status: 'ok', ratings: Record<string, number | null> } | { status: 'unavailable' } | { status: 'disabled' }`
   keyed by the name as sent; `ratingsLookup: boolean` in `ServersScanSettings`, its schema, the patch
@@ -167,9 +169,38 @@ Review: → default
   answers null, never 1500"; component `ServerPlayersPanel.test.tsx` › "a player without a rating
   shows a dash"; e2e `scripts/flows/servers-detail.mjs` › "servers-detail" (unranked row shows `—`).
 - AC5 → e2e `scripts/flows/servers-detail.mjs` › "servers-detail" (recorded external URL); unit
-  `src/shared/servers/q2stats.test.ts` › "the player URL encodes the mapped name".
-- AC6 → unit `q2stats-ratings.test.ts` › "an unreachable q2stats answers unavailable"; e2e
-  `scripts/flows/servers-detail.mjs` › "servers-detail" (stub closed → roster plus "Ratings
-  unavailable").
+  `src/shared/servers/q2stats.test.ts` › "the player URL encodes the mapped name"; component
+  `ServerPlayersPanel.test.tsx` › "clicking a name opens their q2stats page".
+- AC6 → unit `q2stats-ratings.test.ts` › "an unreachable q2stats answers unavailable"; component
+  `ServerPlayersPanel.test.tsx` › "an unreachable q2stats keeps the roster and says ratings are
+  unavailable"; e2e `scripts/flows/servers-detail.mjs` › "servers-detail" (stub closed → roster plus
+  "Ratings unavailable").
 
 ## Done
+
+The server details players table has a rating column from q2stats.com: the 1v1 rating when at most two
+non-bot players are listed, otherwise the team rating, a dash for an unranked player or while q2stats is
+unreachable (plus a visible "Ratings unavailable" line), and every name is a link to the player's
+q2stats page. Main fetches `rank_player` per name (5 min cache, 4 in flight, 5 s timeout); Settings >
+Servers has a switch to turn the lookup off.
+
+Change type: feat
+
+Commit message: `367: show players' q2stats ratings in server details (1v1 for duels, else team, dash when unranked, name links to their stats, setting to turn the lookup off)`
+
+Decisions:
+
+- Review found the real `rank_player` reply is a wrapper `{ …, ranking: null | {elo, …} }`, not the bare value the plan assumed; the parser, stub and tests use the wrapper (a bare body is malformed) and the story's Context and D1 text are corrected.
+- D4 ran as D4a (client, hook, panel, tests) and D4b (stub, flow, changelog). The setting's strings sit in `en.shell.json` beside the sibling scan settings, not in `servers/locale/en.json`.
+- Harness base must be a `127.0.0.1` URL, else no request. `servers/index.ts` imports `electronNetFetch` through a story-367 allowlist entry in `architecture.test.ts`, like `scan-service.ts`.
+- `setup()` reads `app.harness` eagerly, so `servers/index.test.ts` builds its context through `fakeAppContext` (its hand-built one threw in setup and the join-history test saw nothing); the persisted-state golden fixtures v1 to v5 gain `ratingsLookup: true`.
+- A module-level flag in `useServerRatings.ts` remembers a `disabled` answer so a lookup-off user sees no column flash per roster; the first roster after toggling the setting can show the old state for a frame.
+- `readRecordedList` moved into `scripts/lib/harness.mjs` (four flows use it, a fourth copy is forbidden); the new files are mapped to the `servers-list` area in `areas.json`.
+- Left as is (nits): bots are looked up like players; names beyond 32 get a dash (in the systems doc Limitations); the cache never evicts; the 4-in-flight limit is per read call; reply `status` is unchecked; elo is rounded in the parser and the panel; LAN rosters are looked up too; the name cell lost `data-selectable` (it is a link now).
+- Left for the sprint gate: `scripts/test-kit.test.mjs` 1,500-line cap on `src/main/modules/replays/index.test.ts`; `check:docs` formatting of ROADMAP.
+
+Verification (narrow gate, Windows `node_modules` via `cmd.exe`): build, typecheck, lint, prettier green; design-scan 3 hits on untouched lines. `npx vitest run --changed HEAD`: 251 files / 2766 tests green. `npm run ui:flows -- --affected scripts/flows/servers-detail.mjs --parallel=4 --shard=k/8`, k = 1..8: 188 flows green, `servers-detail` among them; docs lane and `flow-select.test.mjs` green. Clean-agent review: round 1 FAIL (the wire shape, test gaps), fixed and re-verified; round 2 PASS. Full regression gate pending (the sprint's).
+
+AC to test as verified: AC1 q2stats.test.ts "at most two non-bot players ask for 1v1 ratings" + flow `servers-detail` 1v1 step; AC2 q2stats.test.ts "three players ask for team ratings" + ServerPlayersPanel.test.tsx "every row shows the rating of the kind the roster asks for"; AC3 the same panel test + flow header "1v1"; AC4 q2stats-ratings.test.ts "a player q2stats does not know answers null, never 1500" + panel "a player without a rating shows a dash" + flow dash step; AC5 flow recorded-URL step + q2stats.test.ts "the player URL encodes the mapped name" + panel "clicking a name opens their q2stats page"; AC6 q2stats-ratings.test.ts "an unreachable q2stats answers unavailable" + panel "an unreachable q2stats keeps the roster and says ratings are unavailable" + flow stub-closed step. No manual residue.
+
+tiers: D 8 / hard 1 · review default · cycles 1 · agents 12

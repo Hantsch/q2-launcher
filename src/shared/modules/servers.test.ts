@@ -15,6 +15,7 @@ import {
   detailReadInputSchema,
   manualServerEntrySchema,
   masterSourceSchema,
+  ratingsReadInputSchema,
   scanPatchSettingsInputSchema,
   scanScopeSchema,
   scanSetModeInputSchema,
@@ -55,6 +56,7 @@ describe('servers module contract', () => {
       quickFiltersSave: 'quickFilters.save',
       quickFiltersRename: 'quickFilters.rename',
       quickFiltersRemove: 'quickFilters.remove',
+      ratingsRead: 'ratings.read',
     })
   })
 
@@ -366,6 +368,31 @@ describe('scan settings', () => {
     expect(scanPatchSettingsInputSchema.safeParse({ doubleClickJoins: false }).success).toBe(true)
     expect(scanPatchSettingsInputSchema.safeParse({ doubleClickJoins: true }).success).toBe(true)
     expect(scanPatchSettingsInputSchema.safeParse({ doubleClickJoins: 'off' }).success).toBe(false)
+  })
+
+  it('the scan patch takes ratingsLookup as a boolean only', () => {
+    expect(scanPatchSettingsInputSchema.safeParse({ ratingsLookup: false }).success).toBe(true)
+    expect(scanPatchSettingsInputSchema.safeParse({ ratingsLookup: 'off' }).success).toBe(false)
+  })
+
+  it('ratings.read takes one to 32 names of one to 64 characters', () => {
+    const valid = { kind: '1v1', names: ['Alice'] }
+    expect(ratingsReadInputSchema.safeParse(valid).success).toBe(true)
+    expect(
+      ratingsReadInputSchema.safeParse({ kind: 'team', names: ['a'.repeat(64)] }).success,
+    ).toBe(true)
+    expect(ratingsReadInputSchema.safeParse({ ...valid, names: Array(32).fill('a') }).success).toBe(
+      true,
+    )
+    expect(ratingsReadInputSchema.safeParse({ ...valid, names: [] }).success).toBe(false)
+    expect(ratingsReadInputSchema.safeParse({ ...valid, names: Array(33).fill('a') }).success).toBe(
+      false,
+    )
+    expect(ratingsReadInputSchema.safeParse({ ...valid, names: [''] }).success).toBe(false)
+    expect(ratingsReadInputSchema.safeParse({ ...valid, names: ['a'.repeat(65)] }).success).toBe(
+      false,
+    )
+    expect(ratingsReadInputSchema.safeParse({ ...valid, kind: 'duel' }).success).toBe(false)
   })
 
   it('scanPatchSettingsInputSchema rejects an out-of-range numeric field', () => {

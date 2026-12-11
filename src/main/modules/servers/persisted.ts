@@ -85,6 +85,7 @@ const serversScanSettingsForgivingSchema = z
         (SCAN_AUTO_REFRESH_INTERVAL_CHOICES_MS as readonly number[]).includes(value),
       )
       .catch(DEFAULT_SERVERS_STATE.scan.autoRefreshIntervalMs),
+    ratingsLookup: z.boolean().catch(DEFAULT_SERVERS_STATE.scan.ratingsLookup),
   })
   .catch(() => ({ ...DEFAULT_SERVERS_STATE.scan }))
 

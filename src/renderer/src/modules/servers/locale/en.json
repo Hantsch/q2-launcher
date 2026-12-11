@@ -144,6 +144,15 @@
           "score": "Score",
           "ping": "Ping"
         },
+        "rating": {
+          "1v1": "1v1",
+          "team": "Team"
+        },
+        "ratingAria": {
+          "1v1": "1v1 rating",
+          "team": "Team rating"
+        },
+        "ratingsUnavailable": "Ratings unavailable",
         "empty": "Nobody is on this server right now",
         "notFetched": "{{count}} connected, names arrive with the next detailed scan",
         "unknown": "Player data not fetched yet"

@@ -209,3 +209,29 @@
 - 2026-12-11 03:26:42 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · started
 - 2026-12-11 03:28:59 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · done (servers vitest 428 tests, typecheck, lint, prettier green; servers-multi-filter and servers-lan-mode flows green)
 - 2026-12-11 03:29:37 · 366 · story · done
+- 2026-12-11 03:29:55 · 367 · build · started
+- 2026-12-11 03:30:28 · 367 · D1 shared q2stats rules and the contract · started
+- 2026-12-11 03:33:11 · 367 · D1 shared q2stats rules and the contract · done
+- 2026-12-11 03:33:11 · 367 · D2 main ratings service and handler (hard tier) · started
+- 2026-12-11 03:36:42 · 367 · D2 main ratings service and handler · done
+- 2026-12-11 03:36:45 · 367 · D3 the setting (Settings > Servers switch) · started
+- 2026-12-11 03:38:33 · 367 · D3 the setting (Settings > Servers switch) · done
+- 2026-12-11 03:38:38 · 367 · D4a ratings in the players panel (client, hook, column, link, tests) · started
+- 2026-12-11 03:42:55 · 367 · D4a ratings in the players panel (client, hook, column, link, tests) · done
+- 2026-12-11 03:43:02 · 367 · D4b q2stats stub, servers-detail flow, changelog · started
+- 2026-12-11 03:47:28 · 367 · D4b q2stats stub, servers-detail flow, changelog · done
+- 2026-12-11 03:47:34 · 367 · verify · started
+- 2026-12-11 04:14:55 · 367 · verify · blocked: 2 unit tests red (persisted-state.golden ratingsLookup, servers/index.test.ts join history); e2e 8 slices 188 flows green
+- 2026-12-11 04:14:58 · 367 · D5 fix two red unit tests (persisted-state golden, servers index join history) · started
+- 2026-12-11 04:17:09 · 367 · D5 fix two red unit tests (persisted-state golden, servers index join history) · done
+- 2026-12-11 04:17:12 · 367 · review 1 · started
+- 2026-12-11 04:23:10 · 367 · review 1 · done (FAIL: real q2stats reply wraps the rating in {ranking: ...}, parser/tests/stub assumed a bare value; plus test gaps, doc map, off-state layout shift)
+- 2026-12-11 04:23:13 · 367 · D6a fix review 1: wire shape of rank_player reply, main/shared tests, stub, docs map · started
+- 2026-12-11 04:23:13 · 367 · D6b fix review 1: renderer off-state layout shift, hook and panel tests, settings row order · started
+- 2026-12-11 04:26:14 · 367 · D6b fix review 1: renderer off-state layout shift, hook and panel tests, settings row order · done
+- 2026-12-11 04:27:41 · 367 · D6a fix review 1: wire shape of rank_player reply, main/shared tests, stub, docs map · done
+- 2026-12-11 04:27:44 · 367 · review 2 · started
+- 2026-12-11 04:33:29 · 367 · review 2 · done (PASS; nits only: module-level off flag, per-call concurrency limit, status field unchecked, story text still names the bare reply)
+- 2026-12-11 04:33:31 · 367 · verify (after review fixes) · started
+- 2026-12-11 05:01:05 · 367 · verify (after review fixes) · done (build/typecheck/lint/prettier green; design-scan 3 hits on untouched lines; --changed HEAD 251 files / 2766 tests green; docs lane green; 8 e2e slices 188 flows green incl. servers-detail)
+- 2026-12-11 05:01:49 · 367 · story · done

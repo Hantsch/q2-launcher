@@ -53,7 +53,7 @@
 // confirm the shared `UpdateAction` rendered its `available`-phase button (AC2) - never clicked.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { variantUserDataDir } from '../lib/harness.mjs'
+import { readRecordedList } from '../lib/harness.mjs'
 import { REPO_ROOT } from '../lib/paths.mjs'
 import { invoke, pollUntil } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
@@ -93,16 +93,8 @@ function simulateAppUpdate(page, scenario) {
   )
 }
 
-/** Mirrors `src/main/lib/ui-harness.ts`'s own try/catch-defaulting-to-`[]` idiom - this is a test
- * fixture file, not production data, so a missing/malformed file just means "nothing recorded yet". */
 function readRecordedExternalUrls() {
-  const filePath = join(variantUserDataDir('populated'), 'ui-harness-external.json')
-  try {
-    const parsed = JSON.parse(readFileSync(filePath, 'utf8'))
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
+  return readRecordedList('populated', 'ui-harness-external.json')
 }
 
 export default async function aboutReleaseNotes({ page, app, step, shot }) {

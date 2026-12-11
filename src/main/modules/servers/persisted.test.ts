@@ -304,6 +304,31 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: 120_000,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
+    })
+  })
+
+  it('a missing ratings setting loads as on', () => {
+    const scan = {
+      concurrency: 16,
+      timeoutMs: 1000,
+      retries: 2,
+      minSpacingMs: 15_000,
+      autoScanOnOpen: false,
+      doubleClickJoins: true,
+      autoRefreshEnabled: true,
+      autoRefreshIntervalMs: 120_000,
+    }
+    const base = { sources: [], favourites: [], manualServers: [], history: [] }
+
+    expect(parseServersState({ ...base, scan }).scan.ratingsLookup).toBe(true)
+    expect(parseServersState({ ...base, scan: { ...scan, ratingsLookup: 'yes' } }).scan).toEqual({
+      ...scan,
+      ratingsLookup: true,
+    })
+    expect(parseServersState({ ...base, scan: { ...scan, ratingsLookup: false } }).scan).toEqual({
+      ...scan,
+      ratingsLookup: false,
     })
   })
 
@@ -338,6 +363,7 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: 120_000,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
     })
   })
 
@@ -370,6 +396,7 @@ describe('parseServersState', () => {
       doubleClickJoins: true,
       autoRefreshEnabled: true,
       autoRefreshIntervalMs: DEFAULT_SERVERS_STATE.scan.autoRefreshIntervalMs,
+      ratingsLookup: DEFAULT_SERVERS_STATE.scan.ratingsLookup,
     })
   })
 
@@ -593,6 +620,7 @@ describe('serversState', () => {
         doubleClickJoins: true,
         autoRefreshEnabled: false,
         autoRefreshIntervalMs: 60000,
+        ratingsLookup: true,
       },
       listSort: null,
       watchlist: [],

@@ -2613,6 +2613,10 @@
           "minSpacing": {
             "label": "Minimum time between scans"
           },
+          "ratingsLookup": {
+            "hint": "Sends player names to q2stats.com when you open a server's details.",
+            "label": "Show q2stats ratings"
+          },
           "retries": {
             "label": "Retries"
           },
@@ -3511,6 +3515,15 @@
         },
         "empty": "Nobody is on this server right now",
         "notFetched": "{{count}} connected, names arrive with the next detailed scan",
+        "rating": {
+          "1v1": "1v1",
+          "team": "Team"
+        },
+        "ratingAria": {
+          "1v1": "1v1 rating",
+          "team": "Team rating"
+        },
+        "ratingsUnavailable": "Ratings unavailable",
         "unknown": "Player data not fetched yet"
       },
       "reachability": {

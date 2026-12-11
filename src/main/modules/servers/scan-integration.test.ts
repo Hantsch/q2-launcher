@@ -58,6 +58,7 @@ const SCAN_SETTINGS = {
   doubleClickJoins: true,
   autoRefreshEnabled: false,
   autoRefreshIntervalMs: 60000,
+  ratingsLookup: true,
 }
 
 /** Classifies an inbound query datagram as `info`/`status`/other, the same way a real server's

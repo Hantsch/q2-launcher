@@ -1,9 +1,7 @@
 // Settings > About lists the third-party components a build ships, each with its licence text and,
 // where one exists, a link to its source. Opened files and links go through the harness recorders
 // (`ui-harness-revealed.json` for `os.openPath`, `ui-harness-external.json` for `openExternal`).
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { variantUserDataDir } from '../lib/harness.mjs'
+import { readRecordedList } from '../lib/harness.mjs'
 import { invoke } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
@@ -11,12 +9,7 @@ const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const POLL_INTERVAL_MS = 100
 
 function readRecorded(file) {
-  try {
-    const parsed = JSON.parse(readFileSync(join(variantUserDataDir('populated'), file), 'utf8'))
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
+  return readRecordedList('populated', file)
 }
 
 async function recordedAfter(file, before, description) {

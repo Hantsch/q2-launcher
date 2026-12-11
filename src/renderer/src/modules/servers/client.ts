@@ -6,6 +6,7 @@ import {
   type MasterSourcesResult,
   type MasterSourceType,
   type QuickFiltersResult,
+  type RatingsReadResult,
   type ScanScope,
   type ScanServerPush,
   type ScanSnapshot,
@@ -22,6 +23,7 @@ import {
   type WatchlistMutationResult,
   type WatchlistSnapshot,
 } from '@shared/modules/servers'
+import type { RatingKind } from '@shared/servers/q2stats'
 import type { QuickFilter, QuickFilterCriteria } from '@shared/servers/quick-filters'
 import type { Outcome } from '@shared/types'
 import { createModuleClient } from '../moduleClient'
@@ -258,4 +260,13 @@ export function renameQuickFilter(input: {
 
 export function removeQuickFilter(id: string): Promise<Outcome<QuickFiltersResult>> {
   return client.call(SERVERS_HANDLERS.quickFiltersRemove, { id })
+}
+
+/** The q2stats ratings of the named players for one rating kind (a transport-level `Outcome`
+ * around the domain result: `disabled` and `unavailable` are answers, not failures). */
+export function readRatings(input: {
+  kind: RatingKind
+  names: string[]
+}): Promise<Outcome<RatingsReadResult>> {
+  return client.call(SERVERS_HANDLERS.ratingsRead, input)
 }

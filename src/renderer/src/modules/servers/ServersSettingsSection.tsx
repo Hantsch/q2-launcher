@@ -303,6 +303,16 @@ export function ServersSettingsSection() {
             />
           </label>
         </div>
+
+        <div data-testid="servers-settings-ratings-lookup">
+          <Switch
+            label={t('module.servers.settings.scan.ratingsLookup.label')}
+            hint={t('module.servers.settings.scan.ratingsLookup.hint')}
+            checked={scanSettings?.ratingsLookup ?? true}
+            disabled={!scanSettings}
+            onChange={(ratingsLookup) => void applyScanPatch({ ratingsLookup })}
+          />
+        </div>
       </div>
 
       <div className="space-y-3 border-t border-line pt-3">

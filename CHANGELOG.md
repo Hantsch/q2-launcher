@@ -14,6 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
+- Server details show players' q2stats ratings; click a name for their stats.
 - Servers: the Mod filter offers Unknown for servers whose mod the launcher cannot tell.
 - Library: set launch parameters per installation, added to every Play and Join.
 - Join a server by typing its address on the Servers tab.

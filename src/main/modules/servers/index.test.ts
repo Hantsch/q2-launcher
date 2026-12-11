@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_MASTER_SOURCES,
   DEFAULT_SERVERS_STATE,
@@ -16,10 +16,18 @@ import { installTempDir } from '../../../test-support/temp-dir'
 import { fakeSectionState } from '../../../test-support/state-sections'
 import type { AppContext } from '../../context'
 import { createFeatureGate } from '../../features/gate'
+import { electronNetFetch, type FetchImpl } from '../../lib/net/fetcher'
 import { StateStore } from '../../services/state'
 import { MainModuleRegistry } from '../registry'
 import { serversModule } from './index'
 import { serversState } from './persisted'
+
+// The ratings handler reaches q2stats.com through `electronNetFetch`; wrapping it keeps every other
+// test on the real implementation while this file can count and answer the ratings requests.
+vi.mock('../../lib/net/fetcher', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/net/fetcher')>()
+  return { ...actual, electronNetFetch: vi.fn<FetchImpl>(actual.electronNetFetch) }
+})
 
 /**
  * Story 106 D2: the servers module gets its main half - a single handler,
@@ -60,7 +68,12 @@ function fakeAppContextWithControllableLaunch(state: StateStore): {
   const broadcast = { emit: () => {} }
   const features = createFeatureGate([])
   return {
-    context: { state, broadcast, launch, features } as unknown as AppContext,
+    context: fakeAppContext({
+      state,
+      broadcast,
+      launch,
+      features,
+    } as unknown as Partial<AppContext>),
     setLaunchState: (next) => {
       launchState = next
       for (const listener of [...listeners]) listener(next)
@@ -535,6 +548,39 @@ describe('servers module scan.* settings handlers', () => {
       error: { key: 'ipc.error.invalidPayload' },
     })
     expect(serversState(state).get().scan.concurrency).toBe(DEFAULT_SERVERS_STATE.scan.concurrency)
+  })
+
+  it('with the ratings lookup off the handler answers disabled and sends no request', async () => {
+    const transport = vi.mocked(electronNetFetch)
+    transport.mockClear()
+    transport.mockImplementationOnce(
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: 'ok',
+            type: '1v1',
+            algorithm_version: '2',
+            player: 'Alpha1',
+            ranking: { rank: 3, player: 'Alpha1', elo: 1623.4 },
+          }),
+          { status: 200 },
+        ),
+    )
+
+    // With the setting on, the transport answers this lookup.
+    expect(await invoke(SERVERS_HANDLERS.ratingsRead, { kind: '1v1', names: ['Alpha1'] })).toEqual({
+      ok: true,
+      value: { status: 'ok', ratings: { Alpha1: 1623 } },
+    })
+    expect(transport).toHaveBeenCalledTimes(1)
+
+    // Turned off after setup, and a name the cache has never seen: nothing may be sent.
+    await invoke(SERVERS_HANDLERS.scanPatchSettings, { ratingsLookup: false })
+    expect(await invoke(SERVERS_HANDLERS.ratingsRead, { kind: '1v1', names: ['Bravo2'] })).toEqual({
+      ok: true,
+      value: { status: 'disabled' },
+    })
+    expect(transport).toHaveBeenCalledTimes(1)
   })
 })
 

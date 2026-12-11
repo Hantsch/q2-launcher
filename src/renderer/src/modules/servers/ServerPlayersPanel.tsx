@@ -10,8 +10,12 @@ import {
   sortPlayers,
   type PlayerSortKey,
 } from '@shared/servers/player-sort'
+import { q2statsPlayerUrl, type RatingKind } from '@shared/servers/q2stats'
+import { Button } from '../../components/ui/Button'
+import { invoke } from '../../lib/bridge'
 import { cn } from '../../lib/cn'
 import { orDash } from './server-format'
+import { useServerRatings } from './useServerRatings'
 
 export interface ServerPlayersPanelProps {
   row: ServerListRow
@@ -19,9 +23,26 @@ export interface ServerPlayersPanelProps {
 
 const COLUMNS: PlayerSortKey[] = ['name', 'score', 'ping']
 
+const RATING_LABEL_KEYS: Record<RatingKind, { header: string; aria: string }> = {
+  '1v1': {
+    header: 'servers.detail.players.rating.1v1',
+    aria: 'servers.detail.players.ratingAria.1v1',
+  },
+  team: {
+    header: 'servers.detail.players.rating.team',
+    aria: 'servers.detail.players.ratingAria.team',
+  },
+}
+
 function ariaSort(active: boolean, dir: SortDirection): 'ascending' | 'descending' | 'none' {
   if (!active) return 'none'
   return dir === 'asc' ? 'ascending' : 'descending'
+}
+
+/** The rounded elo of one player, `null` for an unrated one (and any state that has no ratings). */
+function ratingOf(ratings: Record<string, number | null>, name: string): number | null {
+  const rating = ratings[name]
+  return typeof rating === 'number' ? Math.round(rating) : null
 }
 
 function PanelTitle({ count }: { count?: number }) {
@@ -49,6 +70,12 @@ export function ServerPlayersPanel({ row }: ServerPlayersPanelProps) {
   const [sort, setSort] = useState<{ key: PlayerSortKey; dir: SortDirection }>(DEFAULT_PLAYER_SORT)
 
   const { players } = row
+  const {
+    kind,
+    state: ratingsState,
+    ratings,
+  } = useServerRatings(Array.isArray(players) ? players : [])
+  const showRatings = ratingsState !== 'off'
 
   if (Array.isArray(players) && players.length > 0) {
     const sorted = sortPlayers(players, sort.key, sort.dir)
@@ -99,6 +126,18 @@ export function ServerPlayersPanel({ row }: ServerPlayersPanelProps) {
                   </th>
                 )
               })}
+              {showRatings && (
+                <th
+                  scope="col"
+                  aria-label={t(RATING_LABEL_KEYS[kind].aria)}
+                  className="w-16 py-1 pl-2 text-right"
+                  data-testid="servers-detail-players-rating-header"
+                >
+                  <span className="stencil inline-flex min-h-7 items-center">
+                    {t(RATING_LABEL_KEYS[kind].header)}
+                  </span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -108,15 +147,43 @@ export function ServerPlayersPanel({ row }: ServerPlayersPanelProps) {
                 data-testid="servers-detail-player-row"
                 className="border-b border-line/60 last:border-b-0"
               >
-                <td className="truncate py-1.5 pr-2 text-ink" data-selectable>
-                  {orDash(player.name)}
+                <td className="py-1.5 pr-2 text-ink">
+                  {player.name === '' ? (
+                    orDash(player.name)
+                  ) : (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="max-w-full"
+                      data-testid="servers-detail-player-link"
+                      onClick={() => void invoke('app:openExternal', q2statsPlayerUrl(player.name))}
+                    >
+                      <span className="truncate">{player.name}</span>
+                    </Button>
+                  )}
                 </td>
                 <td className="numeric py-1.5 pl-2 text-right">{orDash(player.score)}</td>
                 <td className="numeric py-1.5 pl-2 text-right">{orDash(player.ping)}</td>
+                {showRatings && (
+                  <td
+                    className="numeric py-1.5 pl-2 text-right"
+                    data-testid="servers-detail-player-rating"
+                  >
+                    {ratingsState !== 'loading' && orDash(ratingOf(ratings, player.name))}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
+        {ratingsState === 'unavailable' && (
+          <p
+            className="mt-2 text-xs text-ink-muted"
+            data-testid="servers-detail-ratings-unavailable"
+          >
+            {t('servers.detail.players.ratingsUnavailable')}
+          </p>
+        )}
       </div>
     )
   }

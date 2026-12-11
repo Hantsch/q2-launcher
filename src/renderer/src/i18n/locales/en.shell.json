@@ -241,6 +241,10 @@
           "autoRefreshEnabled": {
             "label": "Keep scanning automatically"
           },
+          "ratingsLookup": {
+            "label": "Show q2stats ratings",
+            "hint": "Sends player names to q2stats.com when you open a server's details."
+          },
           "autoRefreshInterval": {
             "label": "Auto-refresh interval"
           },

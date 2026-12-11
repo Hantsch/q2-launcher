@@ -8,9 +8,7 @@
 //   nav-mods, mods-tile-<dir>, mods-detail-panel, mods-detail-license, mods-detail-project-link,
 //   mods-detail-source-link, mods-detail-versions, mods-detail-reveal
 
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { variantUserDataDir, withApp } from '../lib/harness.mjs'
+import { readRecordedList, withApp } from '../lib/harness.mjs'
 import {
   modsCatalogFixtureEntries,
   startModsCatalogFixtureServer,
@@ -43,22 +41,10 @@ export async function teardown() {
 
 const fail = makeFail('mods-catalog-detail')
 
-/** Mirrors the idiom of `about-release-notes.mjs`: the harness records `app:openExternal` urls. */
-function recordedExternalUrls() {
-  try {
-    const parsed = JSON.parse(
-      readFileSync(join(variantUserDataDir(DETAIL_VARIANT), 'ui-harness-external.json'), 'utf8'),
-    )
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 async function waitForUrl(url) {
   const deadline = Date.now() + TIMEOUT_MS
   while (Date.now() < deadline) {
-    if (recordedExternalUrls().includes(url)) return
+    if (readRecordedList(DETAIL_VARIANT, 'ui-harness-external.json').includes(url)) return
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
   fail(`${url} never reached app:openExternal`)

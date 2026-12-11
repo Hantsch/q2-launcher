@@ -79,6 +79,7 @@ export type UiHarnessVar =
   | 'Q2L_UI_UNLOCK_PUBLIC_KEY'
   | 'Q2L_UI_ENGINE_DIR'
   | 'Q2L_UI_INTEGRATED_DATA_LIMIT_BYTES'
+  | 'Q2L_UI_Q2STATS_BASE'
 
 /**
  * The harness gate, resolved once at boot (`AppContext.harness`). `enabled`/`offscreen` are frozen
@@ -437,3 +438,9 @@ export function uiHarnessIntegratedDataLimit(harness: UiHarness): number | undef
   const bytes = Number(raw)
   return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined
 }
+
+/**
+ * The loopback fixture origin a harness-launched run looks player ratings up on instead of
+ * q2stats.com; without a valid one the lookup sends nothing (story 367).
+ */
+export const UI_HARNESS_Q2STATS_BASE_ENV = 'Q2L_UI_Q2STATS_BASE' satisfies UiHarnessVar

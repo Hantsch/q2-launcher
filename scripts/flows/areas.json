@@ -1215,6 +1215,8 @@
         "src/renderer/src/modules/servers/server-format.ts",
         "src/renderer/src/modules/servers/useServerScan.ts",
         "src/renderer/src/modules/servers/ServerDetailSection.tsx",
+        "src/renderer/src/modules/servers/useServerRatings.ts",
+        "src/main/modules/servers/q2stats-ratings.ts",
         "src/renderer/src/lib/browser-layout.ts"
       ],
       "flows": [
@@ -1231,7 +1233,7 @@
         "servers-detail-rules",
         "servers-lan-mode"
       ],
-      "why": "Servers list layout, renderer scan state and the server detail section."
+      "why": "Servers list layout, renderer scan state, the server detail section and its players' q2stats ratings."
     },
     {
       "area": "servers-join",

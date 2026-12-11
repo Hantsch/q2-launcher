@@ -24,6 +24,7 @@ const DEFAULT_SCAN_SETTINGS: ServersScanSettings = {
   doubleClickJoins: true,
   autoRefreshEnabled: false,
   autoRefreshIntervalMs: 60_000,
+  ratingsLookup: true,
 }
 
 /** The stub `window.q2.invoke` falls back to for every call this file's tests don't override for
@@ -111,6 +112,20 @@ describe('servers scan settings', () => {
   const switchIn = (testid: string): HTMLButtonElement =>
     within(screen.getByTestId(testid)).getByRole('switch') as HTMLButtonElement
 
+  /** Main merges and persists a patch and answers with the full settings; the stub answers with
+   * `returned` whatever the patch asked for. */
+  const answerPatchWith = (returned: ServersScanSettings): void => {
+    invokeMock().mockImplementation((_channel: string, args: { type: string }) => {
+      if (args?.type === SERVERS_HANDLERS.scanGetSettings) {
+        return Promise.resolve({ ok: true, value: DEFAULT_SCAN_SETTINGS })
+      }
+      if (args?.type === SERVERS_HANDLERS.scanPatchSettings) {
+        return Promise.resolve({ ok: true, value: returned })
+      }
+      return Promise.resolve({ ok: true, value: SOURCES })
+    })
+  }
+
   it('every one of the 7 controls carries its servers-scan-settings-* testid', async () => {
     render(createElement(ServersSettingsSection))
 
@@ -185,15 +200,7 @@ describe('servers scan settings', () => {
   it('changing a control patches settings and renders main’s returned value, not the requested one', async () => {
     const RETURNED_SETTINGS: ServersScanSettings = { ...DEFAULT_SCAN_SETTINGS, concurrency: 32 }
 
-    invokeMock().mockImplementation((_channel: string, args: { type: string }) => {
-      if (args?.type === SERVERS_HANDLERS.scanGetSettings) {
-        return Promise.resolve({ ok: true, value: DEFAULT_SCAN_SETTINGS })
-      }
-      if (args?.type === SERVERS_HANDLERS.scanPatchSettings) {
-        return Promise.resolve({ ok: true, value: RETURNED_SETTINGS })
-      }
-      return Promise.resolve({ ok: true, value: SOURCES })
-    })
+    answerPatchWith(RETURNED_SETTINGS)
 
     render(createElement(ServersSettingsSection))
 
@@ -218,18 +225,7 @@ describe('servers scan settings', () => {
   })
 
   it('the double-click switch is on by default and patches doubleClickJoins', async () => {
-    invokeMock().mockImplementation((_channel: string, args: { type: string }) => {
-      if (args?.type === SERVERS_HANDLERS.scanGetSettings) {
-        return Promise.resolve({ ok: true, value: DEFAULT_SCAN_SETTINGS })
-      }
-      if (args?.type === SERVERS_HANDLERS.scanPatchSettings) {
-        return Promise.resolve({
-          ok: true,
-          value: { ...DEFAULT_SCAN_SETTINGS, doubleClickJoins: false },
-        })
-      }
-      return Promise.resolve({ ok: true, value: SOURCES })
-    })
+    answerPatchWith({ ...DEFAULT_SCAN_SETTINGS, doubleClickJoins: false })
 
     render(createElement(ServersSettingsSection))
 
@@ -248,6 +244,32 @@ describe('servers scan settings', () => {
         moduleId: 'servers',
         type: SERVERS_HANDLERS.scanPatchSettings,
         payload: { doubleClickJoins: false },
+      }),
+    )
+    await waitFor(() => expect(switchIn(testid).getAttribute('aria-checked')).toBe('false'))
+  })
+
+  it('turning q2stats ratings off patches the scan settings', async () => {
+    answerPatchWith({ ...DEFAULT_SCAN_SETTINGS, ratingsLookup: false })
+
+    render(createElement(ServersSettingsSection))
+
+    const testid = 'servers-settings-ratings-lookup'
+    const toggle = await waitFor(() => {
+      const el = switchIn(testid)
+      expect(el.disabled).toBe(false)
+      return el
+    })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId(testid).textContent).toContain('q2stats.com')
+
+    fireEvent.click(toggle)
+
+    await waitFor(() =>
+      expect(invokeMock()).toHaveBeenCalledWith('module:invoke', {
+        moduleId: 'servers',
+        type: SERVERS_HANDLERS.scanPatchSettings,
+        payload: { ratingsLookup: false },
       }),
     )
     await waitFor(() => expect(switchIn(testid).getAttribute('aria-checked')).toBe('false'))
