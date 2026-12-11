@@ -37,7 +37,7 @@ Goal: the user feedback of 2026-12-10 — demo controls, comments, POV, r1q2 int
 - **Environment:** a Bash call ends after about 180 s here, so the profile's `e2e-story-slices: 2` could not run in one call; build agents ran 8 slices (`--shard=k/8`). The profile is the user's to change.
 - **Gate fixes** (not story regressions): the planning commit's demo fixtures broke `test-demos.test.ts`; 356 pushed `replays/index.test.ts` over the 1,500-line cap (split into `index.move-pick.test.ts`); `mods-remove` raced the mod removal's folder prune.
 - **Unfixed review findings** are in [TECH-DEBT.md](../../../TECH-DEBT.md): TD-121 (native-fullscreen pause not silenced) to TD-126.
-- **Module docs:** every story touching a module also updated its `docs/systems/` doc.
+- **Module docs:** every story touching a module updated its `docs/systems/` doc except 363, which moved the pack lookup out of `mods/map-presence.ts` without touching `mods-module.md` (TD-127).
 
 ## Blocked / open
 
