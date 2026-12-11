@@ -458,3 +458,4 @@ second roadmap.
 - 356 — Moving demos to a folder I pick starts in the active installation's folder · S49 · "Choose folder…" in the move dialog opens the OS folder dialog in the active installation's root when that folder exists, otherwise as before
 - 364 — I join a server by typing its address · S49 · A "Join by address" field in the Servers header joins a typed host[:port] (default 27910) through the same join flow, password prompt for known servers
 - 365 — I set launch parameters per installation · S49 · A "Launch parameters" field in each Library installation row (quote-aware, 64/500 limits shared with IPC) is added to every Play and Join; demo and playback launches omit it.
+- 366 — I filter servers whose mod is unknown · S49 · The Mod filter offers an Unknown choice (last, alone or any-of with named mods) for servers shown with "-"; quick filters save and restore it, Online and LAN alike

@@ -197,3 +197,15 @@
 - 2026-12-11 02:38:20 · 365 · verify (after D6) · started
 - 2026-12-11 03:05:43 · 365 · verify (after D6) · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 209 files / 2219 tests green; 8 e2e slices 193 flows green incl. installation-launch-params and the three replays-copy-in flows; test-kit 1500-line guard red on replays/index.test.ts, 356's file)
 - 2026-12-11 03:07:01 · 365 · story · done
+- 2026-12-11 03:07:23 · 366 · build · started
+- 2026-12-11 03:07:54 · 366 · D1 unknown mod in the shared filter engine · started
+- 2026-12-11 03:09:57 · 366 · D1 unknown mod in the shared filter engine · done
+- 2026-12-11 03:10:10 · 366 · D2 Unknown in the Mod filter on the real surface (bar, test, flows, changelog) · started
+- 2026-12-11 03:14:10 · 366 · D2 Unknown in the Mod filter on the real surface (bar, test, flows, changelog) · done
+- 2026-12-11 03:14:21 · 366 · verify · started
+- 2026-12-11 03:21:57 · 366 · verify · done (build/typecheck/lint/prettier/design-scan green; --changed HEAD 44 files / 564 tests green; 8 e2e slices 29 flows green incl. servers-multi-filter and servers-lan-mode)
+- 2026-12-11 03:21:57 · 366 · review 1 · started
+- 2026-12-11 03:26:42 · 366 · review 1 · done (PASS; findings: AC1 test name mismatch in story line, AC5 proof narrower than wording, distinctSorted also skips empty map, filterOptions tests strip token instead of strict list, waitForScanIdle 1_000 in LAN flow, screenshot after Escape, duplicated blankMod row / misleading chip name)
+- 2026-12-11 03:26:42 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · started
+- 2026-12-11 03:28:59 · 366 · D3 review fixes (flow timeouts/screenshot, test strictness and hoist) · done (servers vitest 428 tests, typecheck, lint, prettier green; servers-multi-filter and servers-lan-mode flows green)
+- 2026-12-11 03:29:37 · 366 · story · done

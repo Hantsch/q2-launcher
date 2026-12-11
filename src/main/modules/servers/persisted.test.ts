@@ -10,6 +10,7 @@ import {
   type ServerHistoryEntry,
   type ServersState,
 } from '@shared/modules/servers'
+import { UNKNOWN_MOD } from '@shared/servers/list-filter'
 import { StateStore } from '../../services/state'
 import { installTempDir } from '../../../test-support/temp-dir'
 import { homeState } from '../home/persisted'
@@ -149,6 +150,29 @@ describe('parseServersState', () => {
     expect(parsed.quickFilters[0].criteria.mod).toEqual(['x'])
     expect(parsed.quickFilters[0].criteria.map).toEqual([])
     expect(parsed.quickFilters[1].criteria.mod).toEqual([])
+  })
+
+  it('a quick filter with the unknown mod loads back with it', () => {
+    const criteria = {
+      mod: [UNKNOWN_MOD, 'ctf'],
+      gamemode: null,
+      map: [],
+      maxPingMs: null,
+      empty: false,
+      hideBotsOnly: false,
+      waitingForOpponent: false,
+      location: [],
+    }
+    const parsed = parseServersState({
+      quickFilters: [{ id: 'a', name: 'Unknown or CTF', criteria }],
+    })
+    expect(parsed.quickFilters).toEqual([{ id: 'a', name: 'Unknown or CTF', criteria }])
+    const alone = parseServersState({
+      quickFilters: [
+        { id: 'b', name: 'Just unknown', criteria: { ...criteria, mod: [UNKNOWN_MOD] } },
+      ],
+    })
+    expect(alone.quickFilters.map((q) => q.criteria.mod)).toEqual([[UNKNOWN_MOD]])
   })
 
   it('a quick filter with an unknown ping step is dropped', () => {

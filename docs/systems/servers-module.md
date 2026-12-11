@@ -12,7 +12,7 @@ This document describes the module as built. `servers` is a registered module; i
 - Build the address set (master sources, favourites, manual servers) and query every address in
   two stages (`info`, then `status` on demand), streaming one row per result.
 - Show the rows in a sortable, filterable list (mod and map are sets: a row matches any checked
-  value; the location filter takes regions, countries, LAN and Unknown) with a detail view (players, rules, reachability, local content) and one-click join.
+  value; the mod filter also offers Unknown, the rows without a mod; the location filter takes regions, countries, LAN and Unknown) with a detail view (players, rules, reachability, local content) and one-click join.
 - Persist the user's sources, favourites, history, scan settings, sort, watchlist and quick
   filters.
 
@@ -82,7 +82,7 @@ This document describes the module as built. `servers` is a registered module; i
   falls back to its own default.
 - `listSort` — the chosen sort, `null` for the default order.
 - `watchlist` — entries keyed by id.
-- `quickFilters` — named filters, unique by lower-cased name, capped. Criteria include the ping limit; entries saved before it load as Any. Mod and map criteria are sets (any-of); a legacy scalar loads as a set of one. The location criterion is a set of tokens (`region:<code>`, `country:<ISO2>`, `lan`, `unknown`; a region token covers its countries); entries saved before it load as Any.
+- `quickFilters` — named filters, unique by lower-cased name, capped. Criteria include the ping limit; entries saved before it load as Any. Mod and map criteria are sets (any-of); a legacy scalar loads as a set of one; the unknown-mod token is `''`. The location criterion is a set of tokens (`region:<code>`, `country:<ISO2>`, `lan`, `unknown`; a region token covers its countries); entries saved before it load as Any.
 
 ## Handlers
 

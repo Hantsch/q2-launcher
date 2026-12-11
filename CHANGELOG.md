@@ -14,6 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
+- Servers: the Mod filter offers Unknown for servers whose mod the launcher cannot tell.
 - Library: set launch parameters per installation, added to every Play and Join.
 - Join a server by typing its address on the Servers tab.
 - A comment's time can be typed when adding it and corrected when editing it.

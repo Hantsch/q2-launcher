@@ -1,7 +1,7 @@
 ---
 id: 366
 title: I filter servers whose mod is unknown
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 created: 2026-12-10
 ---
@@ -19,11 +19,11 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The Mod filter offers an Unknown entry whose label matches the "-" in the list.
-- [ ] **AC2** — Unknown alone shows only the servers shown with "-".
-- [ ] **AC3** — Unknown together with other mods shows servers matching any of them.
-- [ ] **AC4** — A quick filter saves Unknown and restores it, also after a restart.
-- [ ] **AC5** — AC1–AC4 hold in the Online and the LAN list.
+- [x] **AC1** — The Mod filter offers an Unknown entry whose label matches the "-" in the list.
+- [x] **AC2** — Unknown alone shows only the servers shown with "-".
+- [x] **AC3** — Unknown together with other mods shows servers matching any of them.
+- [x] **AC4** — A quick filter saves Unknown and restores it, also after a restart.
+- [x] **AC5** — AC1–AC4 hold in the Online and the LAN list.
 
 ## Open Questions
 
@@ -77,7 +77,7 @@ Context:
   Flow `servers-multi-filter.mjs`: add responder E (`mod: ''` → empty `gamename`, map `q2dm8`,
   deathmatch) to `setup`, `responders` and `visibleLabels`; update every full-list expectation to
   include E. Seed a chip `{ id: 'seed-unknown-mod', name: 'Unknown mod', criteria: { ...NO_CRITERIA,
-  mod: [''] } }`. New steps (literal `step()` names): "the mod filter offers Unknown last" (options end with
+mod: [''] } }`. New steps (literal `step()` names): "the mod filter offers Unknown last" (options end with
   `Unknown`); "Unknown alone shows only the server without a mod" (→ `['E']`); "Unknown with ctf
   shows servers matching either" (→ `['D','E']`); "a quick filter saves Unknown and restores it"
   (save as `Unknown or CTF`, `state.json` criteria.mod sorted equals `['', 'ctf']`, clear, apply the
@@ -96,10 +96,30 @@ Review: → default
 
 ## Acceptance Tests
 
-- AC1 → e2e `scripts/flows/servers-multi-filter.mjs` › step "the mod filter offers Unknown last"; unit `src/renderer/src/modules/servers/ServerListFilterBar.test.tsx` › "the mod filter offers Unknown last and checking it writes the unknown token"; unit `src/shared/servers/list-filter.test.ts` › "filter options list Unknown last only when a row has no mod"
+- AC1 → e2e `scripts/flows/servers-multi-filter.mjs` › step "the mod filter offers Unknown last"; unit `src/renderer/src/modules/servers/ServerListFilterBar.test.tsx` › "the mod filter offers Unknown last and checking it writes the unknown token"; unit `src/shared/servers/list-filter.test.ts` › "the mod filter options offer Unknown" › "Unknown is listed last, and only when a row has no mod"
 - AC2 → e2e `scripts/flows/servers-multi-filter.mjs` › step "Unknown alone shows only the server without a mod"; unit `src/shared/servers/list-filter.test.ts` › "the unknown mod keeps only rows without a mod"
 - AC3 → e2e `scripts/flows/servers-multi-filter.mjs` › step "Unknown with ctf shows servers matching either"; unit `src/shared/servers/list-filter.test.ts` › "the unknown mod together with a named mod keeps rows matching either"
 - AC4 → e2e `scripts/flows/servers-multi-filter.mjs` › steps "a quick filter saves Unknown and restores it" and "a stored Unknown chip restores Unknown"; unit `src/main/modules/servers/persisted.test.ts` › "a quick filter with the unknown mod loads back with it"
 - AC5 → e2e `scripts/flows/servers-lan-mode.mjs` › step "the Unknown mod choice applies to the LAN list" (Online is AC1–AC4's flow)
 
 ## Done
+
+The Servers Mod filter offers an "Unknown" choice (last, only while a server without a mod is listed or Unknown is selected) for servers shown with "-", alone or any-of with named mods; quick filters store it as the mod token `''` and restore it. The filter engine (`UNKNOWN_MOD` in `list-filter.ts`) is mode-agnostic, so Online and LAN behave the same.
+
+Change type: feat
+
+Commit message: `366: filter servers by unknown mod (Unknown choice in the Mod filter, alone or with other mods, saved in quick filters, Online and LAN)`
+
+Decisions:
+
+- The entry is labelled with `common.label.unknown` ("Unknown"), the Location filter's key, not a literal "-": it stands for the rows that show "-".
+- `distinctSorted` now skips `''` as well as `undefined`, so a row with an empty map name no longer yields a nameless Map option (a side effect, accepted: such an option selected nothing useful).
+- The `servers-lan-mode` step proves AC5 on the LAN row only (named mod hidden under Unknown, shown with Unknown+baseq2); a mod-less LAN row and a quick filter in LAN are covered by the shared engine, not a separate flow (per the sprint decision).
+- Not fixed (nit): `useMemo` in the bar never holds because `ServersView` passes a fresh `filterOptions(entries)` each render; `list-sort.ts` still treats `''` as a known mod (unreachable, the scanner maps empty to `undefined`); the option-texts read in the flow resembles `servers-location-filter.mjs`'s local `optionTexts` (not a verbatim copy).
+- The AC1 test line named a non-existent unit test; the line now names the real one.
+
+Verification (narrow gate, `node_modules` is the Windows install, so commands ran through `cmd.exe`): build, typecheck, lint, prettier, design-scan green (one DS-C1 hit at `ServerListFilterBar.tsx:69` on an untouched line). `npx vitest run --changed HEAD`: 44 files / 564 tests green. `npm run ui:flows -- --affected scripts/flows/servers-multi-filter.mjs scripts/flows/servers-lan-mode.mjs --parallel=4 --shard=k/8`, k = 1..8: 29 flows green, both named flows among them. Clean-agent review: PASS, one cycle; the fixes (D3) were re-verified with the servers vitest folders (428 tests), typecheck, lint, prettier and both flows, not with the 8 slices. Full regression gate pending (the sprint's).
+
+AC to test as verified: AC1 flow step "the mod filter offers Unknown last" + `ServerListFilterBar.test.tsx` "the mod filter offers Unknown last and checking it writes the unknown token" + `list-filter.test.ts` "Unknown is listed last, and only when a row has no mod"; AC2 flow step "Unknown alone shows only the server without a mod" + `list-filter.test.ts` "the unknown mod keeps only rows without a mod"; AC3 flow step "Unknown with ctf shows servers matching either" + `list-filter.test.ts` "the unknown mod together with a named mod keeps rows matching either"; AC4 flow steps "a quick filter saves Unknown and restores it" and "a stored Unknown chip restores Unknown" + `persisted.test.ts` "a quick filter with the unknown mod loads back with it"; AC5 `servers-lan-mode` step "the Unknown mod choice applies to the LAN list". No manual residue.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 5
