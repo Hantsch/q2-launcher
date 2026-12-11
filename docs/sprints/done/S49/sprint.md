@@ -1,6 +1,6 @@
 ---
 sprint: S49
-status: in-progress # planned | in-progress | done
+status: done # planned | in-progress | done
 branch: dev # set by /sprint
 milestone: Demo player and server browser feedback
 ---
@@ -36,4 +36,7 @@ The user feedback of 2026-12-10 is in: the demo player's controls and comments b
 
 ## Regression gate
 
-<!-- Filled by `/sprint` phase 2b: the commands run, minutes taken, result, commit, and a verdict per failure. -->
+- Ran on `fd5843e8`: `npm run build` 0.1 min green; `npm run check:runner` 1.3 min red; `npm run ui:verify` 2.2 min green (62/62 screens, axe 0 critical/serious, 1 moderate on `config-conflict-dialog@940x620`); `npm run ui:flows -- --parallel=4` 24 min, 211/212, `mods-remove` failed under load and passed on its confirmation run.
+- `check:runner` red on three items: `ROADMAP.md` prettier (the planning row), the 1,500-line test cap on `replays/index.test.ts` (grown by 356) and `tests/engine/demos/test-demos.test.ts` expecting map `demo1` for every demo (the planning commit's fixtures). Fixed in `4abecb36`; `check:runner` green afterwards (752 files, 8931 tests).
+- `mods-remove`: flow raced the mod removal's second stage (folder prune); fixed at its cause in `4abecb36` (3/3 solo runs). Not a regression of this sprint, nothing quarantined (`quarantine.json` stays `[]`).
+- Linux advisory lane not run: Docker is not reachable from this WSL session.
