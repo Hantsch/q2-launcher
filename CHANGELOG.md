@@ -12,6 +12,8 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+## 0.11.0 — 2026-12-11
+
 ### Added
 
 - Server details show players' q2stats ratings; click a name for their stats.
