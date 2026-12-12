@@ -426,14 +426,6 @@ export interface ServersState {
   quickFilters: QuickFilter[]
 }
 
-const serverGamemodeSchema = z.enum([
-  'ctf',
-  'team',
-  'deathmatch',
-  'coop',
-  'single',
-] as const satisfies readonly ServerGamemode[])
-
 const maxPingMsSchema = z.union([
   z.literal(50),
   z.literal(100),
@@ -447,10 +439,16 @@ const legacyScalarToSet = z.preprocess(
   z.array(z.string()),
 )
 
-export const quickFilterCriteriaSchema = z
+// An entry saved while the list still had a gamemode filter carries that key; it is dropped, not rejected.
+const withoutLegacyGamemode = (v: unknown): unknown => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return v
+  const { gamemode: _gamemode, ...rest } = v as Record<string, unknown>
+  return rest
+}
+
+const quickFilterCriteriaObject = z
   .object({
     mod: legacyScalarToSet,
-    gamemode: serverGamemodeSchema.nullable(),
     map: legacyScalarToSet,
     maxPingMs: maxPingMsSchema.nullable().default(null),
     empty: z.boolean(),
@@ -459,6 +457,11 @@ export const quickFilterCriteriaSchema = z
     location: z.array(z.string()).default([]),
   })
   .strict()
+
+export const quickFilterCriteriaSchema = z.preprocess(
+  withoutLegacyGamemode,
+  quickFilterCriteriaObject,
+)
 
 export const quickFilterSchema = z
   .object({

@@ -1,6 +1,6 @@
 // Story 120 (docs/requirements/120-i-filter-and-search-the-list.md) D2: the filter bar e2e proof on
 // the real Servers surface - four genuine loopback `dgram` responders (A/B/C/D), each answering both
-// `info` and `status`, proving every filter field (search, mod, gamemode, map, empty, waiting)
+// `info` and `status`, proving every filter field (search, mod, map, empty, waiting)
 // actually narrows the real rendered list, not just the pure engine's own unit tests
 // (`src/shared/servers/list-filter.test.ts`).
 //
@@ -166,10 +166,10 @@ export default async function serversFilterSearch({ page, step, shot }) {
   await shot('filter-mod')
   await clearFilters(page)
 
-  step('AC1: gamemode=ctf shows D only')
-  await page.getByTestId('servers-filter-gamemode').selectOption('ctf')
-  assertSet(await visibleLabels(page), ['D'], 'gamemode=ctf')
-  await clearFilters(page)
+  step('the filter bar offers no gamemode filter')
+  if ((await page.getByTestId('servers-filter-gamemode').count()) !== 0) {
+    throw new Error('expected the filter bar to offer no gamemode filter')
+  }
 
   step('AC1: "Empty" shows C only (the 0 player server)')
   await page.getByTestId('servers-filter-empty').click({ timeout: TIMEOUT_MS })
@@ -242,7 +242,7 @@ export default async function serversFilterSearch({ page, step, shot }) {
   }
 
   console.log(
-    'servers-filter-search: every filter field (mod/gamemode/map/search/toggles) narrows the real ' +
+    'servers-filter-search: every filter field (mod/map/search/toggles) narrows the real ' +
       'rendered list on its own (AC1) and in combination (AC2), search matches hostnames and roster ' +
       'player names (AC4/AC5), an unfiltered list still shows the empty server (AC3), and filtering ' +
       "and sorting compose without disturbing each other's state (AC6).",

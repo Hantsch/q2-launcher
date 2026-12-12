@@ -10,7 +10,6 @@ import { removeQuickFilter, renameQuickFilter, saveQuickFilter } from './quick-f
 
 const NONE: QuickFilterCriteria = {
   mod: [],
-  gamemode: null,
   map: [],
   maxPingMs: null,
   empty: false,

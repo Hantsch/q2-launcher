@@ -33,10 +33,13 @@ describe('quick filter criteria', () => {
     expect(sameCriteria({ ...none, maxPingMs: 100 }, { ...none, maxPingMs: 100 })).toBe(true)
   })
 
+  it('criteria carry no gamemode', () => {
+    expect(criteriaOf({ ...EMPTY_SERVER_LIST_FILTER, mod: ['ctf'] })).not.toHaveProperty('gamemode')
+  })
+
   it('hasCriteria is true for any select or toggle and false for none', () => {
     expect(hasCriteria(none)).toBe(false)
     expect(hasCriteria({ ...none, mod: ['a'] })).toBe(true)
-    expect(hasCriteria({ ...none, gamemode: 'coop' })).toBe(true)
     expect(hasCriteria({ ...none, map: ['q2dm1'] })).toBe(true)
     expect(hasCriteria({ ...none, empty: true })).toBe(true)
     expect(hasCriteria({ ...none, hideBotsOnly: true })).toBe(true)
@@ -78,7 +81,6 @@ describe('quick filter criteria', () => {
       ),
     ).toBe(true)
     expect(sameCriteria({ ...none, mod: ['ctf'] }, none)).toBe(false)
-    expect(sameCriteria({ ...none, gamemode: 'ctf' }, { ...none, gamemode: 'team' })).toBe(false)
     expect(sameCriteria({ ...none, hideBotsOnly: true }, none)).toBe(false)
   })
 

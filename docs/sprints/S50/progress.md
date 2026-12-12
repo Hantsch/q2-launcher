@@ -2,3 +2,13 @@
 - 2026-12-12 15:31:26 · refine · 384 370 371 374 375 372 373 382 377 376 379 380 378 381 · done
 - 2026-12-12 23:46:12 · refine · 382 · started
 - 2026-12-12 23:50:31 · refine · 382 · done
+- 2026-12-12 23:50:34 · 384 · build · started
+- 2026-12-12 23:50:51 · 384 · D1 filter bar without gamemode · started
+- 2026-12-12 23:52:15 · 384 · D1 filter bar without gamemode · done
+- 2026-12-12 23:52:15 · 384 · D2 filter model and quick filters · started
+- 2026-12-12 23:54:00 · 384 · D2 filter model and quick filters · done
+- 2026-12-12 23:54:00 · 384 · verify · started
+- 2026-12-13 00:07:16 · 384 · verify · done
+- 2026-12-13 00:07:16 · 384 · review 1 · started
+- 2026-12-13 00:07:54 · 384 · review 1 · done
+- 2026-12-13 00:08:02 · 384 · story · done

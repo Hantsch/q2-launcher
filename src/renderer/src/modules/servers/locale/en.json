@@ -28,7 +28,7 @@
     },
     "quickFilter": {
       "save": "Save as quick filter",
-      "saveNeedsCriteria": "Set a mod, gamemode, map, ping limit or quick toggle first.",
+      "saveNeedsCriteria": "Set a mod, location, map, ping limit or quick toggle first.",
       "saveAtCap": "You can keep 8 quick filters — delete one first.",
       "menuFor": "Actions for quick filter {{name}}",
       "rename": "Rename",

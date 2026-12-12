@@ -8,7 +8,6 @@
  */
 import { equalsIgnoreCase, matchesTerm } from '../list/search'
 import { isBotsOnly, isWaitingForOpponent, knownPlayerCount } from './row-markers'
-import type { ServerGamemode } from './row-markers'
 import type { ServerListEntry, ServerListRow } from '../modules/servers'
 import { CONTINENTS, countryName, parseLocationToken } from './location'
 import type { LocationToken, ServerLocation } from './location'
@@ -25,7 +24,6 @@ export const UNKNOWN_MOD = ''
 export interface ServerListFilter {
   search: string
   mod: string[]
-  gamemode: ServerGamemode | null
   map: string[]
   /** Strict "below" this many ms; only online rows with a measured ping match. */
   maxPingMs: MaxPingMs | null
@@ -42,7 +40,6 @@ export interface ServerListFilter {
 export const EMPTY_SERVER_LIST_FILTER: ServerListFilter = {
   search: '',
   mod: [],
-  gamemode: null,
   map: [],
   maxPingMs: null,
   empty: false,
@@ -56,7 +53,6 @@ export const EMPTY_SERVER_LIST_FILTER: ServerListFilter = {
 export function isFilterActive(f: ServerListFilter): boolean {
   return (
     f.mod.length > 0 ||
-    f.gamemode !== null ||
     f.map.length > 0 ||
     f.maxPingMs !== null ||
     f.empty ||
@@ -127,7 +123,6 @@ export function matchesFilter(row: ServerListRow, f: ServerListFilter): boolean 
   if (f.location.length > 0 && !f.location.some((t) => matchesLocationToken(row.location, t))) {
     return false
   }
-  if (f.gamemode !== null && row.gamemode !== f.gamemode) return false
   if (
     f.maxPingMs !== null &&
     !(row.status === 'online' && row.rttMs !== undefined && row.rttMs < f.maxPingMs)

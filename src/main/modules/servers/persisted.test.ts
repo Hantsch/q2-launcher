@@ -8,6 +8,7 @@ import {
   SERVER_HISTORY_CAP,
   type ManualServerEntry,
   type ServerHistoryEntry,
+  quickFiltersSaveInputSchema,
   type ServersState,
 } from '@shared/modules/servers'
 import { UNKNOWN_MOD } from '@shared/servers/list-filter'
@@ -61,7 +62,6 @@ describe('parseServersState', () => {
   it('parseServersState skips a damaged quick filter and keeps the others', () => {
     const crit = {
       mod: 'ctf',
-      gamemode: null,
       map: null,
       empty: false,
       hideBotsOnly: false,
@@ -71,7 +71,7 @@ describe('parseServersState', () => {
     const raw = {
       quickFilters: [
         row('a', 'Alpha'),
-        { id: 'b', name: 'Bad mode', criteria: { ...crit, gamemode: 'bogus' } },
+        { id: 'b', name: 'Bad ping', criteria: { ...crit, maxPingMs: 75 } },
         { id: 'c', criteria: crit },
         { id: 'd', name: 'Empty', criteria: { ...crit, mod: null } },
         'not an object',
@@ -97,7 +97,6 @@ describe('parseServersState', () => {
   it('a quick filter saved before story 247 loads with no ping limit', () => {
     const criteria = {
       mod: 'ctf',
-      gamemode: null,
       map: null,
       empty: false,
       hideBotsOnly: false,
@@ -116,7 +115,6 @@ describe('parseServersState', () => {
   it('a quick filter saved before story 263 loads with location Any', () => {
     const criteria = {
       mod: ['ctf'],
-      gamemode: null,
       map: [],
       maxPingMs: null,
       empty: false,
@@ -132,7 +130,6 @@ describe('parseServersState', () => {
   it('a legacy single-mod quick filter loads as a set of one', () => {
     const legacy = {
       mod: 'x',
-      gamemode: null,
       map: null,
       maxPingMs: null,
       empty: false,
@@ -155,7 +152,6 @@ describe('parseServersState', () => {
   it('a quick filter with the unknown mod loads back with it', () => {
     const criteria = {
       mod: [UNKNOWN_MOD, 'ctf'],
-      gamemode: null,
       map: [],
       maxPingMs: null,
       empty: false,
@@ -175,10 +171,56 @@ describe('parseServersState', () => {
     expect(alone.quickFilters.map((q) => q.criteria.mod)).toEqual([[UNKNOWN_MOD]])
   })
 
+  const legacyCriteria = {
+    mod: ['ctf'],
+    map: [],
+    maxPingMs: null,
+    empty: false,
+    hideBotsOnly: false,
+    waitingForOpponent: false,
+    location: [],
+  }
+
+  it('a legacy quick filter with a gamemode loads without it and keeps its other criteria', () => {
+    const parsed = parseServersState({
+      quickFilters: [{ id: 'a', name: 'Old', criteria: { ...legacyCriteria, gamemode: 'ctf' } }],
+    })
+    expect(parsed.quickFilters).toEqual([{ id: 'a', name: 'Old', criteria: legacyCriteria }])
+    expect(parsed.quickFilters[0].criteria).not.toHaveProperty('gamemode')
+  })
+
+  it('a quick filter whose only criterion was a gamemode is dropped', () => {
+    const parsed = parseServersState({
+      quickFilters: [
+        {
+          id: 'a',
+          name: 'Only mode',
+          criteria: { ...legacyCriteria, mod: [], gamemode: 'coop' },
+        },
+      ],
+    })
+    expect(parsed.quickFilters).toEqual([])
+  })
+
+  it('a quick filter with any other unknown key is dropped', () => {
+    const parsed = parseServersState({
+      quickFilters: [{ id: 'a', name: 'Odd', criteria: { ...legacyCriteria, extra: true } }],
+    })
+    expect(parsed.quickFilters).toEqual([])
+  })
+
+  it('a save payload with a gamemode is stored without it', () => {
+    const parsed = quickFiltersSaveInputSchema.parse({
+      name: 'Old',
+      criteria: { ...legacyCriteria, gamemode: 'ctf' },
+      overwrite: false,
+    })
+    expect(parsed.criteria).toEqual(legacyCriteria)
+  })
+
   it('a quick filter with an unknown ping step is dropped', () => {
     const criteria = {
       mod: null,
-      gamemode: null,
       map: null,
       maxPingMs: 100,
       empty: false,

@@ -186,22 +186,16 @@ describe('each filter applied alone keeps exactly the rows that satisfy it', () 
   })
 
   it('mod set, map set and another field all have to hold together', () => {
-    const f = filter({ mod: ['ctf', 'baseq2'], map: ['q2dm1', 'q2dm4'], gamemode: 'ctf' })
+    const f = filter({ mod: ['ctf', 'baseq2'], map: ['q2dm1', 'q2dm4'] })
     const result = filterServers(allRows, f)
     expect(result.length).toBeGreaterThan(0)
     for (const r of result) {
       expect(['ctf', 'baseq2']).toContain(r.mod?.toLowerCase())
       expect(['q2dm1', 'q2dm4']).toContain(r.map?.toLowerCase())
-      expect(r.gamemode).toBe('ctf')
     }
     expect(result.length).toBeLessThan(
       filterServers(allRows, filter({ mod: ['ctf', 'baseq2'] })).length,
     )
-  })
-
-  it('gamemode excludes rows with an unknown gamemode', () => {
-    const result = filterServers(allRows, filter({ gamemode: 'deathmatch' }))
-    expect(result).toEqual([full, empty, roster, numericPlayers, undefinedPlayers])
   })
 
   it('empty keeps only the known-0-player row, never an unknown count', () => {
@@ -240,7 +234,7 @@ describe('each filter applied alone keeps exactly the rows that satisfy it', () 
   })
 
   it('a stale row filters on its last-known field values like any other', () => {
-    const result = filterServers(allRows, filter({ mod: ['ctf'], gamemode: 'ctf' }))
+    const result = filterServers(allRows, filter({ mod: ['ctf'] }))
     expect(result).toContainEqual(stale)
   })
 })
@@ -248,19 +242,16 @@ describe('each filter applied alone keeps exactly the rows that satisfy it', () 
 describe('active filters intersect', () => {
   it('two filters combined give the intersection of what each alone would give', () => {
     const byMod = filterServers(allRows, filter({ mod: ['baseq2'] }))
-    const byGamemode = filterServers(allRows, filter({ gamemode: 'deathmatch' }))
-    const combined = filterServers(allRows, filter({ mod: ['baseq2'], gamemode: 'deathmatch' }))
+    const byMap = filterServers(allRows, filter({ map: ['q2dm1'] }))
+    const combined = filterServers(allRows, filter({ mod: ['baseq2'], map: ['q2dm1'] }))
 
-    const expected = allRows.filter((r) => byMod.includes(r) && byGamemode.includes(r))
+    const expected = allRows.filter((r) => byMod.includes(r) && byMap.includes(r))
     expect(combined).toEqual(expected)
-    expect(combined).toEqual([full, empty, roster, numericPlayers, undefinedPlayers])
+    expect(combined).toEqual([empty])
   })
 
   it('an unsatisfiable combination yields an empty result', () => {
-    const combined = filterServers(
-      allRows,
-      filter({ gamemode: 'deathmatch', mod: ['does-not-exist'] }),
-    )
+    const combined = filterServers(allRows, filter({ map: ['q2dm1'], mod: ['does-not-exist'] }))
     expect(combined).toEqual([])
   })
 })

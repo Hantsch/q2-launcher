@@ -12,6 +12,10 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Removed
+
+- Servers: the gamemode filter is gone — it never matched reliably.
+
 ## 0.11.0 — 2026-12-11
 
 ### Added

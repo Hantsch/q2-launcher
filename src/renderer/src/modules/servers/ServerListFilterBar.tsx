@@ -20,7 +20,6 @@ import {
   type QuickFilter,
 } from '@shared/servers/quick-filters'
 import { countryName, parseLocationToken } from '@shared/servers/location'
-import type { ServerGamemode } from '@shared/servers/row-markers'
 import type { ServerListEntry } from '@shared/modules/servers'
 import { Button } from '../../components/ui/Button'
 import { Field, Input, Select, type SelectOption } from '../../components/ui/controls'
@@ -44,11 +43,6 @@ export interface ServerListFilterBarProps {
   /** Story 197 slot: rendered beside each saved chip (the rename/delete menu). */
   renderQuickFilterActions?: (quickFilter: QuickFilter) => ReactNode
 }
-
-/** The five `ServerGamemode` values in a fixed display order — mirrors `ServerRow.tsx`'s own
- * `servers.gamemode.<mode>` keys, just enumerated here since `ServerGamemode` itself has no
- * canonical ordered list export. */
-const GAMEMODE_OPTIONS: readonly ServerGamemode[] = ['ctf', 'team', 'deathmatch', 'coop', 'single']
 
 /** One quick-filter toggle: a full-width chip with an icon, pressed state as a flame edge plus a
  * check mark (never colour-only), `aria-pressed` for assistive tech. */
@@ -95,7 +89,7 @@ function FilterChip({
  * the single source of truth for `filter`.
  *
  * Laid out as a vertical rail (search on top, the boolean quick filters as chips - "waiting
- * for an opponent" first, it is the one people scan for - then the mod/gamemode/map selects), the
+ * for an opponent" first, it is the one people scan for - then the mod/location/map selects), the
  * shape people know from q2servers.com's left-hand filter column.
  */
 export function ServerListFilterBar({
@@ -153,13 +147,6 @@ export function ServerListFilterBar({
     )
   }, [options.mods, filter.mod, t])
 
-  const gamemodeOptions: SelectOption[] = [
-    { value: '', label: t('common.label.any') },
-    ...GAMEMODE_OPTIONS.map((gamemode) => ({
-      value: gamemode,
-      label: t(`servers.gamemode.${gamemode}`),
-    })),
-  ]
   const maxPingOptions: SelectOption[] = [
     { value: '', label: t('common.label.any') },
     ...MAX_PING_STEPS.map((ms) => ({
@@ -278,20 +265,6 @@ export function ServerListFilterBar({
             filterable
             filterLabel={t('servers.filter.locationSearch')}
             data-testid="servers-filter-location"
-          />
-        </Field>
-
-        <Field label={t('common.label.gamemode')}>
-          <Select
-            value={filter.gamemode ?? ''}
-            options={gamemodeOptions}
-            onChange={(event) =>
-              onChange({
-                ...filter,
-                gamemode: event.target.value === '' ? null : (event.target.value as ServerGamemode),
-              })
-            }
-            data-testid="servers-filter-gamemode"
           />
         </Field>
 

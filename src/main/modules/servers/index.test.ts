@@ -673,7 +673,6 @@ describe('servers module quick filter handlers', () => {
 
   const criteria = {
     mod: ['ctf'],
-    gamemode: null,
     map: [],
     empty: false,
     hideBotsOnly: true,

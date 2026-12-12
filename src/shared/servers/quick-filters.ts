@@ -23,7 +23,6 @@ export type QuickFilterNameProblem = 'empty' | 'tooLong' | 'taken'
 export function criteriaOf(f: ServerListFilter): QuickFilterCriteria {
   return {
     mod: [...f.mod],
-    gamemode: f.gamemode,
     map: [...f.map],
     maxPingMs: f.maxPingMs,
     empty: f.empty,
@@ -37,7 +36,6 @@ export function criteriaOf(f: ServerListFilter): QuickFilterCriteria {
 export function hasCriteria(c: QuickFilterCriteria): boolean {
   return (
     c.mod.length > 0 ||
-    c.gamemode !== null ||
     c.map.length > 0 ||
     c.maxPingMs !== null ||
     c.empty ||
@@ -58,7 +56,6 @@ export function sameCriteria(a: QuickFilterCriteria, b: QuickFilterCriteria): bo
   return (
     sameSet(a.mod, b.mod) &&
     sameSet(a.map, b.map) &&
-    a.gamemode === b.gamemode &&
     a.maxPingMs === b.maxPingMs &&
     a.empty === b.empty &&
     a.hideBotsOnly === b.hideBotsOnly &&

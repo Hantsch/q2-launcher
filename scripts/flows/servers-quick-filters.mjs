@@ -32,7 +32,6 @@ const bindResponder = makeResponderBinder(
 
 const NO_CRITERIA = {
   mod: null,
-  gamemode: null,
   map: null,
   empty: false,
   hideBotsOnly: false,
@@ -42,7 +41,12 @@ const NO_CRITERIA = {
 const SEEDED_QUICK_FILTERS = [
   { id: 'seed-ghost', name: 'Ghost mod', criteria: { ...NO_CRITERIA, mod: 'nosuchmod' } },
   { id: 'seed-broken', name: 7, criteria: 'not-an-object' },
-  { id: 'seed-waiting', name: 'Waiting', criteria: { ...NO_CRITERIA, waitingForOpponent: true } },
+  // A legacy gamemode next to a live criterion: row A has no known gamemode, so it only shows when the key is ignored.
+  {
+    id: 'seed-waiting',
+    name: 'Waiting',
+    criteria: { ...NO_CRITERIA, gamemode: 'ctf', waitingForOpponent: true },
+  },
 ]
 
 const FIXED_ADDED_AT = '2026-01-01T00:00:00.000Z'
@@ -199,6 +203,11 @@ export default async function serversQuickFilters({ page, step, shot }) {
     [['baseq2']],
     'persisted Base duels',
   )
+  assertEq(
+    persisted.filter((q) => q.name === 'Base duels').map((q) => 'gamemode' in q.criteria),
+    [false],
+    'persisted Base duels carries no gamemode',
+  )
 
   step('AC2: change the filter, then clicking the chip restores exactly the saved criteria')
   await setMultiFilter(page, 'servers-filter-mod', ['ctf'])
@@ -287,6 +296,26 @@ export default async function serversQuickFilters({ page, step, shot }) {
   await page.getByTestId('servers-filter-clear').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   assertEq(await chips(page).count(), 3, 'bar intact')
   await shot('ghost-mod-no-match')
+
+  step('a quick filter saved with a gamemode still applies its other criteria')
+  await chipNamed(page, 'Waiting').click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId(`servers-row-${serverA.address}`)
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  for (const other of [serverB, serverC, serverD]) {
+    await page
+      .getByTestId(`servers-row-${other.address}`)
+      .waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  }
+  await chipNamed(page, 'Waiting').click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId(`servers-row-${serverB.address}`)
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  // Back to the Ghost mod state the rename and delete steps below expect.
+  await chipNamed(page, 'Ghost mod').click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId('servers-filter-no-match')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
 
   step('AC4: rename via the kebab changes the chip label and state.json')
   const ghostMenu = chipNamed(page, 'Ghost mod')

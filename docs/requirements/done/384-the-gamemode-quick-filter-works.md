@@ -1,7 +1,7 @@
 ---
 id: 384
 title: The server list has no gamemode filter
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -22,10 +22,10 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The Servers filter bar offers no gamemode filter, Online and LAN.
-- [ ] **AC2** — A quick filter saved earlier with a gamemode still loads and applies its other
+- [x] **AC1** — The Servers filter bar offers no gamemode filter, Online and LAN.
+- [x] **AC2** — A quick filter saved earlier with a gamemode still loads and applies its other
       criteria; the gamemode part is ignored.
-- [ ] **AC3** — Saving a quick filter no longer stores a gamemode, and the "set a criterion first"
+- [x] **AC3** — Saving a quick filter no longer stores a gamemode, and the "set a criterion first"
       hint no longer names gamemode.
 
 ## Open Questions
@@ -140,3 +140,25 @@ keys (still used there), list sort, the replays gamemode filter.
   storage)
 
 ## Done
+
+Removed the gamemode filter from the server list filter bar (Online and LAN share the component) and
+from the shared filter model and quick-filter criteria. A legacy quick filter with a gamemode loads
+without it and keeps its other criteria; a gamemode-only one is dropped; saving stores no gamemode.
+
+Change type: fix
+Commit message: 384: remove the server list gamemode filter, legacy quick filters ignore it
+
+Verification: narrow gate. build, typecheck, lint green; design scan: one pre-existing hit on an
+untouched line (ServerListFilterBar.tsx:63). Unit/component: `vitest run --changed HEAD` 211 files /
+2247 tests green. e2e: `ui:flows -- --affected <3 flows> --shard 1/2 and 2/2` green after one fix (below).
+Review: default tier, PASS, no findings fixed.
+AC1: ServerListFilterBar.test.tsx "the filter bar offers no gamemode filter"; flows servers-filter-search + servers-lan-mode count-0 steps - passed.
+AC2: persisted.test.ts legacy-load and gamemode-only-dropped tests; flow servers-quick-filters step - passed.
+AC3: quick-filters.test.ts "criteria carry no gamemode"; persisted.test.ts save-payload test; component save-reason test; flow Base duels step - passed.
+No manual residue.
+
+Decisions:
+- The new quick-filters flow step cleared the filter state the rename/delete steps expect (Ghost mod pressed); it re-presses the Ghost chip afterwards.
+- Env note: local Node 22 cannot start vitest's renderer (jsdom/undici) workers; the suite was run under Electron's Node 24.22.1 (`ELECTRON_RUN_AS_NODE=1 electron vitest.mjs`), where it is green.
+
+tiers: D 2 / hard 0 · review default · cycles 0 · agents 4

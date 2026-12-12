@@ -87,6 +87,11 @@ export default async function serversLanMode({ page, step, shot }) {
   }
   await shot('lan')
 
+  step('the LAN filter bar offers no gamemode filter')
+  if ((await page.getByTestId('servers-filter-gamemode').count()) !== 0) {
+    throw new Error('expected the LAN filter bar to offer no gamemode filter')
+  }
+
   step('AC4: the LAN row carries name, map, players and ping')
   const row = page.getByTestId(`servers-row-${LAN_ADDRESS}`)
   const text = (await row.textContent()) ?? ''

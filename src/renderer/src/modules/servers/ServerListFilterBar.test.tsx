@@ -90,13 +90,11 @@ describe('ServerListFilterBar - each control writes its own field', () => {
     expect(options[2].getAttribute('aria-selected')).toBe('true')
   })
 
-  it('gamemode select writes the selected gamemode', () => {
-    const onChange = vi.fn()
-    renderBar(EMPTY_SERVER_LIST_FILTER, onChange)
+  it('the filter bar offers no gamemode filter', () => {
+    renderBar(EMPTY_SERVER_LIST_FILTER, vi.fn())
 
-    fireEvent.change(screen.getByTestId('servers-filter-gamemode'), { target: { value: 'ctf' } })
-
-    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_SERVER_LIST_FILTER, gamemode: 'ctf' })
+    expect(screen.queryByTestId('servers-filter-gamemode')).toBeNull()
+    expect(screen.queryByText('Gamemode')).toBeNull()
   })
 
   it('checking a map writes the map set', () => {
@@ -276,6 +274,9 @@ describe('ServerListFilterBar - saved quick filters', () => {
       true,
     )
     expect(screen.getByTestId('servers-quickfilter-save-reason').textContent).toContain('Set a mod')
+    expect(screen.getByTestId('servers-quickfilter-save-reason').textContent).not.toMatch(
+      /gamemode/i,
+    )
     cleanup()
 
     renderWith({ ...EMPTY_SERVER_LIST_FILTER, mod: ['ctf'] }, vi.fn(), [])
