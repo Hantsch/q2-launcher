@@ -34,10 +34,12 @@ Context:
 
 ## Open Questions
 
-- Default keys: Space play/pause, C cinema, F fullscreen, ←/→ seek 5 s, ↓/↑ volume, M mute, N add
-  comment, `[`/`]` player, `,`/`.` frame step — accept?
+- ~~Default keys: Space play/pause, C cinema, F fullscreen, ←/→ seek 5 s, ↓/↑ volume, M mute, N add
+  comment, `[`/`]` player, `,`/`.` frame step — accept?~~ answered → Decisions (Sprint) → A006
 
 ## Decisions (Sprint)
+
+- **(User)** Default shortcut keys: the proposed defaults, except previous/next player on `1` / `2` instead of `[` / `]`.
 
 ## Plan
 

@@ -32,10 +32,12 @@ Context:
 
 ## Open Questions
 
-- Remove the engine-mode code path entirely, or keep it unreachable behind no UI? (Default: remove
-  the UI and the persisted choice; remove dead code in the same story where it is cheap.)
+- ~~Remove the engine-mode code path entirely, or keep it unreachable behind no UI? (Default: remove
+  the UI and the persisted choice; remove dead code in the same story where it is cheap.)~~ answered → Decisions (Sprint) → A002
 
 ## Decisions (Sprint)
+
+- **(User)** How much of engine mode goes: the UI and the persisted choice; dead code removed where cheap.
 
 ## Plan
 

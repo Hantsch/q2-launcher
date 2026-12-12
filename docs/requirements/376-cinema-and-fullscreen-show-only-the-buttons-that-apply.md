@@ -30,10 +30,12 @@ Context:
 
 ## Open Questions
 
-- How does one reach fullscreen once cinema has no fullscreen button: a key (F11 / `f`), a button on
-  the normal view, or both? (Default: a button on the normal timeline plus [[381]]'s shortcut.)
+- ~~How does one reach fullscreen once cinema has no fullscreen button: a key (F11 / `f`), a button on
+  the normal view, or both? (Default: a button on the normal timeline plus [[381]]'s shortcut.)~~ answered → Decisions (Sprint) → A005
 
 ## Decisions (Sprint)
+
+- **(User)** How to reach fullscreen: only from the main Demos view, by its fullscreen button; cinema has no way into fullscreen.
 
 ## Plan
 

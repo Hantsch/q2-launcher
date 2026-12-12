@@ -30,9 +30,11 @@ Context:
 
 ## Open Questions
 
-- After coming back: paused (default) or continue playing if it was playing?
+- ~~After coming back: paused (default) or continue playing if it was playing?~~ answered → Decisions (Sprint) → A004
 
 ## Decisions (Sprint)
+
+- **(User)** Restored demo paused or playing: always paused, after a tab switch and after a restart.
 
 ## Plan
 

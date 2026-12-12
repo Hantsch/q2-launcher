@@ -37,10 +37,12 @@ Context:
 
 ## Open Questions
 
-- Which config files count: the active config profile's file, `autoexec.cfg`, or both?
-  (Default: the active config profile's file, then `autoexec.cfg`, filtered as in AC4.)
+- ~~Which config files count: the active config profile's file, `autoexec.cfg`, or both?
+  (Default: the active config profile's file, then `autoexec.cfg`, filtered as in AC4.)~~ answered → Decisions (Sprint) → A003
 
 ## Decisions (Sprint)
+
+- **(User)** Which config files apply: all `.cfg` files of the active installation (baseq2 and the game dir), still filtered as in AC4.
 
 ## Plan
 

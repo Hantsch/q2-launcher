@@ -33,10 +33,12 @@ Context:
 
 ## Open Questions
 
-- Should "Later" suppress the dialog for this version until the next version appears, or ask again
-  on the next start? (Default: ask again on the next start.)
+- ~~Should "Later" suppress the dialog for this version until the next version appears, or ask again
+  on the next start? (Default: ask again on the next start.)~~ answered → Decisions (Sprint) → A001
 
 ## Decisions (Sprint)
+
+- **(User)** After "Later": ask again on the next start: the dialog returns on every start while an update exists.
 
 ## Plan
 
