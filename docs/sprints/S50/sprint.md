@@ -1,0 +1,37 @@
+---
+sprint: S50
+status: planned # planned | in-progress | done
+branch: # set by /sprint
+milestone: Feedback 2026-12-12
+---
+
+# Sprint S50 — Feedback 2026-12-12: integrated-only demos, player polish, update prompt
+
+## Goal
+
+The user feedback of 2026-12-12 is in: demos play only in the integrated player, which uses the installation's packs and config, shows the crosshair and weapon, sounds clean, frees itself when left and comes back where I stopped; cinema and fullscreen show the right buttons and the MVD2 player switch; player shortcuts are visible and configurable; the launcher asks to update on every start; the server gamemode filter works.
+
+## Stories (in build order)
+
+- [ ] 384 — The gamemode quick filter works
+- [ ] 370 — The launcher checks for an update on every start and asks me
+- [ ] 371 — Demos play only in the integrated player
+- [ ] 374 — The integrated player frees the engine when I stop or leave
+- [ ] 375 — My last demo and its position come back
+- [ ] 372 — The integrated player uses my installation's packs and config
+- [ ] 373 — The crosshair shows in the integrated player
+- [ ] 382 — I can show the weapon in the integrated player
+- [ ] 377 — Integrated sound is clean and in time
+- [ ] 376 — Cinema and fullscreen show only the buttons that apply
+- [ ] 379 — The watch-player picker lists only active players
+- [ ] 380 — Next and previous player visit every player
+- [ ] 378 — I switch the MVD2 player in cinema and fullscreen
+- [ ] 381 — Demo player shortcuts I can see and change
+
+## Notes
+
+- Source: user feedback 2026-12-12, cut into 16 drafts (369–384); two feedback items merged into 371 (engine window, engine switch), two into 376 (cinema and fullscreen buttons).
+- Build order: the small server fix and the update prompt first; then integrated-only (371), because later stories no longer need engine-mode branches; then lifecycle (374 before 375), data and HUD (372 before 373, since the crosshair may come from the config), sound, cinema/fullscreen, POV (379, 380 before 378); 381 last, as it touches every player control.
+- Left out: 369 (code signing — needs a certificate or signing service the maintainer buys; open question there) and 383 (minimap — concept-sized, a spike first). Still blocked: 307, 330.
+- Not a story: "launch parameters per installation" shipped in 0.11.0 (365, Library row, added to every Play and Join).
+- Every draft's open question has a stated default for the clarify round.

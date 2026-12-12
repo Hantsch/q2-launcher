@@ -4,7 +4,7 @@
 
 _As of 2026-12-11._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baselines A–C done; 12.5 is built except story 307 (TD-104).
 Last finished: [S49](sprints/done/S49/review.md) (356–368): demo player controls and comments, MVD2 POV keys, r1q2 integrated playback, join by address, unknown-mod filter, launch parameters, q2stats ratings; gate green. Before: [S48](sprints/done/S48/review.md).
-Next: the release of S49; then `/roadmap plan` — 307 and 330 stay blocked.
+Next: [S50](sprints/S50/sprint.md) (feedback 2026-12-12) — `/sprint S50`; 307 and 330 stay blocked.
 Waiting on the user: merging and pushing `dev`, legal sign-off L1-L8 (317), confirming the F10 lane policy (engine lane blocks releases, 316), pushing the OpenTDM manifest (327), and the manual residue in the testplans of [S49](sprints/done/S49/testplan.md), [S48](sprints/done/S48/testplan.md) (352 AC3, after S49's release check), [S44](sprints/done/S44/testplan.md), [S43](sprints/done/S43/testplan.md), S28–S30 and S32–S37, and the GitHub half of 234 AC3.
 
 ## Stage
@@ -47,6 +47,7 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 | 12.5 | Sound export, A/V sync, options (304–310)                                          | 6 of 7 built    | [S42](sprints/done/S42/review.md) | 307 blocked: needs an A/V test demo (TD-104)                         |
 | 12.6 | Fallbacks, robustness, MVD2 spike (311–315)                                        | done 2026-12-04 | [S43](sprints/done/S43/review.md) | 311 Go for 319; 330 blocked: MashedD master has no web target        |
 | FB   | Feedback 2026-12-10: demo controls, comments, POV, servers (356–368)               | done 2026-12-11 | [S49](sprints/done/S49/review.md) | Thirteen stories; release follows                                    |
+| FB2  | Feedback 2026-12-12: integrated-only demos, player polish, update prompt (370–384) | planned         | [S50](sprints/S50/sprint.md)      | 14 stories; 369 (signing) and 383 (minimap) left out                 |
 | 12.7 | Packaging, licences, parity (316–319)                                              | done 2026-12-04 | [S44](sprints/done/S44/review.md) | Plus 328 done; legal sign-off L1-L8 open                             |
 
 ## Open / unprioritised
