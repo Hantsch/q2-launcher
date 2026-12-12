@@ -34,6 +34,7 @@ const someState: UpdateState = {
   error: null,
   progress: null,
   dismissed: false,
+  askOnStart: false,
   lastCheckedAt: '2026-01-01T00:00:00.000Z',
   lastSuccessAt: '2026-01-01T00:00:00.000Z',
   supported: true,
@@ -46,6 +47,7 @@ function fakeActions() {
     cancelDownload: vi.fn(() => ok(someState)),
     installAndRestart: vi.fn(async () => ok(null)),
     dismiss: vi.fn(() => ok(someState)),
+    answerStartPrompt: vi.fn(() => ok(someState)),
     simulate: vi.fn(),
   }
 }
@@ -59,6 +61,7 @@ async function setup(update: AppContext['update']): Promise<{
   cancelDownload: Registered
   installAndRestart: Registered
   dismiss: Registered
+  answerStartPrompt: Registered
 }> {
   const { registerUpdateIpc } = await import('./update')
   const app = { update } as unknown as AppContext
@@ -71,6 +74,7 @@ async function setup(update: AppContext['update']): Promise<{
     cancelDownload: registered.get('update:cancelDownload')!,
     installAndRestart: registered.get('update:installAndRestart')!,
     dismiss: registered.get('update:dismiss')!,
+    answerStartPrompt: registered.get('update:answerStartPrompt')!,
   }
 }
 
@@ -170,11 +174,13 @@ describe('the staged update actions', () => {
     expect(await handlers.cancelDownload(fakeEvent, undefined)).toEqual(ok(someState))
     expect(await handlers.installAndRestart(fakeEvent, undefined)).toEqual(ok(null))
     expect(await handlers.dismiss(fakeEvent, undefined)).toEqual(ok(someState))
+    expect(await handlers.answerStartPrompt(fakeEvent, undefined)).toEqual(ok(someState))
 
     expect(actions.startDownload).toHaveBeenCalledTimes(1)
     expect(actions.cancelDownload).toHaveBeenCalledTimes(1)
     expect(actions.installAndRestart).toHaveBeenCalledTimes(1)
     expect(actions.dismiss).toHaveBeenCalledTimes(1)
+    expect(actions.answerStartPrompt).toHaveBeenCalledTimes(1)
   })
 
   it('hands a refusal to the renderer with its key unchanged', async () => {

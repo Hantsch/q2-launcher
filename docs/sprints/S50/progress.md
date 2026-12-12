@@ -12,3 +12,17 @@
 - 2026-12-13 00:07:16 · 384 · review 1 · started
 - 2026-12-13 00:07:54 · 384 · review 1 · done
 - 2026-12-13 00:08:02 · 384 · story · done
+- 2026-12-13 00:08:13 · 370 · build · started
+- 2026-12-13 00:08:33 · 370 · D1 every start checks, askOnStart · started
+- 2026-12-13 00:10:02 · 370 · D1 every start checks, askOnStart · done
+- 2026-12-13 00:10:11 · 370 · D2 update:answerStartPrompt channel, startupFound · started
+- 2026-12-13 00:11:42 · 370 · D2 update:answerStartPrompt channel, startupFound · done
+- 2026-12-13 00:11:42 · 370 · D3 start-up question in shell · started
+- 2026-12-13 00:16:51 · 370 · D3 start-up question in shell · done
+- 2026-12-13 00:16:51 · 370 · verify · started
+- 2026-12-13 00:28:19 · 370 · verify · done
+- 2026-12-13 00:28:19 · 370 · review 1 · started
+- 2026-12-13 00:29:32 · 370 · review 1 · done
+- 2026-12-13 00:29:32 · 370 · review fix 1 · started
+- 2026-12-13 00:31:28 · 370 · review fix 1 · done
+- 2026-12-13 00:32:03 · 370 · story · done

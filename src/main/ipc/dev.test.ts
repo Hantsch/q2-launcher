@@ -334,6 +334,25 @@ describe('dev:simulateAppUpdate', () => {
     expect(() => fn(fakeEvent, { scenario: 'available' })).toThrow()
   })
 
+  it('scenario "startupFound" stages the release as available and asks for an answer', async () => {
+    const { update, fn } = await setupUpdate()
+
+    await fn(fakeEvent, { scenario: 'startupFound', version: '9.9.9-dev' })
+
+    const state = await update.getState()
+    expect(state.phase).toBe('available')
+    expect(state.askOnStart).toBe(true)
+  })
+
+  it('scenario "available" leaves the start-up question unasked', async () => {
+    const { update, fn } = await setupUpdate()
+
+    await fn(fakeEvent, { scenario: 'startupFound', version: '9.9.9-dev' })
+    await fn(fakeEvent, { scenario: 'available', version: '9.9.9-dev' })
+
+    expect((await update.getState()).askOnStart).toBe(false)
+  })
+
   it('scenario "available" stages a known release at phase "available"', async () => {
     const { update, states, fn } = await setupUpdate()
 

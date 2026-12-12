@@ -276,6 +276,9 @@ export const updateInstallAndRestartSchema: z.ZodType<
   IpcInvokeMap['update:installAndRestart']['req']
 > = z.void()
 export const updateDismissSchema: z.ZodType<IpcInvokeMap['update:dismiss']['req']> = z.void()
+export const updateAnswerStartPromptSchema: z.ZodType<
+  IpcInvokeMap['update:answerStartPrompt']['req']
+> = z.void()
 
 // ---- jobs (owned by modules; no module produces them yet) --------------------------
 
@@ -324,6 +327,11 @@ export const devSimulateAppUpdateSchema: z.ZodType<IpcInvokeMap['dev:simulateApp
   z.discriminatedUnion('scenario', [
     z.object({
       scenario: z.literal('available'),
+      version: z.string().min(1).max(64),
+      notes: z.string().max(20_000).optional(),
+    }),
+    z.object({
+      scenario: z.literal('startupFound'),
       version: z.string().min(1).max(64),
       notes: z.string().max(20_000).optional(),
     }),

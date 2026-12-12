@@ -31,11 +31,14 @@ export class UpdateSimulation {
 
     switch (scenario.scenario) {
       case 'available':
+      case 'startupFound':
         // Same reset a real check applies to a newly-known release (`runAttempt`, in check.ts): a
         // fresh offer is never dismissed and never carries over a previous, unrelated download.
         cell.stage = 'none'
         cell.progress = null
         cell.dismissed = false
+        // The start-up check's own offer is the only one that asks first.
+        cell.askOnStart = scenario.scenario === 'startupFound'
         cell.emit({
           status: 'available',
           update: { version: scenario.version, notes: scenario.notes ?? '', releasedAt: null },

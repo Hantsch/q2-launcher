@@ -197,6 +197,7 @@ export interface IpcInvokeMap {
   'update:cancelDownload': { req: void; res: Outcome<UpdateState> }
   'update:installAndRestart': { req: void; res: Outcome<null> }
   'update:dismiss': { req: void; res: Outcome<UpdateState> }
+  'update:answerStartPrompt': { req: void; res: Outcome<UpdateState> }
 
   // ---- jobs (owned by modules; no module produces them yet) ------------------
   'jobs:list': { req: void; res: Job[] }
@@ -326,6 +327,7 @@ export const INVOKE_CHANNELS = [
   'update:cancelDownload',
   'update:installAndRestart',
   'update:dismiss',
+  'update:answerStartPrompt',
   'jobs:list',
   'jobs:cancel',
   'modules:list',

@@ -744,6 +744,11 @@
     "popover": {
       "label": "Launcher update"
     },
+    "startPrompt": {
+      "body": "Q2 Launcher {{next}} is available. You are running {{current}}.",
+      "updateNow": "Update now",
+      "later": "Later"
+    },
     "whatChanged": "What changed",
     "progress": {
       "label": "Downloading update"

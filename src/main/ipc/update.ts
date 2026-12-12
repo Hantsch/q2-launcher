@@ -1,6 +1,7 @@
 import {
   updateCancelDownloadSchema,
   updateCheckSchema,
+  updateAnswerStartPromptSchema,
   updateDismissSchema,
   updateDownloadSchema,
   updateGetStateSchema,
@@ -37,4 +38,8 @@ export function registerUpdateIpc(app: AppContext): void {
   )
 
   handleOutcome('update:dismiss', updateDismissSchema, () => app.update.dismiss())
+
+  handleOutcome('update:answerStartPrompt', updateAnswerStartPromptSchema, () =>
+    app.update.answerStartPrompt(),
+  )
 }

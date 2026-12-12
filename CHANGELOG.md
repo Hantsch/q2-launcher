@@ -12,6 +12,10 @@ version section when a release actually ships.
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->
 
+### Added
+
+- Update prompt: the launcher asks at every start whether to update when a newer version exists.
+
 ### Removed
 
 - Servers: the gamemode filter is gone — it never matched reliably.

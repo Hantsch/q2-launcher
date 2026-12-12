@@ -1,7 +1,7 @@
 ---
 id: 370
 title: The launcher checks for an update on every start and asks me
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -22,14 +22,14 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Each app start triggers one update check, regardless of when the last one ran.
-- [ ] **AC2** — When a newer version is found, a dialog names the current and the new version and
+- [x] **AC1** — Each app start triggers one update check, regardless of when the last one ran.
+- [x] **AC2** — When a newer version is found, a dialog names the current and the new version and
       offers "Update now" and "Later".
-- [ ] **AC3** — "Update now" starts the existing download-and-install path; "Later" closes the
+- [x] **AC3** — "Update now" starts the existing download-and-install path; "Later" closes the
       dialog and the update stays available where it is offered today.
-- [ ] **AC4** — With no newer version, or when the check fails (offline), no dialog appears and the
+- [x] **AC4** — With no newer version, or when the check fails (offline), no dialog appears and the
       window opens as before.
-- [ ] **AC5** — The window is usable before the check finishes.
+- [x] **AC5** — The window is usable before the check finishes.
 
 ## Open Questions
 
@@ -133,3 +133,21 @@ Order: D1 → D2 → D3. No systems doc exists for the update service (`docs/sys
 - AC5 → unit `service.test.ts` › "scheduleStartupCheck returns before the check settles" (existing, kept in D1); e2e `scripts/flows/update-start-prompt.mjs` › flow `update-start-prompt` (pass 1) (D3)
 
 ## Done
+
+Every app start now runs one update check (the 24h window is gone); a startup check that finds a release raises a main-owned `askOnStart`, and a shell `ConfirmDialog` asks "Update now" / "Later". "Update now" starts the existing download, "Later" only closes the question.
+
+Change type: feat
+
+Commit message: `370: update check on every start, ask before updating`
+
+Verification (narrow gate, `test-story` as `vitest run --changed HEAD` under Electron's Node, `e2e-story` in 2 slices): build, typecheck, lint, design scan green; 4557 unit tests passed; e2e 23/23 + 22/22 flows green including `update-start-prompt` and `app-update`. After review fixes: update/shell/ui/ipc unit tests (308) + typecheck + lint re-run green.
+AC → test (all ran, passed): AC1 service.test.ts "every start checks, even right after a successful check"; AC2 flow pass 3, UpdateStartPrompt.test.tsx "names the running and the new version", service.test.ts "a startup check that finds a release asks once"; AC3 flow passes 4/5, "Update now starts the download, Later only closes the question", update.test.ts routing test; AC4 three service.test.ts tests + flow passes 1/2; AC5 "scheduleStartupCheck returns before the check settles" + flow pass 1. No manual residue.
+Review: default tier, 1 cycle (FAIL minor: one async-weak test, stale 24h wording, comment counts) all fixed.
+
+Decisions:
+- Dialog title reuses `common.label.updateAvailable`: `keys.test` rejects duplicate values, so no `appUpdate.startPrompt.title`.
+- `ConfirmDialog` gained optional `cancelLabel` and `testIds.dialog`; `Modal` an optional `testId`.
+- Plain `available` simulate scenario resets `askOnStart` to false; `index.test.ts` channel count 53 -> 54.
+- A startup attempt joining an already-running manual attempt would not set the flag (unreachable: startup runs at boot).
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 7

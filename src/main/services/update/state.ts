@@ -6,8 +6,8 @@ import { resolveUpdatePhase, type UpdateServiceOptions } from './service'
 export type DownloadStage = 'none' | 'downloading' | 'downloaded'
 
 /**
- * The part of `UpdateState` that a *check* owns. The other three fields (`phase`, `progress`,
- * `dismissed`) are owned by {@link UpdateStateCell} and written in exactly one place, so no caller
+ * The part of `UpdateState` that a *check* owns. The other four fields (`phase`, `progress`,
+ * `dismissed`, `askOnStart`) are owned by {@link UpdateStateCell} and written in exactly one place, so no caller
  * can hand in a `phase` that disagrees with the facts it came with.
  */
 export type UpdateFacts = Pick<
@@ -40,6 +40,7 @@ export class UpdateStateCell {
   stage: DownloadStage = 'none'
   progress: UpdateDownloadProgress | null = null
   dismissed = false
+  askOnStart = false
   /** Guards a superseded download: a late progress callback or resolution from a download the user
    * already cancelled must not write over the state a newer one produced. */
   downloadGeneration = 0
@@ -54,8 +55,8 @@ export class UpdateStateCell {
     this.state = this.compose()
   }
 
-  /** The full state, assembled from the facts plus the three fields this cell owns. The only
-   * place `phase`/`progress`/`dismissed` are produced. */
+  /** The full state, assembled from the facts plus the four fields this cell owns. The only
+   * place `phase`/`progress`/`dismissed`/`askOnStart` are produced. */
   compose(): UpdateState {
     return {
       ...this.facts,
@@ -64,6 +65,7 @@ export class UpdateStateCell {
       // or failed one would be a lie the UI has no way to detect.
       progress: this.stage === 'downloading' ? this.progress : null,
       dismissed: this.dismissed,
+      askOnStart: this.askOnStart,
     }
   }
 

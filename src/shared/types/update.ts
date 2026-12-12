@@ -45,9 +45,12 @@ export interface UpdateState {
    * has no business outliving it. Only the attention marker goes; the control stays reachable.
    */
   dismissed: boolean
+  /** Set only by a startup check that found a release; in-memory in main, never persisted, and
+   * cleared by `answerStartPrompt`. */
+  askOnStart: boolean
   /** Any completed attempt, success or failure. */
   lastCheckedAt: string | null
-  /** Drives the 24h auto-check window. */
+  /** When the last successful check completed. */
   lastSuccessAt: string | null
   /** `false` in an unpackaged build. */
   supported: boolean
@@ -75,6 +78,7 @@ export interface UpdateState {
  */
 export type UpdateSimulateScenario =
   | { scenario: 'available'; version: string; notes?: string }
+  | { scenario: 'startupFound'; version: string; notes?: string }
   | { scenario: 'progress'; ratio: number }
   | { scenario: 'downloaded' }
   | { scenario: 'error'; reason: 'offline' | 'checksum' | 'cancelled' }

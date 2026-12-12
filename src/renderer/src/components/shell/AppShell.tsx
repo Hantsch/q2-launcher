@@ -9,6 +9,7 @@ import { Toasts } from '../ui/Toasts'
 import { ActionBar } from './ActionBar'
 import { InstallationRail } from './InstallationRail'
 import { TitleBar } from './TitleBar'
+import { UpdateStartPrompt } from './UpdateStartPrompt'
 
 /**
  * The shell: chrome on top, installation rail on the left, the active view in
@@ -36,6 +37,7 @@ export function AppShell() {
 
       <Toasts />
       <Dialogs />
+      <UpdateStartPrompt />
     </div>
   )
 }

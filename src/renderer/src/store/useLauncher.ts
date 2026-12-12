@@ -73,6 +73,7 @@ const IDLE_UPDATE_STATE: UpdateState = {
   error: null,
   progress: null,
   dismissed: false,
+  askOnStart: false,
   lastCheckedAt: null,
   lastSuccessAt: null,
   supported: false,
@@ -236,6 +237,8 @@ interface LauncherStore {
   installAndRestart: () => Promise<Outcome<null>>
   /** drops the attention marker for this session; the control itself stays reachable. */
   dismissUpdate: () => Promise<Outcome<UpdateState>>
+  /** Marks the start-up question answered, whichever way; it never dismisses the update itself. */
+  answerStartPrompt: () => Promise<Outcome<UpdateState>>
 }
 
 let subscribed = false
@@ -511,6 +514,12 @@ export const useLauncher = create<LauncherStore>()((set, get) => ({
 
   dismissUpdate: async () => {
     const result = await invoke('update:dismiss')
+    if (result.ok) set({ update: result.value })
+    return result
+  },
+
+  answerStartPrompt: async () => {
+    const result = await invoke('update:answerStartPrompt')
     if (result.ok) set({ update: result.value })
     return result
   },

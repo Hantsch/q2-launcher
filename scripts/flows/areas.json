@@ -129,6 +129,7 @@
         "downloads-tab",
         "unlock-code",
         "app-update",
+        "update-start-prompt",
         "installation-icon-pick",
         "settings-section-rename-add-cvar"
       ],
@@ -246,7 +247,7 @@
         "src/main/lib/licences-manifest.ts",
         "src/shared/licences.ts"
       ],
-      "flows": ["app-update", "about-release-notes", "about-third-party"],
+      "flows": ["app-update", "update-start-prompt", "about-release-notes", "about-third-party"],
       "why": "App update checks and the release notes shown under Settings > About."
     },
     {

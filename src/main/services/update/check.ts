@@ -1,7 +1,6 @@
-import type { UpdateState } from '@shared/types'
+import { ok, type Outcome, type UpdateState } from '@shared/types'
 import {
   UPDATE_CHECK_TIMEOUT_MS,
-  UPDATE_CHECK_WINDOW_MS,
   updateErrorKey,
   type UpdateCheckOutcome,
   type UpdateServiceLog,
@@ -22,7 +21,7 @@ function restoredStatus(data: UpdateCheckStoreData): UpdateState['status'] {
 }
 
 /**
- * The check half of the update service: restoring the persisted record once, the 24h window, the
+ * The check half of the update service: restoring the persisted record once, the
  * checker raced against its timeout, and the single in-flight attempt every caller joins.
  */
 export class UpdateChecks {
@@ -78,9 +77,8 @@ export class UpdateChecks {
       return
     }
     // The record outlives the update it announced: after "Restart and install" the new build
-    // restores a record that still offers itself, and with the 24h window closed nothing would
-    // re-check. Dropping the release *and* the success stamp clears the offer and reopens the
-    // window, so the startup check replaces the record right away.
+    // restores a record that still offers itself. Dropping the release *and* the success stamp
+    // clears the offer, so the startup check replaces the record right away.
     const restored: UpdateCheckStoreData =
       data.update !== null && data.update.version === this.options.currentVersion
         ? { ...data, update: null, lastSuccessAt: null }
@@ -93,18 +91,6 @@ export class UpdateChecks {
       lastSuccessAt: restored.lastSuccessAt,
       supported: this.cell.supported,
     })
-  }
-
-  /** True when a check should run now: nothing known yet, the last success is 24h old, or the
-   * stored timestamp cannot be trusted (unparseable, or in the future after a clock correction). */
-  private isWindowOpen(): boolean {
-    const last = this.cell.state.lastSuccessAt
-    if (last === null) return true
-    const lastMs = Date.parse(last)
-    if (Number.isNaN(lastMs)) return true
-    const elapsed = this.now().getTime() - lastMs
-    if (elapsed < 0) return true
-    return elapsed >= UPDATE_CHECK_WINDOW_MS
   }
 
   /** Calls the checker, never rejecting and never taking longer than the timeout. */
@@ -146,7 +132,7 @@ export class UpdateChecks {
     }
   }
 
-  private async runAttempt(): Promise<UpdateState> {
+  private async runAttempt(fromStartup: boolean): Promise<UpdateState> {
     const cell = this.cell
     // `update` is carried through deliberately: a check in progress does not un-know an update that
     // was already found. The error is cleared, because "checking" is not a state that has one.
@@ -171,7 +157,7 @@ export class UpdateChecks {
           update: cell.facts.update, // a failure never erases what is already known.
           error: { key: updateErrorKey(outcome.reason) },
           lastCheckedAt: completedAt,
-          lastSuccessAt: cell.facts.lastSuccessAt, // untouched, so the window is not burnt.
+          lastSuccessAt: cell.facts.lastSuccessAt, // only a success moves it.
           supported: cell.supported,
         }
 
@@ -187,6 +173,9 @@ export class UpdateChecks {
       }
     }
 
+    // A failed startup check asks nothing, even with a release known from the last session: only a
+    // release this start just found is worth interrupting for.
+    if (fromStartup && outcome.ok && outcome.available) cell.askOnStart = true
     cell.emit(next)
     await this.persist(next)
     return cell.state
@@ -197,10 +186,10 @@ export class UpdateChecks {
    * running one joins it"). Synchronous up to the point where `inFlight` is assigned, so two calls
    * in the same tick cannot both start a check.
    */
-  private beginAttempt(): Promise<UpdateState> {
+  private beginAttempt(fromStartup: boolean): Promise<UpdateState> {
     if (!this.cell.supported) return Promise.resolve(this.cell.state)
     if (this.inFlight !== undefined) return this.inFlight
-    const attempt = this.runAttempt()
+    const attempt = this.runAttempt(fromStartup)
       .catch((error: unknown) => {
         // `runAttempt()` swallows everything it knows about; this keeps the promise this service
         // hands out from rejecting even if something unforeseen (a broken injected `now`) throws.
@@ -221,13 +210,19 @@ export class UpdateChecks {
 
   async checkNow(): Promise<UpdateState> {
     await this.ensureRestored()
-    return this.beginAttempt()
+    return this.beginAttempt(false)
   }
 
   private async startupCheck(): Promise<UpdateState> {
     await this.ensureRestored()
-    if (!this.isWindowOpen()) return this.cell.state
-    return this.beginAttempt()
+    return this.beginAttempt(true)
+  }
+
+  /** Clears the start prompt once the user has answered it (or left it). */
+  answerStartPrompt(): Outcome<UpdateState> {
+    this.cell.askOnStart = false
+    this.cell.publish()
+    return ok(this.cell.state)
   }
 
   scheduleStartupCheck(): void {

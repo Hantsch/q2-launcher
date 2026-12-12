@@ -7,6 +7,8 @@ export interface ConfirmDialogProps {
   title: string
   body: ReactNode
   confirmLabel: string
+  /** Replaces the generic "Cancel" where the dismissing answer has its own name ("Later"). */
+  cancelLabel?: string
   tone: 'danger' | 'primary'
   /** While true confirm and cancel are disabled and the dialog cannot be dismissed. */
   busy?: boolean
@@ -15,7 +17,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void
   onClose: () => void
   size?: 'sm' | 'md' | 'lg'
-  testIds?: { confirm?: string; cancel?: string }
+  testIds?: { dialog?: string; confirm?: string; cancel?: string }
 }
 
 /** Asks the user to confirm one action. The caller closes the dialog. */
@@ -23,6 +25,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  cancelLabel,
   tone,
   busy = false,
   confirmDisabled = false,
@@ -38,6 +41,7 @@ export function ConfirmDialog({
     <Modal
       open
       size={size}
+      testId={testIds?.dialog}
       title={title}
       onClose={onClose}
       closeLabel={t('common.action.close')}
@@ -52,7 +56,7 @@ export function ConfirmDialog({
             onClick={onClose}
             data-testid={testIds?.cancel}
           >
-            {t('common.action.cancel')}
+            {cancelLabel ?? t('common.action.cancel')}
           </Button>
           <Button
             variant={tone}

@@ -17,8 +17,7 @@ import type { UpdateCheckStore } from './store'
  * Story 097: the update-check service - the only thing that decides *whether* a check runs, and
  * the only owner of `UpdateState`. Mirrors `src/main/modules/home/news/news-service.ts`: injected
  * `now`, injected checker, injected store, never throws, and no timer anywhere in this file (the
- * 24h window is a comparison against a persisted timestamp, not an interval - a long-running
- * session re-checks at the next start or when the user asks).
+ * check runs at every start or when the user asks, never on an interval).
  *
  * ## Story 098: the staged actions, and the one guard that matters
  *
@@ -45,24 +44,18 @@ import type { UpdateCheckStore } from './store'
  * story's Decision the semver comparison is `electron-updater`'s own
  * `UpdateCheckResult.isUpdateAvailable`, which is exactly what `available` below carries.
  *
- * ## Why a failure can never quietly stop the launcher from checking
+ * ## Failures
  *
- * `lastSuccessAt` is written *only* by a successful attempt and is the only thing the 24h window is
- * measured from, so "a failed check does not burn the daily window") holds by construction
- * rather than by a special case: a failed attempt moves `lastCheckedAt` and nothing else. For the
- * same reason a failure never nulls out `update` - the last *known* release outlives the last
- * *attempt*, so an update found yesterday still shows after an offline start today.
+ * Every start runs one check. `lastSuccessAt` is written only by a successful attempt, so a failed
+ * attempt moves `lastCheckedAt` and nothing else, and never nulls out `update`: the last *known*
+ * release outlives the last *attempt*, so an update found yesterday still shows after an offline
+ * start today.
  *
- * Two more things guard the "stuck forever" shapes of this file:
+ * A hung checker cannot strand `status: 'checking'`: {@link UPDATE_CHECK_TIMEOUT_MS} turns it into
+ * a normal failed attempt, and the in-flight slot is released either way, so the next check runs.
  *
- *  - a hung checker cannot strand `status: 'checking'` - {@link UPDATE_CHECK_TIMEOUT_MS} turns it
- *    into a normal failed attempt, and the in-flight slot is released either way, so the *next*
- *    check still runs;
- *  - a `lastSuccessAt` in the future (a clock that was wrong once, then corrected) counts as
- *    "window open", not as a window that closes 24h after some date in 2049.
- *
- * Nothing here toasts, retries or broadcasts: `onStateChange` is a plain callback and the IPC layer is what
- * wires it to `update:state`.
+ * Nothing here toasts, retries or broadcasts: `onStateChange` is a plain callback and the IPC
+ * layer wires it to `update:state`.
  *
  * ## The parts
  *
@@ -70,9 +63,6 @@ import type { UpdateCheckStore } from './store'
  * single `UpdateStateCell` (`state.ts`) that `check.ts`, `download.ts` and `simulate.ts` all write
  * through, so every transition is still published from one place (story 323).
  */
-
-/** The 24h auto-check window, measured from `lastSuccessAt`. */
-export const UPDATE_CHECK_WINDOW_MS = 24 * 60 * 60 * 1000
 
 /** How long a single check may take before it counts as a failed attempt (Decisions: "a 20s
  * timeout guard - a hung request cannot strand the state in `checking` forever"). */
@@ -276,13 +266,13 @@ export interface UpdateService {
   /** The current state, restoring the persisted record first if that has not happened yet.
    * Never checks, never throws. */
   getState(): Promise<UpdateState>
-  /** A manual check: always runs, regardless of the 24h window, and resolves with the
+  /** A manual check: always runs, and resolves with the
    * resulting state - including a failure reason. Joins an already-running check instead of
    * starting a second one. Never rejects. */
   checkNow(): Promise<UpdateState>
   /** The startup check: returns `void` *immediately*, without awaiting anything, which is
-   * what makes "does not block startup" true by construction. Checks only if the 24h window is
-   * open and the build is packaged. */
+   * what makes "does not block startup" true by construction. Checks on every start of a packaged
+   * build; a release it finds raises `UpdateState.askOnStart`. */
   scheduleStartupCheck(): void
 
   // ---- story 098: the four staged actions ----------------------------------------------------
@@ -308,6 +298,8 @@ export interface UpdateService {
   /** drop the attention marker for this session. In-memory, never persisted; the control
    * itself stays reachable, and nothing about the update itself changes. */
   dismiss(): Outcome<UpdateState>
+  /** The user answered the start prompt: clears `askOnStart`. In-memory, nothing else changes. */
+  answerStartPrompt(): Outcome<UpdateState>
 
   /**
    * Story 098: drives a `dev:simulateAppUpdate` scenario through the exact same
@@ -336,6 +328,7 @@ export function createUpdateService(options: UpdateServiceOptions): UpdateServic
     cancelDownload: downloads.cancelDownload.bind(downloads),
     installAndRestart: downloads.installAndRestart.bind(downloads),
     dismiss: downloads.dismiss.bind(downloads),
+    answerStartPrompt: checks.answerStartPrompt.bind(checks),
     simulate: simulation.simulate.bind(simulation),
   }
 }

@@ -14,7 +14,7 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 ## Stories (in build order)
 
 - [x] 384 — The server list has no gamemode filter
-- [ ] 370 — The launcher checks for an update on every start and asks me
+- [x] 370 — The launcher checks for an update on every start and asks me
 - [ ] 371 — Demos play only in the integrated player
 - [ ] 374 — The integrated player frees the engine when I stop or leave
 - [ ] 375 — My last demo and its position come back

@@ -21,6 +21,7 @@ const IDLE_UPDATE_STATE: UpdateState = {
   error: null,
   progress: null,
   dismissed: false,
+  askOnStart: false,
   lastCheckedAt: null,
   lastSuccessAt: null,
   supported: true,

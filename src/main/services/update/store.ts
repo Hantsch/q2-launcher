@@ -18,8 +18,7 @@ import { userDataDir } from '../../lib/paths'
  *    none is known. Mirrors `UpdateState['update']` (`src/shared/types/update.ts`) exactly, so the
  *    service can hand a loaded record straight to the renderer without reshaping it.
  *  - `lastCheckedAt` - when the last check attempt (success or failure) completed.
- *  - `lastSuccessAt` - when the last *successful* check completed; this is what the service's 24h
- *    window is measured from, so a failed attempt never burns it.
+ *  - `lastSuccessAt` - when the last *successful* check completed; a failed attempt never moves it.
  *
  * ## A damaged file degrades to "nothing known", never to an exception
  *

@@ -35,6 +35,8 @@ export interface ModalProps {
   preventClose?: boolean
   /** Element that takes focus on open instead of the first body control; ignored while disabled or unmounted. */
   initialFocus?: RefObject<HTMLElement | null>
+  /** `data-testid` of the dialog element, for tests and UI flows. */
+  testId?: string
 }
 
 /**
@@ -55,6 +57,7 @@ export function Modal({
   closeLabel,
   preventClose = false,
   initialFocus,
+  testId,
 }: ModalProps) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -153,6 +156,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-testid={testId}
         tabIndex={-1}
         className={cn(
           'panel-raised edge-flame relative flex max-h-full w-full flex-col rounded-md outline-none',

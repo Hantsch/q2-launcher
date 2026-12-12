@@ -156,6 +156,7 @@ describe('update service: the last known result survives a restart', () => {
       error: null,
       progress: null,
       dismissed: false,
+      askOnStart: false,
       lastCheckedAt: ago(2 * HOUR),
       lastSuccessAt: ago(2 * HOUR),
       supported: true,
@@ -170,7 +171,7 @@ describe('update service: the last known result survives a restart', () => {
     expect((await service.getState()).status).toBe('upToDate')
   })
 
-  it('a restored release that is the running version is dropped and the window reopens', async () => {
+  it('a restored release that is the running version is dropped and the startup check still runs', async () => {
     // The record the previous build wrote before "Restart and install" still offers the release
     // that is now running; offering it again would lead to a download that can only fail.
     const store = fakeStore({
@@ -201,6 +202,7 @@ describe('update service: the last known result survives a restart', () => {
       error: null,
       progress: null,
       dismissed: false,
+      askOnStart: false,
       lastCheckedAt: null,
       lastSuccessAt: null,
       supported: true,
@@ -218,36 +220,13 @@ describe('update service: the last known result survives a restart', () => {
   })
 })
 
-describe('update service: at most one check per 24 hours', () => {
-  it('a start inside 24 hours of the last successful check reuses the last result instead of checking', async () => {
+describe('update service: every start checks', () => {
+  it('every start checks, even right after a successful check', async () => {
     const store = fakeStore({
       update: KNOWN_UPDATE,
-      lastCheckedAt: ago(HOUR),
-      lastSuccessAt: ago(HOUR),
+      lastCheckedAt: ago(MINUTE),
+      lastSuccessAt: ago(MINUTE),
     })
-    const check = vi.fn(available)
-    const { service } = build({ check, store })
-
-    service.scheduleStartupCheck()
-    await settle()
-
-    expect(check).not.toHaveBeenCalled()
-    expect(store.save).not.toHaveBeenCalled()
-    expect(await service.getState()).toEqual({
-      status: 'available',
-      phase: 'available',
-      update: KNOWN_UPDATE,
-      error: null,
-      progress: null,
-      dismissed: false,
-      lastCheckedAt: ago(HOUR),
-      lastSuccessAt: ago(HOUR),
-      supported: true,
-    })
-  })
-
-  it('a start after the window has passed checks again', async () => {
-    const store = fakeStore({ lastCheckedAt: ago(DAY + HOUR), lastSuccessAt: ago(DAY + HOUR) })
     const check = vi.fn(available)
     const { service } = build({ check, store })
 
@@ -258,16 +237,50 @@ describe('update service: at most one check per 24 hours', () => {
     expect((await service.getState()).lastSuccessAt).toBe(NOW_ISO)
   })
 
-  it('a last success in the future does not close the window forever', async () => {
-    // A clock that was wrong once and then corrected must not silence the check until 2049.
-    const store = fakeStore({ lastSuccessAt: new Date(NOW.getTime() + 900 * DAY).toISOString() })
-    const check = vi.fn(available)
-    const { service } = build({ check, store })
+  it('a startup check that finds a release asks once', async () => {
+    const { service } = build({ check: vi.fn(available) })
+
+    service.scheduleStartupCheck()
+    await settle()
+    expect((await service.getState()).askOnStart).toBe(true)
+
+    const answered = service.answerStartPrompt()
+    expect(answered.ok && answered.value.askOnStart).toBe(false)
+    expect((await service.getState()).askOnStart).toBe(false)
+  })
+
+  it('an offline start asks nothing, even with a release known from the last session', async () => {
+    const store = fakeStore({
+      update: KNOWN_UPDATE,
+      lastCheckedAt: ago(DAY),
+      lastSuccessAt: ago(DAY),
+    })
+    const { service } = build({ check: vi.fn(failing('network')), store })
 
     service.scheduleStartupCheck()
     await settle()
 
-    expect(check).toHaveBeenCalledTimes(1)
+    const state = await service.getState()
+    expect(state.update).toEqual(KNOWN_UPDATE)
+    expect(state.askOnStart).toBe(false)
+  })
+
+  it('an up-to-date start asks nothing', async () => {
+    const { service } = build({ check: vi.fn(upToDate) })
+
+    service.scheduleStartupCheck()
+    await settle()
+
+    expect((await service.getState()).askOnStart).toBe(false)
+  })
+
+  it('a manual check never asks', async () => {
+    const { service } = build({ check: vi.fn(available) })
+
+    const state = await service.checkNow()
+
+    expect(state.status).toBe('available')
+    expect(state.askOnStart).toBe(false)
   })
 })
 
@@ -283,6 +296,7 @@ describe('update service: the checker decides newer, the service relays it', () 
       error: null,
       progress: null,
       dismissed: false,
+      askOnStart: false,
       lastCheckedAt: NOW_ISO,
       lastSuccessAt: NOW_ISO,
       supported: true,
@@ -415,27 +429,7 @@ describe('update service: a failure is quiet, kept, and not retried', () => {
   })
 })
 
-describe('update service: a failure does not burn the daily window', () => {
-  it('a failed check does not start the 24-hour window', async () => {
-    const check = vi.fn(failing('network'))
-    const { service, store } = build({ check })
-
-    const state = await service.checkNow()
-
-    expect(state.lastCheckedAt).toBe(NOW_ISO)
-    expect(state.lastSuccessAt).toBeNull()
-    expect(store.save).toHaveBeenCalledWith({
-      update: null,
-      lastCheckedAt: NOW_ISO,
-      lastSuccessAt: null,
-    })
-
-    // The very next start still checks, rather than waiting 24h on a result that never arrived.
-    service.scheduleStartupCheck()
-    await settle()
-    expect(check).toHaveBeenCalledTimes(2)
-  })
-
+describe('update service: a failed check keeps the last success', () => {
   it('a failed check leaves an earlier success timestamp untouched', async () => {
     const store = fakeStore({ lastCheckedAt: ago(DAY + HOUR), lastSuccessAt: ago(DAY + HOUR) })
     const { service } = build({ check: vi.fn(failing('http')), store })
@@ -444,6 +438,20 @@ describe('update service: a failure does not burn the daily window', () => {
 
     expect(state.lastSuccessAt).toBe(ago(DAY + HOUR))
     expect(store.current().lastSuccessAt).toBe(ago(DAY + HOUR))
+  })
+
+  it('a failed first startup attempt leaves lastSuccessAt null', async () => {
+    const store = fakeStore()
+    const { service } = build({ check: vi.fn(failing('network')), store })
+
+    service.scheduleStartupCheck()
+    await settle()
+
+    const state = await service.getState()
+    expect(state.status).toBe('error')
+    expect(state.lastCheckedAt).toBe(NOW_ISO)
+    expect(state.lastSuccessAt).toBeNull()
+    expect(store.current().lastSuccessAt).toBeNull()
   })
 })
 
@@ -468,6 +476,7 @@ describe('update service: an unpackaged build stays out of it', () => {
       error: null,
       progress: null,
       dismissed: false,
+      askOnStart: false,
       lastCheckedAt: null,
       lastSuccessAt: null,
       supported: false,
@@ -476,8 +485,8 @@ describe('update service: an unpackaged build stays out of it', () => {
   })
 })
 
-describe('update service: the manual check ignores the window', () => {
-  it('a manual check runs regardless of the 24-hour window and reports its failure reason', async () => {
+describe('update service: the manual check always runs', () => {
+  it('a manual check runs even right after a successful one and reports its failure reason', async () => {
     const store = fakeStore({ lastCheckedAt: ago(MINUTE), lastSuccessAt: ago(MINUTE) })
     const check = vi.fn(failing('http'))
     const { service } = build({ check, store })
@@ -491,7 +500,7 @@ describe('update service: the manual check ignores the window', () => {
     expect(state.lastSuccessAt).toBe(ago(MINUTE))
   })
 
-  it('a manual check inside the window reports its success too', async () => {
+  it('a manual check right after a successful one reports its success too', async () => {
     const store = fakeStore({ lastCheckedAt: ago(MINUTE), lastSuccessAt: ago(MINUTE) })
     const { service } = build({ check: vi.fn(available), store })
 
@@ -571,7 +580,7 @@ describe('update service: the timeout guard', () => {
 
       expect(state.status).toBe('error')
       expect(state.error).toEqual({ key: 'update.error.timeout' })
-      // The two things a timeout must not do: burn the window, or forget the known update.
+      // The two things a timeout must not do: overwrite the last success, or forget the known update.
       expect(state.lastSuccessAt).toBe(ago(2 * DAY))
       expect(state.update).toEqual(KNOWN_UPDATE)
       expect(state.lastCheckedAt).toBe(NOW_ISO)

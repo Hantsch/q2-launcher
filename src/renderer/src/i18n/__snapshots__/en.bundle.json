@@ -66,6 +66,11 @@
     "progress": {
       "label": "Downloading update"
     },
+    "startPrompt": {
+      "body": "Q2 Launcher {{next}} is available. You are running {{current}}.",
+      "later": "Later",
+      "updateNow": "Update now"
+    },
     "whatChanged": "What changed"
   },
   "bootstrap": {
