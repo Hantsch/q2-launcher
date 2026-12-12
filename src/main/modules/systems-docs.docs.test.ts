@@ -177,7 +177,8 @@ describe('process rule', () => {
     const notes = scrum.slice(scrum.indexOf('\n## Notes\n'))
     expect(notes).toContain('docs/systems/')
     expect(notes).toContain('review')
-    expect(section(readDoc('docs/README.md'), 'Maintenance')).toContain('systems doc')
+    // `/ai-scrum:setup` regenerates every section but `## Project-specific`, so the rule lives there.
+    expect(section(readDoc('docs/README.md'), 'Project-specific')).toContain('systems doc')
   })
 })
 
