@@ -3,7 +3,7 @@ name: design-system
 description: "Build every user interface from the project's design system, and give a project one before its UI grows without it. Use when: creating or changing a screen, page, window, panel, dialog, form, list, menu, navigation or any visible component; writing or changing styles, colours, fonts, spacing, sizes or icons; showing text a user or an agent wrote; asking the user something in the UI (confirm, rename, discard); refining or planning a story that changes what the user sees; reviewing a UI diff or screenshots for consistency; a project has a UI but no design-system document, no tokens or no component kit. DO NOT USE FOR: backend, CLI or library code without a visual surface; generating images or icons (the project's art workflow); the Tailwind wiring of tokens (design-tokens)."
 ---
 
-<!-- tech-rules:managed 2.7.0 -->
+<!-- tech-rules:managed 2.9.0 -->
 
 # Design System First
 

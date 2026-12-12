@@ -3,7 +3,7 @@ name: test-gates
 description: "Which test runs where, and what a test in a blocking gate may do, so that green locally means green on CI. Use when: writing, moving or reviewing a test; adding a benchmark, a speed budget, a timing assertion, a sleep or a timeout; touching a test-runner config, a CI workflow or a release workflow; deciding whether a test belongs in the PR gate, the release smoke, release prep or the perf lane; a test is red on CI but green locally, flaky, or slow; a suite is over its time budget; quarantining or deleting a test. DO NOT USE FOR: how to structure a unit test in a given stack (the stack's own test skill); UI screenshot harness mechanics (ui-verify)."
 ---
 
-<!-- tech-rules:managed 2.7.0 -->
+<!-- tech-rules:managed 2.9.0 -->
 
 # Test gates
 

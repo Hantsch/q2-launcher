@@ -1,5 +1,5 @@
 {
-  "tech-rules-version": "2.7.0",
+  "tech-rules-version": "2.9.0",
   "groups": [
     "all",
     "react",
@@ -7,16 +7,17 @@
     "ui"
   ],
   "files": {
-    ".claude/skills/design-system/SKILL.md": "6934a674c570caa174c4bc7e8f5041eeed9f3b00",
-    ".claude/skills/design-tokens/SKILL.md": "38848a20ea515aebe8bca0308fc1ffb34ddc1d95",
-    ".claude/skills/electron-arch/SKILL.md": "5431fef7ac3228ac4b11c0d0af6e99a9c55fb042",
-    ".claude/skills/karpathy/SKILL.md": "f5e4d4caa4b632b545af00a96696c6c7671807f6",
-    ".claude/skills/release-prep/SKILL.md": "55c87e3efb9d9c8d0b6603f288bb84b4e01c89e7",
-    ".claude/skills/renderer-guidelines/SKILL.md": "93f877bc30ad229cc2df2a22f6c2abfd25f479f2",
-    ".claude/skills/solution-architect/SKILL.md": "7233da37c9c084511fd556811fcac9b6f0264f33",
-    ".claude/skills/test-gates/SKILL.md": "4d61fa7ea77b88bf415a94ae6d6ae5d5a35549f6",
-    ".claude/skills/test-review/SKILL.md": "e0ca174186c7b669b3e899506c1bb2635d42d289",
-    ".claude/skills/typed-ipc/SKILL.md": "1dc91190e51197b5b86fcaf86bb1f5c954cc2323",
-    ".claude/skills/ui-verify/SKILL.md": "9d50a3cdc482e4db0413ac38667df0c7a1503735"
+    ".claude/skills/design-system/SKILL.md": "8c18c169c46ca4a34ec9ba34dfdf30eda599ba08",
+    ".claude/skills/design-tokens/SKILL.md": "c088dda3e22f6849de477e7d7015e78370c49935",
+    ".claude/skills/electron-arch/SKILL.md": "98d5b6a7e2f1fd3d5fc554fb50a89e0f9f4114d5",
+    ".claude/skills/electron-release/SKILL.md": "32b13cf6dedd49de1d92402f07701d1bd48647d8",
+    ".claude/skills/karpathy/SKILL.md": "1e5a4c456ad8f467a90f431d7f9142b46dd52943",
+    ".claude/skills/release-prep/SKILL.md": "3809e2c3e06ec988de61a28cd27042af523e852d",
+    ".claude/skills/renderer-guidelines/SKILL.md": "c50eebd1427fec59936865760dcf7e4d6c17a9fd",
+    ".claude/skills/solution-architect/SKILL.md": "e3a3ec451eb2ee9cac7be6037557702407c158ac",
+    ".claude/skills/test-gates/SKILL.md": "d9f99778264efbeba323205f6a0a298dc22484c5",
+    ".claude/skills/test-review/SKILL.md": "bfb242339f6d76b3989fb4444a6330e8d1cfc389",
+    ".claude/skills/typed-ipc/SKILL.md": "dd823fce9e54057e86cb475c1b53c99b94f3c0f8",
+    ".claude/skills/ui-verify/SKILL.md": "35c7f65eba52eb622180e1df03c693548ba9abae"
   }
 }

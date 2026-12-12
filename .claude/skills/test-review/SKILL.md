@@ -5,7 +5,7 @@ argument-hint: [all | staged | branch [<base>] | <path>]  (default: all)
 disable-model-invocation: true
 ---
 
-<!-- tech-rules:managed 2.7.0 -->
+<!-- tech-rules:managed 2.9.0 -->
 
 # Test review
 
@@ -193,12 +193,23 @@ handful of small findings.
 
 ## As the solution architect's test engineer
 
-`/solution-architect` may brief a subagent with this skill when a project's gate is unhealthy. That
-run is the short form: Phase 2 only, on the tests and commits the brief names - no question, no
-measuring, no agents, no report file. It answers the brief's one question in the form asked:
-which dependency class from `test-gates` makes those tests fail, how many tests share it (the
-search and its count), and the one guard that keeps the class out. The full review stays this
-command, typed by the user.
+`/solution-architect` may brief a subagent with this skill when a project's gate is unhealthy or
+slow. That run is the short form: Phase 2 only, on the tests and commits the brief names - no
+question, no measuring, no agents, no report file. It answers the brief's one question in the
+form asked.
+
+- **An unhealthy gate** (red without a defect): which dependency class from `test-gates` makes
+  those tests fail, how many tests share it (the search and its count), and the one guard that
+  keeps the class out.
+- **A slow gate** (a sprint gate over its time budget): what the gate's tests cost to start - the
+  count of files that start a server, a browser or a child process, and how the runner
+  parallelises them -, which flows of the core suite are the proof of a core journey and which
+  merely pass through one (file and test name each), and the smallest change that brings the
+  gate inside the budget: a narrower core selection, tests merged onto one start, workers, a
+  cheaper start - each option with what it keeps and what it gives up. Seconds that no existing
+  report holds are named as missing, never estimated.
+
+The full review stays this command, typed by the user.
 
 ## Rules
 
