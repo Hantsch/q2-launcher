@@ -20,7 +20,7 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 - [ ] 375 — My last demo and its position come back
 - [ ] 372 — The integrated player uses my installation's packs and config
 - [ ] 373 — The crosshair shows in the integrated player
-- [ ] 382 — I can show the weapons list in the integrated player
+- [ ] 382 — The recorded weapons list shows in the integrated player
 - [ ] 377 — Integrated sound is clean and in time
 - [ ] 376 — Cinema and fullscreen show only the buttons that apply
 - [ ] 379 — The watch-player picker lists only active players

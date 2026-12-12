@@ -1,7 +1,7 @@
 ---
 id: 370
 title: The launcher checks for an update on every start and asks me
-status: draft # draft -> ready -> in-progress -> done
+status: ready # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -39,13 +39,97 @@ Context:
 ## Decisions (Sprint)
 
 - **(User)** After "Later": ask again on the next start: the dialog returns on every start while an update exists.
+- The question is owned by main as a new `UpdateState.askOnStart: boolean`, set only by the startup attempt when it succeeds with an update: the renderer cannot tell a startup check from a manual one, and a main-owned flag survives the race where the check finishes before the renderer subscribes.
+- A manual check (`update:check`), a restored record from the last session and a failed startup check never set `askOnStart`: AC4 says offline means no dialog, even when an update is still known from the record.
+- `askOnStart` is cleared by a new invoke `update:answerStartPrompt` (both buttons and Escape/scrim call it), is in-memory and never persisted: "ask again on the next start" (User) holds by construction.
+- The 24h window is removed from the startup check (`isWindowOpen`, `UPDATE_CHECK_WINDOW_MS`); `lastSuccessAt` stays as a fact: AC1 says every start checks, so the window has no remaining caller.
+- "Update now" calls the existing `startDownload` (`update:download`); installing still needs the story-098 second confirmation "Restart and install": that guard is the only thing between a running game and a restart and AC3 says "existing path".
+- The dialog is a `ConfirmDialog` (tone primary, confirm "Update now", cancel "Later") rendered by the shell next to `UpdateAction`, not a module: the update service is a shell service (`ipc.ts` "update check (shell service, not a module)").
+- The dialog waits while another shell dialog is open (`dialog.kind !== 'none'`, e.g. the first-run search) and appears once it closes: the shell shows one modal at a time by design.
+- "Later" does not call `dismiss`: the titlebar control keeps its attention marker exactly as today, which is what "stays available where it is offered today" means.
+- The e2e flow drives the prompt through a new `dev:simulateAppUpdate` scenario `startupFound`, because the unpackaged harness has `supported: false` and never checks for real; the rule that sets the flag is proven by unit tests against the real service.
+- In the flow "Update now" ends in the existing `appUpdate.error.notAvailable` toast (unpackaged build): that toast proves the real `update:download` channel was hit; the download itself stays covered by the story-098 service tests.
 
 ## Plan
 
+1. **Main, service** — `scheduleStartupCheck` always runs one attempt (no 24h window). The
+   startup attempt sets `askOnStart = true` on the state cell when its outcome is ok + available;
+   nothing else sets it. A new service method `answerStartPrompt()` clears it.
+2. **Shared + IPC** — `UpdateState.askOnStart`; channel `update:answerStartPrompt`
+   (`void` → `Outcome<UpdateState>`) in `ipc.ts`, schema, handler; simulate scenario
+   `startupFound`.
+3. **Renderer** — store action `answerStartPrompt`; shell component `UpdateStartPrompt`
+   (`ConfirmDialog`) mounted in `AppShell`, visible while `update.askOnStart && update.phase ===
+'available' && dialog.kind === 'none'`; i18n keys; one new flow; CHANGELOG line.
+
+Order: D1 → D2 → D3. No systems doc exists for the update service (`docs/systems/` has none).
+
 ## Deliverables
+
+- **D1 — Every start checks; a startup hit raises `askOnStart` (main service + shared type).**
+  Files: `src/main/services/update/check.ts`, `state.ts`, `service.ts`,
+  `src/shared/types/update.ts`, `src/renderer/src/store/useLauncher.ts` (only the
+  `IDLE_UPDATE_STATE` literal gets `askOnStart: false`), plus every `UpdateState` literal the
+  typecheck flags in tests (`src/main/ipc/update.test.ts`, renderer update tests).
+  - `UpdateState` gains `askOnStart: boolean` (doc comment: set only by a startup check that found
+    a release; in-memory, never persisted; cleared by `answerStartPrompt`). `UpdateStateCell`
+    owns it like `dismissed` (a field, composed into `compose()`), `false` initially.
+  - `UpdateChecks.startupCheck()` drops the `isWindowOpen()` guard; delete `isWindowOpen` and
+    `UPDATE_CHECK_WINDOW_MS`, and fix the doc comments in `service.ts`/`check.ts`/`update.ts`
+    that describe the 24h window (`lastSuccessAt` stays, described as "last successful check").
+  - `runAttempt` takes a flag `fromStartup`; only when true and the outcome is
+    `ok && available` it sets `cell.askOnStart = true` before `emit`. A manual `checkNow()` that
+    joins the running startup attempt shares its result (no change to joining).
+  - `UpdateService.answerStartPrompt(): Outcome<UpdateState>` sets `askOnStart = false`,
+    `publish()`es, returns `ok(state)`; wired in `createUpdateService`.
+  - Tests in `src/main/services/update/service.test.ts`: replace the describe "at most one check
+    per 24 hours" and "a failure does not burn the daily window" with
+    "update service: every start checks" holding the tests named under Acceptance Tests
+    (AC1, AC4 lines). Keep "scheduleStartupCheck returns before the check settles".
+- **D2 — `update:answerStartPrompt` channel + `startupFound` simulate scenario (IPC).**
+  Files: `src/shared/ipc.ts` (invoke map + channel list beside `update:dismiss`),
+  `src/shared/ipc-schemas.ts` (`updateAnswerStartPromptSchema = z.void()`, mirror
+  `updateDismissSchema`), `src/main/ipc/update.ts` (`handleOutcome` beside `update:dismiss`),
+  `src/shared/types/update.ts` (`UpdateSimulateScenario` gains
+  `{ scenario: 'startupFound'; version: string; notes?: string }`), the
+  `devSimulateAppUpdateSchema` in `ipc-schemas.ts`, `src/main/services/update/simulate.ts`
+  (case `startupFound` = the `available` case plus `cell.askOnStart = true`).
+  Test: extend `src/main/ipc/update.test.ts` › "routes each channel to its own service method
+  and passes the outcome through" with the new channel.
+- **D3 — The start-up question in the shell (renderer).**
+  Archetype DS-A6 dialog, reference `#dialog-confirm`; need → component: a question before an
+  action → `ConfirmDialog` (`src/renderer/src/components/ui/ConfirmDialog.tsx`), tone primary
+  (not danger), confirm label "Update now", cancel label "Later". Body names both versions:
+  `appInfo.appVersion` (store) and `update.update.version`.
+  Files: new `src/renderer/src/components/shell/UpdateStartPrompt.tsx` (+
+  `UpdateStartPrompt.test.tsx`), `src/renderer/src/components/shell/AppShell.tsx` (mount next to
+  `<Dialogs />`), `src/renderer/src/store/useLauncher.ts` (action `answerStartPrompt`, mirror
+  `dismissUpdate`), `src/renderer/src/i18n/locales/en.shell.json` (`appUpdate.startPrompt.title`,
+  `.body` with `{{current}}`/`{{next}}`, `.updateNow`, `.later`) + the i18n bundle snapshot,
+  `scripts/flows/update-start-prompt.mjs` (mirror `scripts/flows/app-update.mjs`'s harness and
+  `simulateAppUpdate` helper) registered in `scripts/flows/areas.json` beside `app-update`,
+  `CHANGELOG.md` one line under `## Unreleased` › `### Added`.
+  - Visible only while `update.askOnStart && update.phase === 'available' && dialog.kind ===
+'none'`. "Update now": `answerStartPrompt()` then `startDownload()`. "Later", Escape, scrim:
+    `answerStartPrompt()` only (never `dismissUpdate`).
+  - Flow passes, one app session: (1) the app starts, no `update-start-prompt` dialog, nav to
+    Library works (AC4, AC5); (2) simulate `checkFailed` → still no dialog (AC4); (3) simulate
+    `startupFound` → dialog names current and new version, both buttons present (AC2); (4)
+    "Later" → dialog gone, titlebar update control still present (AC3); (5) simulate
+    `startupFound` again → "Update now" → dialog gone and the `appUpdate.error.notAvailable`
+    toast shows, proving `update:download` ran (AC3).
 
 ## Model Hints
 
+- All Ds default tier.
+- Review: → default
+
 ## Acceptance Tests
+
+- AC1 → unit `src/main/services/update/service.test.ts` › "every start checks, even right after a successful check" (D1)
+- AC2 → e2e `scripts/flows/update-start-prompt.mjs` › flow `update-start-prompt` (pass 3) (D3); unit `src/renderer/src/components/shell/UpdateStartPrompt.test.tsx` › "names the running and the new version" (D3); unit `service.test.ts` › "a startup check that finds a release asks once" (D1)
+- AC3 → e2e `scripts/flows/update-start-prompt.mjs` › flow `update-start-prompt` (passes 4, 5) (D3); unit `UpdateStartPrompt.test.tsx` › "Update now starts the download, Later only closes the question" (D3); unit `src/main/ipc/update.test.ts` › "routes each channel to its own service method and passes the outcome through" (D2)
+- AC4 → unit `service.test.ts` › "an offline start asks nothing, even with a release known from the last session", "an up-to-date start asks nothing", "a manual check never asks" (D1); e2e `scripts/flows/update-start-prompt.mjs` › flow `update-start-prompt` (passes 1, 2) (D3)
+- AC5 → unit `service.test.ts` › "scheduleStartupCheck returns before the check settles" (existing, kept in D1); e2e `scripts/flows/update-start-prompt.mjs` › flow `update-start-prompt` (pass 1) (D3)
 
 ## Done
