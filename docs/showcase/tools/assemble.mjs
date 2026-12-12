@@ -1,5 +1,5 @@
 // Turns a take (frames + timestamps) into an MP4, GIFs and a contact sheet.
-// Usage: node docs/showcase/tools/assemble.mjs <takeName> [sheet|mp4|gif|all] [speed=1.2]
+// Usage: node docs/showcase/tools/assemble.mjs <takeName> [sheet|mp4|gif|all] [speed=the take's own, or 1.2]
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,13 +7,14 @@ import { FFMPEG, WORK } from './config.mjs'
 
 const take = process.argv[2] ?? 'take'
 const what = process.argv[3] ?? 'all'
-const speed = Number(process.argv[4] ?? 1.2)
 const dir = join(WORK, 'takes', take)
 const out = join(WORK, 'out')
 mkdirSync(out, { recursive: true })
 const run = (args) => execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args])
 
-const { duration, frames, marks } = JSON.parse(readFileSync(join(dir, 'frames.json'), 'utf8'))
+const meta = JSON.parse(readFileSync(join(dir, 'frames.json'), 'utf8'))
+const { duration, frames, marks } = meta
+const speed = Number(process.argv[4] ?? meta.speed ?? 1.2)
 const list = join(dir, 'list.txt')
 const lines = []
 frames.forEach((frame, index) => {

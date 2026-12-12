@@ -6,11 +6,12 @@ import { SCENE, WORK } from './config.mjs'
 
 const WANTED = [
   'misc/menu1',
+  'misc/menu2',
+  'misc/menu3',
   'misc/talk',
   'weapons/noammo',
   'weapons/railgf1a',
   'items/damage',
-  'world/comp_hum3',
 ]
 
 const fd = openSync(SCENE.pak, 'r')

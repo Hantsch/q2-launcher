@@ -10,12 +10,15 @@ import { seedShowcase, VARIANT, withCuratedSidecar } from './seed.mjs'
 const take = process.argv[2] ?? 'take'
 const mode = process.argv[3] ?? 'quick'
 const SIZE = { width: 1400, height: 876 }
-// `hold` stretches the time a scene stays on screen, `move` the cursor travel; `extra` adds beats.
+// `hold` stretches the time a scene stays on screen, `move` the cursor travel, `intro` the title
+// card; `extra` adds beats.
 const PACE =
   mode === 'presentation'
-    ? { hold: 1.9, move: 1.45, type: 55, extra: true }
-    : { hold: 1, move: 1, type: 30, extra: false }
+    ? { hold: 1.9, move: 1.45, type: 55, intro: 1.9, extra: true }
+    : { hold: 1.45, move: 1.2, type: 55, intro: 0.7, extra: false }
 const NEW_COMMENT = 'Best fight of the match. Clip it!'
+/** A demo deep in a long folder is not rendered, so the duel demo may sit in a subfolder. */
+const duelPath = [SCENE.duelFolder].flat()
 
 seedShowcase()
 
@@ -90,16 +93,16 @@ const run = async ({ page }) => {
   // --- 0 intro -------------------------------------------------------------------------------
   await rec.start()
   rec.mark('intro')
-  await sleep(450)
+  await sleep(300)
   rec.event('intro')
   await d.sc('cardStage', 2)
-  await hold(1650)
+  await sleep(1650 * PACE.intro)
   await d.sc('card', null)
   await sleep(300)
 
   // --- 1 home --------------------------------------------------------------------------------
   rec.mark('home')
-  await d.caption('Home', 'Community news, front and center')
+  await d.caption('Home', 'Everything Quake II starts here')
   await d.sc('cursorTo', 760, 470, 0)
   await hold(1700)
   if (PACE.extra) {
@@ -154,6 +157,7 @@ const run = async ({ page }) => {
   const candidates = await serverRows()
   const preferred =
     candidates.find((c) => /opentdm|packetflinger|duel|tdm/i.test(c.text)) ?? candidates[0]
+  if (!preferred) throw new Error('the server scan listed no server')
   await click(tid(preferred.id), { ms: 480 })
   await rec.cut(async () => {
     await tid('servers-detail').waitFor({ state: 'visible', timeout: 15_000 })
@@ -173,14 +177,16 @@ const run = async ({ page }) => {
   await rec.cut(async () => {
     await tid('replays-demo-list').waitFor({ state: 'visible', timeout: 30_000 })
     await poll('the demo scan', async () => !(await tid('replays-refresh').isDisabled()), 60_000)
-    await folder(SCENE.duelFolder).waitFor({ state: 'visible', timeout: 15_000 })
+    await folder(duelPath[0]).waitFor({ state: 'visible', timeout: 15_000 })
   })
   await hold(350)
-  await click(tid('replays-folder-name').getByText(SCENE.duelFolder, { exact: true }), {
-    double: true,
-    ms: 420,
-  })
-  await hold(600)
+  for (const name of duelPath) {
+    await click(tid('replays-folder-name').getByText(name, { exact: true }), {
+      double: true,
+      ms: 420,
+    })
+    await hold(600)
+  }
   await click(tid('replays-demo-row').filter({ hasText: SCENE.duelDemo }).first(), { ms: 380 })
   await hold(1500)
   if (PACE.extra) {
@@ -222,7 +228,7 @@ const run = async ({ page }) => {
     rec.event('key')
     await sleep(PACE.type)
   }
-  await hold(500)
+  await hold(1100)
   await page.keyboard.press('Enter')
   rec.event('save')
   await field.waitFor({ state: 'detached', timeout: 15_000 })
@@ -322,7 +328,15 @@ const run = async ({ page }) => {
     await hold(1500)
   }
 
-  // --- 12 outro --------------------------------------------------------------------------------
+  // --- 12 community --------------------------------------------------------------------------
+  rec.mark('community')
+  await d.hideCaption()
+  await click(nav('home'), { ms: 420 })
+  await d.caption('Community · work in progress', 'News from the scene, right on Home')
+  await moveTo(tid('home-hero'), 500)
+  await hold(2300)
+
+  // --- 13 outro --------------------------------------------------------------------------------
   rec.mark('outro')
   await d.hideCaption()
   await d.sc('cursorHide')

@@ -66,9 +66,9 @@ export class Recorder {
     console.log(`[${this.tl(this.now()).toFixed(2)}s] ${name}`)
   }
 
-  /** A sound cue at this moment of the timeline. */
-  event(type) {
-    if (this.recording) this.events.push({ type, t: this.tl(this.now()) })
+  /** A sound cue at this moment of the timeline; `data` rides along for audio.mjs. */
+  event(type, data) {
+    if (this.recording) this.events.push({ type, t: this.tl(this.now()), ...data })
   }
 
   /** Runs `fn` off the record: the timeline resumes at the moment it paused. */
@@ -100,6 +100,8 @@ export class Recorder {
       JSON.stringify(
         {
           duration,
+          // Set by a take that is timed for one assemble speed; assemble and audio default to it.
+          ...(this.speed ? { speed: this.speed } : {}),
           frames: this.frames,
           marks: this.marks,
           events: this.events,
@@ -141,6 +143,48 @@ export async function installOverlay(page) {
     })
     document.body.appendChild(root)
     root.showPopover()
+
+    // --- spotlight -------------------------------------------------------
+    // Dims everything but one rectangle; first in the root, so cursor, caption and card stay above.
+    const spot = document.createElement('div')
+    css(spot, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      width: '0',
+      height: '0',
+      boxSizing: 'border-box',
+      borderRadius: '10px',
+      border: `2px solid ${FLAME}`,
+      boxShadow: '0 0 0 3000px rgba(5, 6, 9, 0.62), 0 0 30px rgba(255, 138, 31, 0.5)',
+      opacity: '0',
+    })
+    // The lit region's name, as a tab on top of the frame: outside it, so it covers nothing lit.
+    const spotLabel = document.createElement('div')
+    css(spotLabel, {
+      position: 'absolute',
+      left: '14px',
+      top: '-2px',
+      transform: 'translateY(-100%)',
+      padding: '5px 16px 3px',
+      border: `2px solid ${FLAME}`,
+      borderBottom: '0',
+      borderRadius: '8px 8px 0 0',
+      background: 'rgba(9, 10, 13, 0.96)',
+      boxShadow: '0 -6px 22px rgba(255, 138, 31, 0.35)',
+      fontFamily: display,
+      fontSize: '22px',
+      fontWeight: '700',
+      letterSpacing: '0.2em',
+      textTransform: 'uppercase',
+      whiteSpace: 'nowrap',
+      color: '#ffe6c7',
+      textShadow: '0 0 12px rgba(255, 138, 31, 0.95), 0 0 30px rgba(255, 138, 31, 0.6)',
+      opacity: '0',
+      transition: 'opacity 220ms ease',
+    })
+    spot.appendChild(spotLabel)
+    root.appendChild(spot)
 
     // --- caption ---------------------------------------------------------
     const caption = document.createElement('div')
@@ -340,6 +384,35 @@ export async function installOverlay(page) {
       cursorHide() {
         css(cursor, { opacity: '0' })
       },
+      /** Shows the spotlight on a rectangle, or glides it there when it is already on. */
+      spot(x, y, w, h, ms, label) {
+        const left = Math.max(4, x)
+        const top = Math.max(4, y)
+        const glide = `${ms}ms cubic-bezier(0.4, 0, 0.2, 1)`
+        const moving = spot.style.opacity === '1'
+        const name = () => {
+          spotLabel.textContent = label ?? ''
+          css(spotLabel, { opacity: label ? '1' : '0' })
+        }
+        // On a glide the old name leaves first, so the text never changes in plain sight.
+        if (moving && spotLabel.textContent !== (label ?? '')) {
+          css(spotLabel, { opacity: '0' })
+          setTimeout(name, 240)
+        } else name()
+        css(spot, {
+          transition: moving
+            ? `opacity 450ms ease, left ${glide}, top ${glide}, width ${glide}, height ${glide}`
+            : 'opacity 450ms ease',
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${Math.min(innerWidth - 4, x + w) - left}px`,
+          height: `${Math.min(innerHeight - 4, y + h) - top}px`,
+          opacity: '1',
+        })
+      },
+      spotOff() {
+        css(spot, { opacity: '0' })
+      },
       ripple(x, y) {
         css(ripple, {
           transition: 'none',
@@ -360,6 +433,7 @@ export async function installOverlay(page) {
         }
         cardKicker.textContent = content.kicker ?? ''
         cardTitle.textContent = content.title ?? ''
+        css(cardTitle, { fontSize: content.titleSize ?? '132px' })
         cardSub.textContent = content.sub ?? ''
         cardLine.textContent = content.line ?? ''
         cardFoot.textContent = content.foot ?? ''
@@ -375,8 +449,18 @@ export async function installOverlay(page) {
             cardThanks.append(strong)
           })
         }
+        // An empty part takes no room, so what is left stays centred.
+        for (const el of [cardKicker, cardSub, cardLine, cardFoot, cardThanks])
+          css(el, { display: el.textContent ? '' : 'none' })
+        // The rule sits under the title block, or right under the kicker when the card asks.
+        const underKicker = content.ruleUnder === 'kicker'
+        card.insertBefore(cardRule, underKicker ? cardTitle : cardLine)
+        css(cardRule, { margin: underKicker ? '8px 0 26px' : '26px 0 24px' })
         css(cardRule, { width: content.rule === false ? '0px' : '420px' })
-        css(card, { transitionDuration: content.instant ? '0ms' : '450ms', opacity: '1' })
+        css(card, {
+          transitionDuration: content.instant ? '0ms' : `${content.fadeMs ?? 450}ms`,
+          opacity: '1',
+        })
       },
       cardStage(stage) {
         // stage 0: everything hidden, 1: title in, 2: rule + line in
@@ -433,11 +517,29 @@ export function director(page, rec) {
     }
   }
 
+  /**
+   * Spotlight on one target (locator or box) or around several; `pad` grows it on every side,
+   * `label` names the region on the frame.
+   */
+  async function spot(target, { pad = 8, ms = 600, label } = {}) {
+    const boxes = await Promise.all(
+      [target].flat().map((t) => (typeof t.boundingBox === 'function' ? t.boundingBox() : t)),
+    )
+    if (boxes.some((box) => !box)) throw new Error('no bounding box for a spotlight target')
+    const x = Math.min(...boxes.map((box) => box.x)) - pad
+    const y = Math.min(...boxes.map((box) => box.y)) - pad
+    const right = Math.max(...boxes.map((box) => box.x + box.width)) + pad
+    const bottom = Math.max(...boxes.map((box) => box.y + box.height)) + pad
+    await sc('spot', x, y, right - x, bottom - y, ms, label ?? null)
+  }
+
   return {
     sc,
     moveTo,
     click,
     scroll,
+    spot,
+    spotOff: () => sc('spotOff'),
     caption: (kicker, text, where) => sc('caption', kicker, text, where ?? null),
     hideCaption: () => sc('caption', '', '', null),
   }
