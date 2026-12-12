@@ -5,7 +5,7 @@ model: sonnet
 effort: medium
 ---
 
-<!-- ai-scrum:managed 4.13.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.19.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Implement the story with ID **$1**. If **$2** is `--full`, the full regression gate runs
@@ -18,14 +18,44 @@ Read `.claude/ai-scrum.md` first — paths, verify commands, acceptance policy,
 `changelog-path`, `changelog-style`, `commit-style`, `release-branch`, doc language and the
 files every agent must read before coding all come from there. If it is missing,
 stop and say: run `/ai-scrum:setup` (ai-scrum plugin) first. Below, `<requirements>` means
-`requirements-path` from the profile.
+`requirements-path` from the profile, and `<asks>` means `asks-path`, the cards folder — a
+profile without that key uses `docs/asks`. `<friction>` means `friction-path`, the friction notes file — a profile without that key uses `docs/friction.md`.
+
+## Cards
+
+What needs the user exists only as a **card**: one small file in `<asks>` (`<asks>/README.md`
+shows one). This command writes one per `manual residue` criterion (step 7b) and reads the
+answered cards of its story (`## Precondition`). You write and close them yourself, never a
+deliverable agent.
+
+- **The file** is `<asks>/<id>-<slug>.md`. The id is `A` plus three digits, one above the
+  highest in `<asks>/` and `<asks>/done/` together (`A001` first). Frontmatter: `id`, `kind`
+  (`decide` | `do` | `look`), `status: open`, `story` (the id, or `none`), `sprint` (the id the
+  caller names, or `none`), `holds` (`nothing`, or one line saying what waits for the answer),
+  `assumed: none`, `created` (the date). Body under fixed English headings, the text in
+  `doc-language`: `# <title>` in one line, `## Context` in at most three sentences, `## Task`,
+  `## Evidence` (paths to screenshots or logs, one per line, or `none`) and `## Answer`, left
+  empty — it is the user's.
+- **`## Task` has a fixed shape**, because tools read the card too. `decide`: the options as a
+  numbered list, each `1. **Label**: explanation` — the label a short name, the explanation
+  what it brings and what it costs — and option 1 is the recommendation. `do` and `look`: the
+  numbered steps, then one line `Expect: <what the user should see when it worked>`, never as
+  a step of its own. `Expect:` stays English.
+- **An answered card** has `status: answered` and the answer under `## Answer`: its first line
+  is the choice — the option's number and label (`1. CSV only`) for a `decide`, `Done` for a
+  `do` or `look` — every further line a note, and an answer in neither shape is free text. Act
+  on it, then close it: `status: closed`, and `git mv` the file to `<asks>/done/` (a card that was
+  never committed: a plain move).
+- **A card holds nothing here.** A residue card is `holds: nothing`: the story is `done`
+  without it, exactly as a `manual residue` line always was.
 
 ## Precondition
 
 Open `<requirements>/$1-*.md`. Status must be **`ready`**.
 - `draft` → stop, say "run `/refine $1` first".
 - `done` → stop, say "already done".
-- Not found → look in `<requirements>/done/$1-*.md`; if it is there, also "already done".
+- Not found → look in `<requirements>/done/$1-*.md`; if it is there, or
+  `<requirements>/done/INDEX.md` has a `- $1` line (its file was cleaned up), also "already done".
 
 Then check coverage — **both halves**:
 
@@ -38,6 +68,15 @@ building around it is the most expensive mistake available here: the Ds all go g
 review finds the hole at the very end, and the fix cycle costs more than the implementation
 agents together. An untested criterion is worse than that, because nothing downstream catches
 it: there is no manual acceptance round behind this command. Back to `/refine $1`.
+
+**Answered cards** (`## Cards`): for every card in `<asks>` with `story: $1` and
+`status: answered`, act before the first deliverable. A decision — the chosen option with its
+note — goes into the story under `## Decisions (Sprint)` as
+`- **(User)** <short form of the question>: <decision> (A007)` and binds this build; a plan
+that contradicts it is a plan gap — stop, back to `/refine $1`. Feedback (free text, or a note
+under `Done`) is fixed in this build where it concerns one of the story's deliverables, otherwise it
+becomes a new story draft (`<requirements>/_TEMPLATE.md`, `status: draft`) named in your
+closing report. Then close the card.
 
 ## Delegation rules
 
@@ -68,8 +107,8 @@ finishes or quietly stops with nothing in the working tree to show for it.
   inconclusive — while the process keeps running and, if the app is single-instance, holds its
   lock against every later run of the suite (measured: one orphaned Electron instance from a
   gate agent failed 25 of 55 flows of the next run and all of the one after that). So: never
-  start a command here that may need longer than ten minutes — `e2e-all` is the sprint's gate,
-  not yours, and a `test-story` / `e2e-story` selection that could take that long is run in
+  start a command here that may need longer than ten minutes — `e2e-all` is the release prep's
+  (`/release-prep`), not yours, and a `test-story` / `e2e-story` selection that could take that long is run in
   slices (step 5, `e2e-story-slices`), each its own call under the ceiling — never as one
   call that then ends "inconclusive". Spell `timeout: 600000` on every verify call so a slow run
   at least gets the whole ceiling. If a command is moved to the background anyway, `TaskStop`
@@ -186,6 +225,11 @@ finishes or quietly stops with nothing in the working tree to show for it.
        (a missing component goes into the kit, never into the screen's own styles), and — if the
        screen can be rendered in its session — to compare it with the reference before
        returning, saying so in its result if it could not,
+     - **for a D that carries a `Reference:` line** (a CI, release, packaging or deployment
+       pipeline): the instruction to open that reference first, with the files it calls and
+       their comments, to copy it and change only the differences the D lists, and to return
+       every further difference it had to make with its reason — a pipeline is not designed
+       fresh,
      - for `deliverable-hard`, the risk justification from `## Model Hints`,
      - the instruction to read and honour `CLAUDE.md` plus every file listed under
        `## Context to read before coding` in `.claude/ai-scrum.md` **before writing code**,
@@ -225,8 +269,9 @@ finishes or quietly stops with nothing in the working tree to show for it.
 
 5. **Verification — the narrow gate.** Trail `<id> · verify · started` first (progress file
    named). This is the story-sized gate: it proves this story's criteria and whatever its
-   changes touch, not the whole product. The whole product is the full gate's job — `/sprint`
-   runs it once after the last story, standalone `/build` with `--full` in step 6b. Entries set
+   changes touch, not the whole product. The whole product is other gates' job — `/sprint`
+   runs the core journeys once after the last story, the release prep every flow before a
+   release, standalone `/build` with `--full` the full suites in step 6b. Entries set
    to `none` are skipped throughout. Every command below runs with `timeout: 600000` spelled
    out (see the delegation rules for what happens past it).
 
@@ -282,10 +327,9 @@ finishes or quietly stops with nothing in the working tree to show for it.
    - **A red test in this gate is this story's.** Do not label it "pre-existing" or "not
      ours": the tree under test already contains every earlier story of the sprint, so a red
      that "was there before" belongs to the sprint and must surface now, while a story that
-     can fix it is still open. `INCONCLUSIVE` is red, not grey. What is genuinely
-     pre-existing is red at the sprint's branch base, and the only agent that checks that is
-     the sprint gate's attribution agent (`sprint.md`, phase 2b) — a story runs no suite on
-     another commit. Measured before this rule: four stories of one sprint reported reds as
+     can fix it is still open. `INCONCLUSIVE` is red, not grey. Nobody checks whether it
+     was red at the sprint's branch base — a story runs no suite on another commit, and the
+     sprint's gate does not either. Measured before this rule: four stories of one sprint reported reds as
      "pre-existing, not ours"; every one was caused by an earlier story of the same sprint,
      and the sprint gate paid for them with a full run and a full re-run.
    - **Then walk `## Acceptance Tests` line by line** and confirm that each named test exists,
@@ -359,6 +403,10 @@ finishes or quietly stops with nothing in the working tree to show for it.
            map names for each need, tokens instead of literal values, no own styling for a kit
            control, no browser dialog, text a user or an agent wrote through the rich-text
            component. Each break is a finding with the document's rule id,
+       (g) **the reference**, if a deliverable carries a `Reference:` line (give the reviewer
+           that path): the new or changed pipeline differs from its reference only where the
+           deliverable lists a difference with a reason. Each unexplained difference is a
+           finding; so is a pipeline deliverable without the line,
      - the agent proposes no fixes and changes no files — it returns a verdict
        (PASS/FAIL/UNCLEAR) + a findings list (`file:line` + one line of reasoning).
    - **Handle findings:** fix confirmed ones (a fix is a delegated D like any other, with the
@@ -391,6 +439,14 @@ finishes or quietly stops with nothing in the working tree to show for it.
    real test names and paths, if a deliverable ended up placing one differently. Do not write
    a manual click list here; a human step is only ever a `manual residue` line with its
    reason.
+7b. **Every `manual residue` line gets its card** (`## Cards`): `look` when the user only has
+    to check something with their own eyes, `do` when they have to do something first (sign,
+    plug in, pay) — `story: $1`, `holds: nothing`. `## Context`: the criterion and the reason
+    it cannot be automated. `## Task`: the preparation and the check as numbered steps, then the
+    expected result as the `Expect:` line, concrete enough to walk without opening the story. `## Evidence`: the path of a
+    screenshot or log this build produced for the criterion, if one exists, else `none`. Name
+    the card at the end of the residue's line (`… → A007`); a line that already names a card
+    gets no second one.
 8. **Fill `## Done`:**
    - Short summary (2–5 lines): what was done.
    - **Change type**, exactly one line, machine-readable: `Change type: <type>` — `feat` (the
@@ -408,7 +464,7 @@ finishes or quietly stops with nothing in the working tree to show for it.
      the narrow one (with the `test-story` / `e2e-story` commands as actually run, or the
      full suites they fell back to) and, with `--full`, the full one; **the AC → test mapping
      as verified** (which criterion, which test, passed), every `manual residue` with its
-     reason, and open points or blockers.
+     reason and its card's id, and open points or blockers.
    - **Tier line**, exactly one, machine-readable: `tiers: D <n> / hard <h> · review
      default[+hard] · cycles <c> · agents <a>` — deliverables total and on the hard tier,
      which review stages ran, how many review-fix cycles, how many agents you dispatched in
@@ -460,6 +516,19 @@ finishes or quietly stops with nothing in the working tree to show for it.
     suites already ran in step 5 — except `e2e-all`, which the line then names on its own if
     it is set. Inside `/sprint` the line is never printed.
 
+## Friction notes
+
+Last step, before your report. Ask: did anything in the setup cost time, force a guess or a
+workaround, and would the next run hit it too? Write at most 3 notes to `<friction>`, in the
+format and under the rules in its head (the file is created from `templates/friction.md`):
+`- YYYY-MM-DD · /<command> · <story, sprint or -> · <what cost time> → <what would have avoided
+it>[ · cause: project|tech-rules|workflow]`. Nothing to note → write nothing. Append only, never
+change or delete a line. Not for a product bug, a failing test of the story or a decision for the
+user (those are a fix, a story, a card). Started by another command as a subagent → write nothing
+and put the notes under a `Friction:` line in your report; only the orchestrator writes the file.
+A progress file or caller that names you a subagent of `/sprint` means: report `Friction:`,
+write nothing.
+
 ## Rules
 
 - **You orchestrate, you do not read.** Resist opening source files yourself: your context is
@@ -476,6 +545,9 @@ finishes or quietly stops with nothing in the working tree to show for it.
   commit message. (Inside `/sprint` the orchestrator commits — see that command.)
 - **No stop after individual deliverables.** The whole story is pulled through in one go;
   the user accepts once at the end based on `## Done`, not after every `D`.
+- **What needs the user exists only as a card.** A manual residue is a card in `<asks>`, named
+  on its line in `## Acceptance Tests`. The Done section and your closing report may name a
+  card; they never carry the request itself.
 - Never weaken tests to go green. A red test is reported, not silenced. That now cuts both
   ways: the acceptance tests this story writes are the only check the criteria will ever get,
   so a test trimmed until it passes is not a shortcut — it is the story shipping unverified.

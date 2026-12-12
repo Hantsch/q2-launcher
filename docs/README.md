@@ -15,6 +15,9 @@ docs/
                             milestones, unprioritised, tech debt
   requirements/             open stories; done/ = finished, done/INDEX.md = history
   sprints/                  sprint planning + review; done/SNN/ = finished
+  asks/                     cards: what waits on you, one file each; done/ = closed
+  prototypes/               design prototypes: one folder of static pages each, named in the
+                            `prototypes:` line of the story they belong to
   concepts/                 concept docs for systems NOT (fully) implemented yet
   systems/                  concept docs for systems ALREADY implemented (reference)
 ```
@@ -25,6 +28,8 @@ docs/
   [ROADMAP.md](ROADMAP.md) — the entry point when coming back to the project. One screen,
   table rows, one sentence per item; it links to detail instead of repeating it. Maintained
   at the end of `/sprint`, `/concept` and in the `/roadmap` ritual.
+- **What waits on you: a decision, a manual check, a merge** → [asks/](asks/) — one card per
+  request, closed ones in `done/`. Format and how to answer: [asks/README.md](asks/README.md).
 - **Known gaps and shortcuts** → [ROADMAP.md](ROADMAP.md), "Tech debt" — one-liners a
   sprint left behind, no decision needed, removed once paid. Counted against the profile's
   `tech-debt-limit`; at the limit `/roadmap plan debt` cuts a cleanup sprint.
@@ -34,6 +39,9 @@ docs/
   [sprints/done/](sprints/done/). The roadmap never carries this text.
 - **What happened per story** → [requirements/done/INDEX.md](requirements/done/INDEX.md) (one
   line per story), full text next to it. Workflow:
+  [requirements/README.md](requirements/README.md).
+- **What a story is meant to look like** → the design prototypes its `prototypes:` line
+  names, under `prototypes/`. Format, linking and what may be cleaned up:
   [requirements/README.md](requirements/README.md).
 - **How a finished system works** → [systems/](systems/) (reference docs).
 - **What is designed but not built (yet)** → [concepts/](concepts/) — concepts describe the
@@ -49,7 +57,8 @@ docs/
 - Once a concept is fully implemented (all stories done): `git mv` it to `systems/` and update
   its status line — checked in the `/sprint` review (phase 3) and
   `/roadmap check`.
-- The `/sprint` review checks that every story touching a module also touched that module's systems doc under `systems/`.
+- A story that changes a shipped module updates its systems doc (`systems/<id>-module.md`); the
+  `/sprint` review checks it.
 - Status tables do not belong in this index — only in the roadmap.
 - The roadmap is compacted, not archived: `/roadmap check` removes paid tech-debt lines and
   collapses finished phases to one row per milestone. Git and the sprint reviews are the
@@ -72,5 +81,3 @@ docs/
   (or a story draft), never a list in the review alone; the roadmap's follow-ups hold only
   non-defect to-dos; a follow-up or row older than three sprints is promoted to a story or
   deleted; rows are removed when done (git is the history).
-- A story that changes a shipped module updates its systems doc (`systems/<id>-module.md`); the
-  `/sprint` review checks it.

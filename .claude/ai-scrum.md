@@ -15,13 +15,14 @@
   update those files (`/ai-scrum:setup`). Hashes of the managed copies: .claude/ai-scrum.lock
 -->
 
-ai-scrum-version: 4.13.0
+ai-scrum-version: 4.19.0
 project: Q2 Launcher
 
 stage: live <!-- prototype | mvp | stable | live — a profile without the key ran as live; kept -->
 core-journeys: none <!-- only read with ui-acceptance-required: core -->
 tech-debt-limit: 10 <!-- open tech-debt items before a cleanup sprint is due -->
 architect-review-every: 20 <!-- stories done since the last solution review before a new one is recommended; 0 = never by count -->
+architect-auto: true <!-- true | false — /sprint starts /solution-architect (tech-rules) itself, at its end, when /roadmap check newly asks for a review; false = the advice line only -->
 architecture-path: docs/architecture <!-- where /solution-architect writes its dated reviews -->
 
 ## Verify
@@ -48,10 +49,13 @@ test-story: npx vitest run --changed HEAD
 e2e-story: npm run ui:flows -- --affected {files} --parallel=4 --shard={shard}
 e2e-story-slices: 2 <!-- /build runs e2e-story once per slice, {shard} = 1/2 and 2/2, so a selection of most of the suite still fits two ten-minute calls at 4 workers -->
 e2e-all: npm run ui:flows -- --parallel=4
+e2e-core: npm run ui:flows -- --tier=smoke --parallel=4 <!-- the smoke tier of scripts/flows/areas.json; the only flows /sprint runs at its end -->
+gate-budget: 10 <!-- minutes the sprint's regression gate should take, all its steps together; tracked every sprint, and what the solution architect measures the gate against -->
 e2e-cleanup: none <!-- e.g. taskkill /F /IM electron.exe | pkill -f electron | none -->
 <!--
   Narrow gates /build runs per-story instead of the full `test`/`e2e` above.
-  `/sprint` still runs full `test`, full `e2e` and `e2e-all` once after the last story.
+  `/sprint` runs `build`, full `test` and `e2e-core` once after the last story; full `e2e` and
+  `e2e-all` run in the release prep, before a release.
   `e2e-story` is one run per slice: the story's named flow files ({files}) plus the flows its diff
   can break (--affected), each reseeded per flow (scripts/flows-all.mjs). `--shard={shard}` takes
   the slice of that selection first, then `--parallel=4` splits the slice over four child runs
@@ -76,6 +80,10 @@ sprints-path: docs/sprints
 roadmap-path: docs/ROADMAP.md
 concepts-path: docs/concepts
 systems-path: docs/systems
+asks-path: docs/asks <!-- the cards: one small file per thing that waits on you (a decision, a check, a merge); a profile without this key uses docs/asks -->
+intake-path: docs/intake <!-- the ideas that reach the project: one small file each, read by /roadmap plan; a profile without this key uses docs/intake -->
+friction-path: docs/friction.md <!-- the friction log: one line per thing that cost a finished run time, appended by the commands (see templates/friction.md); a profile without this key uses docs/friction.md -->
+prototypes-path: docs/prototypes <!-- design prototypes: one folder of static pages per prototype, named in its story's `prototypes:` line; a profile without this key uses docs/prototypes -->
 story-id-format: NNN <!-- three digits + slug, e.g. 042-npc-haggling.md -->
 sprint-id-format: SNN <!-- e.g. S07 -->
 

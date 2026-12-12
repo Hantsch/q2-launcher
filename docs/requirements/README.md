@@ -36,7 +36,9 @@ exhausted. Anything found later is a **new** story, not a reopened one.
 2. **`/refine <id>`** (runs on Opus) triages:
    - **Trivial/mechanical** → no ceremony plan, direct handoff in the same session offered
      ("too small to refine, say GO").
-   - **Unclear** → `Open Questions` filled and put to you; status stays `draft`.
+   - **Unclear** → `Open Questions` filled and put to you; status stays `draft`. Each question
+     also waits as a card in the cards folder (`asks-path` in `.claude/ai-scrum.md`), where
+     you can answer it later.
    - **Clear** → **`Plan`** (precise, max. ~50 lines), **`Deliverables`** (small,
      individually acceptable pieces), **`Model Hints`** and **`Acceptance Tests`** — one line
      per acceptance criterion naming the automated test that will prove it — are written into
@@ -74,7 +76,7 @@ exhausted. Anything found later is a **new** story, not a reopened one.
 `Deliverables` · `Model Hints` · `Acceptance Tests` · `Done`.
 
 `Decisions (Sprint)` records what the user decided during a sprint; `/sprint`'s clarification
-round and `/refine` inside a sprint fill it.
+round and `/refine` inside a sprint fill it. The answer of a card lands there too.
 
 Stories written before the test mapping existed carry `Test Plan (manual acceptance)` in place
 of `Acceptance Tests` — the commands treat it as equivalent and do not restructure the file.
@@ -92,3 +94,53 @@ work that is actually open.
 On the move, `/build` appends a line to `done/INDEX.md`
 (`- NNN — <title> · <sprint or —> · <one-sentence result>`) — the index is the fast story
 history, without having to read the full texts.
+
+## Design prototypes
+
+A design prototype is a clickable draft of a screen or a flow, made before the story is built.
+It lives in the prototypes folder (`prototypes-path` in `.claude/ai-scrum.md`; `docs/prototypes`
+without the key), one folder per prototype:
+
+```
+docs/prototypes/
+  settings/           one prototype
+    index.html        its first page; more pages beside it, linked with relative links
+    README.md         optional record: frontmatter `title`, `status` (draft | approved |
+                      stopped) and `stories: [021, 034]`; below it what was decided and why
+  _shared.css         a name that starts with `_` or `.` is shared material, not a prototype
+```
+
+A single page (`docs/prototypes/wizard.html`) is a prototype too, and so is a markdown file with
+frontmatter and no pages: the record of a prototype that was built somewhere else.
+
+**The link to the story** is the story's `prototypes:` line: the names, comma-separated
+(`prototypes: settings, checkout-flow`). A story that names a path into the prototypes folder
+in its text is linked as well, and so is every story a record lists under `stories:`. `/refine`
+reads the linked prototypes before it plans: they are the look the story builds.
+
+**Pages are static and self-contained:** HTML, CSS, scripts, images and fonts beside the page,
+relative links between the pages, nothing loaded from a network. A viewer that shows a
+prototype at its story (Scrum Control does) shows it offline and reads nothing outside the
+prototypes folder, so a page that needs a CDN or a server looks broken there.
+
+## Cleaning up
+
+Finished work stays in these folders until you remove it; no command removes it for you. What
+can go without losing a count or a number, because a short record stays behind:
+
+| can go                                                                                              | what stays                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| a finished story's file in `done/`                                                                  | its line in `done/INDEX.md`: the history, and where the next story id comes from                 |
+| what a finished sprint left in the sprints folder's `done/SNN/` (progress, review, test plan, logs) | its `sprint.md`; and the newest finished sprint whole, because `/roadmap check` reads its review |
+| a closed card in the cards folder's `done/`                                                         | the one with the highest id: the next card is numbered above it                                  |
+| a prototype whose stories are all done, or whose record says `status: stopped`                      | nothing; the story's line in the index says what was built                                       |
+
+Remove with `git rm`, or let a tool move the files to the bin (Scrum Control does, by kind and
+age, after showing what would go), and commit the removal. The full text stays in the git
+history: `git log --diff-filter=D --name-only -- <path>` finds the commit, `git show
+<commit>^:<path>` prints the file.
+
+Wait for two things. A running sprint or release check reads these files: clean up when none
+runs. And `/release-check` takes the change type from the stories finished since the last
+release: keep those until the release is out — a story it cannot read is named in its report,
+not guessed.

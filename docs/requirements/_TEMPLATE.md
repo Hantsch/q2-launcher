@@ -3,6 +3,7 @@ id: 000
 title: <short title>
 status: draft # draft -> ready -> in-progress -> done
 kind: feature # feature | debt — debt counts against the profile's tech-debt-limit
+prototypes: none # design prototypes of this story: their names under the profile's prototypes-path, comma-separated (settings, checkout-flow)
 created: <YYYY-MM-DD>
 ---
 
@@ -23,13 +24,14 @@ criterion = one observable fact, not a bundle of three.>
 
 <Leave empty. Filled during refine (`/refine <id>`) if the requirement is still
 unclear. Must be resolved before status goes to `ready`. Inside a sprint these are put to the
-user in the clarification round.>
+user in the clarification round. Each open question also waits as a card in the cards folder
+(`asks-path`), named at the end of its line: `→ A007`.>
 
 ## Decisions (Sprint)
 
 <Leave empty. Filled by `/sprint`'s clarification round and by `/refine <id>` when it runs
-inside a sprint: one line per decision the user made, with the answer and why. Empty outside
-a sprint.>
+inside a sprint: one line per decision the user made, with the answer and why. Outside a
+sprint only the answer of a card lands here.>
 
 ## Plan
 
@@ -70,7 +72,8 @@ Example paths below; your real test layout and the commands that run it are in
   `ui-acceptance-required`)
 - AC2 → unit `tests/core/<module>.test.ts` › "<test name>"
 - AC3 → **manual residue:** <the real reason it cannot be automated — an OS dialog, a
-  specific machine, a paid external service>. Goes into the sprint review; blocks nothing.>
+  specific machine, a paid external service>. Becomes a card for the user and goes into the
+  sprint review; blocks nothing.>
 
 ## Done
 

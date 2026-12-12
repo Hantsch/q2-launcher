@@ -1,0 +1,30 @@
+<!-- ai-scrum: created once by /ai-scrum:setup — the notes below belong to the project, setup never rewrites this file -->
+
+# Friction log
+
+What cost a finished run time, forced a guess or a workaround in the setup, and would cost the
+next run too. A note is a finished run's answer to "did anything in the setup cost time, force a
+guess or a workaround?", written only when the next run would hit it too.
+
+Format, one line per note, newest last:
+
+```
+- YYYY-MM-DD · /<command> · <story, sprint or -> · <what cost time> → <what would have avoided it>[ · cause: project|tech-rules|workflow]
+```
+
+Example:
+
+```
+- 2026-01-15 · /build · 042 · the verify command was not in the profile, found it by trial → name it under `verify:` · cause: project
+```
+
+Rules:
+
+- At most 3 notes per run; inside `/sprint` 3 for the whole run. Nothing to note: nothing written.
+- Commands only append; they never change or delete a line.
+- `cause` is optional and says where the cause lives: `project`, `tech-rules` or `workflow`.
+- Not here: a bug in the product (a fix or a story), a failing test of the story (the build fixes
+  it), a decision for the user (a card).
+- A subagent never writes here; only the orchestrator does.
+
+## Notes

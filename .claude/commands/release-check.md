@@ -1,16 +1,18 @@
 ---
-description: Checks whether a PR of this branch into the release branch, and the release after it, would pass — on the merge, in a throwaway clone, with every blocking CI step under CI conditions. Prints `releasable: yes | NO | UNVERIFIED`. `/sprint` runs it at the start (base) and as its last step (full).
-argument-hint: [base]
+description: Checks whether a PR of this branch into the release branch, and the release after it, would pass — on the merge, in a throwaway clone, with every blocking CI step under CI conditions. Prints `releasable: yes | NO | UNVERIFIED`. `/sprint` runs it at the start (base) and as its last step (sprint — without the full flow suites).
+argument-hint: [base|sprint]
 model: sonnet
 effort: medium
 ---
 
-<!-- ai-scrum:managed 4.13.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.19.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Check whether this branch is releasable. Argument: **$1** — `base` runs only the cheap part
 (seconds: what the release branch has that this branch lacks, a merge conflict, the release
-notes, the planned version); empty runs everything.
+notes, the planned version); `sprint` is what `/sprint` passes at its end: everything except
+the full flow suites; empty runs everything.
+Below, "full mode" means both of the latter; where they differ, the scope is named.
 
 ## What this answers, and what it does not
 
@@ -26,8 +28,27 @@ honestly where it could not.
 
 **What it enforces: nothing.** It runs commands in a throwaway clone outside the repository and
 prints a verdict. It does not merge, commit, tag, push or publish, and it changes no file of the
-repository. A required status check on the release branch is what actually stops a red PR from
-being merged; that is a repository setting, and the user's.
+repository — with one exception, the card that tells the user what a `NO` waits for
+(`## The card`). A required status check on the release branch is what actually stops a red PR
+from being merged; that is a repository setting, and the user's.
+
+## Scope — what a sprint leaves to the release prep
+
+The full flow suites — the profile's `e2e` and `e2e-all` — are the long part of any check, and
+they belong to the release prep, not to the end of every sprint: a sprint has proven each
+story's own flows in its narrow gate and the core journeys in its regression gate.
+
+- **`sprint`** — what `/sprint` passes. A workflow step that runs the full `e2e` or `e2e-all`
+  is listed, not run (class `flows`, F3). That does not lower the verdict: its line names what
+  was left out (`· flows left to the release prep: <n>`), and the record keeps those steps
+  under `not_run`. If the PR then goes red on one of them, B7 reports it as missed, `outside
+  the sprint scope` — that is the measure of what this scope costs, and it is read from the
+  record, not guessed.
+- **Empty argument.** Every step of both lanes runs, a flow suite the pipeline runs included —
+  this is what you start before opening a PR. It rebuilds the pipelines and nothing more: a
+  flow suite no pipeline runs does not run here either. Every lane and every flow of the
+  product, pipeline or not, is the release prep (`/release-prep`, tech-rules).
+- **`base`** is seconds either way; nothing runs.
 
 ## Project profile
 
@@ -52,8 +73,12 @@ fallback named here, and the report says which fallback was used.
   when the file has an `Unreleased` heading, else `version-section`) and `commit-style` (`plain`
   | `conventional`; missing: `plain`).
 - `build`, `test`, `lint`, `typecheck` — the stand-ins when there is no CI configuration at all,
-  and the short suites of `release-verify: none`. `e2e-cleanup` — run before a step that starts
-  the app.
+  and the short suites of `release-verify: none`. `e2e`, `e2e-all` — the full flow suites
+  (`## Scope`). `e2e-cleanup` — run before a step that starts the app.
+- `asks-path` — the cards folder, `<asks>` below. Missing: `docs/asks`.
+- `intake-path` — the folder of the ideas that reach the project. Missing: `docs/intake`. Only
+  the dirty-tree test below looks at it.
+- `friction-path` — the friction notes file, `<friction>` below. Missing: `docs/friction.md`.
 
 A `pwsh` in a profile command or a workflow step runs as `powershell -NoProfile
 -ExecutionPolicy Bypass` where `pwsh` is not installed (a script that targets 5.1 runs the
@@ -77,15 +102,19 @@ appended by the shell with the timestamp it produces (`date '+%Y-%m-%d %H:%M'`),
 The verdict is the first line of the report, in exactly one of three forms:
 
 - `releasable: yes · merge of <sha> into origin/<release-branch>@<sha> · next release <version> (<level>) · <n>/<n> blocking steps green`
+  — in `sprint` scope with `flows` steps left out, followed by `· flows left to the release prep: <n>`
 - `releasable: NO — <step>: <reason> · <what unblocks it>`
 - `releasable: UNVERIFIED — <steps that did not run> · <why>`
 
-**`yes` only when every blocking step ran on the merge and was green, and every check of B and
-F5 passed.** NO beats UNVERIFIED, UNVERIFIED beats yes. Several NO reasons: the first in the
+**`yes` only when every blocking step ran on the merge and was green, and every check of B, F3c
+and F5 passed.** NO beats UNVERIFIED, UNVERIFIED beats yes. Several NO reasons: the first in the
 line, each further one on its own line below it (`also NO — …`), so one run names everything that
 is red. A subset that was green is never `yes` — that is the exact failure this command exists to
 end: build, test and typecheck green on the branch, `releasable: yes`, and the PR red on a step
 nobody had run — and a workflow step the plan does not name (F3b) is a step that did not run.
+The one exception is by design and never silent: the `flows` steps of `sprint` scope
+(`## Scope`) are not run and do not lower the verdict; the line says how many, and a `yes`
+there means mergeable, with every flow still to run in the release prep.
 `next release none` is a valid part of a `yes` (nothing is due); `<version>` is
 `?` when there is no `release-plan`.
 
@@ -148,7 +177,11 @@ that did not run and why. The table is the evidence; a verdict without it is not
    `/build` moves the story there; without a tag, `origin/<release-branch>...HEAD`), each one's `Change type:` line in its `## Done` section
    (`/build` writes it): any `feat` → `minor`, else any `fix` / `perf` → `patch`, else `none`; a
    story whose change type is marked breaking (`feat!`) → `major`. Stories without the line
-   (older ones) are left out and counted in the note. Compare with B5:
+   (older ones) are left out and counted in the note. So is a story finished in that range
+   whose file is gone — a `- NNN` line added to `<requirements>/done/INDEX.md` since the tag
+   with no file beside it: it was cleaned up before the release, and the note names it
+   (`<n> finished stories have no file — cleaned up before the release: <ids>`) instead of
+   guessing its change type. Compare with B5:
    - plan below expected (feature stories, patch planned) or a release planned where nothing
      user-facing changed: with `commit-style: conventional` it is
      `NO — bump: plan says <level> (<version>), the stories say <expected> · <the subjects that are wrong>`
@@ -188,6 +221,9 @@ that did not run and why. The table is the evidence; a verdict without it is not
      - `yes` + red → **missed**, loudly, and the incident row for the problem record of the
        ai-scrum plugin (`docs/problems/release-readiness.md` in its repository), ready to paste:
        `| I? | <date> | <project> <run link> | <step>: <first error line> | releasable: yes · <sha> | ? | — |`.
+       Where the red step is one the record lists under `not_run` with `"scope":"sprint"`, the
+       line says `missed — outside the sprint scope: <step>` and there is no incident row: the
+       sprint left that suite to the release prep, and the PR ran it first.
      - `NO` / `UNVERIFIED` + green → **not confirmed**: GitHub passed what the check refused (a
        flaky test that held, a step that was stricter here). Counted, because a check that cries
        wolf gets ignored.
@@ -216,8 +252,9 @@ B7's record line, and stop.
   Then F5 and F6.
 - `release-verify: <command>` → F2 for the clone, then the command in it as F4 would run one step
   (the condition prefix included); its exit code is the step result, its summary lines the
-  evidence. Then F5 and F6, with `via <command>` in the verdict line.
-- `auto` → F2 to F6 (F3b included).
+  evidence. Then F3c's first part (yourself — it compares files, nothing runs), F5 and F6, with
+  `via <command>` in the verdict line.
+- `auto` → F2 to F6 (F3b and F3c included).
 
 **F2 — The merge, in a throwaway clone.** A work directory outside the repository:
 `<work>` = `<system temp>/ai-scrum-release-check/<repo folder name>` — remove a leftover from an
@@ -249,7 +286,7 @@ not the branch's — are what GitHub runs. Delegate to ONE fresh `Agent` (`model
 `run_in_background: false`) with this section, the profile's `## Release` and `## Verify` keys,
 the paths `<work>` and `<work>/tree`, and the host OS. It reads, writes `<work>/plan.md` and
 `<work>/run.sh`, runs nothing, and returns at most 25 lines: the plan table and the list of steps
-it could not map.
+it could not map — plus F3c's `== static` lines, which it reads in the same pass.
 
 - **The lanes.** GitHub Actions (`.github/workflows/*.yml`): the **PR lane** is every workflow
   with a `pull_request` (or `pull_request_target`) trigger whose `branches` filter is absent or
@@ -258,6 +295,10 @@ it could not map.
   `.circleci/config.yml`) the same way: the jobs a merge request runs, and the jobs a push to the
   release branch runs. No CI configuration at all: the lanes are the profile's `build`, `test`,
   `lint`, `typecheck`, and the verdict says `no CI configuration — profile suites`.
+- **The flows.** The profile's `e2e` and `e2e-all`, each if set and not `none`. A workflow step
+  that runs one of them — the same command, or the script it names — is class `flows` instead
+  of `run`. A flow suite no workflow runs is not part of the plan: this command rebuilds the
+  pipelines, and running everything the project has is the release prep's job.
 - **Per job:** `runs-on` (the OS), `if:` (a job that does not run for this event is not part of
   the lane), `continue-on-error: true` or a job the workflow marks as advisory → its steps are
   **advisory**: they run, and a red one is a warning, never NO. A job that is skipped when nothing
@@ -267,6 +308,9 @@ it could not map.
     step's and job's `env:` minus every `secrets.*` value, and `${{ … }}` expressions resolved as
     the event would (`github.ref_name` → the release branch, empty `inputs.*`). `shell: pwsh` /
     `powershell` / `bash` / `cmd` decides the interpreter. **Blocking** unless advisory.
+  - `flows` — a full flow suite (above). Empty argument: it runs like a `run` step and is
+    **blocking**, with the profile's `e2e-cleanup` before it. `sprint`: `not run — full flows
+    are the release prep's`, counted in the verdict line and not against it.
   - `install` — the dependency install (`npm ci`, `pnpm install --frozen-lockfile`,
     `dotnet restore`, `pip install -r …`, `bundle install`, `cargo fetch`, `go mod download`). It
     runs first, once for all lanes, and it is the **gate**: when it fails, every later step is
@@ -303,7 +347,8 @@ it could not map.
   lanes is one install, lane `pr+release`; `npm test` in both is one step). That is about the
   workflow's own commands: a release script that tests and packages inside its dry run is still
   one step of its own — what it runs internally is the release's, and it has to pass there too. Order: install, then the PR lane in
-  workflow order, then the release lane: plan, dry run. A step whose input another step produces
+  workflow order, then the release lane: plan, dry run; the `flows` steps last, wherever their
+  lane is — they are the long part, and everything cheaper has its result first. A step whose input another step produces
   comes after it (a smoke of the packaged app after the package step).
 - **`run.sh`**, bash (Git Bash on Windows), from this shape — the agent fills in the steps and the
   host-specific lines, nothing else:
@@ -368,6 +413,45 @@ echo "== coverage · checked $(ls .github/workflows/*.y*ml 2>/dev/null | wc -l) 
 - CI that is not GitHub Actions has no mechanical check yet: say so as warning W5
   (`coverage: <ci system> not checked mechanically`).
 
+**F3c — What the run cannot show, read from the workflow files.** The run installs once, first,
+for all lanes; it runs each distinct command once, in its own order; and it removes every token.
+So three things about the release never show in it, however green it is — measured: a check with
+every local step green, then four red release runs in a row, each on one of these. The F3 agent
+reads them from the merged tree in the same pass and returns one `== static · …` line per finding.
+Seconds; nothing runs.
+
+1. **A release job that has never run on a runner.** For every job of the release lane, compare
+   its workflow file with the release branch's copy
+   (`git show origin/<release-branch>:.github/workflows/<file>`), and the same for every local
+   action or reusable workflow it uses (`uses: ./…`):
+   - the file is not on the release branch, or the job is not in it → the job has never run on a
+     runner, and its first run will be the release:
+     `NO — release job <job> (<file>) has never run on a runner · its first run is the release itself: name the release job it was copied from and what differs, and expect to fix it there — or start the workflow's dry run by hand, if it has one`.
+     A NO, not an UNVERIFIED, on purpose: steps that did not run in a job that has released
+     before are a remainder; in a job that has never run they are the whole question. Its cause is
+     not in the code, so `/sprint` reports it and does not try to fix it.
+   - the job is there and its file, or a file it uses, differs → warning W6:
+     `release workflow changed since it last ran on origin/<release-branch>: <file> (<changed steps>) — those steps first run in the release`.
+   - identical → nothing to say: it ran when that commit was pushed, and B7 reports how it went.
+
+   Where B7 can read the runs, a green run of that workflow on `HEAD` for any event — a dry run
+   somebody started by hand — clears the NO; name the run. Where it cannot, such a run is
+   invisible from here, and the line ends with `(a dry run started by hand cannot be seen from
+   here)`. This command starts nothing on the CI system, ever.
+2. **Order inside a job.** Per job of both lanes, in the workflow's own order: a `run` step that
+   executes project code (`node <script>`, `npm run`, `npx`, `dotnet run`, `python <file>`, a
+   script of the repository) above that job's dependency install — or in a job that has none —
+   and that loads something the install provides (read the script's imports; one with only
+   built-in imports gets no line):
+   `NO — <file>:<line>: <command> runs before the job installs its dependencies (<file>:<line>) · move the install above it`.
+   On a clean runner it fails on the first import; here the install has always run already.
+3. **A token on a step that builds.** A step that builds, packages or tests — anything but the
+   publishing itself — with a token in its own or its job's `env` (`GH_TOKEN`, `GITHUB_TOKEN`,
+   `NPM_TOKEN`, any `secrets.*`) runs on the runner with the token and here without it → warning
+   W7: `<file>:<line> <step> builds with <TOKEN> in its environment; here it ran without — a
+   builder that publishes by itself when it sees one (electron-builder without --publish never)
+   will do that in the release · give the token to the publishing step only`.
+
 **F4 — Run it, once, in the background.** It installs dependencies and runs whole pipelines; it is
 long. From the top-level session, never from a subagent (a subagent cannot outlive a ten-minute
 tool call and never hears when a background task ends):
@@ -396,36 +480,93 @@ place.
 - **W — warnings**, one line each: W1 bump (plain subjects), W2 runtime major differs
   (`node 22 here, .node-version says 20`), W3 flaky tests, advisory steps red, conditions that
   could not be emulated (TEMP, an OS), a dirty working tree (`git status --porcelain` not empty:
-  the check ran on `HEAD`; commit exactly that, or the PR runs on a different tree), a `pwsh`
+  the check ran on `HEAD`; commit exactly that, or the PR runs on a different tree — an
+  uncommitted card in `<asks>` or uncommitted file in the intake folder or uncommitted friction file alone is not a dirty
+  tree), a `pwsh`
   substitution, W4 a published section already damaged on the release branch (B4), W5 a CI system F3b cannot
-  check mechanically.
+  check mechanically, W6 a release workflow changed since it last ran on the release branch (F3c),
+  W7 a token on a step that builds (F3c).
 - The step table, in run order, every step of the plan.
 - **Not run**, one line per `publish`-without-dry-run and `not local` step with its reason.
 - B7's record line.
 - **The record.** Append one line to `<records>` (B7; `mkdir -p` its folder) — after F2 only,
   so never for `release-verify: none` or a run that had no merge:
-  `{"at":"<UTC ISO time>","sprint":"<SNN or null>","head":"<sha>","head_tree":"<tree>","base":"<origin/release-branch sha>","merge_tree":"<tree>","release_branch":"<name>","verdict":"yes|NO|UNVERIFIED","version":"<planned or null>","level":"<level or null>","steps":<blocking steps>,"red":["<step>",…],"not_run":["<step>",…]}`
+  `{"at":"<UTC ISO time>","sprint":"<SNN or null>","scope":"full|sprint","head":"<sha>","head_tree":"<tree>","base":"<origin/release-branch sha>","merge_tree":"<tree>","release_branch":"<name>","verdict":"yes|NO|UNVERIFIED","version":"<planned or null>","level":"<level or null>","steps":<blocking steps>,"red":["<step>",…],"not_run":["<step>",…]}`
   — written by the shell (`printf … >> <records>`), the time from `date -u`, never typed. It is
   what the next run's B7 compares with GitHub; it is inside `.git`, not a repository file.
 - **The trail's `done` line** (`## Trail`), with the verdict line exactly as reported — also when
   the verdict is NO or UNVERIFIED, and also for `release-verify: none`, so a watcher never sees a
   check that started and never ended.
+- **The card**, when no sprint runs this command: `## The card` below.
 - Then clean up: `rm -rf "<work>"` — except when the caller still needs the step logs (`/sprint`
   phase 4 fixing a red step); then the caller deletes it once its verdict is final.
 
 The verdict is reported, never committed: writing it into the repository would be a commit after
 the check.
 
+## Friction notes
+
+Last step, before your report. Ask: did anything in the setup cost time, force a guess or a
+workaround, and would the next run hit it too? Write at most 3 notes to `<friction>`, in the
+format and under the rules in its head (the file is created from `templates/friction.md`):
+`- YYYY-MM-DD · /<command> · <story, sprint or -> · <what cost time> → <what would have avoided
+it>[ · cause: project|tech-rules|workflow]`. Nothing to note → write nothing. Append only, never
+change or delete a line. Not for a product bug, a failing test of the story or a decision for the
+user (those are a fix, a story, a card). Started by another command as a subagent → write nothing
+and put the notes under a `Friction:` line in your report; only the orchestrator writes the file.
+
+## The card — a `NO` waits on the user
+
+What needs the user exists only as a **card**: one small file in `<asks>` (`<asks>/README.md`
+shows one). The report states the verdict; the card is where the request to act on it lives.
+
+Only in full mode, and only when no sprint runs this command (`<sprint>` is `-`, `## Trail`):
+`/sprint` writes its own card in its phase 4, and `base` mode writes none. After the report
+(F6):
+
+1. **At most one release card is open** — the open card in `<asks>` whose title starts with
+   `releasable:`. One that an earlier run left is closed now, whatever the new verdict: the new
+   verdict line under its `## Answer`, `status: closed`, and `git mv` to `<asks>/done/` (a card
+   that was never committed: a plain move).
+2. **A verdict `NO` becomes the new one:** `<asks>/<id>-<slug>.md`, the id `A` plus three
+   digits, one above the highest in `<asks>/` and `<asks>/done/` together (`A001` first).
+   Frontmatter: `id`, `kind`, `status: open`, `story: none`, `sprint: none`, `holds: nothing`,
+   `assumed: none`, `created` (the date). Body under fixed English headings, the text in
+   `doc-language`: `# releasable: NO — <step>: <reason>` (the verdict up to its first reason),
+   `## Context` (at most three sentences: the merge that was checked and what went red, with
+   its first error line), `## Task` (`kind: do` when one action unblocks it: the numbered
+   steps, then one line `Expect: <what the user should see when it worked>`, never as a step
+   of its own; `kind: decide` when the user has to choose between ways out: the options as
+   `1. **Label**: explanation`, option 1 the one you recommend), `## Evidence` (`none` — the
+   step logs go with `<work>`) and `## Answer`, left empty: it is the user's. The shape of
+   `## Task` is fixed because tools read the card too, and `Expect:` stays English. `yes` and
+   `UNVERIFIED` write no card.
+3. **Written, never committed** — this command commits nothing. The report's last line names
+   it: `card: A012 · <asks>/A012-<slug>.md (uncommitted)`.
+
 ## Rules
 
 - **Never merge, commit, tag, push or publish, never change a repository file.** Everything this
   command writes is under `<work>`, outside the repository, plus its record line, B7's outcomes
-  and two trail lines in `.git/ai-scrum/` — inside `.git`, never tracked.
+  and two trail lines in `.git/ai-scrum/` — inside `.git`, never tracked. The one exception is
+  the release card in `<asks>` (`## The card`): written, never committed.
+- **What needs the user exists only as a card.** The verdict line keeps its fixed shape,
+  `· <what unblocks it>` included — the scrum cockpit reads it. The steps the user has to take
+  live in the card of a `NO`; the report names that card and does not spell them out a second
+  time.
 - **It checks itself twice:** F3b, before the run, that the plan names every workflow step; B7,
   on the next run, that its earlier verdicts matched what GitHub then did.
 - **Each step once.** The only re-run is the isolated re-run of a failed test that tells red from
   flaky. After a fix, the whole command runs again — on the new `HEAD`, a new merge.
 - **The verdict follows the rules above, not a judgment.** A red blocking step is NO however small
-  it looks; a blocking step that did not run is UNVERIFIED however unlikely it is to fail.
+  it looks; a blocking step that did not run is UNVERIFIED however unlikely it is to fail — the
+  `flows` steps of `sprint` scope excepted, which are left out by design and counted in the
+  verdict line.
+- **With the argument `sprint` the full flow suites are never started**, not even "to make
+  the verdict complete". Without an argument they run where a pipeline runs them.
+- **A green run is not the release.** What the run cannot show by construction — a release job's
+  first run, the order inside a job, a token on a building step — is read from the workflow files
+  (F3c) and reported even when every step was green. Never sum a report up as "nothing in the
+  way" while one of those lines stands.
 - No polling loops, no watchdogs, no second background task: the one background run and its exit
   notification are the whole mechanism.

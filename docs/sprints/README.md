@@ -24,7 +24,6 @@ sprints/
   SNN/                    running sprint
     sprint.md             planning: goal, story list (build order), status, regression gate
     progress.md           live trail: one line per step, deliverable, verify and review, while the sprint runs
-    gate-e2e-all.log      output of the long regression suite while it runs; removed once recorded
     review.md             result: implemented stories, acceptance record, findings, blockers
     testplan.md           optional, and only the manual residue — often absent entirely
   done/SNN/               finished sprints, moved with `git mv`
@@ -48,7 +47,8 @@ sprints/
      next release and the progress file.
    - **Clarification round:** deliberately open decisions (`## Open Questions` of the
      stories) are never decided by an agent — the orchestrator puts them to you bundled via
-     AskUserQuestion and records the answers as binding `(User)` decisions.
+     AskUserQuestion and records the answers as binding `(User)` decisions. Each question is
+     also a card in the cards folder, so it is visible outside the chat while the sprint waits.
    - **Refine:** all stories in parallel through fresh Opus agents, without further questions
      — detail decisions are made by the agents, verified against spec/guardrails and
      documented per story under `## Decisions (Sprint)`. New user questions coming out of
@@ -61,22 +61,26 @@ sprints/
      sprint branch** (or on `branch-base` with `sprint-branch: false`; never push, never on a
      protected branch). Blocked stories do not stop the
      sprint — they are marked and explained in the review doc.
-   - **Regression gate:** after the last story, the full `test`, the full `e2e` and `e2e-all`
-     run once on the finished branch — this is where stories that are each fine break each
-     other. The short suites run in an agent; a long `e2e-all` runs in the background with its
-     output in `SNN/gate-e2e-all.log`. A red result is bisected over the story commits to the
-     story that caused it, fixed there in a new commit on the sprint branch, or reported as a
-     merge blocker. The gate has a launch budget: a flaky suite is reported as flaky, not
-     relaunched until it is green.
+   - **Regression gate:** after the last story, `build`, the full `test` and `e2e-core` — the
+     flows of the core journeys — run once on the finished branch, in the background. Every
+     step is written into `progress.md` with its minutes, and the result is recorded against
+     `gate-budget` (default 10 minutes): `inside budget` or `over budget`. A slow gate still
+     finishes — only a hang is stopped, at twice the budget — and nobody shortens it on the
+     spot: `/roadmap check` turns it into advice, and `/solution-architect` has the test
+     engineer say which tests cost the time. A red result gets one repair with a hard limit of
+     one budget: the failing test files once more (green now means flaky, and quarantined),
+     then a fix from the sprint's diff and one more run. What is still red then is a merge
+     blocker and a story draft for the next sprint, not another attempt. The full flow suites
+     (`e2e`, `e2e-all`) never run in a sprint — they run in the release prep, before a release.
    - **Review:** `review.md` (stories + short description, the acceptance record — which test
      proved which criterion — the regression gate result, findings & decisions, blockers) is written, `testplan.md` only if
      there is manual residue to walk, the roadmap gets its milestone row, its tech-debt lines
      and a fresh "Where we stand" (nothing more), `status: done`, and the sprint folder is moved
      to `done/SNN/` with `git mv` — all in the one review commit.
    - **Releasable:** after the review commit an agent runs `/roadmap check`, then
-     `/release-check` runs once on the merge of the final commit into the release branch: a
+     `/release-check sprint` runs once on the merge of the final commit into the release branch: a
      throwaway clone, a clean install, every blocking step of the PR and the release pipelines
-     (the release as a dry run), under CI conditions. Red is fixed at most twice; nothing is
+     (the release as a dry run), under CI conditions — everything but the full flow suites. Red is fixed at most twice; nothing is
      committed after a green run. The verdict — `releasable: yes` with the next version, `NO`
      and what unblocks it, or `UNVERIFIED` and what did not run — is the first line of the final
      report, with every step under it.
@@ -84,7 +88,9 @@ sprints/
    and decide about the **merge back into `branch-base`** (with `sprint-branch: false` the
    commits are already there; what is left is your push). There is nothing to accept by hand
    first. A protected branch only ever receives a deliberate release merge, never a sprint
-   branch directly.
+   branch directly. What a sprint leaves for you — the merge or the push, a blocked story's
+   decision, a manual check, a release verdict that is not `yes` — is one card each in the
+   cards folder (`asks-path` in `.claude/ai-scrum.md`); the final report lists them.
 
 The sprint is **resumable**: if the session dies, `/sprint SNN` continues at the
 first open spot based on `sprint.md` + story status.
@@ -110,14 +116,20 @@ Ticked `- [x] D…` boxes in the story file are the second signal. Timestamps th
 or lie in the future mean an agent typed them instead of running the command — that is a
 finding, not a clock issue.
 
-**The regression gate is the exception.** A full flow suite is one command, 10–20 minutes long,
-and writes no trail lines. The orchestrator runs it in the background and tells you when it
-started, how long it took last sprint and where its output lands — `SNN/gate-e2e-all.log`. Open
-it or `tail -f` it: it grows while the suite runs; a file still empty after a few minutes means
-the suite never started. Once the result is recorded in `sprint.md`, the log is deleted.
+**The regression gate** writes into the same file: one line when a step starts and one when it
+ends, with its minutes (`· gate · e2e-core · 7 min · done`). That is where you see how long the
+sprint's tests take; `gate-budget` in the profile says how long they should. A gate over its
+budget is recorded in `sprint.md`, not cut short.
 
 **After the final report the sprint is over.** Nothing of the sprint is still running when you
 read it; a late result that arrives anyway gets one line and changes nothing.
+
+## Cleaning up
+
+A finished sprint's `sprint.md` is its record and stays. What lies beside it in `done/SNN/`
+(progress, review, test plan, logs) can be removed once nobody reads it any more — except in
+the newest finished sprint, whose review `/roadmap check` reads. No command removes it for you;
+the rules for every folder are in the requirements folder's `README.md`, under "Cleaning up".
 
 ## Numbering
 
