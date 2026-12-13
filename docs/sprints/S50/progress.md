@@ -137,3 +137,7 @@
 - 2026-12-13 04:14:51 · 376 · D1 review fix · started
 - 2026-12-13 04:16:10 · 376 · D1 review fix · done
 - 2026-12-13 04:16:12 · 376 · story · done
+- 2026-12-13 04:16:21 · 379 · build · started
+- 2026-12-13 04:18:51 · 379 · story · blocked: no Docker (engine:build) and no shareware data for the new MVD2 fixture
+- 2026-12-13 04:19:12 · 380 · story · blocked
+- 2026-12-13 04:19:12 · 378 · story · skipped

@@ -1,7 +1,7 @@
 ---
 id: 379
 title: The watch-player picker lists only active players
-status: ready # draft -> ready -> in-progress -> done
+status: in-progress # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -187,3 +187,15 @@ Review: → default
   only the players the engine reports, as they join and leave".
 
 ## Done
+
+**BLOCKED (sprint S50, 2026-12-13): the story's core cannot be proven on this machine; nothing was built.**
+
+- D2 (engine patch 0019, `MVD_IsActivePlayer`) needs `npm run engine:build`, which needs Docker — not installed.
+  The prebuilt `resources/engine/` cannot carry a new patch, so the roster fix and the engine-lane checks
+  (AC1–AC3 at the engine) are unverifiable; the plan names the real-demo lane as the only thing that catches a wrong source.
+- D1 (new MVD2 `players-and-spectators.mvd2`) needs a native Q2PRO (found: `D:/q2chrix/q2pro.exe`) plus shareware `demo1`
+  data from `npm run engine:data` (not cached; it downloads and needs the user's approval). Recording on retail maps would
+  contradict the plan (shareware-only engine lane) and the demos README.
+- D3/D4 alone (nullable `pov` event, fake-engine flow) would ship renderer code whose real-engine counterpart is missing,
+  so the user-visible bug (spectators in the picker) stays unfixed — not built, per "no unverifiable code".
+- Resume once Docker and the shareware data cache are available; the plan itself has no gap.
