@@ -1,7 +1,7 @@
 ---
 id: 373
 title: The crosshair shows in the integrated player
-status: ready # draft -> ready -> in-progress -> done
+status: in-progress # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -76,7 +76,7 @@ is loaded, so the host's `crosshair 1` arrives after the configured style.
 
 ## Deliverables
 
-- [ ] **D1 — The engine bridge keeps the configured crosshair style.** Files: new
+- [x] **D1 — The engine bridge keeps the configured crosshair style.** Files: new
       `engine/patches/0018-web-q2l-host-crosshair-keeps-the-configured-style.patch` (made with
       `git format-patch` on the upstream checkout at `engine/UPSTREAM` with every existing patch
       applied; renumber if [[372]] already took `0018`), `scripts/engine/bridge-patch.test.mjs`,
@@ -189,3 +189,7 @@ Coverage: AC1 → D1, D2, D3; AC2 → D2, D3; AC3 → D3. The engine lane is the
 engine draws; the flow proves the user's toggle reaches the engine and is remembered.
 
 ## Done
+
+### Blocker (build, 2026-12-13)
+
+D1 is written (patch `0018`, bridge test, doc sentence; vitest green, `git apply --check` green on the pinned upstream with 0001..0017). The engine lane cannot run on this machine: `docker` is not installed or not on PATH, so `npm run engine:build` and `npm run test:engine -- --only crosshair` (the only proof of AC1/AC2, and D2's whole acceptance) are INCONCLUSIVE. D2 and D3 are not started. Needs a machine with Docker; then run D1's engine build, D2, D3.

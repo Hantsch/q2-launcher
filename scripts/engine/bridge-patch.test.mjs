@@ -66,6 +66,9 @@ const between = read('../../engine/patches/0012-web-capture-step-mode.patch')
 const between2 = read('../../engine/patches/0013-web-capture-takes-the-sound-per-step.patch')
 const mvdState = read('../../engine/patches/0014-web-q2l-state-reports-mvd-demo-playback.patch')
 const bridge = bridgeAfter(between, between2, mvdState, mvdPatch)
+const crosshairPatch = read(
+  '../../engine/patches/0018-web-q2l-host-crosshair-keeps-the-configured-style.patch',
+)
 
 const bodyOf = (source, signature) => {
   const start = source.indexOf(`${signature}\n{\n`)
@@ -241,6 +244,35 @@ describe('engine bridge patch', () => {
 
     const exported = exportsOf(addedOf(mvdPatch).find((l) => l.includes('-sEXPORTED_FUNCTIONS=')))
     expect(exported).toContain('_q2l_set_pov')
+  })
+
+  it('host crosshair on keeps a configured style and restores the last style after off', () => {
+    const added = addedOf(crosshairPatch).map((l) => l.slice(1))
+    const addedText = added.join('\n')
+    expect(crosshairPatch.match(/^diff --git /gm)).toEqual([`diff --git `])
+    expect(fileDiffOf(crosshairPatch, BRIDGE).length).toBeGreaterThan(0)
+
+    expect(added).toContain('static int q2l_crosshair_style;')
+    // Both branches start from the current value, so a style the config set is seen.
+    expect(addedText).toContain('    int current = Cvar_VariableInteger("crosshair");')
+    // Off remembers a style above 0 before clearing it.
+    expect(addedText).toMatch(
+      /if \(!atoi\(value\)\) \{\n\s+if \(current > 0\)\n\s+q2l_crosshair_style = current;\n\s+Cvar_Set\("crosshair", "0"\);\n\s+return;\n\s+\}/,
+    )
+    // On: a configured style wins, then the remembered style, then the host's value.
+    expect(addedText).toMatch(
+      /\}\n\n\s+if \(current > 0\)\n\s+return;\n\n\s+if \(q2l_crosshair_style > 0\)\n\s+Cvar_Set\("crosshair", va\("%d", q2l_crosshair_style\)\);\n\s+else\n\s+Cvar_Set\("crosshair", value\);/,
+    )
+
+    // The patch applies on the series before it; only `crosshair` takes the new branch.
+    const after = bridgeAfter(between, between2, mvdState, mvdPatch, crosshairPatch)
+    const signature = 'EMSCRIPTEN_KEEPALIVE void q2l_set_cvar(const char *name, const char *value)'
+    expect(bodyOf(after, signature)).toMatch(
+      /if \(!strcmp\(name, "crosshair"\)\)\n\s+q2l_set_crosshair\(value\);\n\s+else\n\s+Cvar_Set\(name, value\);/,
+    )
+    const allowlist = (source) => bodyOf(source, signature).match(/allowed\[\] = \{([^}]*)\}/)[1]
+    expect(allowlist(after)).toBe(allowlist(bridge))
+    expect(added.some((l) => /allowed\[\]|"scr_draw2d"|"timescale"/.test(l))).toBe(false)
   })
 
   it('the web build never opens a server socket', () => {

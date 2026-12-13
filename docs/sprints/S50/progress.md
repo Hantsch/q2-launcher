@@ -107,3 +107,7 @@
 - 2026-12-13 03:37:23 · 372 · verify (after review fix) · started
 - 2026-12-13 03:42:19 · 372 · verify (after review fix) · done
 - 2026-12-13 03:42:19 · 372 · story · done
+- 2026-12-13 03:42:35 · 373 · build · started
+- 2026-12-13 03:42:55 · 373 · D1 engine bridge crosshair patch · started
+- 2026-12-13 03:45:32 · 373 · D1 engine bridge crosshair patch · done (docker acceptance pending)
+- 2026-12-13 03:45:41 · 373 · story · blocked: docker unavailable, engine lane cannot run

@@ -19,7 +19,7 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 - [x] 374 — The integrated player frees the engine when I stop or leave
 - [x] 375 — My last demo and its position come back
 - [x] 372 — The integrated player uses my installation's packs and config
-- [ ] 373 — The crosshair shows in the integrated player
+- [ ] 373 — The crosshair shows in the integrated player (blocked: Docker missing, engine lane cannot run → A010)
 - [ ] 382 — The recorded weapons list shows in the integrated player
 - [ ] 377 — Integrated sound is clean and in time
 - [ ] 376 — Cinema and fullscreen show only the buttons that apply

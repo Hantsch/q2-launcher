@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 18/18] web: q2l host crosshair keeps the configured style
+
+The host's HUD toggle sent crosshair 1 for on, which replaced a style the installation's config had chosen (crosshair 2, 3). The crosshair branch of q2l_set_cvar now only switches it on and off: an on request leaves a style above 0 alone and otherwise restores the style the last off request replaced. Console and config sets do not go through the bridge and are unchanged.
+---
+ src/unix/q2l_bridge.c | 31 ++++++++++++++++++++++++++++++-
+ 1 file changed, 30 insertions(+), 1 deletion(-)
+
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+index 7acce077..9ef5938c 100644
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -489,6 +489,32 @@ EMSCRIPTEN_KEEPALIVE void q2l_set_volume(float volume)
+     Cvar_Set("s_volume", va("%g", Q_clipf(volume, 0, 1)));
+ }
+ 
++// The style the crosshair had when the host last turned it off; 0 until then.
++static int q2l_crosshair_style;
++
++// The host turns the crosshair on and off, the config chooses its style: an
++// on request keeps a style already set and otherwise restores the one the
++// last off request replaced. Console and config sets never pass through here.
++static void q2l_set_crosshair(const char *value)
++{
++    int current = Cvar_VariableInteger("crosshair");
++
++    if (!atoi(value)) {
++        if (current > 0)
++            q2l_crosshair_style = current;
++        Cvar_Set("crosshair", "0");
++        return;
++    }
++
++    if (current > 0)
++        return;
++
++    if (q2l_crosshair_style > 0)
++        Cvar_Set("crosshair", va("%d", q2l_crosshair_style));
++    else
++        Cvar_Set("crosshair", value);
++}
++
+ // An allowlist, and Cvar_Set never parses the value as console text.
+ EMSCRIPTEN_KEEPALIVE void q2l_set_cvar(const char *name, const char *value)
+ {
+@@ -499,7 +525,10 @@ EMSCRIPTEN_KEEPALIVE void q2l_set_cvar(const char *name, const char *value)
+ 
+     for (size_t i = 0; i < q_countof(allowed); i++) {
+         if (!strcmp(name, allowed[i])) {
+-            Cvar_Set(name, value);
++            if (!strcmp(name, "crosshair"))
++                q2l_set_crosshair(value);
++            else
++                Cvar_Set(name, value);
+             return;
+         }
+     }
