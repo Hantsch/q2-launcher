@@ -1,7 +1,7 @@
 ---
 id: A013
 kind: decide
-status: open
+status: answered
 story: 379
 sprint: S50
 holds: story 379 is blocked
@@ -25,3 +25,5 @@ The roster fix is a new engine patch (0019, `MVD_IsActivePlayer`) that only `npm
 docs/requirements/379-the-watch-player-picker-lists-only-active-players.md
 
 ## Answer
+1. Install Docker and allow the data download, resume
+Carries into S51.

@@ -1,7 +1,7 @@
 ---
 id: A011
 kind: decide
-status: open
+status: answered
 story: 382
 sprint: S50
 holds: story 382 is blocked
@@ -26,3 +26,5 @@ The new engine-lane case `weapons-list` (`Q2L_SPIKE_Q2DIR=D:/q2chrix npm run tes
 docs/requirements/382-i-can-show-the-weapon-in-the-integrated-player.md
 
 ## Answer
+1. Install Docker, resume
+Carries into S51.

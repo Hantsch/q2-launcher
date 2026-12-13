@@ -1,7 +1,7 @@
 ---
 id: A010
 kind: decide
-status: open
+status: answered
 story: 373
 sprint: S50
 holds: story 373 is blocked
@@ -26,3 +26,5 @@ The crosshair fix is an engine patch (0018), written and checked with `git apply
 docs/requirements/373-the-crosshair-shows-in-the-integrated-player.md
 
 ## Answer
+1. Install Docker, resume
+User installs Docker Desktop and Node 24.22.1 (2026-12-13); 373 carries into S51.
