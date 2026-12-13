@@ -1,7 +1,7 @@
 ---
 sprint: S51
-status: planned # planned | in-progress | done
-branch: # set by /sprint
+status: in-progress # planned | in-progress | done
+branch: sprint/S51 # worktree run (maintainer, 2026-12-13): dev is checked out in the main folder; merged into dev at the end
 milestone: FB2
 ---
 
