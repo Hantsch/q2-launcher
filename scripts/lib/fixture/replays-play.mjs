@@ -319,11 +319,17 @@ export function writeReplaysTimelineFixture() {
   rmDirBestEffort(files.dir)
   mkdirSync(files.dir, { recursive: true })
   writeFileSync(files.commandLog, '')
+  // Demos play only in the integrated player (story 371): the fake engine stands in for the real build.
+  const engineDir = replaysIntegratedEngineDir()
+  rmDirBestEffort(engineDir)
+  writeFakeEngine(engineDir)
   return {
     ...writeReplaysPlayFixture(REPLAYS_TIMELINE_VARIANT, {
       engineLifetimeMs: REPLAYS_TIMELINE_ENGINE_LIFETIME_MS,
     }),
     ...files,
+    engineDir,
+    env: { Q2L_UI_ENGINE_DIR: engineDir },
   }
 }
 

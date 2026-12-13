@@ -134,6 +134,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { variantUserDataDir } from './harness.mjs'
+import { setFakeDemoLength } from './fake-engine.mjs'
 import { openLibraryAddEntry } from './flow-common.mjs'
 import { showAllInstallations, waitForDemosScanToFinish } from './replays-copy-in.mjs'
 import {
@@ -1484,10 +1485,10 @@ export const SCREENS = [
     id: 'replays-timeline',
     variant: 'replays-timeline',
     viewports: BOTH_VIEWPORTS,
-    // Story 165 D4: the timeline strip (`DemoTimeline.tsx`) while the fixture's stub engine
-    // (`scripts/lib/stub-engine.cjs`, kept alive by `writeReplaysTimelineFixture()`) plays the ctf
-    // demo - Play is clicked for real and the strip waits for its first position. The second
-    // viewport shares the launch, so the demo is still playing there (Play is disabled meanwhile).
+    // Story 165 D4: the timeline strip (`DemoTimeline.tsx`) while the fixture's fake engine
+    // (`writeReplaysTimelineFixture()`) plays the ctf demo - Play is clicked for real and the strip
+    // waits for its first position. The fake demo is set to outlast both viewports, so the second
+    // viewport, which shares the launch, still finds it playing.
     navigate: async (page) => {
       await click(page, 'nav-replays')
       // Story 170: while a demo plays the Demos view is in stage mode - the list/detail are hidden
@@ -1501,6 +1502,7 @@ export const SCREENS = [
         .first()
         .waitFor({ state: 'visible', timeout: CLICK_TIMEOUT_MS })
       if (!(await page.getByTestId('replays-timeline').isVisible())) {
+        await setFakeDemoLength(page, 10 * 60_000)
         await openFirstReplaysRoot(page, 'ctf')
         await page
           .getByTestId('replays-demo-row')

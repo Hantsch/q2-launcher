@@ -395,7 +395,9 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     set({
       // An integrated session has no armStage call of its own: the canvas needs the stage.
       ...(integrated ? { stageArmed: true } : {}),
-      integratedPhase: null,
+      // Loading from the click on: the canvas mounts before the engine reports 'loading', and the
+      // stage must never show a bare canvas first.
+      integratedPhase: integrated ? 'loading' : null,
       session: {
         demoName,
         demoId: demo?.id ?? null,

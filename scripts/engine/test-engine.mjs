@@ -158,7 +158,8 @@ const demos =
         : [picked]
 const demoFile = (demo) => join(DEMOS_DIR, demo === MVD2_DEMO ? `${demo}.mvd2` : `${demo}.dm2`)
 // A golden recording or a single demo leaves the sound out.
-const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args.update)
+// audio-capture is opt-in (--only audio-capture) until story 377's peak rule is decided (A025).
+const runAudio = picked === AUDIO_CAPTURE_CASE
 const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 // A golden recording leaves the controls out, like it leaves the sound out.
