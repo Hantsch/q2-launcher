@@ -11,7 +11,7 @@ created: 2026-12-13
 
 The maintainer needs the local gate to answer like CI: a red test there is a defect, never "environmental". Today a runtime that only looks like the pin is accepted, so reds get waved through.
 
-Today ([solution review 2026-12-13](../architecture/2026-12-13-solution-review.md)): `scripts/lib/node-parity.mjs:8-16` compares only the major of `process.versions.node`; Electron run as Node reports 24.22.1 and passes `refuseOnNodeMismatch` (`check-runner.mjs:25`) and `warnOnNodeMismatch` (`vitest.config.ts:12`). S50 ran `check:runner` that way and accepted four reds as environmental (`docs/sprints/done/S50/sprint.md`); S48 and S49 each fixed a test or release step after the gate.
+Today ([solution review 2026-12-13](../../architecture/2026-12-13-solution-review.md)): `scripts/lib/node-parity.mjs:8-16` compares only the major of `process.versions.node`; Electron run as Node reports 24.22.1 and passes `refuseOnNodeMismatch` (`check-runner.mjs:25`) and `warnOnNodeMismatch` (`vitest.config.ts:12`). S50 ran `check:runner` that way and accepted four reds as environmental (`docs/sprints/done/S50/sprint.md`); S48 and S49 each fixed a test or release step after the gate.
 
 ## Acceptance Criteria
 

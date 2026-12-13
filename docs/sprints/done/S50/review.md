@@ -4,22 +4,22 @@
 
 Goal: turn the 2026-12-12 user feedback into shipped fixes: integrated-only demos, player polish, update prompt, server filter.
 
-| Story                                            | Status                                                            | Commit                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------- |
-| 384 The server list has no gamemode filter       | done                                                              | 301280f9 remove the gamemode filter, legacy quick filters ignore it   |
-| 370 Update check on every start, asks me         | done                                                              | 449c7357 update check on every start, ask before updating             |
-| 371 Demos play only in the integrated player     | done                                                              | 96f0a958 engine switch and playbackMode removed                       |
-| 374 The integrated player frees the engine       | done                                                              | 238e7b5c frees engine on Stop and leaving Demos (+ gate fix 70611f45) |
-| 375 My last demo and position come back          | done                                                              | 47222d27 reopens the last demo paused, also after restart             |
-| 372 Installation packs and config in the player  | done                                                              | 7b6cf8bc packs and filtered .cfg cvars applied                        |
-| 373 The crosshair shows in the integrated player | blocked → [A010](../../../asks/A010-373-needs-docker.md)          | e2e43faa WIP (engine patch 0018)                                      |
-| 382 The recorded weapons list shows              | blocked → [A011](../../../asks/A011-382-weapons-list-red.md)      | 1c9b02f0 WIP (engine-lane case, red)                                  |
-| 377 Integrated sound is clean and in time        | blocked → [A012](../../../asks/A012-377-shareware-data.md)        | 65d76a35 WIP (D1–D4 built)                                            |
-| 376 Cinema and fullscreen buttons                | done                                                              | c4fcb04a no fullscreen button in cinema, fullscreen exits to Demos    |
-| 379 Watch-player picker lists active players     | blocked → [A013](../../../asks/A013-379-engine-and-recording.md)  | 45abc755 (nothing built)                                              |
-| 380 Next/previous player visit every player      | blocked → [A014](../../../asks/A014-380-four-player-recording.md) | — (not started)                                                       |
-| 378 Switch the MVD2 player in cinema/fullscreen  | skipped (depends on 379, 380)                                     | —                                                                     |
-| 381 Demo player shortcuts                        | done                                                              | 3c66f405 configurable keys, tooltips, Settings list                   |
+| Story                                            | Status                                                                 | Commit                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 384 The server list has no gamemode filter       | done                                                                   | 301280f9 remove the gamemode filter, legacy quick filters ignore it   |
+| 370 Update check on every start, asks me         | done                                                                   | 449c7357 update check on every start, ask before updating             |
+| 371 Demos play only in the integrated player     | done                                                                   | 96f0a958 engine switch and playbackMode removed                       |
+| 374 The integrated player frees the engine       | done                                                                   | 238e7b5c frees engine on Stop and leaving Demos (+ gate fix 70611f45) |
+| 375 My last demo and position come back          | done                                                                   | 47222d27 reopens the last demo paused, also after restart             |
+| 372 Installation packs and config in the player  | done                                                                   | 7b6cf8bc packs and filtered .cfg cvars applied                        |
+| 373 The crosshair shows in the integrated player | blocked → [A010](../../../asks/done/A010-373-needs-docker.md)          | e2e43faa WIP (engine patch 0018)                                      |
+| 382 The recorded weapons list shows              | blocked → [A011](../../../asks/done/A011-382-weapons-list-red.md)      | 1c9b02f0 WIP (engine-lane case, red)                                  |
+| 377 Integrated sound is clean and in time        | blocked → [A012](../../../asks/done/A012-377-shareware-data.md)        | 65d76a35 WIP (D1–D4 built)                                            |
+| 376 Cinema and fullscreen buttons                | done                                                                   | c4fcb04a no fullscreen button in cinema, fullscreen exits to Demos    |
+| 379 Watch-player picker lists active players     | blocked → [A013](../../../asks/done/A013-379-engine-and-recording.md)  | 45abc755 (nothing built)                                              |
+| 380 Next/previous player visit every player      | blocked → [A014](../../../asks/done/A014-380-four-player-recording.md) | — (not started)                                                       |
+| 378 Switch the MVD2 player in cinema/fullscreen  | skipped (depends on 379, 380)                                          | —                                                                     |
+| 381 Demo player shortcuts                        | done                                                                   | 3c66f405 configurable keys, tooltips, Settings list                   |
 
 ## Implemented stories
 
@@ -43,7 +43,7 @@ Goal: turn the 2026-12-12 user feedback into shipped fixes: integrated-only demo
 - **Profile**: `e2e-story`'s `--affected {files}` takes flow names, not file paths; every build ran flows by name. Story plans written before 371 named files 371 removed (`playback-mode-store.ts`).
 - **Docs lane** was red from sprint changes and is repaired in the review commit: replays systems doc (shortcuts section folded into Map, handler names), spike result patch count (patch 0018), TD-128 source link, prettier on done stories.
 - Design-scan hits on untouched lines (`ReplaysView.tsx` `w-[32rem]`, `CinemaOverlay.tsx`, `VolumeControl.tsx`) → roadmap tech-debt line.
-- Gate environment failures → story draft [385](../../../requirements/385-the-unit-suite-runs-green-on-this-machine.md).
+- Gate environment failures → story draft [385](../../../requirements/done/385-the-unit-suite-runs-green-on-this-machine.md).
 
 ## Blocked / open
 

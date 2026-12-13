@@ -126,3 +126,17 @@
 - 2026-12-13 16:49:43 · 378 · review 1 · started
 - 2026-12-13 16:50:19 · 378 · review 1 · done
 - 2026-12-13 16:50:21 · 378 · story · done
+- 2026-12-13 16:52:00 · gate · build · started
+- 2026-12-13 16:52:12 · gate · build · 0 min · done
+- 2026-12-13 16:52:12 · gate · test · started
+- 2026-12-13 16:57:10 · gate · test · 5 min · red
+- 2026-12-13 16:57:10 · gate · e2e-core · started
+- 2026-12-13 16:59:51 · gate · e2e-core · 3 min · done
+- 2026-12-13 16:59:56 · gate · repair · started
+- 2026-12-13 17:00:11 · gate · rerun-1 · started
+- 2026-12-13 17:01:03 · gate · rerun-1 · 1 min · red
+- 2026-12-13 17:01:09 · gate · rerun-2 · started
+- 2026-12-13 17:01:15 · gate · rerun-2 · 0 min · red
+- 2026-12-13 17:02:13 · gate · rerun-3 · started
+- 2026-12-13 17:03:11 · gate · rerun-3 · 1 min · done
+- 2026-12-13 17:03:25 · gate · repair · 3 min · done

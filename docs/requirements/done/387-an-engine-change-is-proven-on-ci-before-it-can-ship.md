@@ -11,7 +11,7 @@ created: 2026-12-13
 
 Players get the engine that `release.yml` builds; a change to the engine inputs must be proven by the engine lane before a release can publish it, whatever machine the maintainer has.
 
-Today ([solution review 2026-12-13](../architecture/2026-12-13-solution-review.md)): no workflow runs `test:engine` (only `verify-release-plan.mjs:77`, local, behind the Docker-gated `engine:build` at `:34`); `release.yml:146-200` builds the engine on push to `main` and proves only that it starts (`release.yml:377`). WIP patch `engine/patches/0018-*.patch` (`e2e43faa`) is on `dev` unproven.
+Today ([solution review 2026-12-13](../../architecture/2026-12-13-solution-review.md)): no workflow runs `test:engine` (only `verify-release-plan.mjs:77`, local, behind the Docker-gated `engine:build` at `:34`); `release.yml:146-200` builds the engine on push to `main` and proves only that it starts (`release.yml:377`). WIP patch `engine/patches/0018-*.patch` (`e2e43faa`) is on `dev` unproven.
 
 ## Acceptance Criteria
 
@@ -178,3 +178,5 @@ Verification: narrow gate (story touches no UI, so no e2e flows). `npm run build
 - Unfixed review notes: the rollup test only proves `always()` and the needs list, not the env wiring; the lane-ci CLI paths have no test.
 
 tiers: D 4 / hard 0 · review default · cycles 1 · agents 6
+
+- Sprint gate regression fixed in 0654179d (see the S51 regression gate record).

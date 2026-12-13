@@ -202,3 +202,5 @@ Decisions:
   `transition-opacity` is an untouched pre-existing line.
 
 tiers: D 3 / hard 0 · review default · cycles 1 · agents 8
+
+- Sprint gate regression fixed in c2da3f6c (see the S51 regression gate record).

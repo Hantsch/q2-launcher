@@ -1,6 +1,6 @@
 ---
 sprint: S51
-status: in-progress # planned | in-progress | done
+status: done # planned | in-progress | done
 branch: sprint/S51 # worktree run (maintainer, 2026-12-13): dev is checked out in the main folder; merged into dev at the end
 milestone: FB2
 ---
@@ -43,4 +43,16 @@ a defect again. At the end, `npm run verify:release` is green on the sprint's fi
 
 ## Regression gate
 
-<!-- Filled by `/sprint` phase 2b: the commands run, minutes taken, result, commit, and a verdict per failure. -->
+Gate: 8 of 10 min · inside budget · repair 3 min
+
+- Ran on b4afe6c4 (after story 378).
+- build: green · 0 min
+- test (`npm run check:runner`): red · 5 min — format:check plus 5 test files
+- e2e-core (`npm run ui:flows -- --tier=smoke --parallel=4`): green · 3 min
+- Repair (one agent, 3 min, runner reruns 1–3):
+  - format:check + repo-hygiene LF: fixed · story 382 · `replays-play-mvd2-integrated.mjs` had CRLF in the worktree (git normalises it, no commit)
+  - flow-select: fixed in c2da3f6c · story 378 · new `PovControls.tsx` had no `areas.json` row
+  - flow-wait-scan: fixed in b5daf1f3 · story 373 · `replays-hud-options.mjs` used literal 10 s waits instead of the flow wait budget constant
+  - node-parity: fixed in db7c9724 · story 388 · the doctor preflight had replaced `refuseOnNodeMismatch` in `verify-release.mjs`
+  - release wiring: fixed in 0654179d · story 387 · the job-list expectation updated to the new `test-engine` job (387 AC2/D3)
+- No quarantine entries, no unexpected pass.

@@ -34,3 +34,5 @@ Rules:
 - 2026-12-13 · /build · S50 · `e2e-story`'s `--affected {files}` reads flow names, not file paths → name the flows (`{test}`) in the profile's `e2e-story` · cause: project
 - 2026-12-13 · /build · S50 · plans refined before 371 named files 371 removed (`playback-mode-store.ts`) → pass the earlier stories' removals to later build prompts · cause: workflow
 - 2026-12-13 · /build · S50 · build agents wrote CRLF files twice in an LF repo → state LF in the build prompt · cause: workflow
+- 2026-12-13 · /sprint · S51 · `verify:release` now exits 3 for UNVERIFIED (story 388), but `/release-check` treats any non-zero `release-verify` exit as a failed step → let the release check map a documented UNVERIFIED exit code to its UNVERIFIED verdict · cause: workflow
+- 2026-12-13 · /sprint · S51 · parallel build agents each took "the next free card id" and both wrote A023 → have the orchestrator hand each build agent its card id range up front · cause: workflow

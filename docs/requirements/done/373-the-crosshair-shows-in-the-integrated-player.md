@@ -206,3 +206,5 @@ Decisions:
 Verification (narrow gate): typecheck, lint, `npx vitest run --changed HEAD` (591 tests), `npm run ui:flow -- replays-hud-options`, design scan: green. `npm run engine:build` green; full `npm run test:engine` green; `npm run test:engine -- --only crosshair` green. AC1 -> engine case `crosshair` dm2+mvd2, playback-store "turns the crosshair on", flow step 1, bridge-patch + fake-engine tests: passed. AC2 -> engine case (reference run), flow step 1: passed. AC3 -> flow "the next integrated play keeps Crosshair off", persisted.test "the HUD options round-trip through state.json": passed. No manual residue. Review: stage 1 UNCLEAR on AC2 proof, fixed in one cycle (reference run).
 
 tiers: D 3 / hard 0 · review default · cycles 1 · agents 6 (D2, D3, verify, review, fix; D1 build run by orchestrator; D1 was hard-marked but already written in the earlier WIP commit)
+
+- Sprint gate regression fixed in b5daf1f3 (see the S51 regression gate record).

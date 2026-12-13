@@ -11,7 +11,7 @@ created: 2026-12-13
 
 The maintainer needs to know before a sprint or a release check starts which lanes this machine can run, so stories are not blocked halfway and a release check does not fail on its tenth minute for a reason outside the code.
 
-Today ([solution review 2026-12-13](../architecture/2026-12-13-solution-review.md)): S50 found missing Docker and shareware data while building and blocked five stories (A010–A014); S45–S47 release checks ended NO on Docker. `build.mjs:79` checks `docker info` only after a cache miss; `engine:data` needs a download nobody approved in advance.
+Today ([solution review 2026-12-13](../../architecture/2026-12-13-solution-review.md)): S50 found missing Docker and shareware data while building and blocked five stories (A010–A014); S45–S47 release checks ended NO on Docker. `build.mjs:79` checks `docker info` only after a cache miss; `engine:data` needs a download nobody approved in advance.
 
 ## Acceptance Criteria
 
@@ -92,3 +92,5 @@ Verification (narrow gate: `npx vitest run --changed HEAD` plus the four touched
 Unfixed review findings, deliberately: `probeEngine` has no try/catch (unreadable engine inputs would crash instead of a MISSING line; inputs are checked-in repo files); `ensureEngineData` keeps its own marker+hash check rather than reusing `engineDataCached` (it throws on a bad pak, the probe returns false); lock-path resolution mirrors `fetch-data.mjs`; the call order inside `main()` is not unit-tested, only the plan.
 
 tiers: D 3 / hard 0 · review default · cycles 0 · agents 5
+
+- Sprint gate regression fixed in db7c9724 (see the S51 regression gate record).

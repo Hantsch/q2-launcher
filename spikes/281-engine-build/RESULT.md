@@ -27,7 +27,7 @@ Time includes the docker image check and clone.
 
 ## Base: MashedD fork vs upstream mirror
 
-**MashedD patch series:** 2507 lines (`cat engine/patches/*.patch | wc -l`, 18 patches). This spike measured 291 lines in patches 0001..0006; 0007..0016 were added by later stories (285, 286, 290, 291, 294, 300, 301, 305, 319), 0017 stops a pak's `vid_fullscreen` from resizing the canvas, and 0018 keeps a configured crosshair style when the host turns the crosshair on (story 373).
+**MashedD patch series:** 2726 lines (`cat engine/patches/*.patch | wc -l`, 20 patches). This spike measured 291 lines in patches 0001..0006; 0007..0016 were added by later stories (285, 286, 290, 291, 294, 300, 301, 305, 319), 0017 stops a pak's `vid_fullscreen` from resizing the canvas, and 0018 keeps a configured crosshair style when the host turns the crosshair on (story 373), 0019 keeps a player's own status bar for its MVD follower (story 382), and 0020 limits the MVD roster to active players (story 379).
 
 **Upstream mirror patch series:** about 1322 lines = 291 (our series) + 1031 (mashed's web-target diff against `vendor/q2pro`).
 Method: files in mashed that mention emscripten, webgl or wasm, `git diff --no-index --numstat` against `vendor/q2pro`, added + removed lines.
