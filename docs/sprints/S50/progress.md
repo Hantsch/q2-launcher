@@ -165,3 +165,15 @@
 - 2026-12-13 05:02:56 · 381 · D9 Review fixes · started
 - 2026-12-13 05:09:37 · 381 · D9 Review fixes · done
 - 2026-12-13 05:09:56 · 381 · story · done
+- 2026-12-13 05:10:56 · gate · build · started
+- 2026-12-13 05:11:08 · gate · build · 0 min · done
+- 2026-12-13 05:11:08 · gate · test · started
+- 2026-12-13 05:14:27 · gate · test · 3 min · red
+- 2026-12-13 05:14:27 · gate · e2e-core · started
+- 2026-12-13 05:17:14 · gate · e2e-core · 3 min · done
+- 2026-12-13 05:17:24 · gate · repair · started
+- 2026-12-13 05:17:41 · gate · rerun-1 · started
+- 2026-12-13 05:17:51 · gate · rerun-1 · 0 min · red
+- 2026-12-13 05:18:08 · gate · rerun-2 · started
+- 2026-12-13 05:18:10 · gate · rerun-2 · 0 min · done
+- 2026-12-13 05:18:21 · gate · repair · 1 min · done

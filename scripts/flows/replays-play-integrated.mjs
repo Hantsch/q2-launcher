@@ -244,12 +244,18 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   })
   await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached' })
+  let lastFrames = -1
+  let stableSince = 0
   await poll(
     'the engine loop to stop',
     async () => {
-      const first = (await fakeEngineCounters(page)).frames
-      await page.waitForTimeout(300)
-      return (await fakeEngineCounters(page)).frames === first
+      const { frames } = await fakeEngineCounters(page)
+      if (frames !== lastFrames) {
+        lastFrames = frames
+        stableSince = Date.now()
+        return false
+      }
+      return Date.now() - stableSince >= 300
     },
     TIMEOUT_MS,
   )
