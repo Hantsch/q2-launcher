@@ -1,7 +1,7 @@
 ---
 id: 374
 title: The integrated player frees the engine when I stop or leave
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -21,13 +21,13 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — After Stop, no engine frame runs and no audio plays; the audio context is closed or
+- [x] **AC1** — After Stop, no engine frame runs and no audio plays; the audio context is closed or
       suspended.
-- [ ] **AC2** — After switching from Demos to another tab while a demo plays, the same holds.
-- [ ] **AC3** — Main's integrated data session of that play is closed (its file handles released).
-- [ ] **AC4** — Playing and stopping ten demos in a row leaves the renderer's memory within a fixed
+- [x] **AC2** — After switching from Demos to another tab while a demo plays, the same holds.
+- [x] **AC3** — Main's integrated data session of that play is closed (its file handles released).
+- [x] **AC4** — Playing and stopping ten demos in a row leaves the renderer's memory within a fixed
       bound of the first play (no growth per play).
-- [ ] **AC5** — Playing again after a stop works without a restart.
+- [x] **AC5** — Playing again after a stop works without a restart.
 
 ## Open Questions
 
@@ -166,3 +166,23 @@ token (`replays-integrated-canvas.mjs`, `replays-play-integrated.mjs`).
   a fresh instance" (D1).
 
 ## Done
+
+Integrated sessions now end with their engine: the player drops the loader's instance synchronously at the
+start of `end()` (and at dispose time when a capture is ending), so a replacing Play builds a fresh one;
+leaving Demos runs the Stop path through `useEndSessionOnLeave` for integrated sessions only.
+
+Change type: perf
+
+Commit message: `374: integrated player frees engine on Stop and on leaving Demos, fresh instance per Play`
+
+Verification (narrow gate): build, typecheck, lint, prettier green; `vitest run src/renderer/src/modules/replays` 77 files / 809 tests green; flows run by name, all green: replays-integrated-{canvas,cinema,errors,export,export-dialog,only,r1q2,timeline}, replays-play-integrated, replays-play-mvd2-integrated. Review (clean agent, default tier): PASS, no findings.
+AC → test (all ran and passed): AC1 canvas flow "Stop pauses the engine loop and disconnects", play-integrated sound/Stop step, unit "dispose drops the engine and stops its frame loop"; AC2 leave step in play-integrated + unit "unmounting Demos stops a playing integrated session"; AC3 Stop step + leave step (old token 404); AC4 unit "ten plays and stops keep no engine, frame request or data session", "a new load during the previous end never gets the instance that end discards", canvas flow "Play again after Stop starts a fresh engine"; AC5 that step, leave step replay, unit "a load after discard builds a fresh instance". No manual residue.
+
+Decisions:
+- Race closed by dropping the engine synchronously (`holdsEngine` flag, `dropEngine`); with an active capture, dispose drops it right after `capture.end()` starts (its engine calls run before the first await).
+- Lost GPU context clears `holdsEngine` (the canvas already discarded that instance).
+- `fake-engine.ts` publishes its state at creation: a fresh instance after an error showed a phantom error (flow `replays-integrated-errors` was red on bare HEAD for that reason; fixed here, 371's stale flow).
+- `engine-capture.test.ts` loader mock gained `discard`. Design scan hit ReplaysView.tsx:857 (`[32rem]`) is an untouched line, not this story's.
+- Gaps (not failures): the finished-demo-on-stage leave is covered by code reading only.
+
+tiers: D 2 / hard 1 · review default · cycles 1 · agents 5

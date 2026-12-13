@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerCommand, PlayerEvent } from '@shared/replays/player-api'
 import { en } from '../../../i18n/bundle'
-import { adaptEngineModule } from './engine-module'
+import { adaptEngineModule, type EngineHost } from './engine-module'
 import factory, { type FakeEngineCounters, type FakeEngineState } from './fake-engine'
 import type { IntegratedHooks } from './integrated-session'
 import { createIntegratedPlayer } from './integrated-player'
@@ -704,6 +704,146 @@ describe('integrated player end', () => {
     expect(t.stop).not.toHaveBeenCalled()
     expect(t.queue.size).toBe(0)
     expect(kinds(t.events)).toEqual(['ready', 'ended'])
+  })
+})
+
+/**
+ * Successive sessions over one engine store, as the real loader shares it: loads share the held
+ * instance until a discard drops it, and a load resolving after a discard is torn down.
+ */
+function sharedEngine() {
+  const built: EngineHost[] = []
+  const dropped: EngineHost[] = []
+  let held: Promise<EngineHost> | null = null
+  let current: EngineHost | null = null
+  const loadEngine = vi.fn((): Promise<EngineHost> => {
+    if (held) return held
+    const canvas = document.createElement('canvas')
+    canvas.getContext = (() => null) as typeof canvas.getContext
+    const mine: Promise<EngineHost> = factory({ canvas, noInitialRun: true, locateFile: (p) => p })
+      .then((raw) => adaptEngineModule(raw, canvas))
+      .then((host) => {
+        built.push(host)
+        if (held === mine) current = host
+        else dropped.push(host)
+        return host
+      })
+    held = mine
+    return mine
+  })
+  const discardEngine = vi.fn(() => {
+    if (current) dropped.push(current)
+    current = null
+    held = null
+  })
+  let nextId = 1
+  const queue = new Map<number, () => void>()
+  const hooks: IntegratedHooks[] = []
+  const stop = vi.fn(() => Promise.resolve())
+  let releaseThrottle: () => void = () => {}
+  const newPlayer = () =>
+    createIntegratedPlayer({
+      now: () => 0,
+      requestFrame: (cb) => {
+        queue.set(nextId, cb)
+        return nextId++
+      },
+      cancelFrame: (id) => {
+        queue.delete(id)
+      },
+      loadEngine,
+      discardEngine,
+      play: vi.fn((_args: { demoId: string; installationId: string }, h: IntegratedHooks) => {
+        hooks.push(h)
+        return Promise.resolve()
+      }),
+      stop,
+      durationOf: () => 60000,
+      onLost: () => () => undefined,
+      // Turning the throttle off waits for the test, so a capture's end stays in flight.
+      setExportThrottle: (active) =>
+        active ? Promise.resolve() : new Promise<void>((resolve) => (releaseThrottle = resolve)),
+    })
+  const runFrame = (): void => {
+    const due = [...queue.values()]
+    queue.clear()
+    for (const cb of due) cb()
+  }
+  /** Starts a load on a new player and plays it up to loaded. */
+  const playToLoaded = async () => {
+    const player = newPlayer()
+    const events: PlayerEvent[] = []
+    player.subscribe((e) => events.push(e))
+    player.send({ kind: 'load', demoId: 'd1', installationId: 'i1' })
+    await flush()
+    const host = await loadEngine.mock.results.at(-1)!.value
+    runFrame()
+    hooks.at(-1)!.onPlaying()
+    expect(kinds(events)).toContain('loaded')
+    return { player, host: host as EngineHost }
+  }
+  return {
+    built,
+    dropped,
+    current: () => current,
+    loadEngine,
+    discardEngine,
+    queue,
+    stop,
+    runFrame,
+    newPlayer,
+    playToLoaded,
+    releaseThrottle: () => releaseThrottle(),
+  }
+}
+
+describe('integrated player frees the engine', () => {
+  it('dispose drops the engine and stops its frame loop', async () => {
+    const t = await setup()
+    await t.started()
+    expect(t.queue.size).toBe(1)
+    const frames = counters().frames
+    await t.player.dispose()
+    expect(t.discardEngine).toHaveBeenCalledOnce()
+    expect(t.queue.size).toBe(0)
+    t.runFrame()
+    expect(counters().frames).toBe(frames)
+    expect(t.stop).toHaveBeenCalledOnce()
+  })
+
+  it('ten plays and stops keep no engine, frame request or data session', async () => {
+    const e = sharedEngine()
+    for (let cycle = 1; cycle <= 10; cycle++) {
+      const { player, host } = await e.playToLoaded()
+      expect(e.current()).toBe(host)
+      await player.dispose()
+      expect(e.discardEngine).toHaveBeenCalledTimes(e.loadEngine.mock.calls.length)
+      expect(e.current()).toBeNull()
+      expect(e.queue.size).toBe(0)
+      expect(e.stop).toHaveBeenCalledTimes(cycle)
+    }
+    expect(new Set(e.built).size).toBe(10)
+    expect(e.dropped).toEqual(e.built)
+  })
+
+  it('a new load during the previous end never gets the instance that end discards', async () => {
+    const e = sharedEngine()
+    const first = await e.playToLoaded()
+    await first.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    // The capture's end waits for the throttle, so this end is still in flight below.
+    const ending = first.player.dispose()
+
+    const next = await e.playToLoaded()
+    expect(next.host).not.toBe(first.host)
+    e.releaseThrottle()
+    await ending
+
+    expect(e.dropped).toEqual([first.host])
+    expect(e.current()).toBe(next.host)
+    const frame = vi.spyOn(next.host.module, '_q2l_frame')
+    e.runFrame()
+    expect(frame).toHaveBeenCalledOnce()
+    expect(next.player.send({ kind: 'pause' }).ok).toBe(true)
   })
 })
 

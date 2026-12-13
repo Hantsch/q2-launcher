@@ -502,6 +502,9 @@ const factory: EngineFactory = (args) => {
       return undefined
     },
   }
+  // A fresh instance starts from the shared counters, as an engine that never ran starts from its own:
+  // an error recorded by an earlier instance must not read as a new one.
+  publishState()
   return Promise.resolve(module)
 }
 

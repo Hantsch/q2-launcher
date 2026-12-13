@@ -2,8 +2,8 @@
 // the renderer's fake engine (`integrated/fake-engine.ts`, served from Q2L_UI_ENGINE_DIR), whose
 // counters live on `globalThis.__q2lFakeEngine`. Proves: a painted centre pixel, the drawing buffer
 // following the window size, no key reaching the engine while the detail panel's field has focus,
-// Stop pausing and disconnecting, one instance across Play cycles and a view leave, and the
-// context-lost text.
+// Stop pausing, disconnecting and freeing the instance (`globalThis.__q2lEngineLive`, set by the
+// loader only for the fake engine), a fresh instance on the next Play, and the context-lost text.
 //
 // Selectors: `replays-engine-canvas`, `replays-stage`, `replays-detail-input-description`,
 // `replays-engine-lost`, `replays-timeline-stop`, `nav-home`, `nav-replays`.
@@ -129,26 +129,16 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
   const stopped = await fakeEngineCounters(page)
   if (await looping(page)) fail('the engine loop must not run after Stop')
   if (stopped.disconnects <= before.disconnects) fail('Stop must disconnect the engine')
+  const liveAfterStop = await page.evaluate(() => globalThis.__q2lEngineLive)
+  if (liveAfterStop !== 0) fail(`__q2lEngineLive is ${liveAfterStop} after Stop, not 0`)
 
-  step('Play again reuses the one engine instance')
+  step('Play again after Stop starts a fresh engine')
   await playDemo()
   await expectPainted(page, 'after the second Play')
   const again = await fakeEngineCounters(page)
-  if (again.instances !== 1) fail(`instances is ${again.instances} after Play again, not 1`)
+  if (again.instances !== stopped.instances + 1)
+    fail(`instances is ${again.instances} after Play again, not ${stopped.instances + 1}`)
   if (!(await looping(page))) fail('the engine loop must run again after Play')
-
-  step('leaving Demos and returning keeps painting on the same canvas')
-  await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
-  await canvas.waitFor({ state: 'detached', timeout: 10_000 })
-  await page.getByTestId('nav-replays').click({ timeout: TIMEOUT_MS })
-  await canvas
-    .or(page.getByTestId('replays-demo-list').filter({ visible: true }))
-    .first()
-    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  if (!(await canvas.isVisible())) await playDemo()
-  await expectPainted(page, 'after returning to Demos')
-  if ((await fakeEngineCounters(page)).instances !== 1)
-    fail('returning must not create a second instance')
 
   step('a lost WebGL context shows the restart text')
   await page.evaluate(() => {

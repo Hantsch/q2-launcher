@@ -50,6 +50,17 @@ describe('engine loader', () => {
     expect(factory.mock.calls[0][0].locateFile('q2pro.wasm')).toBe('/engine/q2pro.wasm')
   })
 
+  it('a load after discard builds a fresh instance', async () => {
+    const { factory, loader } = setup()
+    const first = await loader.load()
+    loader.discard()
+    const next = await loader.load()
+    expect(next).not.toBe(first)
+    expect(next.canvas).not.toBe(first.canvas)
+    expect(await loader.load()).toBe(next)
+    expect(factory).toHaveBeenCalledTimes(2)
+  })
+
   it('pagehide discards the engine instance', async () => {
     const { factory, raw, loader } = setup()
     const cancel = vi.fn()
@@ -98,6 +109,49 @@ describe('engine loader', () => {
     expect(late.canvas.isConnected).toBe(false)
     expect(raf).not.toHaveBeenCalled()
     expect(raw._q2l_frame).not.toHaveBeenCalled()
+  })
+})
+
+describe('engine loader liveness for flows', () => {
+  const live = (): unknown =>
+    (globalThis as unknown as { __q2lEngineLive?: unknown }).__q2lEngineLive
+
+  it('production exposes no liveness flag', async () => {
+    const { loader } = setup()
+    await loader.load()
+    loader.discard()
+    expect('__q2lEngineLive' in globalThis).toBe(false)
+  })
+
+  it('the fixture engine reports 1 while an instance is held and 0 after a discard', async () => {
+    ;(globalThis as unknown as { __q2lFakeEngine: object }).__q2lFakeEngine = {}
+    try {
+      const { loader } = setup()
+      const loading = loader.load()
+      expect(live()).toBe(1)
+      await loading
+      expect(live()).toBe(1)
+      loader.discard()
+      expect(live()).toBe(0)
+      await loader.load()
+      expect(live()).toBe(1)
+    } finally {
+      delete (globalThis as unknown as { __q2lFakeEngine?: object }).__q2lFakeEngine
+      delete (globalThis as unknown as { __q2lEngineLive?: unknown }).__q2lEngineLive
+      delete (window as unknown as { __q2lEngineConsole?: unknown }).__q2lEngineConsole
+    }
+  })
+
+  it('a failed load leaves the fixture engine reporting no instance', async () => {
+    ;(globalThis as unknown as { __q2lFakeEngine: object }).__q2lFakeEngine = {}
+    try {
+      const loader = createEngineLoader(() => Promise.reject(new Error('no engine')))
+      await expect(loader.load()).rejects.toThrow('no engine')
+      expect(live()).toBe(0)
+    } finally {
+      delete (globalThis as unknown as { __q2lFakeEngine?: object }).__q2lFakeEngine
+      delete (globalThis as unknown as { __q2lEngineLive?: unknown }).__q2lEngineLive
+    }
   })
 })
 

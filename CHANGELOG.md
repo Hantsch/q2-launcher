@@ -16,6 +16,10 @@ version section when a release actually ships.
 
 - Update prompt: the launcher asks at every start whether to update when a newer version exists.
 
+### Changed
+
+- The demo player frees its memory, sound and CPU when you stop or leave Demos.
+
 ### Removed
 
 - Demos always play inside the launcher; the engine window option is gone.

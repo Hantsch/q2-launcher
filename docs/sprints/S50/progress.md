@@ -55,3 +55,15 @@
 - 2026-12-13 01:34:34 · 371 · review fix 1 · started
 - 2026-12-13 01:36:55 · 371 · review fix 1 · done
 - 2026-12-13 01:37:06 · 371 · story · done
+- 2026-12-13 01:37:23 · 374 · build · started
+- 2026-12-13 01:37 · 374 · D1 player drops engine at session end · started
+- 2026-12-13 01:42 · 374 · D1 player drops engine at session end · done
+- 2026-12-13 01:42 · 374 · D2 leaving Demos ends session · started
+- 2026-12-13 01:46 · 374 · D2 leaving Demos ends session · done
+- 2026-12-13 01:46 · 374 · verify · started
+- 2026-12-13 01:53 · 374 · verify · blocked: replays-integrated-errors flow red
+- 2026-12-13 01:55 · 374 · verify fix (fake engine phantom error) · started
+- 2026-12-13 01:58 · 374 · verify · done
+- 2026-12-13 01:58 · 374 · review 1 · started
+- 2026-12-13 01:59 · 374 · review 1 · done
+- 2026-12-13 01:59 · 374 · story · done

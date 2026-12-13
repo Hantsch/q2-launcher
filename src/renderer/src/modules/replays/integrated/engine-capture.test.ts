@@ -7,7 +7,7 @@ import factory, { type FakeEngineCounters } from './fake-engine'
 import { createIntegratedPlayer } from './integrated-player'
 import { holdIntegratedAudio, type IntegratedHooks } from './integrated-session'
 
-vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn() } }))
+vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.fn() } }))
 vi.mock('./integrated-session', () => ({
   playIntegrated: vi.fn(),
   stopIntegrated: vi.fn(),

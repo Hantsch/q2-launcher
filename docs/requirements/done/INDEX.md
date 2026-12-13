@@ -463,3 +463,4 @@ second roadmap.
 - 384 — The server list has no gamemode filter · S50 · The gamemode filter is gone from the Servers filter bar and quick filters; saved quick filters with a gamemode still load and apply their other criteria.
 - 370 — The launcher checks for an update on every start and asks me · S50 · every start checks and a found update raises an Update now / Later dialog
 - 371 — Demos play only in the integrated player · S50 · the engine window and the engine/integrated switch are gone; Demos always play in the launcher, a stored engine choice is ignored.
+- 374 — The integrated player frees the engine when I stop or leave · S50 · Stop and leaving Demos drop the engine, audio and data session; each Play builds a fresh instance

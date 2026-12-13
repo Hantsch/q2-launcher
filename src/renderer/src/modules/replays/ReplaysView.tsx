@@ -63,6 +63,7 @@ import { DemoStage } from './components/DemoStage'
 import { DemoTimeline } from './components/DemoTimeline'
 import { usePlaybackStore } from './playback-store'
 import { useDemoPlay } from './useDemoPlay'
+import { useEndSessionOnLeave } from './useEndSessionOnLeave'
 import { DemoListFilterBar } from './DemoListFilterBar'
 import { findRowReplaceId, useDemoEditorStore, type RowPatcher } from './demo-editor-store'
 import { ReplaceSidecarDialog } from './components/ReplaceSidecarDialog'
@@ -180,6 +181,7 @@ const IDLE_SCAN_PROGRESS: ReplaysScanProgress = {
  */
 export function ReplaysView() {
   const { t } = useTranslation()
+  useEndSessionOnLeave()
   const setRoute = useLauncher((state) => state.setRoute)
   const pushToast = useLauncher((state) => state.pushToast)
   const [demos, setDemos] = useState<DemoRow[] | null>(null)

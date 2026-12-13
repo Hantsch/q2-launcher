@@ -12,8 +12,9 @@ export interface EngineCanvasProps {
 
 /**
  * Hosts the loader-owned engine canvas inside the stage. The canvas and its WebGL
- * context outlive this component: unmounting only pauses, disconnects and detaches, so a remount
- * re-attaches the same instance. The drawing buffer has one owner - this component, kept at
+ * context outlive this component but not the session: unmounting only pauses, disconnects and
+ * detaches, while the player's end discards the instance, so the next Play's loading phase attaches
+ * a fresh one (story 374). The drawing buffer has one owner - this component, kept at
  * CSS size x devicePixelRatio - except during a capture, when the engine sets it to the export size and
  * the canvas letterboxes it. The canvas gets no tabindex: the engine receives no keys. It never
  * resumes the host loop: the integrated player owns the one frame loop of a session, and outside a

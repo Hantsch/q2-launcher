@@ -114,6 +114,9 @@ export function createIntegratedPlayer(
   let ending: Promise<void> | null = null
   let module: RawEngineModule | null = null
   let engineHost: EngineHost | null = null
+  // This player asked the loader for an instance and has not dropped it yet. Dropped only
+  // synchronously, so a discard can never reach an instance a later session loaded. (story 374)
+  let holdsEngine = false
   let frame: number | null = null
   // The last read struct while a demo is loaded; null means nothing is diffed.
   let snapshot: EngineState | null = null
@@ -129,6 +132,16 @@ export function createIntegratedPlayer(
   }
 
   const live = (gen: number): boolean => gen === generation && !closed
+
+  // The wasm heap and the game data in MEMFS are freed only once nothing holds the instance.
+  const dropEngine = (): void => {
+    snapshot = null
+    module = null
+    engineHost = null
+    if (!holdsEngine) return
+    holdsEngine = false
+    deps.discardEngine()
+  }
 
   const diff = (prev: EngineState, s: EngineState, at: number): void => {
     if (s.paused !== prev.paused) {
@@ -179,10 +192,7 @@ export function createIntegratedPlayer(
       // An aborted wasm module throws on every later call: it is dropped before anyone hears of the
       // error, so neither this loop nor the next load can reach it again. (story 312)
       const demoState = snapshot?.demoState ?? 0
-      snapshot = null
-      module = null
-      engineHost = null
-      deps.discardEngine()
+      dropEngine()
       emit(mapEngineError(error instanceof Error ? error.message : String(error), demoState))
       return
     }
@@ -206,6 +216,8 @@ export function createIntegratedPlayer(
     module = null
     engineHost = null
     snapshot = null
+    // The loader already dropped the lost instance; a later discard could only hit a newer one.
+    holdsEngine = false
     if (!wasLoaded) return
     emit({ kind: 'paused', paused: true })
     emit({ kind: 'error', key: GPU_LOST })
@@ -273,6 +285,7 @@ export function createIntegratedPlayer(
     positionDue = false
     durationMs = deps.durationOf(command.demoId)
     emit({ kind: 'ready', mode: 'integrated', capabilities: INTEGRATED_CAPABILITIES })
+    holdsEngine = true
     deps.loadEngine().then(
       (host) => {
         if (!live(gen)) return
@@ -300,9 +313,11 @@ export function createIntegratedPlayer(
     closed = true
     unsubscribeLost()
     generation += 1
-    snapshot = null
     if (frame !== null) deps.cancelFrame(frame)
     frame = null
+    // Before the first await: a Play replacing this session loads in the same tick and must build
+    // a fresh instance. The stop below tolerates the torn-down module. (story 374)
+    dropEngine()
     // `ended` can fire before the IIFE returns, so a re-entrant `end()` needs a promise already.
     let settled: () => void = () => {}
     ending = new Promise<void>((resolve) => (settled = resolve))
@@ -419,13 +434,14 @@ export function createIntegratedPlayer(
       }
     },
     // Closing stays synchronous unless a capture has to end first; a failed end must not leak the session.
-    dispose: () =>
-      capture.isActive()
-        ? capture
-            .end()
-            .catch(() => undefined)
-            .then(end)
-        : end(),
+    dispose: () => {
+      if (!capture.isActive()) return end()
+      // The capture's engine calls all run before its first await, so the engine leaves the loader
+      // now and a Play replacing this session never gets the instance this end drops. (story 374)
+      const captureEnded = capture.end().catch(() => undefined)
+      dropEngine()
+      return captureEnded.then(end)
+    },
     latestPosition: () => latest,
     capture: () => capture,
   }

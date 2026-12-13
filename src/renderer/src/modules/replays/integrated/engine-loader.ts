@@ -4,6 +4,7 @@ import { adaptEngineModule, type EngineFactory, type EngineHost } from './engine
 const ENGINE_BASE = '/engine/'
 
 export interface EngineLoader {
+  /** Shares one instance between loads until the next `discard`, which drops it for good. */
   load(): Promise<EngineHost>
   discard(): void
   /** Called after every discard, once the dropped instance (if any) is torn down. */
@@ -18,6 +19,14 @@ function teardown(host: EngineHost): void {
     // An aborted module throws on every call; its canvas must still leave the page.
   }
   host.canvas.remove()
+}
+
+// Flows check that a session's end freed the engine; only the fixture engine announces itself on
+// `__q2lFakeEngine`, so production exposes nothing. (story 374)
+function announceLive(live: boolean): void {
+  if ('__q2lFakeEngine' in globalThis) {
+    ;(globalThis as unknown as { __q2lEngineLive?: number }).__q2lEngineLive = live ? 1 : 0
+  }
 }
 
 /** The loader owns the canvas: a WebGL context is bound to its element, so consumers only attach and detach it. */
@@ -53,6 +62,7 @@ export function createEngineLoader(importFactory: () => Promise<EngineFactory>):
         }
         if (pending === mine) {
           instance = host
+          announceLive(true)
         } else {
           // A discard while loading dropped `pending`: the late instance would be orphaned.
           teardown(host)
@@ -60,9 +70,12 @@ export function createEngineLoader(importFactory: () => Promise<EngineFactory>):
         return host
       })
     mine.catch(() => {
-      if (pending === mine) pending = null
+      if (pending !== mine) return
+      pending = null
+      announceLive(false)
     })
     pending = mine
+    announceLive(true)
     return mine
   }
 
@@ -71,6 +84,7 @@ export function createEngineLoader(importFactory: () => Promise<EngineFactory>):
     instance = null
     pending = null
     if (old) teardown(old)
+    announceLive(false)
     for (const listener of [...discardListeners]) listener()
   }
 

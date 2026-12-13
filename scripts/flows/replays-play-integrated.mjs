@@ -185,6 +185,63 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
       404,
     TIMEOUT_MS,
   )
+
+  step('leaving Demos while a demo plays frees the engine, its sound and its data')
+  await playSelected()
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  const leaveToken = await page.evaluate(() => {
+    const urls = window.__q2lFetched.filter((n) => n.includes('/engine-data/'))
+    const match = /\/engine-data\/([^/]+)\//.exec(urls[urls.length - 1] ?? '')
+    return match ? match[1] : null
+  })
+  if (!leaveToken || leaveToken === token)
+    fail('the second Play fetched no fresh /engine-data/ token')
+  await page.evaluate(() => {
+    globalThis.__q2lFakeEngine.demoPlayMs = 60_000
+  })
+  await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'detached', timeout: 10_000 })
+  await poll(
+    'the engine loop to stop',
+    async () => {
+      const first = (await fakeEngineCounters(page)).frames
+      await page.waitForTimeout(300)
+      return (await fakeEngineCounters(page)).frames === first
+    },
+    TIMEOUT_MS,
+  )
+  await poll(
+    'the audio output to be closed after leaving',
+    async () => (await page.evaluate(() => globalThis.__q2lAudio?.state)) === 'closed',
+    TIMEOUT_MS,
+  )
+  await poll(
+    'the engine instance to be dropped',
+    async () => (await page.evaluate(() => globalThis.__q2lEngineLive)) === 0,
+    TIMEOUT_MS,
+  )
+  await poll(
+    'the token of the left session to answer 404',
+    async () =>
+      (await page.evaluate(
+        (t) => fetch(`/engine-data/${t}/0`).then((r) => r.status),
+        leaveToken,
+      )) === 404,
+    TIMEOUT_MS,
+  )
+  await page.evaluate(() => {
+    globalThis.__q2lFakeEngine.demoPlayMs = 300
+  })
+  await openDemos(page)
+  await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
+  await playSelected()
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  await poll(
+    'the canvas to paint after a leave',
+    async () => (await fakeEngineCounters(page)).frames > 0,
+    TIMEOUT_MS,
+  )
+  await stop()
   await page.evaluate(() => {
     globalThis.__q2lFakeEngine.demoPlayMs = 300
   })
