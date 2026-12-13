@@ -74,3 +74,7 @@
 - 2026-12-13 11:27:57 · 382 · review 1 · started
 - 2026-12-13 11:29:25 · 382 · review 1 · done
 - 2026-12-13 11:29:40 · 382 · story · done
+- 2026-12-13 11:30:03 · 377 · build · started
+- 2026-12-13 11:30:30 · 377 · D5 engine-lane checks on the real mixer · started
+- 2026-12-13 11:38:33 · 377 · D5 engine-lane checks on the real mixer · PARTIAL (peak sub-assertion red)
+- 2026-12-13 11:40:12 · 377 · story · blocked: D5 peak sub-assertion red (engine pass nondeterminism), needs decision

@@ -11,9 +11,10 @@ import { GOLDEN_SETUP } from '../golden.mjs'
 
 const PAGE_DIR = dirname(fileURLToPath(import.meta.url))
 const DEMO = process.env.Q2L_AUDIO_DEMO
+const LIMITER = process.env.Q2L_AUDIO_LIMITER
 const HARD_TIMEOUT_MS = 300_000
 
-if (!DEMO || !/^[\w-]+(\.mvd2)?$/.test(DEMO)) {
+if (!DEMO || !LIMITER || !/^[\w-]+(\.mvd2)?$/.test(DEMO)) {
   console.error('test:engine: start it through scripts/engine/test-engine.mjs')
   process.exit(2)
 }
@@ -22,6 +23,7 @@ const layout = JSON.parse(readFileSync(join(REPO_ROOT, 'engine', 'q2l_state_layo
 const CONFIG = JSON.stringify({
   demo: DEMO,
   demoStateOffset: layout.fields.demo_state.offset,
+  positionMsOffset: layout.fields.position_ms.offset,
   canvasWidth: GOLDEN_SETUP.width,
   canvasHeight: GOLDEN_SETUP.height,
   seed: GOLDEN_SETUP.seed,
@@ -71,6 +73,7 @@ const engineWindow = startEngineWindow({
     '/': page,
     '/index.html': page,
     '/boot.js': { path: join(PAGE_DIR, 'audio-capture.js'), type: js },
+    '/audio-limiter.js': { path: LIMITER, type: js },
     '/engine-page.js': { path: join(PAGE_DIR, 'engine-page.js'), type: js },
   },
   jsonRoutes: { '/config.json': CONFIG },

@@ -1,6 +1,8 @@
 // `npm run test:engine` plays every .dm2 demo under tests/engine/demos/ that repro-only.json does not
 // list twice in the built engine on SwiftShader and compares the sampled frames' hashes with the golden file and with each other,
-// then runs the audio-capture case (every capture step yields exactly its own sound frames) and the
+// then runs the audio-capture case (every capture step yields exactly its own sound frames; at the
+// session's sound cvars a loud segment has no full-scale run, the restored mix matches the s_volume 1
+// mix within 0.5 dB, and the engine paints at most 100 ms ahead of the play position) and the
 // aac-tiers case (the native and the software AAC encoder give the same audio length), then the
 // export-options case (the first demo with the HUD off equals its own golden and has no status
 // bar, which the HUD-on picture has), then the crosshair case (dm2 and MVD2: the crosshair on equals
@@ -88,6 +90,7 @@ const AUDIO_MAIN = fileURLToPath(new URL('./page/audio-capture-main.mjs', import
 const EXPORT_MAIN = fileURLToPath(new URL('./page/export-main.mjs', import.meta.url))
 const AAC_ENTRY = fileURLToPath(new URL('./page/aac-codec-entry.mjs', import.meta.url))
 const SHARED_DIR = fileURLToPath(new URL('../../src/shared', import.meta.url))
+const LIMITER_TS = join(SHARED_DIR, 'replays', 'audio-limiter.ts')
 const MAIN_DIR = fileURLToPath(new URL('../../src/main', import.meta.url))
 const FFMPEG_SERVICE = join(MAIN_DIR, 'modules', 'replays', 'export-ffmpeg.ts')
 const FFMPEG_BIN = join(
@@ -294,12 +297,28 @@ for (const demo of demos) {
 
 // The MVD2 case's extras: the per-step sound frame count and the bridge controls. The onset-based
 // av-sync case reads protocol-34 bodies and does not apply to an MVD2.
+/** Bundles the launcher's HeadroomLimiter for the audio-capture page. */
+async function bundleLimiter() {
+  const outfile = join(REPO_ROOT, '.engine-test', AUDIO_CAPTURE_CASE, 'audio-limiter.js')
+  await build({
+    entryPoints: [LIMITER_TS],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    outfile,
+    logLevel: 'silent',
+  })
+  return outfile
+}
+const limiterBundle = runAudio || runMvd2Extras ? await bundleLimiter() : ''
+
 let mvd2Code = 0
 if (runMvd2Extras) {
   const mvd2Env = {
     Q2L_SPIKE_ENGINE_DIR: engineDir,
     Q2L_SPIKE_PAKS: JSON.stringify(paks),
     Q2L_SPIKE_DEMO: demoFile(MVD2_DEMO),
+    Q2L_AUDIO_LIMITER: limiterBundle,
   }
   console.log(`test:engine: ${MVD2_CASE}: ${AUDIO_CAPTURE_CASE}`)
   mvd2Code = await runElectron({ ...mvd2Env, Q2L_AUDIO_DEMO: MVD2_FILE }, AUDIO_MAIN)
@@ -320,6 +339,7 @@ if (runAudio) {
       Q2L_SPIKE_PAKS: JSON.stringify(paks),
       Q2L_SPIKE_DEMO: join(DEMOS_DIR, `${demo}.dm2`),
       Q2L_AUDIO_DEMO: demo,
+      Q2L_AUDIO_LIMITER: limiterBundle,
     },
     AUDIO_MAIN,
   )
