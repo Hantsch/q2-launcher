@@ -145,6 +145,7 @@ AC → test (all ran, passed): AC1 service.test.ts "every start checks, even rig
 Review: default tier, 1 cycle (FAIL minor: one async-weak test, stale 24h wording, comment counts) all fixed.
 
 Decisions:
+
 - Dialog title reuses `common.label.updateAvailable`: `keys.test` rejects duplicate values, so no `appUpdate.startPrompt.title`.
 - `ConfirmDialog` gained optional `cancelLabel` and `testIds.dialog`; `Modal` an optional `testId`.
 - Plain `available` simulate scenario resets `askOnStart` to false; `index.test.ts` channel count 53 -> 54.

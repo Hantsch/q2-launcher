@@ -596,12 +596,13 @@ export const replaysModule: MainModule = {
     handle(REPLAYS_HANDLERS.integratedPrepare, async (payload) => {
       const prepared = await integratedSession.prepare(payload.demoId, payload.installationId)
       if (!prepared.ok) return prepared
-      const { token, gameDir, files, demo } = prepared.value
+      const { token, gameDir, files, demo, config } = prepared.value
       return ok({
         token,
         gameDir,
         files,
         demo,
+        config,
         volumePercent: replaysState(app.state).get().demoVolume ?? DEFAULT_VOLUME_PERCENT,
       })
     })

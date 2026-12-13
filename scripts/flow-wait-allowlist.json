@@ -41,9 +41,6 @@
   "flows/replays-extra-folders.mjs": {
     "literal": 1
   },
-  "flows/replays-integrated-canvas.mjs": {
-    "literal": 2
-  },
   "flows/replays-integrated-cinema.mjs": {
     "sleep": 1
   },
@@ -55,9 +52,6 @@
   },
   "flows/replays-mod-warning.mjs": {
     "literal": 1
-  },
-  "flows/replays-play-integrated.mjs": {
-    "literal": 3
   },
   "flows/replays-play-mvd2-integrated.mjs": {
     "literal": 1

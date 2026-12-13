@@ -1,4 +1,5 @@
 import type { ReplaysIntegratedPrepareResult } from '@shared/modules/replays'
+import { SESSION_CVARS } from '@shared/replays/integrated-config'
 import type { LocalizedMessage, Outcome } from '@shared/types'
 import { integratedPrepare, integratedRelease, integratedVolumeRemember } from '../client'
 import { createAudioOutput, type AudioOutput } from './audio-output'
@@ -9,23 +10,6 @@ const BASE_DIR = '/q2'
 const HOME_DIR = '/q2home'
 const LAUNCHER_DIR = '_launcher'
 const LOAD_FAILED = 'replays.integrated.error.loadFailed'
-
-/**
- * Sent on every start and again before every later demo, so a console change between plays never
- * sticks. Never through `exec` or a cfg file: both print plumbing into the console capture. (story 291)
- */
-export const SESSION_CVARS: readonly (readonly [name: string, value: string])[] = [
-  ['scr_showpause', '0'],
-  ['cl_autopause', '0'],
-  ['con_notifylines', '0'],
-  ['scr_demobar', '0'],
-  ['cl_demowait', '1'],
-  ['s_enable', '1'],
-  ['s_driver', 'web'],
-  ['s_khz', '48'],
-  ['s_volume', '1'],
-  ['s_auto_focus', '0'],
-]
 
 export type IntegratedRefusal = LocalizedMessage & { canPlayInEngineMode: true }
 
@@ -53,6 +37,37 @@ interface InstanceState {
   started: boolean
   gameDir: string | null
   demoPath: string | null
+  /** The packs the engine mounted at callMain, by vpath to stamp. */
+  packs: Map<string, string>
+  /** Every manifest file in MEMFS, by vpath to stamp; the demo is tracked by `demoPath`. */
+  files: Map<string, string>
+  /** The config cvars the engine was given on its last start or demo. */
+  configNames: Set<string>
+}
+
+// Only a gamedir's top-level packs are mounted, and only when the engine starts.
+const PACK = /^[^/]+\/[^/]+\.(pak|pkz)$/i
+
+type ManifestFiles = ReplaysIntegratedPrepareResult['files']
+
+function packsOf(files: ManifestFiles): Map<string, string> {
+  return new Map(files.filter((f) => PACK.test(f.vpath)).map((f) => [f.vpath, f.stamp]))
+}
+
+/**
+ * A started engine keeps the packs it mounted and cannot take back a cvar a config no longer sets:
+ * either needs a fresh instance, since callMain runs only once per instance. (story 372)
+ */
+function needsFreshInstance(
+  state: InstanceState,
+  prepared: ReplaysIntegratedPrepareResult,
+): boolean {
+  if (!state.started) return false
+  const packs = packsOf(prepared.files)
+  if (packs.size !== state.packs.size) return true
+  for (const [vpath, stamp] of packs) if (state.packs.get(vpath) !== stamp) return true
+  const names = new Set(prepared.config.map((c) => c.name))
+  return [...state.configNames].some((name) => !names.has(name))
 }
 
 // Keyed by the Emscripten module: a discarded instance takes its MEMFS and started state with it.
@@ -98,7 +113,14 @@ export function closeIntegratedAudio(): void {
 function stateOf(module: RawEngineModule): InstanceState {
   let state = instances.get(module)
   if (!state) {
-    state = { started: false, gameDir: null, demoPath: null }
+    state = {
+      started: false,
+      gameDir: null,
+      demoPath: null,
+      packs: new Map(),
+      files: new Map(),
+      configNames: new Set(),
+    }
     instances.set(module, state)
   }
   return state
@@ -181,16 +203,24 @@ async function writeManifest(
   session: Session,
 ): Promise<boolean> {
   const fs = module.FS
+  const state = stateOf(module)
+  const listed = new Set(prepared.files.map((f) => f.vpath))
+  // Removed first: a file the installation no longer has must not be found by the next demo.
+  for (const vpath of [...state.files.keys()]) {
+    if (listed.has(vpath)) continue
+    const path = `${BASE_DIR}/${vpath}`
+    if (fs.analyzePath(path).exists) fs.unlink(path)
+    state.files.delete(vpath)
+  }
   for (const file of prepared.files) {
-    const path = `${BASE_DIR}/${file.vpath}`
-    if (fs.analyzePath(path).exists && fs.stat(path).size === file.size) continue
+    if (state.files.get(file.vpath) === file.stamp) continue
     const bytes = await fetchFile(prepared.token, file.index)
     if (session.stopped) return false
-    writeFile(module, path, bytes)
+    writeFile(module, `${BASE_DIR}/${file.vpath}`, bytes)
+    state.files.set(file.vpath, file.stamp)
   }
   const bytes = await fetchFile(prepared.token, prepared.demo.index)
   if (session.stopped) return false
-  const state = stateOf(module)
   if (state.demoPath !== null && fs.analyzePath(state.demoPath).exists) fs.unlink(state.demoPath)
   const demoPath = `${BASE_DIR}/${prepared.demo.vpath}`
   writeFile(module, demoPath, bytes)
@@ -210,6 +240,8 @@ function startDemo(module: RawEngineModule, prepared: ReplaysIntegratedPrepareRe
     // callMain may run once per Emscripten instance: a start that threw is never retried as one.
     state.started = true
     state.gameDir = prepared.gameDir
+    state.packs = packsOf(prepared.files)
+    state.configNames = new Set(prepared.config.map((c) => c.name))
     module.FS.mkdirTree(HOME_DIR)
     module.callMain([
       '+set',
@@ -221,6 +253,8 @@ function startDemo(module: RawEngineModule, prepared: ReplaysIntegratedPrepareRe
       '+set',
       'game',
       prepared.gameDir,
+      // Before the session cvars, which must win over anything a user's config sets.
+      ...prepared.config.flatMap(({ name, value }) => ['+set', name, value]),
       ...SESSION_CVARS.flatMap(([name, value]) => ['+set', name, value]),
       '+demo',
       demo,
@@ -232,6 +266,11 @@ function startDemo(module: RawEngineModule, prepared: ReplaysIntegratedPrepareRe
     runConsole(module, `game ${prepared.gameDir}`)
     state.gameDir = prepared.gameDir
   }
+  // Not through the console: a config value may hold quotes or spaces the console would split.
+  for (const { name, value } of prepared.config) {
+    module.ccall('q2l_set_cvar', null, ['string', 'string'], [name, value])
+  }
+  state.configNames = new Set(prepared.config.map((c) => c.name))
   runConsole(module, SESSION_CVARS.map(([name, value]) => `set ${name} ${value}`).join('\n'))
   runConsole(module, `demo ${demo}`)
 }
@@ -311,10 +350,16 @@ export async function playIntegrated(
   let module: RawEngineModule
   let canvas: HTMLCanvasElement
   try {
-    const host = await engineLoader.load()
+    let host = await engineLoader.load()
+    if (session.stopped) return
+    if (needsFreshInstance(stateOf(host.module), prepared.value)) {
+      // The discard tears the old canvas down; the stage attaches the new one while loading.
+      engineLoader.discard()
+      host = await engineLoader.load()
+      if (session.stopped) return
+    }
     module = host.module
     canvas = host.canvas
-    if (session.stopped) return
     if (!(await writeManifest(module, prepared.value, session))) return
     // One frame lets the loading state paint before the demo command blocks the thread.
     await nextFrame()

@@ -1,5 +1,15 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, open, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  open,
+  realpath,
+  rename,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { replaysIntegratedPrepareSchema, type DiscoveredDemo } from '@shared/modules/replays'
@@ -167,6 +177,7 @@ describe('preparing an integrated session', () => {
       index: CTF_VPATHS.length,
       vpath: 'ctf/demos/_launcher/d1.dm2',
       size: 'demo-bytes'.length,
+      stamp: expect.stringMatching(/^[0-9a-f]{40}$/),
     })
   })
 
@@ -628,6 +639,45 @@ describe('the session token', () => {
     const first = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
     expect((await s.prepare('missing', 'q2')).ok).toBe(false)
     expect(await served(s, first.token, 0)).toBeNull()
+  })
+})
+
+describe('the manifest stamps and config', () => {
+  const stampOf = (m: IntegratedManifest, vpath: string): string =>
+    m.files.find((f) => f.vpath === vpath)!.stamp
+
+  it('a pack added between prepares is in the next manifest', async () => {
+    const { root } = await fixture()
+    const { s } = session({ root })
+    const first = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    await put(join(root, 'Ctf', 'pak9.pak'), 'new-pack')
+    const next = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(first.files.map((f) => f.vpath)).not.toContain('ctf/pak9.pak')
+    expect(next.files.map((f) => f.vpath)).toContain('ctf/pak9.pak')
+  })
+
+  it('a file keeps its stamp until its size or mtime changes', async () => {
+    const { root } = await fixture()
+    const pak = join(root, 'BaseQ2', 'pak1.pak')
+    const { s } = session({ root })
+    const first = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    const again = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(stampOf(again, 'baseq2/pak1.pak')).toBe(stampOf(first, 'baseq2/pak1.pak'))
+    await utimes(pak, new Date(1_000_000), new Date(2_000_000))
+    const touched = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(stampOf(touched, 'baseq2/pak1.pak')).not.toBe(stampOf(first, 'baseq2/pak1.pak'))
+    await writeFile(pak, 'a longer pack body')
+    await utimes(pak, new Date(1_000_000), new Date(2_000_000))
+    const grown = unwrapOk<IntegratedManifest>(await s.prepare('d1', 'q2'))
+    expect(stampOf(grown, 'baseq2/pak1.pak')).not.toBe(stampOf(touched, 'baseq2/pak1.pak'))
+  })
+
+  it('the prepare result carries the cvars of the installation cfg files', async () => {
+    const { root } = await fixture()
+    await put(join(root, 'BaseQ2', 'config.cfg'), 'set name "Zed"\n')
+    await put(join(root, 'Ctf', 'autoexec.cfg'), 'set name "Zoe"\n')
+    const manifest = unwrapOk<IntegratedManifest>(await session({ root }).s.prepare('d1', 'q2'))
+    expect(manifest.config).toEqual([{ name: 'name', value: 'Zoe' }])
   })
 })
 

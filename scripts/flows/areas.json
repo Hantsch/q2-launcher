@@ -971,7 +971,8 @@
         "src/renderer/src/modules/replays/components/usePovKeys.ts",
         "src/main/services/engine-data-port.ts",
         "src/renderer/src/modules/replays/useLastDemoRestore.ts",
-        "src/renderer/src/modules/replays/last-demo-store.ts"
+        "src/renderer/src/modules/replays/last-demo-store.ts",
+        "src/renderer/src/modules/replays/useEndSessionOnLeave.ts"
       ],
       "flows": [
         "replays-integrated-canvas",
@@ -988,6 +989,15 @@
         "replays-last-demo-restart"
       ],
       "why": "The integrated player: the engine canvas in the stage, its loader and the fake engine the flows run against."
+    },
+    {
+      "area": "replays-integrated-data",
+      "paths": [
+        "src/main/modules/replays/integrated-config.ts",
+        "src/shared/replays/integrated-config.ts"
+      ],
+      "flows": ["replays-integrated-installation-data", "replays-play-integrated"],
+      "why": "The installation data the integrated player hands its engine: display cvars from the .cfg files, packs, the active installation."
     },
     {
       "area": "replays-export",

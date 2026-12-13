@@ -6,10 +6,10 @@ import { mockClient } from '../../../test-support/mock-client'
 import { integratedPrepare, integratedRelease, integratedVolumeRemember } from '../client'
 import { clearConsole, consoleLines, pushLine } from './engine-console'
 import { engineLoader } from './engine-loader'
-import { adaptEngineModule, type RawEngineModule } from './engine-module'
+import { adaptEngineModule, type EngineHost, type RawEngineModule } from './engine-module'
 import factory, { type FakeEngineCounters } from './fake-engine'
+import { SESSION_CVARS } from '@shared/replays/integrated-config'
 import {
-  SESSION_CVARS,
   engineLost,
   playIntegrated,
   setIntegratedVolume,
@@ -29,6 +29,7 @@ vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.f
 const prepare = vi.mocked(integratedPrepare)
 const release = vi.mocked(integratedRelease)
 const load = vi.mocked(engineLoader.load)
+const discard = vi.mocked(engineLoader.discard)
 const remember = vi.mocked(integratedVolumeRemember)
 
 const counters = (): FakeEngineCounters =>
@@ -40,12 +41,13 @@ function manifest(
   return {
     token: 'token-a',
     volumePercent: 70,
+    config: [],
     gameDir: 'baseq2',
     files: [
-      { index: 0, vpath: 'baseq2/pak0.pak', size: 5 },
-      { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3 },
+      { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' },
+      { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3, stamp: 's' },
     ],
-    demo: { index: 2, vpath: 'baseq2/demos/_launcher/duel.dm2', size: 4 },
+    demo: { index: 2, vpath: 'baseq2/demos/_launcher/duel.dm2', size: 4, stamp: 's' },
     ...over,
   }
 }
@@ -72,6 +74,26 @@ async function settle(): Promise<void> {
 
 let raw: RawEngineModule
 let ccall: MockInstance<RawEngineModule['ccall']>
+
+/** What the loader hands out until the next discard; the fake's counters stay shared. */
+function newInstance(): Promise<EngineHost> {
+  const canvas = document.createElement('canvas')
+  canvas.getContext = (() => null) as typeof canvas.getContext
+  const host = factory({
+    canvas,
+    noInitialRun: true,
+    locateFile: (p) => p,
+    print: pushLine,
+    printErr: pushLine,
+  }).then((module) => {
+    raw = module
+    ccall = vi.spyOn(raw, 'ccall')
+    vi.spyOn(raw, 'callMain')
+    return adaptEngineModule(raw, canvas)
+  })
+  load.mockReturnValue(host)
+  return host
+}
 const consoleCommands = (): string[] => ccall.mock.calls.map((c) => String(c[3][0]))
 
 function hooks() {
@@ -121,18 +143,8 @@ beforeEach(async () => {
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
   vi.stubGlobal('fetch', fetchMock)
-  const canvas = document.createElement('canvas')
-  canvas.getContext = (() => null) as typeof canvas.getContext
-  raw = await factory({
-    canvas,
-    noInitialRun: true,
-    locateFile: (p) => p,
-    print: pushLine,
-    printErr: pushLine,
-  })
-  ccall = vi.spyOn(raw, 'ccall')
-  vi.spyOn(raw, 'callMain')
-  load.mockResolvedValue(adaptEngineModule(raw, canvas))
+  await newInstance()
+  discard.mockImplementation(() => void newInstance())
   release.mockResolvedValue({ ok: true, value: undefined })
   remember.mockResolvedValue({ ok: true, value: undefined })
   clearConsole()
@@ -394,10 +406,10 @@ describe('integrated session later plays', () => {
       manifest({
         token: 'token-b',
         files: [
-          { index: 0, vpath: 'baseq2/pak0.pak', size: 5 },
-          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 9 },
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' },
+          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 9, stamp: 't' },
         ],
-        demo: { index: 2, vpath: 'baseq2/demos/_launcher/rematch.dm2', size: 6 },
+        demo: { index: 2, vpath: 'baseq2/demos/_launcher/rematch.dm2', size: 6, stamp: 's' },
       }),
     )
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
@@ -419,8 +431,8 @@ describe('integrated session later plays', () => {
     const ctf = manifest({
       token: 'token-b',
       gameDir: 'ctf',
-      files: [{ index: 0, vpath: 'ctf/pak0.pak', size: 2 }],
-      demo: { index: 1, vpath: 'ctf/demos/_launcher/flag.dm2', size: 3 },
+      files: [{ index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' }],
+      demo: { index: 1, vpath: 'ctf/demos/_launcher/flag.dm2', size: 3, stamp: 's' },
     })
     const h = await playThrough(ctf)
     const commands = consoleCommands()
@@ -435,6 +447,188 @@ describe('integrated session later plays', () => {
     ccall.mockClear()
     await playThrough({ ...ctf, token: 'token-c' })
     expect(consoleCommands().some((c) => c.startsWith('game '))).toBe(false)
+  })
+})
+
+describe('integrated session follows the installation', () => {
+  const callMainCalls = (module: RawEngineModule): number =>
+    vi.mocked(module.callMain).mock.calls.length
+  const commandsOf = (module: RawEngineModule): unknown[] =>
+    vi.mocked(module.ccall).mock.calls.map((c) => c[3][0])
+
+  it('a game change with its own pack starts a fresh engine instance', async () => {
+    await playThrough(manifest())
+    const first = raw
+    await playThrough(
+      manifest({
+        token: 'token-b',
+        gameDir: 'ctf',
+        files: [
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' },
+          { index: 1, vpath: 'ctf/pak0.pak', size: 4, stamp: 's' },
+        ],
+        demo: { index: 2, vpath: 'ctf/demos/_launcher/flag.dm2', size: 3, stamp: 's' },
+      }),
+    )
+    expect(discard).toHaveBeenCalledTimes(1)
+    expect(raw).not.toBe(first)
+    expect(counters().instances).toBe(2)
+    expect(callMainCalls(raw)).toBe(1)
+    await stopIntegrated()
+  })
+
+  it('a changed pack set starts a fresh engine instance', async () => {
+    await playThrough(manifest())
+    const first = raw
+    fetchMock.mockClear()
+    await playThrough(
+      manifest({
+        token: 'token-b',
+        files: [
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 't' },
+          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3, stamp: 's' },
+        ],
+      }),
+    )
+    expect(discard).toHaveBeenCalledTimes(1)
+    expect(raw).not.toBe(first)
+    expect(counters().instances).toBe(2)
+    expect(callMainCalls(first)).toBe(1)
+    expect(callMainCalls(raw)).toBe(1)
+    // The old instance only saw the previous session's stop, nothing of the new play.
+    expect(commandsOf(first)).toEqual(['disconnect'])
+    // A fresh MEMFS: every file is written again.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      '/engine-data/token-b/0',
+      '/engine-data/token-b/1',
+      '/engine-data/token-b/2',
+    ])
+
+    // An added pack is a changed set too.
+    const second = raw
+    await playThrough(
+      manifest({
+        token: 'token-c',
+        files: [
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 't' },
+          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3, stamp: 's' },
+          { index: 3, vpath: 'baseq2/pak1.pak', size: 2, stamp: 's' },
+        ],
+      }),
+    )
+    expect(discard).toHaveBeenCalledTimes(2)
+    expect(callMainCalls(second)).toBe(1)
+    expect(callMainCalls(raw)).toBe(1)
+    await stopIntegrated()
+    expect(release.mock.calls.map((c) => c[0])).toEqual(['token-a', 'token-b', 'token-c'])
+  })
+
+  it('a config cvar the installation no longer sets starts a fresh engine instance', async () => {
+    await playThrough(manifest({ config: [{ name: 'cl_maxfps', value: '125' }] }))
+    const first = raw
+    await playThrough(manifest({ token: 'token-b', config: [] }))
+    expect(discard).toHaveBeenCalledTimes(1)
+    expect(raw).not.toBe(first)
+    expect(callMainCalls(raw)).toBe(1)
+    expect(vi.mocked(raw.callMain).mock.calls[0][0]).not.toContain('cl_maxfps')
+  })
+
+  it('a file whose stamp changed is written again and a file no longer listed is removed', async () => {
+    await playThrough(
+      manifest({
+        files: [
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' },
+          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3, stamp: 's' },
+          { index: 2, vpath: 'baseq2/maps/q2dm2.bsp', size: 7, stamp: 's' },
+        ],
+        demo: { index: 3, vpath: 'baseq2/demos/_launcher/duel.dm2', size: 4, stamp: 's' },
+      }),
+    )
+    fetchMock.mockClear()
+    const unlink = vi.spyOn(raw.FS, 'unlink')
+    // Same size, new stamp: only the stamp tells the content changed.
+    await playThrough(
+      manifest({
+        token: 'token-b',
+        files: [
+          { index: 0, vpath: 'baseq2/pak0.pak', size: 5, stamp: 's' },
+          { index: 1, vpath: 'baseq2/maps/q2dm1.bsp', size: 3, stamp: 't' },
+        ],
+      }),
+    )
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      '/engine-data/token-b/1',
+      '/engine-data/token-b/2',
+    ])
+    expect(unlink).toHaveBeenCalledWith('/q2/baseq2/maps/q2dm2.bsp')
+    expect(counters().files).toEqual({
+      '/q2/baseq2/pak0.pak': 5,
+      '/q2/baseq2/maps/q2dm1.bsp': 3,
+      '/q2/baseq2/demos/_launcher/duel.dm2': 4,
+    })
+    expect(discard).not.toHaveBeenCalled()
+    expect(counters().mainArgs).toHaveLength(1)
+  })
+
+  it('config cvars are set before the session cvars on start and on a reused instance', async () => {
+    await playThrough(
+      manifest({
+        config: [
+          { name: 'cl_maxfps', value: '125' },
+          { name: 'crosshair', value: '2' },
+        ],
+      }),
+    )
+    const args = counters().mainArgs[0]
+    const firstSession = args.indexOf(SESSION_CVARS[0][0])
+    for (const [name, value] of [
+      ['cl_maxfps', '125'],
+      ['crosshair', '2'],
+    ]) {
+      const at = args.indexOf(name)
+      expect(args.slice(at - 1, at + 2)).toEqual(['+set', name, value])
+      expect(at).toBeGreaterThan(args.indexOf('game'))
+      expect(at).toBeLessThan(firstSession)
+    }
+    expect(counters().cvars).toMatchObject({ cl_maxfps: '125', crosshair: '2' })
+
+    ccall.mockClear()
+    await playThrough(
+      manifest({
+        token: 'token-b',
+        config: [
+          { name: 'cl_maxfps', value: '125' },
+          { name: 'crosshair', value: '3' },
+          { name: 'fov', value: '100' },
+        ],
+      }),
+    )
+    expect(discard).not.toHaveBeenCalled()
+    expect(counters().mainArgs).toHaveLength(1)
+    const calls = ccall.mock.calls
+    const cvarCalls = calls.flatMap((c, i) => (c[0] === 'q2l_set_cvar' ? [i] : []))
+    expect(cvarCalls.map((i) => calls[i][3])).toEqual([
+      ['cl_maxfps', '125'],
+      ['crosshair', '3'],
+      ['fov', '100'],
+    ])
+    expect(calls[cvarCalls[0]].slice(0, 3)).toEqual(['q2l_set_cvar', null, ['string', 'string']])
+    const sessionAt = calls.findIndex((c) => String(c[3][0]).startsWith('set '))
+    expect(Math.max(...cvarCalls)).toBeLessThan(sessionAt)
+    expect(counters().cvars).toMatchObject({ crosshair: '3', fov: '100' })
+  })
+
+  it('a second play of unchanged data fetches no file and keeps the instance', async () => {
+    await playThrough(manifest({ config: [{ name: 'cl_maxfps', value: '125' }] }))
+    const first = raw
+    fetchMock.mockClear()
+    await playThrough(manifest({ token: 'token-b', config: [{ name: 'cl_maxfps', value: '125' }] }))
+    // Only the demo itself, which every play replaces.
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/engine-data/token-b/2'])
+    expect(discard).not.toHaveBeenCalled()
+    expect(raw).toBe(first)
+    expect(counters().instances).toBe(1)
+    expect(counters().mainArgs).toHaveLength(1)
   })
 })
 

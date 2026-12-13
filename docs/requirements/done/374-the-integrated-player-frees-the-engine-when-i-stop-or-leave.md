@@ -179,6 +179,7 @@ Verification (narrow gate): build, typecheck, lint, prettier green; `vitest run 
 AC → test (all ran and passed): AC1 canvas flow "Stop pauses the engine loop and disconnects", play-integrated sound/Stop step, unit "dispose drops the engine and stops its frame loop"; AC2 leave step in play-integrated + unit "unmounting Demos stops a playing integrated session"; AC3 Stop step + leave step (old token 404); AC4 unit "ten plays and stops keep no engine, frame request or data session", "a new load during the previous end never gets the instance that end discards", canvas flow "Play again after Stop starts a fresh engine"; AC5 that step, leave step replay, unit "a load after discard builds a fresh instance". No manual residue.
 
 Decisions:
+
 - Race closed by dropping the engine synchronously (`holdsEngine` flag, `dropEngine`); with an active capture, dispose drops it right after `capture.end()` starts (its engine calls run before the first await).
 - Lost GPU context clears `holdsEngine` (the canvas already discarded that instance).
 - `fake-engine.ts` publishes its state at creation: a fresh instance after an error showed a phantom error (flow `replays-integrated-errors` was red on bare HEAD for that reason; fixed here, 371's stale flow).

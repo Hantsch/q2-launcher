@@ -158,6 +158,7 @@ AC3: quick-filters.test.ts "criteria carry no gamemode"; persisted.test.ts save-
 No manual residue.
 
 Decisions:
+
 - The new quick-filters flow step cleared the filter state the rename/delete steps expect (Ghost mod pressed); it re-presses the Ghost chip afterwards.
 - Env note: local Node 22 cannot start vitest's renderer (jsdom/undici) workers; the suite was run under Electron's Node 24.22.1 (`ELECTRON_RUN_AS_NODE=1 electron vitest.mjs`), where it is green.
 

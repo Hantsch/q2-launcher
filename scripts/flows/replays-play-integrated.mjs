@@ -78,8 +78,8 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
 
   async function stop() {
     await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-    await canvas.waitFor({ state: 'detached', timeout: 10_000 })
-    await timeline.waitFor({ state: 'detached', timeout: 10_000 })
+    await canvas.waitFor({ state: 'detached' })
+    await timeline.waitFor({ state: 'detached' })
   }
 
   step('playing the ctf demo shows loading, then the picture')
@@ -95,9 +95,14 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
       window.__q2lFetched.push(String(input instanceof Request ? input.url : input))
       return realFetch(input, init)
     }
-    new MutationObserver(() => {
-      if (document.querySelector('[data-testid="replays-integrated-loading"]'))
-        window.__q2lSawLoading = true
+    // Read from the mutation records, not the DOM afterwards: a fast engine can add and remove the
+    // loading text before the observer callback runs.
+    const isLoading = (node) =>
+      node instanceof Element &&
+      (node.matches('[data-testid="replays-integrated-loading"]') ||
+        node.querySelector('[data-testid="replays-integrated-loading"]') !== null)
+    new MutationObserver((records) => {
+      if (records.some((r) => [...r.addedNodes].some(isLoading))) window.__q2lSawLoading = true
     }).observe(document.body, { childList: true, subtree: true })
   })
   // Long enough to hear 10 s of tone, short enough to still end inside expectFinished's window.
@@ -200,7 +205,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     globalThis.__q2lFakeEngine.demoPlayMs = 60_000
   })
   await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
-  await canvas.waitFor({ state: 'detached', timeout: 10_000 })
+  await canvas.waitFor({ state: 'detached' })
   await poll(
     'the engine loop to stop',
     async () => {
@@ -323,7 +328,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
       fail(`the junction refusal text is not visible: ${JSON.stringify(junctionText)}`)
     await shot('integrated-junction-refused')
     await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-    await junctionReason.waitFor({ state: 'detached', timeout: 10_000 })
+    await junctionReason.waitFor({ state: 'detached' })
   } finally {
     if (swapped) {
       await rm(ctfDir, { recursive: true, force: true })

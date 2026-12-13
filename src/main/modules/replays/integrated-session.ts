@@ -1,4 +1,4 @@
-import { randomUUID as nodeRandomUUID } from 'node:crypto'
+import { createHash, randomUUID as nodeRandomUUID } from 'node:crypto'
 import type { BigIntStats, Dirent } from 'node:fs'
 import {
   open as nodeOpen,
@@ -19,6 +19,7 @@ import { packHoldsEntry } from '../../lib/pack-entry'
 import type { EngineDataEntry, EngineDataFile } from '../../lib/renderer-source'
 import type { ZipDeps } from '../../lib/zip-entries'
 import { SAFE_FILE_NAME, WRONG_INSTALLATION } from './demo-play'
+import { readIntegratedConfig, type IntegratedConfigDir } from './integrated-config'
 import { LAUNCHER_DIR_NAME, readDemoEntry, stagedFileName } from './demo-staging'
 import { effectiveWriteDirs, type DiscoverContext } from './discovery'
 
@@ -84,6 +85,8 @@ export interface IntegratedManifestEntry {
   /** Lower-case Quake path, `/`-separated, relative to the engine's base dir. */
   vpath: string
   size: number
+  /** Changes whenever the file's content may have: the renderer's cache key. */
+  stamp: string
 }
 
 export interface IntegratedManifest {
@@ -93,6 +96,8 @@ export interface IntegratedManifest {
   files: IntegratedManifestEntry[]
   /** Always the last index: `files.length`. */
   demo: IntegratedManifestEntry
+  /** Cvars of the user's own cfg files, ready to apply. */
+  config: { name: string; value: string }[]
 }
 
 export type IntegratedResolved = EngineDataEntry
@@ -111,7 +116,7 @@ interface FileIdentity {
 
 /** Main-only: what one manifest index is served from. */
 type PinnedSource =
-  | { kind: 'file'; realPath: string; identity: FileIdentity; size: number }
+  | { kind: 'file'; realPath: string; identity: FileIdentity; size: number; mtimeNs: bigint }
   | { kind: 'bytes'; bytes: Uint8Array; size: number }
 
 type PinnedFile = Extract<PinnedSource, { kind: 'file' }>
@@ -130,7 +135,16 @@ function pinFile(realPath: string, info: BigIntStats): PinnedFile {
     realPath,
     identity: { dev: info.dev, ino: info.ino },
     size: Number(info.size),
+    mtimeNs: info.mtimeNs,
   }
+}
+
+const sha1 = (data: string | Uint8Array): string => createHash('sha1').update(data).digest('hex')
+
+function stampOf(source: PinnedSource): string {
+  if (source.kind === 'bytes') return sha1(source.bytes)
+  const { dev, ino } = source.identity
+  return sha1(`${dev}:${ino}:${source.size}:${source.mtimeNs}`)
 }
 
 function isPinnedFile(pinned: PinnedFile, now: BigIntStats): boolean {
@@ -353,6 +367,7 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       gameDir: string
       files: { vpath: string; source: PinnedSource }[]
       demo: { vpath: string; source: PinnedSource }
+      config: { name: string; value: string }[]
     }>
   > {
     const demo = (await deps.readDemos()).find((row) => row.id === demoId)
@@ -411,8 +426,18 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
     const total = files.reduce((sum, f) => sum + f.source.size, demoSource.value.size)
     if (total > limitBytes) return fail(DATA_TOO_LARGE, { sizeMb: Math.ceil(total / 2 ** 20) })
 
+    // Lowest priority first, as the engine's search path layers them; `roots` is highest first.
+    const configDirs: IntegratedConfigDir[] = []
+    for (const root of [...roots].reverse()) {
+      for (const dir of [root.baseDir, gameKey === DEMO_BASE_GAME_DIR ? null : root.gameDir]) {
+        if (dir !== null) configDirs.push({ dir, realRoot: root.realRoot })
+      }
+    }
+    const config = await readIntegratedConfig(configDirs, fs)
+
     return ok({
       gameDir: gameKey,
+      config,
       files,
       demo: {
         vpath: `${gameKey}/demos/${LAUNCHER_DIR_NAME}/${demoName}`,
@@ -430,14 +455,25 @@ export function createIntegratedSession(deps: IntegratedSessionDeps): Integrated
       // Prepares overlap across awaits: an earlier one finishing late must not revive a session the
       // renderer has already replaced.
       if (generation !== latestPrepare) return fail(SUPERSEDED)
-      const { gameDir, files, demo } = built.value
+      const { gameDir, files, demo, config } = built.value
       const token = randomUUID()
       active = { token, sources: [...files.map((f) => f.source), demo.source] }
       return ok({
         token,
         gameDir,
-        files: files.map((f, index) => ({ index, vpath: f.vpath, size: f.source.size })),
-        demo: { index: files.length, vpath: demo.vpath, size: demo.source.size },
+        files: files.map((f, index) => ({
+          index,
+          vpath: f.vpath,
+          size: f.source.size,
+          stamp: stampOf(f.source),
+        })),
+        demo: {
+          index: files.length,
+          vpath: demo.vpath,
+          size: demo.source.size,
+          stamp: stampOf(demo.source),
+        },
+        config,
       })
     },
 

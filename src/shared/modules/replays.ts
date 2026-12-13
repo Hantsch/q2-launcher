@@ -749,6 +749,8 @@ export interface ReplaysIntegratedFile {
   index: number
   vpath: string
   size: number
+  /** Differs whenever the file's content may have changed. */
+  stamp: string
 }
 
 export interface ReplaysIntegratedPrepareResult {
@@ -756,6 +758,8 @@ export interface ReplaysIntegratedPrepareResult {
   gameDir: string
   files: ReplaysIntegratedFile[]
   demo: ReplaysIntegratedFile
+  /** Cvars from the user's own cfg files. */
+  config: { name: string; value: string }[]
   /** The remembered playback level, percent 0-100. */
   volumePercent: number
 }

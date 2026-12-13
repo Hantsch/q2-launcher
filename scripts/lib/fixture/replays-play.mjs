@@ -426,6 +426,18 @@ export const REPLAYS_INTEGRATED_ZIP = 'pack-integrated.zip'
 
 export const REPLAYS_INTEGRATED_ZIP_ENTRY = 'zipped-integrated.dm2'
 
+export const REPLAYS_INTEGRATED_CONFIG_CFG = [
+  'fov 110',
+  'seta crosshair 2',
+  'bind x quit',
+  'exec missing.cfg',
+  'vid_fullscreen 1',
+  'set rate 25000',
+  '',
+].join('\n')
+
+export const REPLAYS_INTEGRATED_SECOND_PAK = 'zz-second.pak'
+
 /** The integrated fixture plus a gzipped demo and (when 7za is vendored) a zip with one demo, both in
  * `baseq2/demos/`; `zipped` tells the flow whether the archive exists. */
 export function writeReplaysIntegratedPlayFixture() {
@@ -434,6 +446,15 @@ export function writeReplaysIntegratedPlayFixture() {
   writeFileSync(
     join(demosDir, REPLAYS_INTEGRATED_GZ_DEMO),
     gzipSync(demoBytesWithGameDir('baseq2')),
+  )
+  writeFileSync(join(fixture.installRoot, 'baseq2', 'config.cfg'), REPLAYS_INTEGRATED_CONFIG_CFG)
+  // The second installation brings its own pack and a demo, so switching to it is observable.
+  const secondBaseq2 = join(fixture.r1q2Root, 'baseq2')
+  mkdirSync(join(secondBaseq2, 'demos'), { recursive: true })
+  writeFileSync(join(secondBaseq2, REPLAYS_INTEGRATED_SECOND_PAK), 'second installation pack')
+  copyFileSync(
+    join(demosDir, REPLAYS_PLAY_BASE_DEMO),
+    join(secondBaseq2, 'demos', REPLAYS_PLAY_BASE_DEMO),
   )
   const zipped = vendoredExtractorExists()
   if (zipped) {

@@ -499,6 +499,8 @@ const factory: EngineFactory = (args) => {
     },
     ccall: (name, _returnType, _argTypes, callArgs) => {
       if (name === 'q2l_console' && typeof callArgs[0] === 'string') runLines(callArgs[0])
+      else if (name === 'q2l_set_cvar' && typeof callArgs[0] === 'string')
+        setCvar(callArgs[0], String(callArgs[1] ?? ''))
       return undefined
     },
   }

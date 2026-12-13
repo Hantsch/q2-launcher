@@ -161,6 +161,7 @@ Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD
 AC -> test: AC1 flow return; AC2 flow restart + persisted round-trip; AC3 flow return + playback-store unit; AC4 useLastDemoRestore.test + persisted malformed; AC5 mvd2 flow + useLastDemoRestore.test; all passed. No manual residue.
 
 Decisions:
+
 - Restore waits for the post-scan list read (`listComplete` in ReplaysView) before deciding a demo is missing, else a restart restored nothing.
 - The integrated player sends a pause event on a paused load and a position event after the start seek (paused clock never reports it otherwise); `startAtMs` is rounded to an int.
 - Flows `replays-play-integrated` and `replays-export-options` adapted: Demos now reopens the last demo paused, so they navigate to Demos and Stop/wait for the canvas; their asserted checks are unchanged.

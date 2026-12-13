@@ -125,7 +125,7 @@ export default async function replaysIntegratedCanvas({ page, app, step, shot })
 
   step('Stop pauses the engine loop and disconnects')
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-  await canvas.waitFor({ state: 'detached', timeout: 10_000 })
+  await canvas.waitFor({ state: 'detached' })
   const stopped = await fakeEngineCounters(page)
   if (await looping(page)) fail('the engine loop must not run after Stop')
   if (stopped.disconnects <= before.disconnects) fail('Stop must disconnect the engine')

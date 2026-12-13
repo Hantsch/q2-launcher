@@ -1,7 +1,7 @@
 ---
 id: 372
 title: The integrated player uses my installation's packs and config
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -24,15 +24,15 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — A pack added to the active installation's `baseq2` is used by the next integrated
+- [x] **AC1** — A pack added to the active installation's `baseq2` is used by the next integrated
       play without restarting the launcher.
-- [ ] **AC2** — After switching the active installation, the next integrated play uses the new
+- [x] **AC2** — After switching the active installation, the next integrated play uses the new
       installation's packs.
-- [ ] **AC3** — A display setting from the active installation's config (for example `fov`,
+- [x] **AC3** — A display setting from the active installation's config (for example `fov`,
       `crosshair`) takes effect in the integrated player.
-- [ ] **AC4** — Settings that would break playback (binds that quit, `exec` of missing files,
+- [x] **AC4** — Settings that would break playback (binds that quit, `exec` of missing files,
       network or video-mode cvars) are not applied.
-- [ ] **AC5** — Starting the launcher and the first integrated play take no longer than today with
+- [x] **AC5** — Starting the launcher and the first integrated play take no longer than today with
       a large installation (no copy on the critical path).
 
 ## Open Questions
@@ -181,3 +181,21 @@ simply taken less often — D3 keeps working either way.
   keeps the instance"; nothing is added at launcher start (no startup hook in D1–D4).
 
 ## Done
+
+Integrated Play now follows the active installation: every `.cfg` of baseq2/game dir is parsed in main into filtered cvar assignments (shared denylist, caps 256 KiB/1 MiB/2048), `integratedPrepare` returns `config` and a per-file `stamp`, and the renderer session discards the engine when the pack set or an applied config cvar changed, writes files by stamp and applies config before the session cvars.
+
+Change type: feat
+Commit message: 372: integrated player applies the active installation's packs and filtered .cfg cvars (stamps, fresh instance on pack change)
+
+Verification: narrow gate. typecheck, lint, build green; `vitest --changed HEAD` (90 files, 1308 tests) and `architecture.test.ts` green; scripts flow-select/common/gate/helper-duplication/wait-scan green; flows replays-integrated-installation-data, replays-play-integrated, replays-play-mvd2-integrated, replays-integrated-only/-errors/-canvas green. Review: default tier, PASS; findings fixed (cvar cap kept the lowest-priority entries, test temp dir, ctf-pack game-change test, stale doc paragraph). Not fixed, accepted: flow cannot prove the discard path (story 374 makes every Play fresh; unit tests carry it); symlink-escape test skips silently without privileges on Windows. `check:docs` is red on pre-existing items (TD-128 link, unformatted done/370,371,374,375,384), not run in this gate.
+AC mapping (all passed): AC1 flow step + renderer "a changed pack set starts a fresh engine instance" + main "a pack added between prepares is in the next manifest"; AC2 flow step + renderer stamp test; AC3 flow step + main override test + renderer "config cvars are set before the session cvars..."; AC4 three shared tests + flow asserts; AC5 main 256 KiB/1 MiB test + renderer "a second play of unchanged data fetches no file and keeps the instance". No manual residue.
+
+Decisions:
+
+- Player (`integrated-player.ts`) drives its own module; since 374 every Play is a fresh instance, so the session-level discard is not reached in production today. It stays correct and unit-tested; AC1/AC2 hold in production via the fresh instance fed by per-play prepare. Making mid-play discard safe under the player needs a player change (not done).
+- The flow asserts what the engine was given per play (counters cleared between plays), not instance growth alone, as `instances` grows every play after 374.
+- Renderer pack regex is case-insensitive; main vpaths are lowercase, no behavioural difference.
+- Flow-wait allowlist fixed by dropping `timeout: 10_000` literals; replays-play-integrated loading observer now reads mutation records (flaky red once, not reproduced).
+- `areas.json`: new row `replays-integrated-data` (row cap 12 flows); `useEndSessionOnLeave.ts` added to `replays-integrated` (required by flow-select coverage test).
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 9

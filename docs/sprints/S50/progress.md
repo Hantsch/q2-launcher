@@ -87,3 +87,23 @@
 - 2026-12-13 03:07:32 · 375 · verify (after review fix) · started
 - 2026-12-13 03:13:30 · 375 · verify (after review fix) · done
 - 2026-12-13 03:13:31 · 375 · story · done
+- 2026-12-13 03:13:42 · 372 · build · started
+- 2026-12-13 03:14:03 · 372 · D1 shared config filter · started
+- 2026-12-13 03:15:12 · 372 · D1 shared config filter · done
+- 2026-12-13 03:15:12 · 372 · D2 main reads config and stamps manifest · started
+- 2026-12-13 03:17:07 · 372 · D2 main reads config and stamps manifest · done
+- 2026-12-13 03:17:07 · 372 · D3 renderer follows installation data · started
+- 2026-12-13 03:21:16 · 372 · D3 renderer follows installation data · done
+- 2026-12-13 03:21:16 · 372 · D4 flow fixture docs · started
+- 2026-12-13 03:25:55 · 372 · D4 flow fixture docs · done
+- 2026-12-13 03:25:55 · 372 · verify · started
+- 2026-12-13 03:30:22 · 372 · verify · blocked: wait allowlist test, replays-play-integrated flow
+- 2026-12-13 03:30:22 · 372 · fix verify reds · started
+- 2026-12-13 03:33:59 · 372 · fix verify reds · done
+- 2026-12-13 03:33:59 · 372 · review 1 · started
+- 2026-12-13 03:36:23 · 372 · review 1 · done
+- 2026-12-13 03:36:23 · 372 · fix review 1 · started
+- 2026-12-13 03:37:23 · 372 · fix review 1 · done
+- 2026-12-13 03:37:23 · 372 · verify (after review fix) · started
+- 2026-12-13 03:42:19 · 372 · verify (after review fix) · done
+- 2026-12-13 03:42:19 · 372 · story · done
