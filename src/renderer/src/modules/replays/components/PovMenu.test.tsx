@@ -60,6 +60,17 @@ describe('PovMenu', () => {
     expect(send).toHaveBeenCalledWith({ kind: 'setPov', clientNum: 3 })
   })
 
+  it('the picker lists players in the order next visits them', () => {
+    renderMenu(true, [
+      { clientNum: 7, name: 'Gamma' },
+      { clientNum: 0, name: 'Alpha' },
+      { clientNum: 3, name: 'Bravo' },
+    ])
+    fireEvent.click(screen.getByTestId('replays-timeline-pov'))
+    const listed = screen.getAllByRole('menuitemcheckbox').map((el) => el.textContent)
+    expect(listed).toEqual(['Alpha', 'Bravo', 'Gamma'])
+  })
+
   it.each([
     ['engine mode', roster],
     ['an empty roster', []],

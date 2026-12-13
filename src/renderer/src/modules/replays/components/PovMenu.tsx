@@ -6,6 +6,7 @@ import { Menu, type MenuItem } from '../../../components/ui/Menu'
 import { cn } from '../../../lib/cn'
 import { toastOutcomeError } from '../../../lib/toast'
 import { useLauncher } from '../../../store/useLauncher'
+import { povOrder } from '../pov-cycle'
 
 export interface PovMenuProps {
   player: DemoPlayer | null
@@ -38,7 +39,7 @@ export function PovMenu({
     if (!result.ok) toastOutcomeError(useLauncher.getState().pushToast, result)
   }
 
-  const items: MenuItem[] = players.map((p) => ({
+  const items: MenuItem[] = povOrder(players).map((p) => ({
     id: `pov-${p.clientNum}`,
     testId: `replays-timeline-pov-${p.clientNum}`,
     label: p.name,

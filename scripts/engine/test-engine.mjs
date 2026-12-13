@@ -21,8 +21,9 @@
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
 // The mvd2 case plays tests/engine/demos/two-players.mvd2 through the same golden path as a .dm2 and then
-// runs the audio-capture and bridge-control checks on it; it stays out of the default run and runs only
-// with --only mvd2. Its golden is tests/engine/golden/two-players.swiftshader.json: no mask, no tolerance.
+// runs the audio-capture and bridge-control checks on it (the next/previous cycle also on
+// four-players.mvd2); it stays out of the default run and runs only with --only mvd2. Its golden is
+// tests/engine/golden/two-players.swiftshader.json: no mask, no tolerance.
 // (story 319)
 //
 // --update records the golden file from a run whose two plays agree (--only export-options: the
@@ -112,6 +113,11 @@ const MVD2_FILE = `${MVD2_DEMO}.mvd2`
 const MVD2_CONTROL_MAIN = fileURLToPath(new URL('./page/mvd2-control-main.mjs', import.meta.url))
 // Spectators, a late joiner and a leaver: the roster checks of the mvd2 case. (story 379)
 const MVD2_ROSTER_FILE = 'players-and-spectators.mvd2'
+// Four players for the next/previous cycle check, which also runs on two-players. (story 380)
+const MVD2_CYCLE_FILE = 'four-players.mvd2'
+const POV_CYCLE_TS = fileURLToPath(
+  new URL('../../src/renderer/src/modules/replays/pov-cycle.ts', import.meta.url),
+)
 const MVD2_ARGS = ['+set', 'mvd_default_map', 'demo1']
 const { width, height } = GOLDEN_SETUP
 
@@ -324,23 +330,25 @@ if (runMvd2Extras) {
   }
   console.log(`test:engine: ${MVD2_CASE}: ${AUDIO_CAPTURE_CASE}`)
   mvd2Code = await runElectron({ ...mvd2Env, Q2L_AUDIO_DEMO: MVD2_FILE }, AUDIO_MAIN)
+  const controlEnv = { ...mvd2Env, Q2L_POV_CYCLE: await bundlePovCycle() }
   console.log(`test:engine: ${MVD2_CASE}: controls`)
   mvd2Code = Math.max(
     mvd2Code,
-    await runElectron({ ...mvd2Env, Q2L_MVD2_DEMO: MVD2_FILE }, MVD2_CONTROL_MAIN),
+    await runElectron({ ...controlEnv, Q2L_MVD2_DEMO: MVD2_FILE }, MVD2_CONTROL_MAIN),
   )
-  console.log(`test:engine: ${MVD2_CASE}: roster`)
-  mvd2Code = Math.max(
-    mvd2Code,
-    await runElectron(
-      {
-        ...mvd2Env,
-        Q2L_SPIKE_DEMO: join(DEMOS_DIR, MVD2_ROSTER_FILE),
-        Q2L_MVD2_DEMO: MVD2_ROSTER_FILE,
-      },
-      MVD2_CONTROL_MAIN,
-    ),
-  )
+  for (const [label, file] of [
+    ['controls', MVD2_CYCLE_FILE],
+    ['roster', MVD2_ROSTER_FILE],
+  ]) {
+    console.log(`test:engine: ${MVD2_CASE}: ${label} (${file})`)
+    mvd2Code = Math.max(
+      mvd2Code,
+      await runElectron(
+        { ...controlEnv, Q2L_SPIKE_DEMO: join(DEMOS_DIR, file), Q2L_MVD2_DEMO: file },
+        MVD2_CONTROL_MAIN,
+      ),
+    )
+  }
 }
 
 let audioCode = 0
@@ -357,6 +365,21 @@ if (runAudio) {
     },
     AUDIO_MAIN,
   )
+}
+
+/** Bundles the launcher's next/previous player cycle so the control page walks it, never a copy. */
+async function bundlePovCycle() {
+  const outfile = join(REPO_ROOT, '.engine-test', MVD2_CASE, 'pov-cycle.js')
+  await build({
+    entryPoints: [POV_CYCLE_TS],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    outfile,
+    alias: { '@shared': SHARED_DIR },
+    logLevel: 'silent',
+  })
+  return outfile
 }
 
 /** Bundles Mediabunny and the software AAC encoder into one file for the export page. */

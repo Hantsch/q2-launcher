@@ -10,6 +10,8 @@ recording rather than one synthesized by a writer under test.
 | `record-move-fire.cfg`                | The script that drove the recording.                                             |
 | `two-players.mvd2`                    | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.                       |
 | `record-two-players-*.cfg`            | `server`, `mover` and `idle`: the scripts that drove it.                         |
+| `four-players.mvd2`                   | A 30 s MVD2 of four players, all in the game throughout.                         |
+| `record-four-players-*.cfg`           | `server`, `a`, `b`, `c`, `d`: the scripts that drove it.                         |
 | `players-and-spectators.mvd2`         | A 40 s MVD2 with spectators and a late and an early leaver.                      |
 | `record-players-and-spectators-*.cfg` | `server`, `mover`, `spec`, `late`, `quitter`, `idle`: the scripts that drove it. |
 | `repro-only.json`                     | Committed repro demos the engine lane does not play.                             |
@@ -75,6 +77,30 @@ The server cfg sets `deathmatch 1`, `sv_mvd_enable 1`, loads `demo1`, waits 10 s
 `mvdrecord two-players`, waits 30 s, `mvdstop` and `quit`. The two client processes never quit
 themselves; kill them once the server has exited. The demo was copied unchanged from
 `<tmp>\home\baseq2\demos\two-players.mvd2`.
+
+## four-players.mvd2
+
+- MVD2 (protocol 37), map `demo1`, game dir `baseq2`, deathmatch 1, about 300 frames at 10 Hz = 30 s,
+  19 KB, stored plain. Client numbers are the configstring slots (`CS_PLAYERSKINS` + n):
+  - client 0: `RecA` - walks, turns and fires.
+  - client 1: `RecB`, client 2: `RecC`, client 3: `RecD` - play and stand still.
+- All four are in the game before the recording starts and none leaves or spectates, so the demo header
+  already lists all four.
+
+### How it was recorded
+
+Same native Q2PRO, `basedir`, `libdir` and one scratch `homedir` per process as for `two-players`, the
+five `record-four-players-*.cfg` copied into each `baseq2\`. Start the server, then the four clients 2 s
+apart in slot order (a, b, c, d), the first about 4 s after the server:
+
+```sh
+q2pro.exe $COMMON +set dedicated 1 +set homedir <tmp>/server +exec record-four-players-server.cfg
+q2pro.exe $COMMON +set homedir <tmp>/a +exec record-four-players-a.cfg   # then b, c, d
+```
+
+The server cfg sets `sv_iplimit 0`, `deathmatch 1`, `maxclients 8`, `sv_mvd_enable 1`, loads `demo1`, waits
+15 s, runs `mvdrecord four-players`, waits 30 s, `mvdstop` and `quit`. Kill the clients by process id once
+the server has exited. The demo was copied unchanged from `<tmp>\server\baseq2\demos\four-players.mvd2`.
 
 ## players-and-spectators.mvd2
 

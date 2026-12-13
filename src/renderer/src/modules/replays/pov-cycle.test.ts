@@ -27,8 +27,43 @@ describe('cycling the watched player', () => {
   it('with no watched player next is the first and previous the last', () => {
     expect(adjacentPov(roster(4, 1, 9), null, 1)).toBe(1)
     expect(adjacentPov(roster(4, 1, 9), null, -1)).toBe(9)
-    expect(adjacentPov(roster(4, 1, 9), 3, 1)).toBe(1)
-    expect(adjacentPov(roster(4, 1, 9), 3, -1)).toBe(9)
+  })
+
+  it('N presses of next from any start visit every player once and return', () => {
+    const players = roster(9, 2, 6, 4)
+    for (const start of [2, 4, 6, 9]) {
+      const visited: number[] = []
+      let at = start
+      for (let i = 0; i < players.length; i++) {
+        at = adjacentPov(players, at, 1)!
+        visited.push(at)
+      }
+      const at0 = [2, 4, 6, 9].indexOf(start)
+      expect(visited).toEqual([1, 2, 3, 4].map((k) => [2, 4, 6, 9][(at0 + k) % 4]))
+      expect(at).toBe(start)
+    }
+  })
+
+  it('N presses of previous visit them in reverse and return', () => {
+    const players = roster(9, 2, 6, 4)
+    for (const start of [2, 4, 6, 9]) {
+      const visited: number[] = []
+      let at = start
+      for (let i = 0; i < players.length; i++) {
+        at = adjacentPov(players, at, -1)!
+        visited.push(at)
+      }
+      const at0 = [2, 4, 6, 9].indexOf(start)
+      const expected = [1, 2, 3, 4].map((k) => [2, 4, 6, 9][(at0 - k + 8) % 4])
+      expect(visited).toEqual(expected)
+    }
+  })
+
+  it('a watched player missing from the roster resumes at his place in the order', () => {
+    expect(adjacentPov(roster(4, 1, 9), 3, 1)).toBe(4)
+    expect(adjacentPov(roster(4, 1, 9), 3, -1)).toBe(1)
+    expect(adjacentPov(roster(4, 1, 9), 12, 1)).toBe(1)
+    expect(adjacentPov(roster(4, 1, 9), 0, -1)).toBe(9)
   })
 
   it('an empty roster has no next player', () => {

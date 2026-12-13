@@ -11,9 +11,11 @@ import { GOLDEN_SETUP } from '../golden.mjs'
 
 const PAGE_DIR = dirname(fileURLToPath(import.meta.url))
 const DEMO = process.env.Q2L_MVD2_DEMO
+// The launcher's next/previous cycle, bundled by test-engine.mjs: the page walks the real one. (story 380)
+const POV_CYCLE = process.env.Q2L_POV_CYCLE
 const HARD_TIMEOUT_MS = 300_000
 
-if (!DEMO || !/^[\w-]+(\.mvd2)?$/.test(DEMO)) {
+if (!DEMO || !/^[\w-]+(\.mvd2)?$/.test(DEMO) || !POV_CYCLE) {
   console.error('test:engine: start it through scripts/engine/test-engine.mjs')
   process.exit(2)
 }
@@ -73,6 +75,7 @@ const engineWindow = startEngineWindow({
     '/index.html': page,
     '/boot.js': { path: join(PAGE_DIR, 'mvd2-control.js'), type: js },
     '/engine-page.js': { path: join(PAGE_DIR, 'engine-page.js'), type: js },
+    '/pov-cycle.js': { path: POV_CYCLE, type: js },
   },
   jsonRoutes: { '/config.json': CONFIG },
   // Focused like the golden run: the warm-up needs the engine to render at full rate.

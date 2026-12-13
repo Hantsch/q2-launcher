@@ -94,3 +94,18 @@
 - 2026-12-13 12:06:07 · 379 · review 1 · done
 - 2026-12-13 12:06:07 · 379 · story · done
 - 2026-12-13 12:06:12 · 379 · story · done
+- 2026-12-13 12:06:30 · 380 · build · started
+- 2026-12-13 12:06:52 · 380 · D1 One cycle order, resume in place · started
+- 2026-12-13 12:06:53 · 380 · D3 four-player MVD2 test demo · started
+- 2026-12-13 12:12:07 · 380 · D1 One cycle order, resume in place · done
+- 2026-12-13 12:12:07 · 380 · D3 four-player MVD2 test demo · done
+- 2026-12-13 12:12:10 · 380 · D2 MVD2 flow walks a whole cycle · started
+- 2026-12-13 12:13:31 · 380 · D2 MVD2 flow walks a whole cycle · done
+- 2026-12-13 12:13:31 · 380 · D4 real engine walks the whole cycle · started
+- 2026-12-13 12:16:11 · 380 · D4 real engine walks the whole cycle · done
+- 2026-12-13 12:16:11 · 380 · verify · started
+- 2026-12-13 12:23:31 · 380 · verify · done
+- 2026-12-13 12:23:31 · 380 · review 1 · started
+- 2026-12-13 12:24:24 · 380 · review 1 · done
+- 2026-12-13 12:24:34 · 380 · story · done
+- 2026-12-13 12:24:39 · 380 · story · done

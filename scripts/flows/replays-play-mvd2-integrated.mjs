@@ -15,7 +15,12 @@ import {
   writeReplaysIntegratedFixture,
   writeReplaysPlayMvd2Fixture,
 } from '../lib/fixture.mjs'
-import { fakeEngineCounters, setFakeDemoLength, setFakeRoster } from '../lib/fake-engine.mjs'
+import {
+  fakeEngineCounters,
+  setFakeDemoLength,
+  setFakePlayers,
+  setFakeRoster,
+} from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
@@ -221,6 +226,47 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
     TIMEOUT_MS,
   )
   await shot('mvd2-integrated-pov-restored')
+  step("next and previous visit every player once in the picker's order")
+  await setFakePlayers(page, [
+    { clientNum: 5, name: 'FlowE' },
+    { clientNum: 0, name: 'FlowPlayer' },
+    { clientNum: 3, name: 'FlowC' },
+    { clientNum: 1, name: 'FlowRival' },
+  ])
+  await pov.click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId('replays-timeline-pov-5')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  const items = await page.locator('[data-testid^="replays-timeline-pov-"][aria-checked]').all()
+  const order = []
+  let start = -1
+  for (const item of items) {
+    const id = (await item.getAttribute('data-testid')).slice('replays-timeline-pov-'.length)
+    if (!/^\d+$/.test(id)) continue
+    if ((await item.getAttribute('aria-checked')) === 'true') start = order.length
+    order.push(Number(id))
+  }
+  await page.keyboard.press('Escape')
+  if (order.length !== 4) fail(`the picker does not list four players: ${JSON.stringify(order)}`)
+  if (start < 0) fail('the picker marks no watched player')
+  const names = { 0: 'FlowPlayer', 1: 'FlowRival', 3: 'FlowC', 5: 'FlowE' }
+  for (const [button, dir] of [
+    ['replays-timeline-pov-next', 1],
+    ['replays-timeline-pov-previous', -1],
+  ]) {
+    const visited = []
+    for (let i = 1; i <= 4; i++) {
+      const clientNum = order[(start + dir * i + 8) % 4]
+      await switchesTo(`${button} press ${i}`, names[clientNum], clientNum, () =>
+        page.getByTestId(button).click({ timeout: TIMEOUT_MS }),
+      )
+      visited.push(clientNum)
+    }
+    const expected = [1, 2, 3, 4].map((i) => order[(start + dir * i + 8) % 4])
+    if (JSON.stringify(visited) !== JSON.stringify(expected) || visited[3] !== order[start])
+      fail(`${button} did not cycle the picker's order ${JSON.stringify(order)}: ${visited}`)
+  }
+
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached', timeout: 10_000 })
 }

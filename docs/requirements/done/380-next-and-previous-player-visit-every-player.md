@@ -1,7 +1,7 @@
 ---
 id: 380
 title: Next and previous player visit every player
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -21,11 +21,11 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With N players, N presses of next from any start watch every player exactly once
+- [x] **AC1** — With N players, N presses of next from any start watch every player exactly once
       and return to the start.
-- [ ] **AC2** — The same for previous, in reverse order.
-- [ ] **AC3** — The order is the one the picker shows.
-- [ ] **AC4** — It holds on `tests/engine/demos/two-players.mvd2` and on a fixture with at least four
+- [x] **AC2** — The same for previous, in reverse order.
+- [x] **AC3** — The order is the one the picker shows.
+- [x] **AC4** — It holds on `tests/engine/demos/two-players.mvd2` and on a fixture with at least four
       players, in the real integrated player.
 
 ## Open Questions
@@ -157,3 +157,22 @@ Order: D1 → D2; D3 → D4 (D3 can run beside D1/D2).
   (`scripts/flows/replays-play-mvd2-integrated.mjs`, four players)
 
 ## Done
+
+Fixed next/previous so they walk one defined order (`povOrder`, ascending client number) that the picker also renders; a watched
+player who left the roster resumes in place. The MVD2 flow walks a full cycle over four fake players, a four-player recording
+(`four-players.mvd2`, native Q2PRO) was added, and the engine lane walks the cycle on the real engine with the bundled `adjacentPov`.
+
+Change type: fix
+Commit message: `380: next/previous visit every player in the picker's order (povOrder, resume in place); four-players.mvd2; engine-lane cycle check`
+
+Verification (narrow gate): typecheck, lint green; `npx vitest run --changed HEAD` 449 tests green; `npm run ui:flows -- --affected scripts/flows/replays-play-mvd2-integrated.mjs --parallel=4` shards 1/2 and 2/2 green (replays-clip-record flaked once on the clip length in shard 2, passed on the harness retry; unrelated files); `npm run test:engine -- --only mvd2` green. Review 1 (default tier): PASS.
+AC → test: AC1 pov-cycle.test.ts + flow step, AC2 pov-cycle.test.ts + flow step, AC3 PovMenu.test.tsx + flow step, AC4 mvd2-control cycle on two-players and four-players + flow step; all ran and passed. No manual residue.
+
+Decisions:
+
+- Review finding (next-cycle unit test asserted only the visited set) fixed: it now asserts the exact forward sequence.
+- No engine patch needed: the real engine's roster and `pov_client` follow the cycle on 2 and 4 players without a bridge change.
+- Flow step sits at the very end (after cinema), since a four-player roster would break the cinema step's `2` key expectation; existing steps untouched.
+- Four-player recording starts at 15 s server time so all four clients are in the header.
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 7

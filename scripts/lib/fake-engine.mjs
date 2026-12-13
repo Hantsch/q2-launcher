@@ -46,6 +46,15 @@ export const setFakeRoster = (page, players, pov) =>
   )
 
 /**
+ * Replaces the players the fake engine reports, leaving the watched player alone; the fake publishes
+ * the list on its next frame.
+ */
+export const setFakePlayers = (page, players) =>
+  page.evaluate((players) => {
+    globalThis.__q2lFakeEngine.state.players = players
+  }, players)
+
+/**
  * Arms a one-shot engine failure (`load`, `frame` or `oom`) with an optional message. Sets the counters
  * directly once the engine has registered them, else intercepts their first assignment like
  * `setFakeDemoLength`.

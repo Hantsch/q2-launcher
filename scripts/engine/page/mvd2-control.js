@@ -2,10 +2,12 @@
 // pause, seek, speed and POV through the bridge exports, reading each result from the state
 // struct the way the launcher's player does, then checks that the net stub ran and no real server
 // socket was opened. With players-and-spectators.mvd2 it checks the roster instead: only players in
-// the game, through a join and a leave. (story 379)
+// the game, through a join and a leave. (story 379) Every other MVD2 also walks the launcher's
+// next/previous player cycle all the way round from each player. (story 380)
 
 import { report, watchCsp } from './lib/page.js'
 import { DEMO_PLAYING, bootEngine, stepMsAt } from './engine-page.js'
+import { adjacentPov } from './pov-cycle.js'
 
 const FPS = 30
 const WARMUP_CAP = 900
@@ -20,6 +22,9 @@ const SEEK_RELATIVE = 0
 const IDLE_CLIENT = 1
 const IDLE_NAME = 'RecIdle'
 const ROSTER_DEMO = 'players-and-spectators.mvd2'
+const TWO_PLAYERS_DEMO = 'two-players.mvd2'
+// A follow lands on the next 100 ms MVD frame, about 3 steps at 30 fps; 20 is generous.
+const POV_WAIT_STEPS = 20
 // Demo times from tests/engine/demos/README.md: RecIdle enters by frame 15, RecLate joins at frame
 // 123 and RecQuitter leaves at frame 281; each check waits 3 s past its event.
 const ROSTER_START_MS = 3000
@@ -91,6 +96,64 @@ async function main() {
   }
   const hasClient = (state, client) => state.players.some((p) => p.client === client)
 
+  // Steps until pov_client satisfies done; the pov_client it stopped at, or null past the bound.
+  const waitPov = (done) => {
+    for (let n = 0; n <= POV_WAIT_STEPS; n++) {
+      const pov = read().pov
+      if (done(pov)) return pov
+      step()
+    }
+    return null
+  }
+
+  // From each player, as many presses as there are players visit every one once and end back on
+  // the start: the launcher's adjacentPov against the engine's own roster and pov_client.
+  function checkCycle() {
+    const roster = read()
+      .players.map((p) => p.client)
+      .sort((a, b) => a - b)
+    const cycles = []
+    for (const direction of [1, -1]) {
+      const name = direction === 1 ? 'next' : 'previous'
+      for (const start of roster) {
+        engine._q2l_set_pov(start)
+        if (waitPov((pov) => pov === start) === null) {
+          check(
+            false,
+            `${name} cycle: set_pov(${start}) never followed it (pov_client ${read().pov})`,
+          )
+          continue
+        }
+        const visited = []
+        for (let press = 1; press <= roster.length; press++) {
+          const state = read()
+          const players = state.players.map((p) => ({ clientNum: p.client, name: p.name }))
+          const target = adjacentPov(players, state.pov, direction)
+          engine._q2l_set_pov(target)
+          const landed = waitPov((pov) => pov !== state.pov)
+          if (landed === null) {
+            visited.push(`stuck at ${read().pov}`)
+            check(
+              false,
+              `${name} press ${press} from ${start}: set_pov(${target}) left pov_client at ${read().pov} after ${POV_WAIT_STEPS} steps`,
+            )
+            break
+          }
+          visited.push(landed)
+        }
+        const seen = visited.filter((v) => typeof v === 'number')
+        check(
+          seen.length === roster.length &&
+            [...seen].sort((a, b) => a - b).join() === roster.join() &&
+            seen[seen.length - 1] === start,
+          `${name} from ${start} visits every player once and ends on it: roster ${roster.join(',')}, visited ${visited.join(',')}`,
+        )
+        cycles.push(`${start}:${visited.join('>')}`)
+      }
+    }
+    return `${roster.length} players, ${cycles.join(' ')}`
+  }
+
   function checkRoster() {
     playTo(ROSTER_START_MS)
     const first = read()
@@ -138,7 +201,7 @@ async function main() {
       type: 'done',
       result: {
         failures,
-        summary: `mvd2-control: roster ${rosterOf(first)} -> ${rosterOf(joined)} -> ${rosterOf(left)}, pov ${left.pov}`,
+        summary: `mvd2-control ${config.demo}: roster ${rosterOf(first)} -> ${rosterOf(joined)} -> ${rosterOf(left)}, pov ${left.pov}`,
       },
     })
   }
@@ -159,12 +222,16 @@ async function main() {
     checkRoster()
     return
   }
-  check(
-    start.players.length === 2 &&
-      start.players.some((p) => p.client === 0 && p.name === 'RecMover') &&
-      start.players.some((p) => p.client === IDLE_CLIENT && p.name === IDLE_NAME),
-    `the players are RecMover (0) and RecIdle (1), got ${JSON.stringify(start.players)}`,
-  )
+  const twoPlayers = config.demo === TWO_PLAYERS_DEMO
+  if (twoPlayers)
+    check(
+      start.players.length === 2 &&
+        start.players.some((p) => p.client === 0 && p.name === 'RecMover') &&
+        start.players.some((p) => p.client === IDLE_CLIENT && p.name === IDLE_NAME),
+      `the players are RecMover (0) and RecIdle (1), got ${JSON.stringify(start.players)}`,
+    )
+  // First, while most of the demo is still ahead: the walk takes up to 2 x players^2 follows.
+  const cycle = checkCycle()
 
   // Speed: timescale reaches the demo clock through the host frame path (_q2l_frame), which scales the
   // delta like Qcommon_Frame; the fixed step leaves it out so exports stay host-clock independent.
@@ -223,14 +290,16 @@ async function main() {
   stepN(3)
   check(read().paused === 0, 'paused is 0 after set_paused(0)')
 
-  // POV follows the named player and reports the name of that player's slot.
-  engine._q2l_set_pov(IDLE_CLIENT)
-  stepN(5)
-  const pov = read()
-  check(
-    pov.pov === IDLE_CLIENT && pov.povName === IDLE_NAME,
-    `set_pov(1) follows RecIdle: pov_client ${pov.pov}, pov_name ${JSON.stringify(pov.povName)}`,
-  )
+  if (twoPlayers) {
+    // POV follows the named player and reports the name of that player's slot.
+    engine._q2l_set_pov(IDLE_CLIENT)
+    stepN(5)
+    const pov = read()
+    check(
+      pov.pov === IDLE_CLIENT && pov.povName === IDLE_NAME,
+      `set_pov(1) follows RecIdle: pov_client ${pov.pov}, pov_name ${JSON.stringify(pov.povName)}`,
+    )
+  }
 
   const end = read()
   check(end.stubCalls >= 1, `the net stub ran (net_stub_calls ${end.stubCalls})`)
@@ -240,7 +309,7 @@ async function main() {
     type: 'done',
     result: {
       failures,
-      summary: `mvd2-control: 1x ${normal} ms, 2x ${fast} ms per ${SPEED_FRAMES} frames, stub calls ${end.stubCalls}, real opens ${end.realOpens}`,
+      summary: `mvd2-control ${config.demo}: cycle ${cycle}; 1x ${normal} ms, 2x ${fast} ms per ${SPEED_FRAMES} frames, stub calls ${end.stubCalls}, real opens ${end.realOpens}`,
     },
   })
 }

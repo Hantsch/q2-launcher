@@ -29,6 +29,7 @@ version section when a release actually ships.
 - The weapons list a demo recorded now shows in the integrated player.
 - The integrated player shows the crosshair again when the HUD menu has it on.
 - Demo playback: the MVD2 player picker lists only players in the game, no spectators.
+- Next and previous player visit every player in the picker's order.
 
 ### Removed
 

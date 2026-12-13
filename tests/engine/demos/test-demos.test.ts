@@ -20,6 +20,7 @@ const EXPECTED_HEADERS: Record<string, { format: 'dm2' | 'mvd2'; protocol: numbe
     'move-fire.dm2.gz': { format: 'dm2', protocol: 34, map: 'demo1' },
     'shad-qw_DS04_q2duel5_20261209-201950.dm2': { format: 'dm2', protocol: 34, map: 'q2duel5' },
     'shad_yin_kaktus_edlcc2026.mvd2': { format: 'mvd2', protocol: 37, map: 'kaktus' },
+    'four-players.mvd2': { format: 'mvd2', protocol: 37, map: 'demo1' },
     'players-and-spectators.mvd2': { format: 'mvd2', protocol: 37, map: 'demo1' },
     'two-players.mvd2': { format: 'mvd2', protocol: 37, map: 'demo1' },
   }
@@ -110,6 +111,18 @@ describe('engine test demos', () => {
       protocol: 37,
       map: 'demo1',
       players: ['RecMover', 'RecIdle'],
+    })
+  })
+
+  it('four-players.mvd2 is an MVD2 recording of demo1 with all four players in slot order', () => {
+    const bytes = readFileSync(join(DEMO_DIR, 'four-players.mvd2'))
+    expect(bytes.subarray(0, 4).toString('latin1')).toBe('MVD2')
+    expect(parseDemoHeader(bytes)).toMatchObject({
+      ok: true,
+      format: 'mvd2',
+      protocol: 37,
+      map: 'demo1',
+      players: ['RecA', 'RecB', 'RecC', 'RecD'],
     })
   })
 
