@@ -969,6 +969,7 @@
         "src/main/modules/replays/integrated-session.ts",
         "src/main/lib/pack-entry.ts",
         "src/renderer/src/modules/replays/pov-cycle.ts",
+        "src/renderer/src/modules/replays/components/PovControls.tsx",
         "src/renderer/src/modules/replays/components/useDemoShortcuts.ts",
         "src/renderer/src/modules/replays/components/DemoShortcutsList.tsx",
         "src/renderer/src/modules/replays/demo-shortcuts-store.ts",
