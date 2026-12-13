@@ -78,3 +78,19 @@
 - 2026-12-13 11:30:30 · 377 · D5 engine-lane checks on the real mixer · started
 - 2026-12-13 11:38:33 · 377 · D5 engine-lane checks on the real mixer · PARTIAL (peak sub-assertion red)
 - 2026-12-13 11:40:12 · 377 · story · blocked: D5 peak sub-assertion red (engine pass nondeterminism), needs decision
+- 2026-12-13 11:40:35 · 379 · build · started
+- 2026-12-13 11:40:58 · 379 · D1 players-and-spectators.mvd2 · started
+- 2026-12-13 11:47:12 · 379 · D1 players-and-spectators.mvd2 · done
+- 2026-12-13 11:47:12 · 379 · D2 engine patch 0020 roster · started
+- 2026-12-13 11:51:03 · 379 · D2 engine patch 0020 roster · PARTIAL (real-demo lane not yet run)
+- 2026-12-13 11:52:12 · 379 · D2 engine patch 0020 roster · done (lane green after rebuild)
+- 2026-12-13 11:52:12 · 379 · D3 lost watched player reported as none · started
+- 2026-12-13 11:53:43 · 379 · D3 lost watched player reported as none · done
+- 2026-12-13 11:53:43 · 379 · D4 picker flow, docs, changelog · started
+- 2026-12-13 11:55:47 · 379 · D4 picker flow, docs, changelog · done
+- 2026-12-13 11:55:47 · 379 · verify · started
+- 2026-12-13 12:04:16 · 379 · verify · done (3 flows red on missing 7za, 1 under re-check)
+- 2026-12-13 12:05:01 · 379 · review 1 · started
+- 2026-12-13 12:06:07 · 379 · review 1 · done
+- 2026-12-13 12:06:07 · 379 · story · done
+- 2026-12-13 12:06:12 · 379 · story · done

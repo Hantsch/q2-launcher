@@ -20,6 +20,7 @@ const EXPECTED_HEADERS: Record<string, { format: 'dm2' | 'mvd2'; protocol: numbe
     'move-fire.dm2.gz': { format: 'dm2', protocol: 34, map: 'demo1' },
     'shad-qw_DS04_q2duel5_20261209-201950.dm2': { format: 'dm2', protocol: 34, map: 'q2duel5' },
     'shad_yin_kaktus_edlcc2026.mvd2': { format: 'mvd2', protocol: 37, map: 'kaktus' },
+    'players-and-spectators.mvd2': { format: 'mvd2', protocol: 37, map: 'demo1' },
     'two-players.mvd2': { format: 'mvd2', protocol: 37, map: 'demo1' },
   }
 

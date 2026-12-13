@@ -109,7 +109,7 @@ export const playerEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('seeking'), active: z.boolean() }),
   z.strictObject({ kind: z.literal('speed'), value: z.number() }),
   z.strictObject({ kind: z.literal('map'), map: z.string() }),
-  z.strictObject({ kind: z.literal('pov'), pov: povInfoSchema }),
+  z.strictObject({ kind: z.literal('pov'), pov: povInfoSchema.nullable() }),
   z.strictObject({ kind: z.literal('players'), players: z.array(povInfoSchema).max(32) }),
   z.strictObject({ kind: z.literal('hud'), stats: hudStatsSchema }),
   z.strictObject({ kind: z.literal('volume'), ...replaysPlaybackVolumeSchema.shape }),

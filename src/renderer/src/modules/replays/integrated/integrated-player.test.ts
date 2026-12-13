@@ -556,6 +556,15 @@ describe('integrated player events', () => {
     })
   })
 
+  it('the engine following nobody is reported as no watched player', async () => {
+    const t = await setup()
+    await t.started()
+    t.frameWith({ povClient: 1, povName: 'Bob' })
+    t.events.length = 0
+    t.frameWith({ povClient: -1, povName: '' })
+    expect(t.events).toEqual([{ kind: 'pov', pov: null }])
+  })
+
   it('choosing a player reports the new point of view', async () => {
     const t = await setup()
     await t.started()

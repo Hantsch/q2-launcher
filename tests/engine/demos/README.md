@@ -3,15 +3,17 @@
 Real demos recorded with native Q2PRO on the shareware data, so engine tests play back a genuine
 recording rather than one synthesized by a writer under test.
 
-| File                       | What it is                                                    |
-| -------------------------- | ------------------------------------------------------------- |
-| `move-fire.dm2`            | The recording, as Q2PRO wrote it.                             |
-| `move-fire.dm2.gz`         | The same bytes, `gzip -9 -n`; gunzips to `move-fire.dm2`.     |
-| `record-move-fire.cfg`     | The script that drove the recording.                          |
-| `two-players.mvd2`         | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.    |
-| `record-two-players-*.cfg` | `server`, `mover` and `idle`: the scripts that drove it.      |
-| `repro-only.json`          | Committed repro demos the engine lane does not play.          |
-| `test-demos.test.ts`       | Reads every demo's header and checks the length (`npm test`). |
+| File                                  | What it is                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `move-fire.dm2`                       | The recording, as Q2PRO wrote it.                                                |
+| `move-fire.dm2.gz`                    | The same bytes, `gzip -9 -n`; gunzips to `move-fire.dm2`.                        |
+| `record-move-fire.cfg`                | The script that drove the recording.                                             |
+| `two-players.mvd2`                    | A 30 s MVD2 of two players (see below), as Q2PRO wrote it.                       |
+| `record-two-players-*.cfg`            | `server`, `mover` and `idle`: the scripts that drove it.                         |
+| `players-and-spectators.mvd2`         | A 40 s MVD2 with spectators and a late and an early leaver.                      |
+| `record-players-and-spectators-*.cfg` | `server`, `mover`, `spec`, `late`, `quitter`, `idle`: the scripts that drove it. |
+| `repro-only.json`                     | Committed repro demos the engine lane does not play.                             |
+| `test-demos.test.ts`                  | Reads every demo's header and checks the length (`npm test`).                    |
 
 `pause-section.dm2` is not recorded yet.
 
@@ -73,6 +75,40 @@ The server cfg sets `deathmatch 1`, `sv_mvd_enable 1`, loads `demo1`, waits 10 s
 `mvdrecord two-players`, waits 30 s, `mvdstop` and `quit`. The two client processes never quit
 themselves; kill them once the server has exited. The demo was copied unchanged from
 `<tmp>\home\baseq2\demos\two-players.mvd2`.
+
+## players-and-spectators.mvd2
+
+- MVD2 (protocol 37), map `demo1`, game dir `baseq2`, deathmatch 1, 400 frames at 10 Hz = 40 s, 22 KB,
+  stored plain. Client numbers are the configstring slots (`CS_PLAYERSKINS` + n):
+  - client 0: `RecMover` - plays, walks, turns and fires (as in `two-players`).
+  - client 1: `RecSpec` - a spectator for the whole recording (`setu spectator 1` before `connect`).
+  - client 2: `RecLate` - connects as a spectator, then `setu spectator 0`: joins the game.
+  - client 3: `RecQuitter` - plays, then `setu spectator 1`: leaves the game for the sidelines.
+  - client 4: `RecIdle` - plays and stands still.
+- Measured by counting the `mvd_frame` messages before the game's own print in the demo: RecLate
+  enters the game at demo frame 123 (`RecLate joined the game`), RecQuitter leaves it at frame 281
+  (`RecQuitter has moved to the sidelines`). Between the two, four players are in the game at once
+  (RecMover, RecLate, RecQuitter, RecIdle). The scripts wait 16 s (RecLate) and 30 s (RecQuitter) after connecting, which is ~12 s and ~28 s into
+  the recording; the frames above are what the demo holds, not the script's intent.
+- The server console log confirmed the slot order: connect and enter order RecMover, RecSpec,
+  RecLate, RecQuitter, RecIdle; RecIdle entered about when the recording started (demo frame 5-15).
+
+### How it was recorded
+
+Same native Q2PRO (r2922, `libdir` only - never its paks), `basedir` and one scratch `homedir` per
+process as for `two-players`, the six `record-players-and-spectators-*.cfg` copied into each
+`baseq2\`. Start the server, then the five clients 2 s apart in slot order:
+
+```sh
+COMMON='+set basedir C:/Users/<you>/AppData/Local/q2l-engine-test +set libdir <q2pro dir> +set game ""'
+q2pro.exe $COMMON +set dedicated 1 +set homedir <tmp>/server +exec record-players-and-spectators-server.cfg
+q2pro.exe $COMMON +set homedir <tmp>/mover   +exec record-players-and-spectators-mover.cfg   # then spec, late, quitter, idle
+```
+
+The server cfg sets `sv_iplimit 0` (the default of 3 refuses the fourth local client), `deathmatch 1`,
+`maxclients 8`, `sv_mvd_enable 1`, loads `demo1`, waits 10 s, runs `mvdrecord players-and-spectators`,
+waits 40 s, `mvdstop` and `quit`. Kill the clients once the server has exited. The demo was copied
+unchanged from `<tmp>\server\baseq2\demos\players-and-spectators.mvd2`.
 
 ## Data
 

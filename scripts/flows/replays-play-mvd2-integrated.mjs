@@ -7,14 +7,15 @@
 //
 // Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
 // `replays-timeline-pov-{previous,next,keys,<clientNum>}`, `cinema-root[data-mode]`, `replays-timeline-cinema`,
-// `replays-live-info`.
+// `replays-live-info`. The picker follows the roster the engine reports: a player who joins is listed,
+// one who leaves is dropped, and a watched player who leaves is no longer marked or named.
 import {
   REPLAYS_INTEGRATED_VARIANT,
   REPLAYS_PLAY_MVD2_DEMO,
   writeReplaysIntegratedFixture,
   writeReplaysPlayMvd2Fixture,
 } from '../lib/fixture.mjs'
-import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
+import { fakeEngineCounters, setFakeDemoLength, setFakeRoster } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { waitForStateJson } from '../lib/state-json.mjs'
@@ -158,6 +159,43 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   await switchesTo('2', 'FlowPlayer', 0, () => page.keyboard.press('2'))
   await page.keyboard.press('Escape')
   await page.getByTestId('cinema-root').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+
+  step('the picker lists only the players the engine reports, as they join and leave')
+  const player = { clientNum: 0, name: 'FlowPlayer' }
+  const rival = { clientNum: 1, name: 'FlowRival' }
+  const late = { clientNum: 2, name: 'FlowLate' }
+  const pov = page.getByTestId('replays-timeline-pov')
+  await setFakeRoster(page, [player, rival, late])
+  await pov.click({ timeout: TIMEOUT_MS })
+  await page
+    .getByTestId('replays-timeline-pov-2')
+    .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-pov-1').click({ timeout: TIMEOUT_MS })
+  await poll(
+    'FlowRival to be watched',
+    async () => ((await liveInfo.textContent()) ?? '').includes('FlowRival'),
+    TIMEOUT_MS,
+  )
+  await setFakeRoster(page, [player, late], null)
+  await poll(
+    'the picker to drop FlowRival and mark nobody',
+    async () => {
+      if ((await page.getByTestId('replays-timeline-pov-0').count()) === 0)
+        await pov.click({ timeout: TIMEOUT_MS })
+      return (
+        (await page.getByTestId('replays-timeline-pov-1').count()) === 0 &&
+        (await page.getByTestId('replays-timeline-pov-2').count()) === 1 &&
+        (await page
+          .locator('[data-testid^="replays-timeline-pov-"][aria-checked="true"]')
+          .count()) === 0 &&
+        !((await liveInfo.textContent()) ?? '').includes('FlowRival')
+      )
+    },
+    TIMEOUT_MS,
+  )
+  await page.keyboard.press('Escape')
+  await shot('mvd2-integrated-roster-follows')
+  await setFakeRoster(page, [player, rival], player)
 
   step('the watched player comes back with the demo')
   await switchesTo('the next button', 'FlowRival', 1, () =>

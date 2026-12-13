@@ -80,6 +80,7 @@ const validEvents: unknown[] = [
   { kind: 'speed', value: 2 },
   { kind: 'map', map: 'q2dm2' },
   { kind: 'pov', pov: { clientNum: 3, name: 'Bob' } },
+  { kind: 'pov', pov: null },
   { kind: 'players', players: [{ clientNum: 0, name: 'Ann' }] },
   { kind: 'hud', stats: { health: 100, armor: 50, ammo: 10, frags: 2 } },
   { kind: 'volume', percent: 55, muted: false },

@@ -22,7 +22,7 @@ a defect again. At the end, `npm run verify:release` is green on the sprint's fi
 - [x] 373 — The crosshair shows in the integrated player
 - [x] 382 — The recorded weapons list shows in the integrated player
 - [ ] 377 — Integrated sound is clean and in time (blocked: D5 peak check red, mixer not sample-deterministic → A025)
-- [ ] 379 — The watch-player picker lists only active players
+- [x] 379 — The watch-player picker lists only active players
 - [ ] 380 — Next and previous player visit every player
 - [ ] 378 — I switch the MVD2 player in cinema and fullscreen
 

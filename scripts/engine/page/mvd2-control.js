@@ -1,7 +1,8 @@
 // MVD2 control page for `npm run test:engine` (served as /boot.js): plays the MVD2 and drives
 // pause, seek, speed and POV through the bridge exports, reading each result from the state
 // struct the way the launcher's player does, then checks that the net stub ran and no real server
-// socket was opened. (story 319)
+// socket was opened. With players-and-spectators.mvd2 it checks the roster instead: only players in
+// the game, through a join and a leave. (story 379)
 
 import { report, watchCsp } from './lib/page.js'
 import { DEMO_PLAYING, bootEngine, stepMsAt } from './engine-page.js'
@@ -18,6 +19,17 @@ const SEEK_SETTLE_FRAMES = 10
 const SEEK_RELATIVE = 0
 const IDLE_CLIENT = 1
 const IDLE_NAME = 'RecIdle'
+const ROSTER_DEMO = 'players-and-spectators.mvd2'
+// Demo times from tests/engine/demos/README.md: RecIdle enters by frame 15, RecLate joins at frame
+// 123 and RecQuitter leaves at frame 281; each check waits 3 s past its event.
+const ROSTER_START_MS = 3000
+const LATE_JOIN_MS = 12300
+const QUITTER_LEAVE_MS = 28100
+const SETTLE_MS = 3000
+const PLAY_CAP_STEPS = 1500
+const SPEC_CLIENT = 1
+const LATE_CLIENT = 2
+const QUITTER_CLIENT = 3
 
 watchCsp()
 
@@ -70,6 +82,67 @@ async function main() {
     for (let i = 0; i < n; i++) step()
   }
 
+  // Plays at 1x until the demo clock reaches ms, so every player add and remove is parsed in order.
+  const playTo = (ms) => {
+    for (let n = 0; read().position < ms; n++) {
+      if (n >= PLAY_CAP_STEPS) throw new Error(`demo clock short of ${ms} ms after ${n} steps`)
+      step()
+    }
+  }
+  const hasClient = (state, client) => state.players.some((p) => p.client === client)
+
+  function checkRoster() {
+    playTo(ROSTER_START_MS)
+    const first = read()
+    check(
+      rosterOf(first) === '0:RecMover,3:RecQuitter,4:RecIdle',
+      `the roster lists the players and none of the spectators: at ${first.position} ms got ${rosterOf(first)}`,
+    )
+
+    engine._q2l_set_pov(0)
+    stepN(5)
+    const followed = read().pov
+    engine._q2l_set_pov(SPEC_CLIENT)
+    stepN(5)
+    check(
+      followed === 0 && read().pov === followed,
+      `set_pov on a spectator changes nothing: pov_client ${followed} after set_pov(0), ${read().pov} after set_pov(${SPEC_CLIENT})`,
+    )
+
+    playTo(LATE_JOIN_MS + SETTLE_MS)
+    const joined = read()
+    check(
+      hasClient(joined, LATE_CLIENT) && !hasClient(joined, SPEC_CLIENT),
+      `a spectator who joins the game enters the roster: at ${joined.position} ms got ${rosterOf(joined)}`,
+    )
+
+    engine._q2l_set_pov(QUITTER_CLIENT)
+    stepN(5)
+    const before = read()
+    check(
+      before.pov === QUITTER_CLIENT,
+      `set_pov(${QUITTER_CLIENT}) follows RecQuitter before it leaves: pov_client ${before.pov} at ${before.position} ms`,
+    )
+    playTo(QUITTER_LEAVE_MS + SETTLE_MS)
+    const left = read()
+    check(
+      !hasClient(left, QUITTER_CLIENT),
+      `a player who goes to spectate leaves the roster: at ${left.position} ms got ${rosterOf(left)}`,
+    )
+    check(
+      left.pov !== QUITTER_CLIENT,
+      `the watched player is never a spectator: pov_client ${left.pov} at ${left.position} ms`,
+    )
+
+    report({
+      type: 'done',
+      result: {
+        failures,
+        summary: `mvd2-control: roster ${rosterOf(first)} -> ${rosterOf(joined)} -> ${rosterOf(left)}, pov ${left.pov}`,
+      },
+    })
+  }
+
   engine._q2l_seed(config.seed)
   playDemo()
   for (let streak = 0; streak < WARMUP_STREAK;) {
@@ -82,6 +155,10 @@ async function main() {
 
   const start = read()
   check(start.mvd === 1, `the state reports an MVD demo (mvd ${start.mvd})`)
+  if (config.demo === ROSTER_DEMO) {
+    checkRoster()
+    return
+  }
   check(
     start.players.length === 2 &&
       start.players.some((p) => p.client === 0 && p.name === 'RecMover') &&
@@ -166,6 +243,13 @@ async function main() {
       summary: `mvd2-control: 1x ${normal} ms, 2x ${fast} ms per ${SPEED_FRAMES} frames, stub calls ${end.stubCalls}, real opens ${end.realOpens}`,
     },
   })
+}
+
+function rosterOf(state) {
+  return state.players
+    .map((p) => `${p.client}:${p.name}`)
+    .sort()
+    .join(',')
 }
 
 main().catch((error) =>

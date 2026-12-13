@@ -72,6 +72,9 @@ const crosshairPatch = read(
 const statusbarPatch = read(
   '../../engine/patches/0019-web-mvd-a-player-s-own-status-bar-reaches-its-follower.patch',
 )
+const rosterPatch = read(
+  '../../engine/patches/0020-web-q2l-mvd-roster-holds-only-active-players.patch',
+)
 
 const bodyOf = (source, signature) => {
   const start = source.indexOf(`${signature}\n{\n`)
@@ -247,6 +250,44 @@ describe('engine bridge patch', () => {
 
     const exported = exportsOf(addedOf(mvdPatch).find((l) => l.includes('-sEXPORTED_FUNCTIONS=')))
     expect(exported).toContain('_q2l_set_pov')
+  })
+
+  it("the MVD roster takes only the MVD's active player slots", () => {
+    const after = bridgeAfter(between, between2, mvdState, mvdPatch, crosshairPatch, rosterPatch)
+    // cl.clientinfo names spectators too; the MVD's player slots hold only players in the game.
+    const players = bodyOf(after, 'static void q2l_write_players(q2l_state_t *s)')
+    expect(players).toContain('if (!MVD_IsActivePlayer(i, p->name, sizeof(p->name)))')
+    expect(players).toContain('p->client_num = i;')
+    expect(players).not.toContain('cl.clientinfo')
+
+    const isPlayer = bodyOf(after, 'static bool q2l_is_mvd_player(int client_num)')
+    expect(isPlayer).toMatch(/^\s+return MVD_IsActivePlayer\(client_num, NULL, 0\);$/m)
+    expect(isPlayer).not.toMatch(/cl\.client/)
+    const pov = bodyOf(after, 'EMSCRIPTEN_KEEPALIVE void q2l_set_pov(int client_num)')
+    expect(pov).toContain('if (!q2l_mvd_playing() || !q2l_is_mvd_player(client_num)) {')
+    expect(pov).toContain('Q_snprintf(cmd, sizeof(cmd), "follow %d", client_num);')
+  })
+
+  it('the active-player test skips the MVD dummy and empty slots', () => {
+    const client = addedOf(fileDiffOf(rosterPatch, 'src/server/mvd/client.c').join('\n'))
+      .map((l) => l.slice(1))
+      .join('\n')
+    const body = bodyOf(client, 'bool MVD_IsActivePlayer(int slot, char *name, size_t size)')
+    // The loopback client's own MVD, found the way MVD_GetLocalTarget finds it.
+    expect(body).toContain('if (!NET_IsLocalAddress(&client->cl->netchan.remote_address))')
+    expect(mvdPatch).toContain(
+      '+            if (!NET_IsLocalAddress(&client->cl->netchan.remote_address))',
+    )
+    // The slot test `follow` applies to a slot number, and a nameless slot is skipped too.
+    expect(body).toContain('if (slot < 0 || slot >= mvd->maxclients)')
+    expect(body).toContain('player = &mvd->players[slot];')
+    expect(body).toContain('if (!player->inuse || player == mvd->dummy || !player->name[0])')
+    expect(body).toContain('Q_strlcpy(name, player->name, size);')
+    expect(body).not.toMatch(/cl\.clientinfo|cl\.frame/)
+
+    const header = fileDiffOf(rosterPatch, 'inc/server/server.h')
+    expect(header).toContain('+bool MVD_IsActivePlayer(int slot, char *name, size_t size);')
+    expect(header).toContain('+#define MVD_IsActivePlayer(slot, name, size)            false')
   })
 
   it('host crosshair on keeps a configured style and restores the last style after off', () => {

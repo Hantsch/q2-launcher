@@ -354,6 +354,19 @@ describe('playback store', () => {
       ])
     })
 
+    it('a watched player who leaves the roster leaves no checked player', async () => {
+      beginIntegrated()
+      emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: roster[1]! })
+      emit({ kind: 'players', players: roster })
+      emit({ kind: 'players', players: [roster[0]!, roster[2]!] })
+      emit({ kind: 'pov', pov: null })
+      const { session } = usePlaybackStore.getState()
+      expect(session?.playerView?.pov).toBeNull()
+      fake.send.mockClear()
+      await usePlaybackStore.getState().stepPov(1)
+      expect(fake.send.mock.calls).toEqual([[{ kind: 'setPov', clientNum: 3 }]])
+    })
+
     it('stepping the player with no roster sends nothing', async () => {
       beginIntegrated()
       emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })

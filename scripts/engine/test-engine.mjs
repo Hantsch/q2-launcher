@@ -110,6 +110,8 @@ const AAC_TIERS_EXPORT = { range: { fromMs: 1000, toMs: 6000 }, fps: 60 }
 // so the second play of the same page would fail to load it.
 const MVD2_FILE = `${MVD2_DEMO}.mvd2`
 const MVD2_CONTROL_MAIN = fileURLToPath(new URL('./page/mvd2-control-main.mjs', import.meta.url))
+// Spectators, a late joiner and a leaver: the roster checks of the mvd2 case. (story 379)
+const MVD2_ROSTER_FILE = 'players-and-spectators.mvd2'
 const MVD2_ARGS = ['+set', 'mvd_default_map', 'demo1']
 const { width, height } = GOLDEN_SETUP
 
@@ -326,6 +328,18 @@ if (runMvd2Extras) {
   mvd2Code = Math.max(
     mvd2Code,
     await runElectron({ ...mvd2Env, Q2L_MVD2_DEMO: MVD2_FILE }, MVD2_CONTROL_MAIN),
+  )
+  console.log(`test:engine: ${MVD2_CASE}: roster`)
+  mvd2Code = Math.max(
+    mvd2Code,
+    await runElectron(
+      {
+        ...mvd2Env,
+        Q2L_SPIKE_DEMO: join(DEMOS_DIR, MVD2_ROSTER_FILE),
+        Q2L_MVD2_DEMO: MVD2_ROSTER_FILE,
+      },
+      MVD2_CONTROL_MAIN,
+    ),
   )
 }
 

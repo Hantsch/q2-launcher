@@ -153,8 +153,7 @@ export function createIntegratedPlayer(
     if (s.speed !== prev.speed) emit({ kind: 'speed', value: s.speed })
     if (s.map !== prev.map && s.map !== '') emit({ kind: 'map', map: s.map })
     if (s.povClient !== prev.povClient || s.povName !== prev.povName) {
-      const pov = povOf(s)
-      if (pov) emit({ kind: 'pov', pov })
+      emit({ kind: 'pov', pov: povOf(s) })
     }
     if (!samePlayers(s.players, prev.players)) emit({ kind: 'players', players: s.players })
     if (!sameStats(s.stats, prev.stats)) {

@@ -1,7 +1,7 @@
 ---
 id: 379
 title: The watch-player picker lists only active players
-status: in-progress # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -19,10 +19,10 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — For an MVD2 demo with players and spectators, the picker lists exactly the players.
-- [ ] **AC2** — A client who joins the game mid-demo appears once they play; one who goes to
+- [x] **AC1** — For an MVD2 demo with players and spectators, the picker lists exactly the players.
+- [x] **AC2** — A client who joins the game mid-demo appears once they play; one who goes to
       spectate disappears.
-- [ ] **AC3** — If the watched player becomes a spectator, the picker shows no stale check mark.
+- [x] **AC3** — If the watched player becomes a spectator, the picker shows no stale check mark.
 
 ## Open Questions
 
@@ -190,14 +190,25 @@ Review: → default
 
 ## Done
 
-**BLOCKED (sprint S50, 2026-12-13): the story's core cannot be proven on this machine; nothing was built.**
+Resumed in S51 with Docker and the shareware data in place. The engine's MVD roster and `q2l_set_pov` now take only the
+MVD's active player slots (new patch 0020, `MVD_IsActivePlayer`); a new genuine MVD2 recording with spectators proves it on
+the real engine; the `pov` event is nullable so a watched player who spectates leaves no stale check mark.
 
-- D2 (engine patch 0019, `MVD_IsActivePlayer`) needs `npm run engine:build`, which needs Docker — not installed.
-  The prebuilt `resources/engine/` cannot carry a new patch, so the roster fix and the engine-lane checks
-  (AC1–AC3 at the engine) are unverifiable; the plan names the real-demo lane as the only thing that catches a wrong source.
-- D1 (new MVD2 `players-and-spectators.mvd2`) needs a native Q2PRO (found: `D:/q2chrix/q2pro.exe`) plus shareware `demo1`
-  data from `npm run engine:data` (not cached; it downloads and needs the user's approval). Recording on retail maps would
-  contradict the plan (shareware-only engine lane) and the demos README.
-- D3/D4 alone (nullable `pov` event, fake-engine flow) would ship renderer code whose real-engine counterpart is missing,
-  so the user-visible bug (spectators in the picker) stays unfixed — not built, per "no unverifiable code".
-- Resume once Docker and the shareware data cache are available; the plan itself has no gap.
+Change type: fix
+Commit message: `379: MVD2 watch-player picker lists only players in the game (engine patch 0020); players-and-spectators.mvd2 recording`
+
+Verification (narrow gate): typecheck, lint green; `vitest run --changed HEAD` 898 passed; `npm run test:engine -- --only mvd2` green
+(roster `0,3,4 -> 0,2,3,4 -> 0,2,4`, pov 4) after `npm run engine:build`; `ui:flows --affected` slices: `replays-play-mvd2-integrated` green.
+Red in the slices, none touching this change: `replays-zip-entries`, `replays-archive-readonly`, `replays-play-integrated` fail only at
+the mandatory 7za step (`resources/bin/7za.exe` missing on this host, needs `npm run fetch:7za`, a download not done here; the
+earlier "loading text never showed" failure of `replays-play-integrated` did not recur on re-run).
+Review: PASS (clean agent, 1 cycle); nits fixed (quitter cfg time comment, header comment).
+AC -> test: AC1 engine "roster lists the players and none of the spectators", "set_pov on a spectator changes nothing", bridge-patch tests, flow step; AC2 engine join/leave checks + flow step; AC3 engine "watched player is never a spectator", integrated-player and playback-store unit tests, flow step — all passed. No manual residue.
+
+Decisions:
+- Patch numbered 0020 (0018, 0019 existed); fallback `false` outside MVD builds.
+- Engine-lane roster case starts its first check at 3.0 s because RecIdle enters at demo frames 5-15; RecLate joins at frame 123 and RecQuitter leaves at frame 281 (measured, README), not the 12 s / 24 s targets.
+- RecSpec's "never has a player state" rests on `setu spectator 1` + server log, and is proven on playback by the roster never listing slot 1.
+- The 7za-dependent flows are a host gap (no download without approval), not a regression.
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 7

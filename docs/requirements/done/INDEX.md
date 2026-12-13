@@ -474,3 +474,4 @@ second roadmap.
 - 387 — An engine change is proven on CI before it can ship · S51 · engine.yml PR lane with rollup check and a release test-engine job the release needs
 - 373 — The crosshair shows in the integrated player · S51 · integrated play always sends the crosshair choice; bridge keeps configured style; engine-lane case proves it
 - 382 — The recorded weapons list shows in the integrated player · S51 · MVD2 followers now get the mod's unicast status bar (engine patch 0019); opt-in weapons-list case proves both demos.
+- 379 — The watch-player picker lists only active players · S51 · engine roster takes only active MVD player slots (patch 0020); real spectator recording; null pov event

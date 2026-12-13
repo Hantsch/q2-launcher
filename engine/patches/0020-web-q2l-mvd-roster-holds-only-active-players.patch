@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 20/20] web: q2l mvd roster holds only active players
+
+The MVD player list and q2l_set_pov took their players from cl.clientinfo, which names spectators too. They now take them from the MVD's own player slots through MVD_IsActivePlayer: a slot is a player in the game when it is in use and not the dummy observer, the test `follow` applies to a slot number, since the recorder writes a player state only for an active client. The slot stays the follow number and pov_client.
+---
+ inc/server/server.h     |  2 ++
+ src/server/mvd/client.c | 28 ++++++++++++++++++++++++++++
+ src/unix/q2l_bridge.c   | 16 ++++++++--------
+ 3 files changed, 38 insertions(+), 8 deletions(-)
+
+diff --git a/inc/server/server.h b/inc/server/server.h
+index fda2207..8957a66 100644
+--- a/inc/server/server.h
++++ b/inc/server/server.h
+@@ -46,9 +46,11 @@ void SV_RestartFilesystem(void);
+ #if USE_MVD_CLIENT && USE_CLIENT
+ bool MVD_GetDemoStatus(float *progress, bool *paused, int *framenum);
+ int MVD_GetLocalTarget(char *name, size_t size);
++bool MVD_IsActivePlayer(int slot, char *name, size_t size);
+ #else
+ #define MVD_GetDemoStatus(progress, paused, framenum)   false
+ #define MVD_GetLocalTarget(name, size)                  -1
++#define MVD_IsActivePlayer(slot, name, size)            false
+ #endif
+ 
+ #if USE_SAVEGAMES
+diff --git a/src/server/mvd/client.c b/src/server/mvd/client.c
+index 8cf7f05..ddfcea2 100644
+--- a/src/server/mvd/client.c
++++ b/src/server/mvd/client.c
+@@ -473,6 +473,34 @@ int MVD_GetLocalTarget(char *name, size_t size)
+     }
+     return -1;
+ }
++
++// Whether slot is a player in the game of the MVD the local (loopback)
++// spectator watches, by the test `follow` applies to a slot number: the
++// recorder writes a player state only for an active client, never for a
++// spectator, so an in-use slot other than the dummy observer is one. Its name
++// is copied to name. (story 379)
++bool MVD_IsActivePlayer(int slot, char *name, size_t size)
++{
++    mvd_client_t *client;
++    mvd_player_t *player;
++    mvd_t *mvd;
++
++    FOR_EACH_MVD(mvd) {
++        FOR_EACH_MVDCL(client, mvd) {
++            if (!NET_IsLocalAddress(&client->cl->netchan.remote_address))
++                continue;
++            if (slot < 0 || slot >= mvd->maxclients)
++                return false;
++            player = &mvd->players[slot];
++            if (!player->inuse || player == mvd->dummy || !player->name[0])
++                return false;
++            if (name)
++                Q_strlcpy(name, player->name, size);
++            return true;
++        }
++    }
++    return false;
++}
+ #endif
+ 
+ /*
+diff --git a/src/unix/q2l_bridge.c b/src/unix/q2l_bridge.c
+index 9ef5938..deee11a 100644
+--- a/src/unix/q2l_bridge.c
++++ b/src/unix/q2l_bridge.c
+@@ -152,12 +152,13 @@ static bool q2l_mvd_playing(void)
+         MVD_GetDemoStatus(NULL, NULL, NULL);
+ }
+ 
+-// A followable player of the MVD: a named slot that is not the watcher's own
+-// (the [MVDSPEC] dummy the loopback client is connected as).
++// A followable player of the MVD: a player in the game, from the MVD's own
++// player slots - the recorder writes a player state only for an active client.
++// cl.clientinfo names spectators too. The slot is the `follow` number and
++// pov_client. (story 379)
+ static bool q2l_is_mvd_player(int client_num)
+ {
+-    return client_num >= 0 && client_num < MAX_CLIENTS &&
+-        client_num != cl.clientNum && cl.clientinfo[client_num].name[0];
++    return MVD_IsActivePlayer(client_num, NULL, 0);
+ }
+ 
+ static void q2l_write_players(q2l_state_t *s)
+@@ -169,13 +170,12 @@ static void q2l_write_players(q2l_state_t *s)
+         return;
+ 
+     for (int i = 0; i < MAX_CLIENTS && s->player_count < Q2L_MAX_PLAYERS; i++) {
+-        q2l_player_t *p;
++        q2l_player_t *p = &s->players[s->player_count];
+ 
+-        if (!q2l_is_mvd_player(i))
++        if (!MVD_IsActivePlayer(i, p->name, sizeof(p->name)))
+             continue;
+-        p = &s->players[s->player_count++];
+         p->client_num = i;
+-        Q_strlcpy(p->name, cl.clientinfo[i].name, sizeof(p->name));
++        s->player_count++;
+     }
+ }
+ 

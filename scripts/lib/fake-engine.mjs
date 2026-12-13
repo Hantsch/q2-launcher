@@ -30,6 +30,22 @@ export const setFakeDemoLength = (page, ms) =>
   }, ms)
 
 /**
+ * Replaces the roster the fake engine reports; the fake publishes it on its next frame. `pov` is
+ * `{ clientNum, name }` for the watched player, `null` for nobody, omitted to keep it as is.
+ */
+export const setFakeRoster = (page, players, pov) =>
+  page.evaluate(
+    ({ players, pov }) => {
+      const state = globalThis.__q2lFakeEngine.state
+      state.players = players
+      if (pov === undefined) return
+      state.povClient = pov === null ? -1 : pov.clientNum
+      state.povName = pov === null ? '' : pov.name
+    },
+    { players, pov },
+  )
+
+/**
  * Arms a one-shot engine failure (`load`, `frame` or `oom`) with an optional message. Sets the counters
  * directly once the engine has registered them, else intercepts their first assignment like
  * `setFakeDemoLength`.
