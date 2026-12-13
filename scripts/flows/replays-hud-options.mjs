@@ -61,7 +61,7 @@ export default async function replaysHudOptions({ page, step, shot }) {
 
   step('integrated mode: a new play turns the crosshair on, unchecking Crosshair turns it off')
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-  await timeline.waitFor({ state: 'detached', timeout: 10_000 })
+  await timeline.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   await play.click({ timeout: TIMEOUT_MS })
   await timeline.waitFor({ state: 'visible', timeout: 15_000 })
@@ -71,7 +71,7 @@ export default async function replaysHudOptions({ page, step, shot }) {
 
   step('the next integrated play keeps Crosshair off')
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-  await timeline.waitFor({ state: 'detached', timeout: 10_000 })
+  await timeline.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
   await page.getByTestId('replays-crumb').first().click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'baseq2')
   await selectDemo(page, REPLAYS_PLAY_BASE_DEMO)
