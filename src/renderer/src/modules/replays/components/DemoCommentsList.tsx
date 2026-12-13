@@ -18,11 +18,11 @@ export interface DemoCommentsListProps {
  */
 export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
   const { t } = useTranslation()
-  const { eligibility, busy: playBusy, error: playError, play } = useDemoPlay(row)
+  const { eligibility, play } = useDemoPlay(row)
   const playingHere = usePlaybackStore((state) => state.session?.demoId === row.id)
   // A session on this demo only seeks; otherwise the demo must be playable to start there.
   const playRefusal = !playingHere && eligibility !== null && !eligibility.ok ? eligibility : null
-  const canPlay = playingHere || (eligibility !== null && eligibility.ok && !playBusy)
+  const canPlay = playingHere || (eligibility !== null && eligibility.ok)
 
   const playFrom = async (comment: SidecarComment): Promise<LocalizedMessage | null> => {
     const seconds = Math.floor(comment.atMs / 1000)
@@ -46,15 +46,6 @@ export function DemoCommentsList({ row, onRowPatched }: DemoCommentsListProps) {
         canPlay={canPlay}
         playReason={playRefusal !== null ? t(playRefusal.reasonKey, playRefusal.params) : undefined}
       />
-      {playError !== null && (
-        <p
-          className="text-xs text-danger"
-          role="alert"
-          data-testid="replays-detail-comment-play-error"
-        >
-          {t(playError.key, playError.params)}
-        </p>
-      )}
     </div>
   )
 }

@@ -24,7 +24,6 @@ describe('parseReplaysState', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
-      playbackMode: 'engine',
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
@@ -100,7 +99,6 @@ describe('parseReplaysState', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
-      playbackMode: 'engine',
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
@@ -273,17 +271,13 @@ describe('replays state section', () => {
   })
 })
 
-describe('parseReplaysState playbackMode', () => {
-  it('playbackMode parses forgivingly', () => {
-    expect(parseReplaysState({}).playbackMode).toBe('engine')
-    expect(parseReplaysState({ playbackMode: 'integrated' }).playbackMode).toBe('integrated')
-    for (const bad of ['bogus', 3, null])
-      expect(parseReplaysState({ playbackMode: bad }).playbackMode, String(bad)).toBe('engine')
+describe('parseReplaysState legacy playbackMode', () => {
+  it('a stored engine playback mode is dropped on load', () => {
     const sort = { column: 'players', direction: 'desc' }
-    const mixed = parseReplaysState({ playbackMode: 'bogus', demoVolume: 40, listSort: sort })
-    expect(mixed.playbackMode).toBe('engine')
-    expect(mixed.demoVolume).toBe(40)
-    expect(mixed.listSort).toEqual(sort)
+    const parsed = parseReplaysState({ playbackMode: 'engine', demoVolume: 40, listSort: sort })
+    expect(parsed).not.toHaveProperty('playbackMode')
+    expect(parsed.demoVolume).toBe(40)
+    expect(parsed.listSort).toEqual(sort)
   })
 })
 

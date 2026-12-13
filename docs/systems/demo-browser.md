@@ -100,6 +100,7 @@ better at taking them apart over time, and the user can teach it patterns it doe
   name > file time (§8).
 - **List, search, filters, sorting** (§10).
 - **File actions:** reveal in file manager, copy path, **rename** (demo and sidecar together).
+- **Playback from the Demos screen is integrated only** (story 371); the native Q2PRO playback described next is not reachable from the UI.
 - **Playback** in native Q2PRO with automatic installation choice, temporary copies for demos
   outside the playing installation's file system, and an r1q2 fallback without seeking (§11).
 - **Launcher timeline** remote-controlling the running engine, plus in-game binds from the config

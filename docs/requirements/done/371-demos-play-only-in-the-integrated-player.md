@@ -1,7 +1,7 @@
 ---
 id: 371
 title: Demos play only in the integrated player
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -23,12 +23,12 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — The Demos screen shows no engine/integrated switch anywhere (timeline, settings,
+- [x] **AC1** — The Demos screen shows no engine/integrated switch anywhere (timeline, settings,
       cinema).
-- [ ] **AC2** — Playing a demo always opens it in the integrated player, also for a user whose saved
+- [x] **AC2** — Playing a demo always opens it in the integrated player, also for a user whose saved
       choice was engine mode.
-- [ ] **AC3** — No playback action of the Demos screen starts an external engine window.
-- [ ] **AC4** — Texts that explained an engine-mode limitation no longer appear.
+- [x] **AC3** — No playback action of the Demos screen starts an external engine window.
+- [x] **AC4** — Texts that explained an engine-mode limitation no longer appear.
 
 ## Open Questions
 
@@ -202,3 +202,21 @@ Coverage: AC1 → D1 (+D4 flow); AC2 → D1, D3 (+D4); AC3 → D1 (+D4); AC4 →
 existing suite green after engine mode is unreachable.
 
 ## Done
+
+Demos always play in the integrated player: the engine/integrated switch (header, Settings), `playback-mode-store`, the "Play in engine mode" offer, the `playbackMode.read/set` channels and the persisted field are gone (a stored `engine` is ignored on load). Engine-only flows are retired, the rest run on the integrated fixture, and `replays-integrated-only` walks AC1-AC3.
+
+Change type: feat
+
+Commit message: `371: demos play only in the integrated player, engine switch and playbackMode removed`
+
+Verification (narrow gate): build, typecheck, lint green; `vitest run --changed HEAD` and `vitest run scripts` green except the environmental `source-tarball.test.mjs` EPERM; e2e by flow name (the `--affected <files>` form reads files as flow names, so named): 22 flows green incl. `replays-integrated-only`, `replays-play-integrated`, the converted flows, `replays-integrated-r1q2` / `-errors` (fixed after the engine-offer id went). Review stage 1: PASS, findings fixed (dead `busy`/`error`, stale docs, orphaned comment, listener leak).
+AC → test: AC1 `replays-integrated-only` flow + `ReplaysView.test.tsx` (Demos header) and `ReplaysSettingsSection.test.tsx` (Settings half), passed; AC2 flow + `persisted.test.ts` "a stored engine playback mode is dropped on load", passed; AC3 flow (engine command log empty) + `useDemoPlay.test.ts` "a play always starts an integrated session and never calls demo.play", passed; AC4 `locale/en.test.ts` + `DemoStage.test.tsx` refusal test, passed. No manual residue.
+
+Decisions:
+- Five flows beyond the plan (`replays-hud-options`, `-integrated-cinema`, `-integrated-timeline`, `-play-integrated`, `-play-mvd2-integrated`) clicked the removed switch ids: toggle steps dropped; `replays-integrated-r1q2` / `-errors` asserted the engine offer: replaced by an "offer absent" check.
+- Dropped assertions where the integrated player has no equivalent: "play anyway on a missing mod folder is refused" (integrated doesn't refuse), `s_volume`/q2config checks, exact command counts. `replays-stage` area row repointed at `replays-play-integrated`; ui-flows.yml core step and the pinned-flow list updated.
+- Tests in this gate that an earlier S50 story left red were fixed: areas.json `ipc-contract` row 13 -> 12 flows (story 370's `update-start-prompt` stays covered by the update row); two CRLF files converted to LF; deleted tests removed from the git index (`git rm --cached`, as repo-hygiene reads `git ls-files`).
+- `useStageReport` is left dead in the renderer (unreachable `false` call); main-side leftovers are TD-128.
+- Design scan hit `[32rem]` at ReplaysView.tsx:856 is an untouched line, not blocking.
+
+tiers: D 7 / hard 0 · review default · cycles 1 · agents 13

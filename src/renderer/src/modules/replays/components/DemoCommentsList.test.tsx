@@ -20,8 +20,6 @@ const demoPlay = vi.hoisted(() => ({
 vi.mock('../useDemoPlay', () => ({
   useDemoPlay: () => ({
     eligibility: demoPlay.eligibility,
-    busy: false,
-    error: null,
     play: demoPlay.play,
   }),
 }))

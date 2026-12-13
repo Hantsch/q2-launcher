@@ -4,4 +4,3 @@ import { z } from 'zod'
 export const PLAYER_MODES = ['engine', 'integrated'] as const
 export type PlayerMode = (typeof PLAYER_MODES)[number]
 export const playerModeSchema = z.enum(PLAYER_MODES)
-export const DEFAULT_PLAYER_MODE: PlayerMode = 'engine'

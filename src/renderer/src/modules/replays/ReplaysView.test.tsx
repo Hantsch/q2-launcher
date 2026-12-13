@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import type {
@@ -92,7 +92,7 @@ const sidecarReadMock = vi.fn(
   ): Promise<Outcome<{ state: SidecarState; values: Partial<SidecarFields> }>> =>
     ok({ state: { state: 'none' }, values: {} }),
 )
-const playDemoMock = vi.fn()
+const sessionStartMock = vi.fn()
 
 vi.mock('./client', (importOriginal) =>
   mockClient<typeof import('./client')>(importOriginal, {
@@ -109,13 +109,11 @@ vi.mock('./client', (importOriginal) =>
     readModWarning: readModWarningMock,
     trustModWarningMod: trustModWarningModMock,
     sidecarRead: sidecarReadMock,
-    playDemo: (...args: unknown[]) => playDemoMock(...args),
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
     playbackDisplayRead: () => new Promise(() => {}),
-    readPlaybackMode: () => new Promise(() => {}),
   }),
 )
 
@@ -259,10 +257,18 @@ async function renderView(
   const known = useLauncher.getState().installations
   useLauncher.setState({
     installations: [
-      ...known.map((i) => ({ ...i, name: i.name ?? (i.id === 'inst-1' ? 'My Install' : i.id) })),
+      ...known.map((i) => ({
+        ...i,
+        checks: i.checks ?? [],
+        name: i.name ?? (i.id === 'inst-1' ? 'My Install' : i.id),
+      })),
       ...['inst-1', 'inst-2']
         .filter((id) => !known.some((i) => i.id === id))
-        .map((id) => ({ id, name: id === 'inst-1' ? 'My Install' : 'Other Install' })),
+        .map((id) => ({
+          id,
+          checks: [],
+          name: id === 'inst-1' ? 'My Install' : 'Other Install',
+        })),
     ] as never,
     settings: { ...useLauncher.getState().settings, activeInstallationId: active },
   })
@@ -395,6 +401,13 @@ describe('ReplaysView - archive-entry rows', () => {
     // Story 158/159 D4: `DemoRow` always renders the map cell (a fixed grid column) - an unresolved
     // map shows as the accessible dash placeholder, never as a missing element.
     expect(screen.getByTestId('replays-demo-map').textContent).toContain('–')
+  })
+})
+
+describe('ReplaysView - playback mode', () => {
+  it('the Demos header and Settings show no playback mode switch', async () => {
+    await renderView([DEMO])
+    expect(document.querySelector('[data-testid^="replays-playback-mode"]')).toBeNull()
   })
 })
 
@@ -711,18 +724,32 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
     effective: { ...DEMO.effective, name: { value: 'second.dm2', source: 'name' } },
   }
 
+  let unsubscribePlayback: () => void = () => {}
+
   beforeAll(async () => {
     ;({ usePrimaryActionStore } = await import('../../lib/primary-action'))
     ;({ useLauncher } = await import('../../store/useLauncher'))
     ;({ useDemoEditorStore } = await import('./demo-editor-store'))
+    const { usePlaybackStore } = await import('./playback-store')
+    // A play is observable as the integrated session it begins; nothing crosses IPC.
+    unsubscribePlayback = usePlaybackStore.subscribe((state, prev) => {
+      if (state.session !== null && prev.session === null) {
+        sessionStartMock({
+          demoId: state.session.demoId,
+          installationId: state.session.installationId,
+        })
+      }
+    })
   })
+
+  afterAll(() => unsubscribePlayback())
 
   function playableSetup(): void {
     useDemoEditorStore.getState().close()
     usePrimaryActionStore.setState({ owner: null, action: null })
     useLauncher.setState({
       installations: [
-        { id: 'inst-1', engineKind: 'q2pro', gameDirs: ['baseq2'], runner: undefined },
+        { id: 'inst-1', engineKind: 'q2pro', gameDirs: ['baseq2'], checks: [], runner: undefined },
       ] as never,
       settings: { ...useLauncher.getState().settings, activeInstallationId: 'inst-1' },
       appInfo: { platform: 'win32' } as never,
@@ -773,7 +800,6 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
 
   it('View plays the demo selected now, even through an action published for an earlier one', async () => {
     playableSetup()
-    playDemoMock.mockResolvedValue({ ok: true, value: { stage: null } })
     await renderView([DEMO, SECOND])
     const rowFor = (id: string) =>
       screen
@@ -788,9 +814,12 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       await Promise.resolve()
     })
     await vi.waitFor(() =>
-      expect(playDemoMock).toHaveBeenCalledWith({ demoId: SECOND.id, installationId: 'inst-1' }),
+      expect(sessionStartMock).toHaveBeenCalledWith({
+        demoId: SECOND.id,
+        installationId: 'inst-1',
+      }),
     )
-    expect(playDemoMock).toHaveBeenCalledTimes(1)
+    expect(sessionStartMock).toHaveBeenCalledTimes(1)
     const { usePlaybackStore } = await import('./playback-store')
     usePlaybackStore.getState().endSession()
   })
@@ -798,8 +827,6 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
   describe('a mod-missing demo', () => {
     async function selectModMissing(): Promise<void> {
       playableSetup()
-      playDemoMock.mockReset()
-      playDemoMock.mockResolvedValue({ ok: true, value: { stage: null } })
       await renderView([{ ...DEMO, gameDir: 'opentdm' } as DemoRowData])
       fireEvent.click(screen.getByTestId('replays-demo-row'))
       await screen.findByTestId('replays-detail')
@@ -813,7 +840,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       expect((await screen.findByTestId('replays-mod-missing-dialog')).textContent).toContain(
         'opentdm',
       )
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it('Cancel plays nothing', async () => {
@@ -821,7 +848,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       act(() => published().run())
       fireEvent.click(await screen.findByTestId('replays-mod-missing-cancel'))
       expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it("Cancel with don't ask again ticked remembers nothing", async () => {
@@ -830,7 +857,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       fireEvent.click(await screen.findByTestId('replays-mod-warning-dont-ask'))
       fireEvent.click(await screen.findByTestId('replays-mod-missing-cancel'))
       expect(trustModWarningModMock).not.toHaveBeenCalled()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
       act(() => published().run())
       expect(await screen.findByTestId('replays-mod-missing-dialog')).toBeTruthy()
     })
@@ -841,10 +868,9 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       fireEvent.click(await screen.findByTestId('replays-mod-warning-dont-ask'))
       fireEvent.click(await screen.findByTestId('replays-mod-missing-confirm'))
       await vi.waitFor(() =>
-        expect(playDemoMock).toHaveBeenCalledWith({
+        expect(sessionStartMock).toHaveBeenCalledWith({
           demoId: DEMO.id,
           installationId: 'inst-1',
-          acknowledgeModMissing: true,
         }),
       )
       expect(trustModWarningModMock).toHaveBeenCalledWith('opentdm')
@@ -856,7 +882,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       await selectModMissing()
       act(() => published().run())
       fireEvent.click(await screen.findByTestId('replays-mod-missing-confirm'))
-      await vi.waitFor(() => expect(playDemoMock).toHaveBeenCalledTimes(1))
+      await vi.waitFor(() => expect(sessionStartMock).toHaveBeenCalledTimes(1))
       expect(trustModWarningModMock).not.toHaveBeenCalled()
       const { usePlaybackStore } = await import('./playback-store')
       usePlaybackStore.getState().endSession()
@@ -870,10 +896,9 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       })
       act(() => published().run())
       await vi.waitFor(() =>
-        expect(playDemoMock).toHaveBeenCalledWith({
+        expect(sessionStartMock).toHaveBeenCalledWith({
           demoId: DEMO.id,
           installationId: 'inst-1',
-          acknowledgeModMissing: true,
         }),
       )
       expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull()
@@ -889,10 +914,9 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       })
       act(() => published().run())
       await vi.waitFor(() =>
-        expect(playDemoMock).toHaveBeenCalledWith({
+        expect(sessionStartMock).toHaveBeenCalledWith({
           demoId: DEMO.id,
           installationId: 'inst-1',
-          acknowledgeModMissing: true,
         }),
       )
       expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull()
@@ -906,20 +930,15 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
         ok: true,
         value: { enabled: false, trustedMods: [] },
       })
-      let finish: (value: unknown) => void = () => {}
-      playDemoMock.mockReturnValue(new Promise((resolve) => (finish = resolve)))
       const run = published().run
       await act(async () => {
         run()
         run()
         await Promise.resolve()
       })
-      await vi.waitFor(() => expect(playDemoMock).toHaveBeenCalledTimes(1))
-      await act(async () => {
-        finish({ ok: true, value: { stage: null } })
-      })
+      await vi.waitFor(() => expect(sessionStartMock).toHaveBeenCalledTimes(1))
       expect(readModWarningMock).toHaveBeenCalledTimes(1)
-      expect(playDemoMock).toHaveBeenCalledTimes(1)
+      expect(sessionStartMock).toHaveBeenCalledTimes(1)
       const { usePlaybackStore } = await import('./playback-store')
       usePlaybackStore.getState().endSession()
     })
@@ -934,7 +953,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
         stringAt('replays.modWarning.error'),
       )
       expect(screen.getByTestId('replays-mod-missing-dialog')).toBeTruthy()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it('changing the selection closes the missing-mod confirmation', async () => {
@@ -966,7 +985,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       await act(async () => {
         release({ ok: true, value: undefined })
       })
-      await vi.waitFor(() => expect(playDemoMock).toHaveBeenCalledTimes(1))
+      await vi.waitFor(() => expect(sessionStartMock).toHaveBeenCalledTimes(1))
       expect(trustModWarningModMock).toHaveBeenCalledTimes(1)
       const { usePlaybackStore } = await import('./playback-store')
       usePlaybackStore.getState().endSession()
@@ -988,7 +1007,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       readModWarningMock.mockResolvedValueOnce({ ok: false, error: { key: 'x' } } as never)
       act(() => published().run())
       expect(await screen.findByTestId('replays-mod-missing-dialog')).toBeTruthy()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     const catalogOf = (id: string, name: string): Outcome<ModCatalogState> => ({
@@ -1048,7 +1067,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       fireEvent.click(await screen.findByTestId('replays-mod-missing-install'))
       await vi.waitFor(() => expect(installModMock).toHaveBeenCalledWith('inst-1', 'opentdm'))
       await vi.waitFor(() => expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull())
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it("Install with don't ask again ticked does not trust the mod", async () => {
@@ -1060,7 +1079,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       await vi.waitFor(() => expect(installModMock).toHaveBeenCalledTimes(1))
       await vi.waitFor(() => expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull())
       expect(trustModWarningModMock).not.toHaveBeenCalled()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it('a failed install start keeps the dialog open with the reason', async () => {
@@ -1072,7 +1091,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       const error = await screen.findByTestId('replays-mod-missing-install-error')
       expect(error.textContent).toBe('This mod has no build for your engine.')
       expect(screen.getByTestId('replays-mod-missing-dialog')).toBeTruthy()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it('a rejected install start keeps the dialog open with the generic failure text', async () => {
@@ -1084,7 +1103,7 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       const error = await screen.findByTestId('replays-mod-missing-install-error')
       expect(error.textContent).toBe('The install could not be started.')
       expect(screen.getByTestId('replays-mod-missing-dialog')).toBeTruthy()
-      expect(playDemoMock).not.toHaveBeenCalled()
+      expect(sessionStartMock).not.toHaveBeenCalled()
     })
 
     it('a second Install click while the start is pending starts only one install', async () => {
@@ -1108,10 +1127,9 @@ describe('ReplaysView - the action bar View plays the selected demo', () => {
       fireEvent.click(await screen.findByTestId('replays-mod-missing-confirm'))
       expect(screen.queryByTestId('replays-mod-missing-dialog')).toBeNull()
       await vi.waitFor(() =>
-        expect(playDemoMock).toHaveBeenCalledWith({
+        expect(sessionStartMock).toHaveBeenCalledWith({
           demoId: DEMO.id,
           installationId: 'inst-1',
-          acknowledgeModMissing: true,
         }),
       )
       const { usePlaybackStore } = await import('./playback-store')

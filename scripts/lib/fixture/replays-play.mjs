@@ -314,12 +314,6 @@ export function replaysTimelineEngineFiles() {
   }
 }
 
-// Story 171 D2: where the stub engine records the stage follower's window lines (`Q2L_UI_ENGINE_WINDOW_LOG`).
-export function replaysStageFollowEngineFiles() {
-  const files = replaysTimelineEngineFiles()
-  return { ...files, windowLog: join(files.dir, 'window.log') }
-}
-
 export function writeReplaysTimelineFixture() {
   const files = replaysTimelineEngineFiles()
   rmDirBestEffort(files.dir)
@@ -369,17 +363,17 @@ export function replaysIntegratedEngineDir() {
 
 /** `env` goes to the flow's `setup()` result so the harness launches main with the fixture engine.
  * `variant` names the user-data directory the state is written to. */
-export function writeReplaysIntegratedFixture(variant = REPLAYS_INTEGRATED_VARIANT) {
+export function writeReplaysIntegratedFixture(
+  variant = REPLAYS_INTEGRATED_VARIANT,
+  { brokenInstallation = false } = {},
+) {
   const engineDir = replaysIntegratedEngineDir()
   rmDirBestEffort(engineDir)
   writeFakeEngine(engineDir)
   const fixture = writeReplaysPlayFixture(variant, {
     engineLifetimeMs: REPLAYS_TIMELINE_ENGINE_LIFETIME_MS,
+    brokenInstallation,
   })
-  const statePath = join(fixture.userDataDir, STATE_FILE)
-  const state = JSON.parse(readFileSync(statePath, 'utf8'))
-  state.replays = { ...state.replays, playbackMode: 'integrated' }
-  writeJson(statePath, state)
   return { ...fixture, engineDir, env: { Q2L_UI_ENGINE_DIR: engineDir } }
 }
 
@@ -463,29 +457,6 @@ export function writeReplaysIntegratedPlayFixture() {
     )
   }
   return { ...fixture, zipped }
-}
-
-export const REPLAYS_COMMENTS_ZIP = 'pack-play.zip'
-
-export const REPLAYS_COMMENTS_ZIP_ENTRY = 'zipped.dm2'
-
-/** The timeline fixture plus `baseq2/demos/pack-play.zip` holding one playable demo; the archive is
- * skipped (never a crash) when the 7za extractor was not vendored locally. */
-export function writeReplaysCommentsArchiveFixture() {
-  const fixture = writeReplaysTimelineFixture()
-  if (!vendoredExtractorExists()) return fixture
-  const staging = join(bootstrapStagingDir(), 'replays-comments-zip')
-  rmSync(staging, { recursive: true, force: true })
-  mkdirSync(staging, { recursive: true })
-  writeFileSync(join(staging, REPLAYS_COMMENTS_ZIP_ENTRY), demoBytesWithGameDir('baseq2'))
-  const archivePath = join(fixture.installRoot, 'baseq2', 'demos', REPLAYS_COMMENTS_ZIP)
-  rmSync(archivePath, { force: true })
-  execFileSync(
-    vendoredSevenZaPath(),
-    ['a', '-tzip', '-mx1', '-bso0', '-bse0', '-bd', archivePath, REPLAYS_COMMENTS_ZIP_ENTRY],
-    { cwd: staging, windowsHide: true },
-  )
-  return fixture
 }
 
 // Story 162 D1: the `replays-play` install plus an `.mvd2` and an `.mvd2.gz` in its `baseq2/demos/`

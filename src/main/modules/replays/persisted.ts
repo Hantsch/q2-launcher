@@ -14,7 +14,7 @@ import {
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { hudOptionsSchema, type HudOptions } from '@shared/replays/player-api'
 import type { DemoListSort } from '@shared/replays/list-sort'
-import { DEFAULT_PLAYER_MODE, playerModeSchema, type PlayerMode } from '@shared/replays/player-mode'
+import type { PlayerMode } from '@shared/replays/player-mode'
 import {
   EMPTY_DEMO_LIST_FILTER,
   demoListFilterSchema,
@@ -50,8 +50,6 @@ export interface ReplaysState {
    * null until a session changed it. Mute is never remembered, only the level under it (story 237).
    */
   demoVolume: number | null
-  /** Which player plays a demo; missing or invalid loads as the default. */
-  playbackMode: PlayerMode
   /** HUD options remembered per player mode; each mode falls back to its own defaults. */
   hudOptions: Record<PlayerMode, HudOptions>
   exportOptions: ExportOptions
@@ -171,11 +169,6 @@ export function parseReplaysState(raw: unknown): ReplaysState {
   )
   const demoVolume = demoVolumeResult.success ? demoVolumeResult.data : null
 
-  const playbackModeResult = playerModeSchema.safeParse(
-    (raw as { playbackMode?: unknown } | null)?.playbackMode,
-  )
-  const playbackMode = playbackModeResult.success ? playbackModeResult.data : DEFAULT_PLAYER_MODE
-
   return {
     nameTemplates,
     extraFolders,
@@ -183,7 +176,6 @@ export function parseReplaysState(raw: unknown): ReplaysState {
     modWarning,
     listSort,
     demoVolume,
-    playbackMode,
     hudOptions: parseHudOptions((raw as { hudOptions?: unknown } | null)?.hudOptions),
     exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
   }
@@ -221,11 +213,6 @@ export function setExportOptions(state: StateStore, options: ExportOptions): voi
   replaysState(state).update((live) => ({ ...live, exportOptions: { ...options } }))
 }
 
-/** Remembers the chosen player mode through the same section handle. */
-export function setPlaybackMode(state: StateStore, mode: PlayerMode): void {
-  replaysState(state).update((live) => ({ ...live, playbackMode: mode }))
-}
-
 /** Remembers one mode's HUD options through the same section handle. */
 export function setHudOptions(state: StateStore, mode: PlayerMode, options: HudOptions): void {
   replaysState(state).update((live) => ({
@@ -251,7 +238,6 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     modWarning: { enabled: true, trustedMods: [] },
     listSort: null,
     demoVolume: null,
-    playbackMode: DEFAULT_PLAYER_MODE,
     hudOptions: structuredClone(DEFAULT_HUD_OPTIONS),
     exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
   }),

@@ -1,36 +1,29 @@
 // Story 166 D4: e2e proof that the Demos view's console field sends a typed line to the running
-// demo through story 164's playback channel. Same seam as `replays-timeline.mjs`: the fixture's stub
-// engine (`scripts/lib/stub-engine.cjs`) executes what the channel delivers and records each command
-// in `Q2L_UI_ENGINE_COMMAND_LOG`; assertions read that log, not the UI's local state.
+// demo. The demo plays in the integrated stage on the renderer's fake engine, which knows only `set`,
+// `exec`, `demo`, `disconnect` and `game`: the flow sends `set` lines and reads the fake's cvars
+// (`__q2lFakeEngine.cvars`) instead of a command log.
 //
 // Selectors: `replays-demo-row`, `actionbar-play[data-action="view"]` (story 159), `replays-timeline`,
 // `replays-console-{field,input,send,reason}` (`ConsoleCommandField.tsx`).
-import { writeFileSync } from 'node:fs'
 import {
+  REPLAYS_INTEGRATED_VARIANT,
   REPLAYS_PLAY_CTF_DEMO,
-  REPLAYS_TIMELINE_VARIANT,
-  replaysTimelineEngineFiles,
-  writeReplaysTimelineFixture,
+  writeReplaysIntegratedFixture,
 } from '../lib/fixture.mjs'
+import { fakeEngineCounters } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
-import { makeEngineCommandsExpecter, openDemos, openFolder } from '../lib/replays-copy-in.mjs'
+import { openDemos, openFolder, poll } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-export const variant = REPLAYS_TIMELINE_VARIANT
+export const variant = REPLAYS_INTEGRATED_VARIANT
 
 const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 
-const files = replaysTimelineEngineFiles()
-
 export async function setup() {
-  writeReplaysTimelineFixture()
-  return {
-    env: { Q2L_UI_ENGINE_COMMAND_LOG: files.commandLog, Q2L_UI_ENGINE_QUIT_FILE: files.quitFile },
-  }
+  return { env: writeReplaysIntegratedFixture().env }
 }
 
 const fail = makeFail('replays-console-command')
-const expectCommands = makeEngineCommandsExpecter(files.commandLog, fail)
 
 export default async function replaysConsoleCommand({ page, step, shot }) {
   const input = page.getByTestId('replays-console-input')
@@ -47,7 +40,7 @@ export default async function replaysConsoleCommand({ page, step, shot }) {
   }
   await shot('console-no-session')
 
-  step('start playback against the stubbed engine')
+  step('start playback on the fake engine')
   await page
     .getByTestId('replays-demo-row')
     .filter({ hasText: REPLAYS_PLAY_CTF_DEMO })
@@ -63,25 +56,30 @@ export default async function replaysConsoleCommand({ page, step, shot }) {
 
   step('a typed line is executed once by the engine and the field clears')
   await input.focus()
-  await page.keyboard.type('fov 110')
+  await page.keyboard.type('set q2l_flow 110')
   await page.keyboard.press('Enter')
-  await expectCommands(['fov 110'], 'fov 110')
+  await poll(
+    'the engine to run the line',
+    async () => (await fakeEngineCounters(page)).cvars.q2l_flow === '110',
+    TIMEOUT_MS,
+  )
   if ((await input.inputValue()) !== '')
     throw new Error('replays-console-command: the field must clear after a send')
   await shot('console-sent')
 
   step('a line with a non-ASCII character is refused with a visible reason and nothing is sent')
   await input.focus()
-  await page.keyboard.type('say héllo')
+  await page.keyboard.type('set q2l_flow héllo')
   await page.keyboard.press('Enter')
   await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  await expectCommands(['fov 110'], 'non-ASCII line')
+  if ((await fakeEngineCounters(page)).cvars.q2l_flow !== '110')
+    fail('a refused line must reach no engine command')
   if ((await input.inputValue()) === '')
     throw new Error('replays-console-command: a refused line must stay in the field')
   await shot('console-refused')
 
-  step('the game exits')
-  writeFileSync(files.quitFile, '')
+  step('stopping the demo hides the console field')
+  await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await page.getByTestId('replays-timeline').waitFor({ state: 'detached', timeout: 10_000 })
   await page.getByTestId('replays-console-field').waitFor({ state: 'hidden', timeout: TIMEOUT_MS })
 }

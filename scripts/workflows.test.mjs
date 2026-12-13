@@ -59,7 +59,7 @@ describe('ui-flows workflow', () => {
       'linux-user-journey',
       'bootstrap-wizard',
       'servers-join',
-      'replays-play-q2pro',
+      'replays-play-integrated',
       'mods-install',
       'steam-handoff',
       'about-release-notes',

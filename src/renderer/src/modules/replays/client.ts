@@ -365,14 +365,6 @@ export function setModWarningEnabled(enabled: boolean): Promise<Outcome<ReplaysM
   })
 }
 
-export function readPlaybackMode(): Promise<Outcome<PlayerMode>> {
-  return client.call(REPLAYS_HANDLERS.playbackModeRead)
-}
-
-export function setPlaybackMode(mode: PlayerMode): Promise<Outcome<PlayerMode>> {
-  return client.call(REPLAYS_HANDLERS.playbackModeSet, { mode })
-}
-
 export function readHudOptions(): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
   return client.call(REPLAYS_HANDLERS.hudOptionsRead)
 }

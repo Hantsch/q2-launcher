@@ -26,3 +26,32 @@
 - 2026-12-13 00:29:32 · 370 · review fix 1 · started
 - 2026-12-13 00:31:28 · 370 · review fix 1 · done
 - 2026-12-13 00:32:03 · 370 · story · done
+- 2026-12-13 00:32:18 · 371 · build · started
+- 2026-12-13 00:32:42 · 371 · D1 renderer integrated-only · started
+- 2026-12-13 00:39:35 · 371 · D1 renderer integrated-only · done
+- 2026-12-13 00:39:35 · 371 · D2 no engine-mode offer or text · started
+- 2026-12-13 00:45:32 · 371 · D2 no engine-mode offer or text · done
+- 2026-12-13 00:45:32 · 371 · D3 persisted playback mode and channels gone · started
+- 2026-12-13 00:48:05 · 371 · D3 persisted playback mode and channels gone · done
+- 2026-12-13 00:48:05 · 371 · D4 flow replays-integrated-only · started
+- 2026-12-13 00:50:18 · 371 · D4 flow replays-integrated-only · done
+- 2026-12-13 00:50:18 · 371 · D5 retire engine-only flows · started
+- 2026-12-13 00:55:17 · 371 · D5 retire engine-only flows · done
+- 2026-12-13 00:55:17 · 371 · D6 launcher-side play flows integrated · started
+- 2026-12-13 01:02:24 · 371 · D6 launcher-side play flows integrated · done
+- 2026-12-13 01:02:24 · 371 · D7 comments console volume flows integrated · started
+- 2026-12-13 01:10:43 · 371 · D7 comments console volume flows integrated · done
+- 2026-12-13 01:10:43 · 371 · verify · started
+- 2026-12-13 01:23:35 · 371 · verify · blocked: lint stepBack, flow-select area row 4, repo-hygiene, e2e slice inconclusive
+- 2026-12-13 01:23:35 · 371 · verify fix 1 · started
+- 2026-12-13 01:25:04 · 371 · verify fix 1 · done
+- 2026-12-13 01:25:04 · 371 · verify 2 · started
+- 2026-12-13 01:31:29 · 371 · verify 2 · blocked: replays-integrated-r1q2 stale engine offer id
+- 2026-12-13 01:31:29 · 371 · verify fix 2 · started
+- 2026-12-13 01:33:05 · 371 · verify fix 2 · done
+- 2026-12-13 01:33:05 · 371 · verify · done
+- 2026-12-13 01:33:05 · 371 · review 1 · started
+- 2026-12-13 01:34:34 · 371 · review 1 · done
+- 2026-12-13 01:34:34 · 371 · review fix 1 · started
+- 2026-12-13 01:36:55 · 371 · review fix 1 · done
+- 2026-12-13 01:37:06 · 371 · story · done

@@ -79,9 +79,6 @@ export const REPLAYS_HANDLERS = {
    */
   listGetFilter: 'listFilter.read',
   listSetFilter: 'listFilter.write',
-  /** The persisted playback mode (engine or integrated). */
-  playbackModeRead: 'playbackMode.read',
-  playbackModeSet: 'playbackMode.set',
   hudOptionsRead: 'hudOptions.read',
   hudOptionsSet: 'hudOptions.set',
   exportOptionsRead: 'exportOptions.read',
@@ -803,8 +800,6 @@ export interface ReplaysModWarning {
   trustedMods: string[]
 }
 
-export const playbackModeReadInputSchema = replaysNoInputSchema
-export const playbackModeSetInputSchema = z.object({ mode: playerModeSchema }).strict()
 export const hudOptionsReadInputSchema = replaysNoInputSchema
 export const hudOptionsSetInputSchema = z
   .object({ mode: playerModeSchema, options: hudOptionsSchema })
@@ -854,8 +849,6 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.listSetSort]: listSetSortInputSchema,
   [REPLAYS_HANDLERS.listGetFilter]: listGetFilterInputSchema,
   [REPLAYS_HANDLERS.listSetFilter]: listSetFilterInputSchema,
-  [REPLAYS_HANDLERS.playbackModeRead]: playbackModeReadInputSchema,
-  [REPLAYS_HANDLERS.playbackModeSet]: playbackModeSetInputSchema,
   [REPLAYS_HANDLERS.hudOptionsRead]: hudOptionsReadInputSchema,
   [REPLAYS_HANDLERS.hudOptionsSet]: hudOptionsSetInputSchema,
   [REPLAYS_HANDLERS.exportOptionsRead]: exportOptionsReadInputSchema,
@@ -997,8 +990,6 @@ export type ReplaysContract = {
     [REPLAYS_HANDLERS.listSetSort]: ReplaysHandler<'list.setSort', DemoListSort | null>
     [REPLAYS_HANDLERS.listGetFilter]: ReplaysHandler<'listFilter.read', DemoListFilter>
     [REPLAYS_HANDLERS.listSetFilter]: ReplaysHandler<'listFilter.write', DemoListFilter>
-    [REPLAYS_HANDLERS.playbackModeRead]: ReplaysHandler<'playbackMode.read', PlayerMode>
-    [REPLAYS_HANDLERS.playbackModeSet]: ReplaysHandler<'playbackMode.set', PlayerMode>
     [REPLAYS_HANDLERS.hudOptionsRead]: ReplaysHandler<
       'hudOptions.read',
       Record<PlayerMode, HudOptions>

@@ -102,6 +102,7 @@ describe('replays module registration', () => {
 
     const list = await screen.findByTestId('replays-name-templates')
     expect(list).toBeDefined()
+    expect(document.querySelector('[data-testid^="replays-settings-playback-mode"]')).toBeNull()
   })
 
   it('every string this story shows comes from the top-level replays block', async () => {

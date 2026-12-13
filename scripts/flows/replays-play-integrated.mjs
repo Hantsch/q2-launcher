@@ -1,12 +1,12 @@
 // Story 291: Play in the integrated mode runs the demo inside the launcher's stage - no game window
 // is launched, the engine gets the installation's game data under `/q2`, the demo plays to its end
-// and stays on screen, Stop gives the data back, and a demo whose game data is too large says so and
-// offers engine mode. The "engine" is the renderer's fake engine (see `replays-integrated-canvas.mjs`),
+// and stays on screen, Stop gives the data back, and a demo whose game data is too large says so.
+// The "engine" is the renderer's fake engine (see `replays-integrated-canvas.mjs`),
 // whose counters live on `globalThis.__q2lFakeEngine` and whose console on `__q2lEngineConsole()`.
 //
 // Selectors: `replays-integrated-loading`, `replays-engine-canvas`, `replays-timeline`,
 // `replays-timeline-state`, `replays-timeline-stop`, `replays-stage-reason`,
-// `replays-stage-play-engine`, `replays-playback-mode-<mode>`, `actionbar-play[data-action="view"]`.
+// `actionbar-play[data-action="view"]`.
 import { existsSync, readFileSync } from 'node:fs'
 import { cp, mkdtemp, open, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -82,16 +82,8 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     await timeline.waitFor({ state: 'detached', timeout: 10_000 })
   }
 
-  step('the mode is integrated; playing the ctf demo shows loading, then the picture')
+  step('playing the ctf demo shows loading, then the picture')
   await openDemos(page)
-  await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
-  await poll(
-    'the integrated switch to be pressed',
-    async () =>
-      (await page.getByTestId('replays-playback-mode-integrated').getAttribute('aria-pressed')) ===
-      'true',
-    TIMEOUT_MS,
-  )
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   const launchesBefore = launchCount(logPath)
@@ -265,13 +257,9 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     const junctionText = (await junctionReason.textContent()) ?? ''
     if (
       !junctionText.includes("can't use ctf") ||
-      !junctionText.includes('outside the installation') ||
-      !junctionText.includes('engine mode')
+      !junctionText.includes('outside the installation')
     )
       fail(`the junction refusal text is not visible: ${JSON.stringify(junctionText)}`)
-    await page
-      .getByTestId('replays-stage-play-engine')
-      .waitFor({ state: 'visible', timeout: 15_000 })
     await shot('integrated-junction-refused')
     await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
     await junctionReason.waitFor({ state: 'detached', timeout: 10_000 })
@@ -283,7 +271,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     await rm(outside, { recursive: true, force: true })
   }
 
-  step('a demo whose game data is too large says so and offers engine mode')
+  step('a demo whose game data is too large says so')
   const dataBytes = (await treeBytes(join(installRoot, 'baseq2'))) + (await treeBytes(ctfDir))
   if (dataBytes * 2 > DATA_CAP_BYTES)
     fail(
@@ -307,14 +295,4 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   if (!reasonText.includes('integrated playback') || !(sizeMb >= capMb && sizeMb <= capMb + 1))
     fail(`the reason must name the game data size (${capMb} MB): ${JSON.stringify(reasonText)}`)
   await shot('integrated-too-large')
-  const before = launchCount(logPath)
-  await page.getByTestId('replays-stage-play-engine').click({ timeout: TIMEOUT_MS })
-  await poll(
-    'the mode switch to show the engine window',
-    async () =>
-      (await page.getByTestId('replays-playback-mode-engine').getAttribute('aria-pressed')) ===
-      'true',
-    TIMEOUT_MS,
-  )
-  await poll('the client to launch', async () => launchCount(logPath) > before, 15_000)
 }

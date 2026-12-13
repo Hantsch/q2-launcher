@@ -462,3 +462,4 @@ second roadmap.
 - 367 — I see players' q2stats ratings and open their stats · S49 · The server details players table shows each player's q2stats rating (1v1 for at most two non-bot players, else team; a dash when unranked or unreachable, with a "Ratings unavailable" line) and every name opens their q2stats page; Settings > Servers can turn the lookup off.
 - 384 — The server list has no gamemode filter · S50 · The gamemode filter is gone from the Servers filter bar and quick filters; saved quick filters with a gamemode still load and apply their other criteria.
 - 370 — The launcher checks for an update on every start and asks me · S50 · every start checks and a found update raises an Update now / Later dialog
+- 371 — Demos play only in the integrated player · S50 · the engine window and the engine/integrated switch are gone; Demos always play in the launcher, a stored engine choice is ignored.

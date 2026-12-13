@@ -1576,12 +1576,11 @@ in the same format as a serial run. The report holds `flows: [{ name, seconds, o
 one entry per flow run, and the summary ends with the ten slowest. A child that ends without writing its
 report counts all of its flows as failed and says so.
 
-Five flows are **pinned** (`PINNED_FLOWS` in `scripts/lib/flow-parallel.mjs`)
+Four flows are **pinned** (`PINNED_FLOWS` in `scripts/lib/flow-parallel.mjs`)
 and never share the machine with another flow: `servers-lan-mode`,
 `servers-lan-no-scan-while-playing` and `servers-list-states` bind the stub's
 fixed loopback ports (27950–27953, 27955; `scripts/lib/servers-stub.mjs`),
-while `harness-offscreen` asserts the window never has focus and
-`replays-stage-follow` drives focus, blur, minimize and restore. The parent
+while `harness-offscreen` asserts the window never has focus. The parent
 keeps them out of every group and runs them serially itself, under the plain
 `<root>`, after all children have finished — the simplest design that is
 correct, at the cost of ~2 min of serial tail. A test
@@ -1639,7 +1638,7 @@ a human to look at during manual review.
 - `windows-verify` — on `windows-latest`: build, `npm run ui:verify`
   (screenshots + axe-core), then eight blocking flows on a `build:dev` build
   (no `continue-on-error`): `linux-user-journey`, `bootstrap-wizard`,
-  `servers-join`, `replays-play-q2pro`, `mods-install`, `steam-handoff`,
+  `servers-join`, `replays-play-integrated`, `mods-install`, `steam-handoff`,
   `about-release-notes`, `open-keycap-dialog`.
 
 `.github/workflows/release.yml` runs `about-release-notes` against the

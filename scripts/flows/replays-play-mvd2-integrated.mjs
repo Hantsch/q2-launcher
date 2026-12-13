@@ -6,7 +6,7 @@
 //
 // Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
 // `replays-timeline-pov-{previous,next,keys,<clientNum>}`, `cinema-root[data-mode]`, `replays-timeline-cinema`,
-// `replays-live-info`, `replays-playback-mode-integrated`.
+// `replays-live-info`.
 import {
   REPLAYS_INTEGRATED_VARIANT,
   REPLAYS_PLAY_MVD2_DEMO,
@@ -38,7 +38,6 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
 
   step('an MVD2 demo plays in integrated mode with no engine-mode refusal')
   await openDemos(page)
-  await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'baseq2')
   await selectDemo(page, REPLAYS_PLAY_MVD2_DEMO)
   await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)

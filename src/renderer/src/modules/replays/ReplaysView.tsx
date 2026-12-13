@@ -60,10 +60,8 @@ import { RenameDemoDialog } from './RenameDemoDialog'
 import type { MenuPoint } from './row-menu'
 import { ConsoleCommandField } from './components/ConsoleCommandField'
 import { DemoStage } from './components/DemoStage'
-import { PlaybackModeSwitch } from './components/PlaybackModeSwitch'
 import { DemoTimeline } from './components/DemoTimeline'
 import { usePlaybackStore } from './playback-store'
-import { usePlaybackModeStore } from './playback-mode-store'
 import { useDemoPlay } from './useDemoPlay'
 import { DemoListFilterBar } from './DemoListFilterBar'
 import { findRowReplaceId, useDemoEditorStore, type RowPatcher } from './demo-editor-store'
@@ -211,7 +209,6 @@ export function ReplaysView() {
   const [scanning, setScanning] = useState(true)
   const [progress, setProgress] = useState<ReplaysScanProgress>(IDLE_SCAN_PROGRESS)
   const stageMode = usePlaybackStore((state) => state.stageArmed || state.session !== null)
-  const playerMode = usePlaybackModeStore((state) => state.mode)
   const selectedId = useDemoEditorStore((state) => state.selectedId)
   const selectedIds = useDemoEditorStore((state) => state.selectedIds)
   const toggleDemo = useDemoEditorStore((state) => state.toggleSelect)
@@ -446,13 +443,7 @@ export function ReplaysView() {
   // demo. The published object must stay stable (the contribution effect republishes on every new
   // identity), so `run` never changes; it reads the latest `play` - the one rendered for the
   // currently selected row - through a ref, never a stale closure over an earlier selection.
-  const {
-    eligibility,
-    busy: playBusy,
-    error: playError,
-    play,
-    playInEngineMode,
-  } = useDemoPlay(selected)
+  const { eligibility, play } = useDemoPlay(selected)
   // Story 180 / 182: a mod-missing refusal is a warning, not a wall - View stays enabled and
   // `run` asks first (the dialog below, the warning's only place) unless the user switched the
   // warning off or trusted this mod; the readout carries no permanent warning text.
@@ -562,20 +553,13 @@ export function ReplaysView() {
     () => ({
       id: 'view',
       labelKey: 'installation.action.view',
-      disabled: !hasSelection || eligibility === null || (!eligibility.ok && !askFirst) || playBusy,
+      disabled: !hasSelection || eligibility === null || (!eligibility.ok && !askFirst),
       ...(hasSelection && eligibility !== null && !eligibility.ok && !askFirst
         ? { reason: { key: eligibility.reasonKey, params: eligibility.params } }
         : {}),
-      ...(hasSelection &&
-      eligibility?.ok &&
-      eligibility.mode === 'engine' &&
-      eligibility.engine === 'q2pro'
-        ? { reason: { key: 'replays.play.withInstallationQ2pro' } }
-        : {}),
-      ...(playError ? { error: playError } : {}),
       run: runPlay,
     }),
-    [hasSelection, eligibility, askFirst, playBusy, playError, runPlay],
+    [hasSelection, eligibility, askFirst, runPlay],
   )
   usePrimaryActionContribution('/replays', viewAction)
   const bulk = useBulkActions({ rows: demos ?? [], reread: rereadLists })
@@ -821,7 +805,6 @@ export function ReplaysView() {
         }
         actions={
           <>
-            <PlaybackModeSwitch testIdPrefix="replays-playback-mode" />
             <Switch
               checked={showAll}
               onChange={setShowAll}
@@ -865,14 +848,7 @@ export function ReplaysView() {
           />
         </aside>
 
-        {stageMode && (
-          <DemoStage
-            mode={playerMode}
-            onPlayInEngineMode={() => void playInEngineMode()}
-            demo={sessionDemo}
-            onRowPatched={handleRowPatched}
-          />
-        )}
+        {stageMode && <DemoStage demo={sessionDemo} onRowPatched={handleRowPatched} />}
         <div
           className={cn(
             '@container min-h-0 min-w-0',

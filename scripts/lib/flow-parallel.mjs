@@ -13,7 +13,6 @@ import { selectShard } from './flow-gate.mjs'
  */
 export const PINNED_FLOWS = Object.freeze({
   'harness-offscreen': 'asserts the harness window never has focus',
-  'replays-stage-follow': 'drives window focus, blur, minimize and restore',
   'servers-lan-mode': 'binds the fixed loopback ports 27950-27953 and 27955',
   'servers-lan-no-scan-while-playing': 'binds the fixed loopback ports 27953 and 27955',
   'servers-list-states': 'binds the fixed loopback ports 27950-27953',

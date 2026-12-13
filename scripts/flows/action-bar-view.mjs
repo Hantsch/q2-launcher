@@ -3,21 +3,29 @@
 // leaving Demos restores "Play" at once; the demo detail panel no longer has its own play button; and an
 // installation-level state (Repair) wins over the tab's contribution.
 //
-// Fixture: the `replays-play` one plus a third, `missing` installation (`brokenInstallation`).
+// Fixture: the integrated `replays-play` one (fake engine, never launched here) plus a third,
+// `missing` installation (`brokenInstallation`).
 // Selectors: `actionbar-play` (+ `data-action`), `nav-home|library|replays`, `replays-demo-row`,
 // `replays-demo-play`, `replays-demo-play-anyway` (both must be gone), `installation-tile`.
-import { REPLAYS_PLAY_CTF_DEMO, writeReplaysPlayFixture } from '../lib/fixture.mjs'
+import {
+  REPLAYS_INTEGRATED_VARIANT,
+  REPLAYS_PLAY_CTF_DEMO,
+  writeReplaysIntegratedFixture,
+} from '../lib/fixture.mjs'
 import { openDemos, openFolder } from '../lib/replays-copy-in.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
-export const variant = 'replays-play'
-
 const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const SHORT_MS = 1_500
+const ACTION_BAR_VIEW_VARIANT = `${REPLAYS_INTEGRATED_VARIANT}-action-bar`
+
+export const variant = ACTION_BAR_VIEW_VARIANT
 
 export async function setup() {
-  writeReplaysPlayFixture('replays-play', { brokenInstallation: true })
-  return {}
+  const fixture = writeReplaysIntegratedFixture(ACTION_BAR_VIEW_VARIANT, {
+    brokenInstallation: true,
+  })
+  return { env: fixture.env }
 }
 
 async function expectAction(page, action, label, disabled) {

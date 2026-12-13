@@ -12,7 +12,7 @@
     "mods-install": "smoke",
     "servers-join": "smoke",
     "replays-demo-rows": "smoke",
-    "replays-play-q2pro": "smoke",
+    "replays-play-integrated": "smoke",
     "about-release-notes": "smoke",
     "steam-handoff": "smoke",
     "packaged-engine": "smoke"
@@ -74,8 +74,6 @@
         "tabs-keyboard",
         "config-header-geometry",
         "title-bar-min-width",
-        "replays-fullscreen",
-        "replays-cinema-fullscreen",
         "about-release-notes",
         "unlock-code",
         "downloads-badge-count",
@@ -129,7 +127,6 @@
         "downloads-tab",
         "unlock-code",
         "app-update",
-        "update-start-prompt",
         "installation-icon-pick",
         "settings-section-rename-add-cvar"
       ],
@@ -180,7 +177,6 @@
         "linux-user-journey",
         "windows-build-on-linux",
         "mods-install",
-        "replays-copy-in",
         "servers-address-book"
       ],
       "why": "Filesystem, JSON store, path and platform helpers sit under every write and every persisted read."
@@ -223,16 +219,7 @@
         "src/renderer/src/components/features/**",
         "src/renderer/src/components/unlock/**"
       ],
-      "flows": [
-        "unlock-code",
-        "replays-stage",
-        "replays-stage-unavailable",
-        "replays-cinema",
-        "replays-cinema-unavailable",
-        "replays-stage-x11-unreachable",
-        "about-release-notes",
-        "linux-user-journey"
-      ],
+      "flows": ["unlock-code", "about-release-notes", "linux-user-journey"],
       "why": "Feature gates and the unlock code decide which surfaces render as available or locked."
     },
     {
@@ -339,9 +326,6 @@
         "runner-choice-compact",
         "servers-join",
         "servers-actionbar-join",
-        "replays-play-q2pro",
-        "replays-play-mvd2",
-        "replays-stop",
         "job-waits-for-running-game",
         "servers-no-scan-while-playing",
         "servers-lan-no-scan-while-playing",
@@ -804,14 +788,9 @@
         "replays-module-shell",
         "replays-demo-rows",
         "replays-demo-detail",
-        "replays-play-q2pro",
-        "replays-copy-in",
-        "replays-stage",
-        "replays-timeline",
         "replays-filter-search",
         "replays-rename",
         "replays-list-empty",
-        "replays-cinema",
         "replays-extra-folders"
       ],
       "why": "The replays module frame, its client and persisted state."
@@ -825,14 +804,7 @@
         "src/renderer/src/modules/replays/demo-player.ts",
         "src/renderer/src/modules/replays/native/native-player.ts"
       ],
-      "flows": [
-        "replays-timeline",
-        "replays-play-integrated",
-        "replays-play-mvd2-integrated",
-        "replays-play-q2pro",
-        "packaged-engine",
-        "replays-stage-unavailable"
-      ],
+      "flows": ["replays-play-integrated", "replays-play-mvd2-integrated", "packaged-engine"],
       "why": "The player API adapters and the availability of timeline controls per playback mode."
     },
     {
@@ -916,8 +888,6 @@
         "replays-rename",
         "replays-name-templates",
         "replays-demo-file-actions",
-        "replays-copy-in",
-        "replays-copy-in-not-writable",
         "replays-copy-in-sweep",
         "replays-archive-readonly"
       ],
@@ -956,23 +926,13 @@
         "src/renderer/src/modules/replays/components/useExpectedTimeline.ts",
         "src/shared/replays/demo-play.ts",
         "src/shared/replays/player-mode.ts",
-        "src/renderer/src/modules/replays/playback-mode-store.ts",
-        "src/renderer/src/modules/replays/components/PlaybackModeSwitch.tsx",
         "src/renderer/src/modules/replays/components/HudMenu.tsx",
         "src/renderer/src/modules/replays/hud-options-store.ts"
       ],
       "flows": [
-        "replays-play-q2pro",
-        "replays-play-mvd2",
-        "replays-stop",
         "replays-console-command",
-        "replays-timeline",
-        "replays-timeline-burst",
-        "replays-timeline-optimistic",
-        "replays-pause-silent",
         "replays-volume",
-        "replays-play-r1q2",
-        "replays-playback-mode",
+        "replays-integrated-only",
         "replays-hud-options"
       ],
       "why": "Demo playback: staging, the playback channel, console, timeline, volume and stop."
@@ -1021,8 +981,7 @@
         "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-play-mvd2-integrated",
-        "replays-playback-mode",
-        "replays-stage"
+        "replays-integrated-only"
       ],
       "why": "The integrated player: the engine canvas in the stage, its loader and the fake engine the flows run against."
     },
@@ -1055,16 +1014,7 @@
         "src/renderer/src/modules/replays/stage-fit.ts",
         "src/renderer/src/modules/replays/useStageReport.ts"
       ],
-      "flows": [
-        "replays-stage",
-        "replays-stage-follow",
-        "replays-stage-overlays",
-        "replays-stage-unavailable",
-        "replays-stage-view-leave",
-        "replays-stage-x11-unreachable",
-        "replays-fullscreen",
-        "replays-cinema-unavailable"
-      ],
+      "flows": ["replays-play-integrated"],
       "why": "The embedded stage: geometry, follow mode and the X11 reachability probe."
     },
     {
@@ -1077,17 +1027,7 @@
         "src/renderer/src/modules/replays/cinema/**",
         "src/renderer/src/modules/replays/components/CommentsList.tsx"
       ],
-      "flows": [
-        "replays-cinema",
-        "replays-cinema-enter",
-        "replays-cinema-fullscreen",
-        "replays-cinema-unavailable",
-        "replays-integrated-cinema",
-        "replays-cinema-comments",
-        "replays-demo-comments-archive",
-        "replays-stage",
-        "replays-fullscreen"
-      ],
+      "flows": ["replays-integrated-cinema", "replays-demo-comments-archive"],
       "why": "The cinema window: its own window and renderer entry, its controller and the idle fade."
     },
     {
@@ -1109,8 +1049,7 @@
         "replays-list-error",
         "replays-list-loading",
         "replays-row-quick-rating",
-        "replays-discovered-list",
-        "replays-fullscreen"
+        "replays-discovered-list"
       ],
       "why": "Replays list layout, row formatting and virtualisation."
     },

@@ -84,7 +84,6 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
 
   step('Cinema makes the canvas fill the whole window')
   await openDemos(page)
-  await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)

@@ -18,6 +18,7 @@ version section when a release actually ships.
 
 ### Removed
 
+- Demos always play inside the launcher; the engine window option is gone.
 - Servers: the gamemode filter is gone — it never matched reliably.
 
 ## 0.11.0 — 2026-12-11

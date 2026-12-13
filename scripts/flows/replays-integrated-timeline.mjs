@@ -14,7 +14,7 @@
 //
 // Selectors: `replays-timeline-{seek,toggle,speed,step-back,step-forward,step-reason,add-comment,comment-field,comment-mark}`,
 // `replays-timeline-pov-{previous,next,reason}`,
-// `replays-live-{info,hud,info-reason}`, `replays-playback-mode-<mode>`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
+// `replays-live-{info,hud,info-reason}`, `replays-timeline-stop`, `actionbar-play[data-action="view"]`.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPLAYS_INTEGRATED_VARIANT, REPLAYS_PLAY_CTF_DEMO } from '../lib/fixture.mjs'
@@ -58,7 +58,6 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   const seekBar = page.getByTestId('replays-timeline-seek')
   const timeline = page.getByTestId('replays-timeline')
   const stepForward = page.getByTestId('replays-timeline-step-forward')
-  const stepBack = page.getByTestId('replays-timeline-step-back')
   const toggle = page.getByTestId('replays-timeline-toggle')
   const speed = page.getByTestId('replays-timeline-speed')
 
@@ -127,7 +126,6 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
 
   step('a click at 50 % shows the new position by the next frame')
   await openDemos(page)
-  await page.getByTestId('replays-playback-mode-integrated').click({ timeout: TIMEOUT_MS })
   await openFolder(page, 'ctf')
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   await setFakeDemoLength(page, DEMO_LENGTH_MS)
@@ -251,56 +249,6 @@ export default async function replaysIntegratedTimeline({ page, step, shot }) {
   await page.getByTestId('replays-timeline-comment-mark').click({ timeout: TIMEOUT_MS })
   await expectAt('the comment mark', Math.floor(COMMENT_AT_MS / 1000) * 1000)
 
-  step('engine mode shows the step disabled with its reason')
-  await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
-  await timeline.waitFor({ state: 'detached', timeout: 10_000 })
-  await page.getByTestId('replays-playback-mode-engine').click({ timeout: TIMEOUT_MS })
-  await poll(
-    'the engine switch to be pressed',
-    async () =>
-      (await page.getByTestId('replays-playback-mode-engine').getAttribute('aria-pressed')) ===
-      'true',
-    TIMEOUT_MS,
-  )
-  await playSelected()
-  await timeline.waitFor({ state: 'visible', timeout: 15_000 })
-  for (const button of [stepBack, stepForward]) {
-    await button.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-    if ((await button.getAttribute('aria-disabled')) !== 'true')
-      fail('a step button must be aria-disabled in engine mode')
-  }
-  const reason = page.getByTestId('replays-timeline-step-reason')
-  await reason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  const text = ((await reason.textContent()) ?? '').trim()
-  if (text !== 'Frame steps are only available in integrated mode.')
-    fail(`the step reason reads ${JSON.stringify(text)}`)
-  await shot('timeline-engine-step-disabled')
-  const liveReason = page.getByTestId('replays-live-info-reason')
-  await liveReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  const liveText = ((await liveReason.textContent()) ?? '').trim()
-  if (liveText !== 'Live player info is only available in integrated mode.')
-    fail(`the live info reason reads ${JSON.stringify(liveText)}`)
-
-  step('in engine mode Export video is disabled with its reason')
-  const exportButton = page.getByTestId('replays-timeline-export')
-  await exportButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  if (!(await exportButton.isDisabled())) fail('Export video must be disabled in engine mode')
-  const exportReason = page.getByTestId('replays-timeline-export-reason')
-  await exportReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  const exportText = ((await exportReason.textContent()) ?? '').trim()
-  if (exportText !== 'Export is only available in integrated mode.')
-    fail(`the export reason reads ${JSON.stringify(exportText)}`)
-
-  step('in engine mode Clip is disabled with its reason')
-  const clipButton = page.getByTestId('replays-timeline-clip')
-  await clipButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  if ((await clipButton.getAttribute('aria-disabled')) !== 'true')
-    fail('Clip must be aria-disabled in engine mode')
-  const clipReason = page.getByTestId('replays-timeline-clip-reason')
-  await clipReason.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  const clipText = ((await clipReason.textContent()) ?? '').trim()
-  if (clipText !== 'Clip recording is only available in integrated mode.')
-    fail(`the clip reason reads ${JSON.stringify(clipText)}`)
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await timeline.waitFor({ state: 'detached', timeout: 10_000 })
 }

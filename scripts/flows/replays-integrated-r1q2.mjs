@@ -1,10 +1,10 @@
 // An opentdm demo plays in the integrated mode on an R1Q2 installation that has no `opentdm` folder
 // and no copy of the demo's map in its packs: the stage says which map file is missing and offers
-// engine mode, and once the map sits loose in `baseq2/maps` the same demo plays. The engine is the
+// no engine mode, and once the map sits loose in `baseq2/maps` the same demo plays. The engine is the
 // fake engine (`__q2lFakeEngine`).
 //
 // Selectors: `replays-mod-missing-dialog`, `replays-mod-missing-confirm`, `replays-stage-reason`,
-// `replays-stage-play-engine`, `replays-engine-canvas`.
+// `replays-engine-canvas`.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -27,7 +27,8 @@ export async function setup() {
 }
 
 export default async function replaysIntegratedR1q2({ page, step, shot }) {
-  const { reason, engineButton, playDemo, expectReason, expectPlaying } = integratedStage(page)
+  const { reason, playDemo, expectReason, expectNoEngineOffer, expectPlaying } =
+    integratedStage(page)
   const dialog = page.getByTestId('replays-mod-missing-dialog')
 
   async function playTdmDemo() {
@@ -37,12 +38,12 @@ export default async function replaysIntegratedR1q2({ page, step, shot }) {
     await dialog.waitFor({ state: 'detached' })
   }
 
-  step('a demo whose map is nowhere names the map and offers engine mode')
+  step('a demo whose map is nowhere names the map and offers no engine mode')
   await openDemos(page)
   await openFolder(page, 'baseq2')
   await playTdmDemo()
   await expectReason(integratedErrorText('missingData', { file: 'maps/q2rdm2.bsp' }))
-  await engineButton.waitFor({ state: 'visible' })
+  await expectNoEngineOffer()
   await shot('map-nowhere')
 
   step('the demo plays once its map is in baseq2/maps')

@@ -3,7 +3,8 @@
 // ticked, and that Play anyway with the box ticked is remembered in `state.json`
 // (the remembered-mods list) so the next View launches without a dialog.
 //
-// The "engine" is the fixture's stand-in client (see `replays-play-q2pro.mjs`); no real Quake II runs.
+// The demo plays in the integrated stage on the renderer's fake engine (see `replays-play-integrated.mjs`);
+// "launched" means the fake engine's `callMain` ran with `+set game opentdm`. No game window ever opens.
 // The final step resets the trusted list so the flow leaves defaults behind - later deliverables insert
 // their steps BEFORE that cleanup.
 import { mkdirSync, rmSync } from 'node:fs'
@@ -16,30 +17,31 @@ import {
   replaysPlayInstallRoot,
   vendoredExtractorExists,
   startBootstrapFixtureServer,
-  writeReplaysPlayFixture,
+  REPLAYS_INTEGRATED_VARIANT,
+  writeReplaysIntegratedFixture,
 } from '../lib/fixture.mjs'
 import {
   openAllDemos as openDemosList,
   openFolder,
   showAllInstallations,
 } from '../lib/replays-copy-in.mjs'
-import { readLog } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
-
-export const variant = 'replays-play'
 
 const TIMEOUT_MS = FLOW_WAIT_BUDGET_MS
 const LAUNCH_TIMEOUT_MS = 15_000
+const REPLAYS_MOD_WARNING_VARIANT = `${REPLAYS_INTEGRATED_VARIANT}-mod-warning`
+
+export const variant = REPLAYS_MOD_WARNING_VARIANT
 
 let server = null
 
-/** Flows never reseed their fixture, so this one writes its own (like `replays-play-q2pro.mjs`). The
+/** Flows never reseed their fixture, so this one writes its own (like `replays-play-integrated.mjs`). The
  * catalog has an entry (`action`) but no `opentdm`, so the dialog must offer no install (story 193 AC2). */
 export async function setup() {
-  writeReplaysPlayFixture()
+  const fixture = writeReplaysIntegratedFixture(REPLAYS_MOD_WARNING_VARIANT)
   if (process.platform === 'win32' && !vendoredExtractorExists()) return {}
   server = await startBootstrapFixtureServer({ modsReplays: { withOpentdm: false } })
-  return { env: { Q2L_UI_CONTENT_REPO_BASE: server.baseUrl } }
+  return { env: { ...fixture.env, Q2L_UI_CONTENT_REPO_BASE: server.baseUrl } }
 }
 
 export async function teardown() {
@@ -50,7 +52,7 @@ export async function teardown() {
 async function waitFor(predicate, what, timeoutMs = 10_000) {
   const deadline = Date.now() + timeoutMs
   for (;;) {
-    if (predicate()) return
+    if (await predicate()) return
     if (Date.now() >= deadline)
       throw new Error(`replays-mod-warning: timed out waiting for ${what}`)
     await new Promise((resolve) => setTimeout(resolve, 150))
@@ -60,7 +62,7 @@ async function waitFor(predicate, what, timeoutMs = 10_000) {
 const trustedModsOf = (doc) => doc.replays?.modWarning?.trustedMods ?? []
 function trustedMods() {
   try {
-    return trustedModsOf(readStateJson(variantUserDataDir('replays-play')))
+    return trustedModsOf(readStateJson(variantUserDataDir(REPLAYS_MOD_WARNING_VARIANT)))
   } catch {
     return []
   }
@@ -77,24 +79,22 @@ export default async function replaysModWarning({ page, step, shot }) {
   await page.getByTestId('nav-replays').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await openDemosList(page)
   await openFolder(page, 'Fixture Play Q2PRO')
-  const { logPath } = await page.evaluate(() => window.q2.invoke('app:getInfo'))
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   const dialog = page.getByTestId('replays-mod-missing-dialog')
-  const launchCount = () => (readLog(logPath).match(/launching/g) ?? []).length
-  const demoLaunches = () =>
-    (readLog(logPath).match(new RegExp(`\\+set game ${REPLAYS_PLAY_MISSING_MOD} `, 'g')) ?? [])
-      .length
-  const waitForExit = () =>
-    page.waitForFunction(
-      () => {
-        const phases = window.__q2lPhases ?? []
-        return (
-          phases.lastIndexOf('running') !== -1 && phases.length > phases.lastIndexOf('running') + 1
-        )
-      },
-      undefined,
-      { timeout: LAUNCH_TIMEOUT_MS },
-    )
+  const canvas = page.getByTestId('replays-engine-canvas')
+  const stopButton = page.getByTestId('replays-timeline-stop')
+  // The engine instance is reused across sessions, so a session is counted by its canvas mounting.
+  const demoLaunches = () => page.evaluate(() => window.__q2lSessions ?? 0)
+  const launchCount = demoLaunches
+  // The session started: its picture is up. Stop gives the stage back so the next View starts afresh.
+  const sessionStartedAndStopped = async () => {
+    await canvas.waitFor({ state: 'visible', timeout: LAUNCH_TIMEOUT_MS })
+    await stopButton.click({ timeout: TIMEOUT_MS })
+    await canvas.waitFor({ state: 'detached', timeout: LAUNCH_TIMEOUT_MS })
+    await page.waitForFunction(() => globalThis.__q2lAudio?.state === 'closed', undefined, {
+      timeout: LAUNCH_TIMEOUT_MS,
+    })
+  }
 
   step('a missing-mod demo shows no permanent warning')
   await page
@@ -118,13 +118,19 @@ export default async function replaysModWarning({ page, step, shot }) {
 
   step("View asks, naming the mod, with don't ask again")
   await page.evaluate(() => {
-    window.__q2lPhases = []
-    if (!window.__q2lArmed) {
-      window.__q2lArmed = true
-      window.q2.on('launch:state', (state) => window.__q2lPhases.push(state.phase))
-    }
+    window.__q2lSessions = 0
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (
+            node instanceof Element &&
+            (node.matches('[data-testid="replays-engine-canvas"]') ||
+              node.querySelector('[data-testid="replays-engine-canvas"]'))
+          )
+            window.__q2lSessions += 1
+    }).observe(document.body, { childList: true, subtree: true })
   })
-  const launchesBefore = launchCount()
+  const launchesBefore = await launchCount()
   await play.click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   if (!((await dialog.textContent()) ?? '').includes(REPLAYS_PLAY_MISSING_MOD)) {
@@ -158,8 +164,9 @@ export default async function replaysModWarning({ page, step, shot }) {
   await page.getByTestId('replays-mod-warning-dont-ask').click({ timeout: TIMEOUT_MS })
   await page.getByTestId('replays-mod-missing-cancel').click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
-  await new Promise((resolve) => setTimeout(resolve, 1_000))
-  if (launchCount() !== launchesBefore)
+  if (await canvas.isVisible())
+    throw new Error('replays-mod-warning: Cancel must not start a session')
+  if ((await launchCount()) !== launchesBefore)
     throw new Error('replays-mod-warning: Cancel must not launch anything')
   await new Promise((resolve) => setTimeout(resolve, STATE_WRITE_GRACE_MS))
   if (trustedMods().length !== 0) {
@@ -173,25 +180,18 @@ export default async function replaysModWarning({ page, step, shot }) {
   step("play anyway with don't ask again is remembered")
   await page.getByTestId('replays-mod-warning-dont-ask').click({ timeout: TIMEOUT_MS })
   await page.getByTestId('replays-mod-missing-confirm').click({ timeout: TIMEOUT_MS })
-  await waitFor(() => demoLaunches() === 1, 'the first launch (+set game opentdm)')
-  await waitFor(
-    () => readLog(logPath).includes('+demo play-tdm.dm2'),
-    'main.log +demo play-tdm.dm2',
-  )
-  await waitForExit()
+  await waitFor(async () => (await demoLaunches()) === 1, 'the first session')
+  await sessionStartedAndStopped()
   await waitForStateJson(
-    variantUserDataDir('replays-play'),
+    variantUserDataDir(REPLAYS_MOD_WARNING_VARIANT),
     (doc) => trustedModsOf(doc).includes(REPLAYS_PLAY_MISSING_MOD),
     `state.json trustedMods to contain ${REPLAYS_PLAY_MISSING_MOD}`,
   )
-  await page.evaluate(() => {
-    window.__q2lPhases = []
-  })
   await play.click({ timeout: TIMEOUT_MS })
-  await waitFor(() => demoLaunches() === 2, 'the second launch without a dialog')
+  await waitFor(async () => (await demoLaunches()) === 2, 'the second launch without a dialog')
   if ((await dialog.count()) !== 0)
     throw new Error('replays-mod-warning: a trusted mod must play without the dialog')
-  await waitForExit()
+  await sessionStartedAndStopped()
 
   // Story 182 D3: the Settings switch and "Forget remembered mods" (AC5, AC6).
   const switchEl = page.getByTestId('replays-mod-warning-enabled')
@@ -228,15 +228,15 @@ export default async function replaysModWarning({ page, step, shot }) {
     await play.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   }
   const viewPlaysWithoutDialog = async (why) => {
-    await page.evaluate(() => {
-      window.__q2lPhases = []
-    })
-    const before = demoLaunches()
+    const before = await demoLaunches()
     await play.click({ timeout: TIMEOUT_MS })
-    await waitFor(() => demoLaunches() === before + 1, `a launch without a dialog (${why})`)
+    await waitFor(
+      async () => (await demoLaunches()) === before + 1,
+      `a launch without a dialog (${why})`,
+    )
     if ((await dialog.count()) !== 0)
       throw new Error(`replays-mod-warning: no dialog expected (${why})`)
-    await waitForExit()
+    await sessionStartedAndStopped()
   }
 
   step('the settings switch silences and restores the warning')
@@ -254,7 +254,7 @@ export default async function replaysModWarning({ page, step, shot }) {
   await openSettings()
   await resetBtn.click({ timeout: TIMEOUT_MS })
   await waitForStateJson(
-    variantUserDataDir('replays-play'),
+    variantUserDataDir(REPLAYS_MOD_WARNING_VARIANT),
     (doc) => trustedModsOf(doc).length === 0,
     'state.json trustedMods to be empty after Reset',
   )
@@ -269,12 +269,12 @@ export default async function replaysModWarning({ page, step, shot }) {
   }
   await shot('settings-reset')
   await openDemos()
-  const launchesAfterReset = launchCount()
+  const launchesAfterReset = await launchCount()
   await play.click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await page.getByTestId('replays-mod-missing-cancel').click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
-  if (launchCount() !== launchesAfterReset)
+  if ((await launchCount()) !== launchesAfterReset)
     throw new Error('replays-mod-warning: Cancel must not launch')
   await openSettings()
   await setSwitch(false)
@@ -283,22 +283,22 @@ export default async function replaysModWarning({ page, step, shot }) {
   await openSettings()
   await setSwitch(true)
 
-  step('play anyway on a mod whose folder does not exist is refused with a reason')
+  step('play anyway on a mod whose folder does not exist still starts the session')
   const modDir = join(replaysPlayInstallRoot(), REPLAYS_PLAY_MISSING_MOD)
   rmSync(modDir, { recursive: true, force: true })
   try {
     await openDemos()
-    const launchesBeforeRefusal = launchCount()
+    const sessionsBefore = await launchCount()
     await play.click({ timeout: TIMEOUT_MS })
     await dialog.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
     await page.getByTestId('replays-mod-missing-confirm').click({ timeout: TIMEOUT_MS })
-    const refusal = page.getByTestId('actionbar-action-error')
-    await refusal.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-    if (!((await refusal.textContent()) ?? '').includes(REPLAYS_PLAY_MISSING_MOD))
-      throw new Error('replays-mod-warning: the refusal must name the missing mod folder')
-    if (launchCount() !== launchesBeforeRefusal)
-      throw new Error('replays-mod-warning: a missing mod folder must not launch anything')
-    await shot('missing-mod-dir-refused')
+    await canvas.waitFor({ state: 'visible', timeout: LAUNCH_TIMEOUT_MS })
+    if ((await page.getByTestId('replays-stage-reason').count()) !== 0)
+      throw new Error('replays-mod-warning: a missing mod folder must not refuse the session')
+    if ((await launchCount()) !== sessionsBefore + 1)
+      throw new Error('replays-mod-warning: exactly one session must start')
+    await shot('missing-mod-dir-plays')
+    await sessionStartedAndStopped()
   } finally {
     mkdirSync(modDir, { recursive: true })
   }
@@ -308,7 +308,7 @@ export default async function replaysModWarning({ page, step, shot }) {
     window.q2.invoke('module:invoke', { moduleId: 'replays', type: 'modWarning.resetTrusted' }),
   )
   await waitForStateJson(
-    variantUserDataDir('replays-play'),
+    variantUserDataDir(REPLAYS_MOD_WARNING_VARIANT),
     (doc) => trustedModsOf(doc).length === 0,
     'state.json trustedMods to be empty again',
   )

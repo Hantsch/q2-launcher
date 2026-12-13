@@ -47,9 +47,9 @@ jobs:
         shell: bash
         run: npm run ui:flow -- servers-join
 
-      - name: Replays play Q2PRO flow
+      - name: Replays play integrated flow
         shell: bash
-        run: npm run ui:flow -- replays-play-q2pro
+        run: npm run ui:flow -- replays-play-integrated
 
       - name: Mods install flow
         shell: bash

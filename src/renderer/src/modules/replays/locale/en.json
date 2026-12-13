@@ -232,7 +232,6 @@
         "body": "The mod `{{gameDir}}` is not fully installed in this installation, so the demo may not play correctly. Play it anyway?",
         "dontAsk": "Don't ask again"
       },
-      "withInstallationQ2pro": "Plays with this installation's Q2PRO.",
       "unavailable": {
         "unsupportedEngine": "Demos play in Q2PRO or R1Q2 — the selected installation has neither. Pick one in the left rail.",
         "r1q2CannotPlay": "Not available in R1Q2: it plays only uncompressed .dm2 demos (protocol 34 or 35). This demo needs Q2PRO.",
@@ -252,18 +251,17 @@
     "integrated": {
       "canvasLabel": "Demo playback, 3D view",
       "loading": "Loading demo…",
-      "playInEngineMode": "Play in engine mode",
       "error": {
         "gpuLost": "The graphics device was reset. Retry continues where the demo stopped.",
         "engineOutdated": "The built-in engine is out of date. Rebuild or reinstall the launcher.",
         "engineStartFailed": "The 3D view could not be started. Press Play to retry.",
         "loadFailed": "The demo could not be loaded into the launcher.",
-        "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold. Play it in engine mode.",
-        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation. Play it in engine mode.",
+        "dataTooLarge": "This demo needs {{sizeMb}} MB of game data, more than integrated playback can hold.",
+        "gameDirOutside": "Integrated playback can't use {{dir}}: it links to a folder outside the installation.",
         "superseded": "Another playback was prepared in the meantime. Try again.",
         "demoCorrupt": "This demo file is damaged and cannot be played further.",
-        "missingData": "Integrated playback is missing {{file}}. Play this demo in engine mode.",
-        "outOfMemory": "Integrated playback ran out of memory. Play this demo in engine mode.",
+        "missingData": "Integrated playback is missing {{file}}.",
+        "outOfMemory": "Integrated playback ran out of memory.",
         "engine": "The demo stopped with an engine error: {{detail}}"
       }
     },
@@ -289,15 +287,9 @@
         "demoBar": "Demo bar",
         "showPause": "Pause overlay"
       },
-      "mode": {
-        "label": "Playback",
-        "engine": "Engine window",
-        "integrated": "Integrated (experimental)",
-        "lockedWhilePlaying": "Stop the demo to switch"
-      },
       "unavailable": {
         "noBasePaks": "Integrated playback needs an installation with the Quake II game files (baseq2). Pick one in the left rail.",
-        "formatIntegrated": "This demo format plays in engine mode.",
+        "formatIntegrated": "This demo format can't be played in the launcher.",
         "povEngineMode": "Choosing a player needs integrated mode.",
         "povNeedsMvd2": "Only MVD2 demos carry other players' views.",
         "stepEngineMode": "Frame steps are only available in integrated mode.",

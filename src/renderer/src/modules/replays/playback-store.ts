@@ -129,14 +129,12 @@ interface PlaybackStoreState {
   stageReason: LocalizedMessage | null
   /** Invariant: true only while `stageReason` came from a display-event notice; a null notice clears just those. */
   stageReasonIsNotice: boolean
-  /** True while `stageReason` is an integrated refusal the user can answer with "Play in engine mode". */
-  stageEngineModeOffer: boolean
   /** Where the integrated engine is; null outside an integrated session. */
   integratedPhase: IntegratedPhase | null
   armStage: () => void
   disarmStage: () => void
   setStageRect: (rect: StageRect | null) => void
-  setStageReason: (reason: LocalizedMessage | null, engineModeOffer?: boolean) => void
+  setStageReason: (reason: LocalizedMessage | null) => void
   setIntegratedPhase: (phase: IntegratedPhase | null) => void
   beginSession: (demoName: string, knownDurationMs: number | null, demo?: SessionDemo) => void
   endSession: () => void
@@ -305,7 +303,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
   stageRect: null,
   stageReason: null,
   stageReasonIsNotice: false,
-  stageEngineModeOffer: false,
   integratedPhase: null,
   armStage: () => set({ stageArmed: true }),
   disarmStage: () =>
@@ -314,7 +311,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       stageRect: null,
       stageReason: null,
       stageReasonIsNotice: false,
-      stageEngineModeOffer: false,
     }),
   setStageRect: (rect) =>
     set((s) => {
@@ -331,11 +327,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         return s
       return { stageRect: rect }
     }),
-  setStageReason: (reason, engineModeOffer = false) =>
+  setStageReason: (reason) =>
     set({
       stageReason: reason,
       stageReasonIsNotice: false,
-      stageEngineModeOffer: reason !== null && engineModeOffer,
     }),
   setIntegratedPhase: (phase) =>
     set((s) => (s.session?.kind === 'integrated' ? { integratedPhase: phase } : s)),
@@ -352,7 +347,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     set({
       // An integrated session has no armStage call of its own: the canvas needs the stage.
       ...(integrated ? { stageArmed: true } : {}),
-      stageEngineModeOffer: false,
       integratedPhase: null,
       session: {
         demoName,
@@ -425,18 +419,18 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
             fold(event)
             // The canvas overlay already shows a lost GPU context.
             if (event.key !== 'replays.integrated.error.gpuLost') {
-              get().setStageReason(
-                { key: event.key, ...(event.params ? { params: event.params } : {}) },
-                false,
-              )
+              get().setStageReason({
+                key: event.key,
+                ...(event.params ? { params: event.params } : {}),
+              })
             }
             return
           }
           get().setIntegratedPhase('failed')
-          get().setStageReason(
-            { key: event.key, ...(event.params ? { params: event.params } : {}) },
-            true,
-          )
+          get().setStageReason({
+            key: event.key,
+            ...(event.params ? { params: event.params } : {}),
+          })
           return
         case 'ended':
           get().endSession()
@@ -495,7 +489,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         )
         if (result !== null && get().session !== null) {
           get().setIntegratedPhase('failed')
-          get().setStageReason(result, true)
+          get().setStageReason(result)
         }
       })()
       return
@@ -520,7 +514,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       stageRect: null,
       stageReason: null,
       stageReasonIsNotice: false,
-      stageEngineModeOffer: false,
       integratedPhase: null,
     })
   },
@@ -545,7 +538,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     )
     if (failedStart && refusal !== null && get().session !== null) {
       get().setIntegratedPhase('failed')
-      get().setStageReason(refusal, true)
+      get().setStageReason(refusal)
     }
     return refusal
   },

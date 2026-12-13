@@ -23,19 +23,6 @@
   "flows/news-cover-template.mjs": {
     "sleep": 1
   },
-  "flows/replays-cinema-enter.mjs": {
-    "literal": 1,
-    "sleep": 2
-  },
-  "flows/replays-cinema-fullscreen.mjs": {
-    "literal": 1
-  },
-  "flows/replays-cinema-unavailable.mjs": {
-    "literal": 1
-  },
-  "flows/replays-cinema.mjs": {
-    "literal": 3
-  },
   "flows/replays-clip-record.mjs": {
     "elapsed": 1
   },
@@ -49,17 +36,9 @@
     "literal": 1
   },
   "flows/replays-demo-comments.mjs": {
-    "literal": 2,
-    "sleep": 1
+    "literal": 2
   },
   "flows/replays-extra-folders.mjs": {
-    "literal": 1
-  },
-  "flows/replays-fullscreen.mjs": {
-    "literal": 3,
-    "sleep": 3
-  },
-  "flows/replays-hud-options.mjs": {
     "literal": 1
   },
   "flows/replays-integrated-canvas.mjs": {
@@ -69,7 +48,7 @@
     "sleep": 1
   },
   "flows/replays-integrated-timeline.mjs": {
-    "literal": 2
+    "literal": 1
   },
   "flows/replays-mod-install.mjs": {
     "literal": 1
@@ -83,55 +62,8 @@
   "flows/replays-play-mvd2-integrated.mjs": {
     "literal": 1
   },
-  "flows/replays-play-mvd2.mjs": {
-    "literal": 1
-  },
-  "flows/replays-play-q2pro.mjs": {
-    "literal": 1
-  },
-  "flows/replays-play-r1q2.mjs": {
-    "literal": 2
-  },
-  "flows/replays-playback-mode.mjs": {
-    "literal": 1
-  },
-  "flows/replays-stage-follow.mjs": {
-    "literal": 1,
-    "sleep": 4
-  },
-  "flows/replays-stage-overlays.mjs": {
-    "literal": 1,
-    "sleep": 1
-  },
-  "flows/replays-stage-unavailable.mjs": {
-    "literal": 2
-  },
-  "flows/replays-stage-view-leave.mjs": {
-    "literal": 1,
-    "sleep": 1
-  },
-  "flows/replays-stage-x11-unreachable.mjs": {
-    "literal": 2
-  },
-  "flows/replays-stage.mjs": {
-    "literal": 2,
-    "sleep": 2
-  },
-  "flows/replays-stop.mjs": {
-    "literal": 7,
-    "sleep": 1
-  },
-  "flows/replays-timeline-optimistic.mjs": {
-    "literal": 5,
-    "sleep": 4
-  },
-  "flows/replays-timeline.mjs": {
-    "literal": 2,
-    "sleep": 1
-  },
   "flows/replays-volume.mjs": {
-    "literal": 3,
-    "sleep": 1
+    "literal": 1
   },
   "flows/servers-actionbar-join.mjs": {
     "literal": 1

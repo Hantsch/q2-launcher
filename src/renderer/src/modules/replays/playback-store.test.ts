@@ -365,14 +365,13 @@ describe('playback store', () => {
     expect(await usePlaybackStore.getState().step(1)).toEqual(refused.error)
   })
 
-  it('an integrated error before loaded offers engine mode', () => {
+  it('an integrated error before loaded fails the start', () => {
     beginIntegrated()
     emit({ kind: 'loading', progress: null })
     expect(usePlaybackStore.getState().integratedPhase).toBe('loading')
     emit({ kind: 'error', key: 'replays.integrated.error.loadFailed' })
     const state = usePlaybackStore.getState()
     expect(state.stageReason).toEqual({ key: 'replays.integrated.error.loadFailed' })
-    expect(state.stageEngineModeOffer).toBe(true)
     expect(state.integratedPhase).toBe('failed')
     expect(state.session?.playerView).toBeNull()
   })
@@ -385,7 +384,6 @@ describe('playback store', () => {
     const state = usePlaybackStore.getState()
     expect(fake.send.mock.calls).toEqual([[{ kind: 'load', demoId: 'x', installationId: 'i1' }]])
     expect(state.stageReason).toBeNull()
-    expect(state.stageEngineModeOffer).toBe(false)
     expect(state.integratedPhase).toBeNull()
   })
 
@@ -410,17 +408,15 @@ describe('playback store', () => {
     const state = usePlaybackStore.getState()
     expect(state.integratedPhase).toBe('failed')
     expect(state.stageReason).toEqual(refused.error)
-    expect(state.stageEngineModeOffer).toBe(true)
   })
 
-  it('an error after loaded shows on the stage without the engine-mode offer', () => {
+  it('an error after loaded shows on the stage', () => {
     beginIntegrated()
     emit({ kind: 'loaded', map: 'q2dm1', durationMs: null, pov: null })
     expect(usePlaybackStore.getState().integratedPhase).toBe('playing')
     emit({ kind: 'error', key: 'replays.integrated.error.engine' })
     const state = usePlaybackStore.getState()
     expect(state.stageReason).toEqual({ key: 'replays.integrated.error.engine' })
-    expect(state.stageEngineModeOffer).toBe(false)
     expect(state.session?.playerView?.error).toEqual({
       key: 'replays.integrated.error.engine',
       params: undefined,

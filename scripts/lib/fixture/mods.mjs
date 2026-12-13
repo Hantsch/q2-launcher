@@ -22,7 +22,7 @@ import {
   writeJson,
 } from './core.mjs'
 import { makeInstallation } from './installations.mjs'
-import { REPLAYS_PLAY_MISSING_MOD, writeReplaysPlayFixture } from './replays-play.mjs'
+import { REPLAYS_PLAY_MISSING_MOD, writeReplaysIntegratedFixture } from './replays-play.mjs'
 
 /** The platform a mod library variant must name to match the running host. */
 const HOST_PLATFORM = process.platform === 'win32' ? 'win32' : 'linux'
@@ -216,12 +216,12 @@ export function modsReplaysManifestEntries(info, baseUrl, withOpentdm) {
 }
 
 /**
- * The `replays-play` install (stub q2pro, demo `play-tdm.dm2` needing the missing `opentdm`) for the
+ * The integrated `replays-play` install (fake engine in `result.env`, demo `play-tdm.dm2` needing the missing `opentdm`) for the
  * install-offer flow. The catalog is served separately - start `startBootstrapFixtureServer({
  * modsReplays: { withOpentdm: true } })` and hand its `baseUrl` over as `Q2L_UI_CONTENT_REPO_BASE`.
  */
 export function writeReplaysModInstallFixture() {
-  const result = writeReplaysPlayFixture(REPLAYS_MOD_INSTALL_VARIANT)
+  const result = writeReplaysIntegratedFixture(REPLAYS_MOD_INSTALL_VARIANT)
   // The play fixture pre-creates an empty `opentdm` dir for "play anyway"; here the mod is truly absent,
   // else the install would stop at 190's "folder already exists" decision.
   rmDirBestEffort(join(result.installRoot, REPLAYS_PLAY_MISSING_MOD))

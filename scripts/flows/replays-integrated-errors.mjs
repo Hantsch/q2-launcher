@@ -1,9 +1,9 @@
 // An engine failure in integrated mode ends in a plain message on the stage, never a dead canvas:
-// a damaged demo locks the timeline, missing data offers engine mode, running out of memory lets the
+// a damaged demo locks the timeline, missing data names what is missing, running out of memory lets the
 // next Play paint again, and a lost GPU context resumes through Retry. The engine is the fake engine
 // (`failOn` arms a one-shot failure).
 //
-// Selectors: `replays-engine-canvas`, `replays-stage-reason`, `replays-stage-play-engine`,
+// Selectors: `replays-engine-canvas`, `replays-stage-reason`,
 // `replays-engine-lost`, `replays-engine-retry`, `replays-timeline-seek`, `replays-timeline-toggle`,
 // `replays-timeline-stop`, `replays-crumb`, `actionbar-play`.
 import { rename } from 'node:fs/promises'
@@ -29,7 +29,7 @@ export async function setup() {
 }
 
 export default async function replaysIntegratedErrors({ page, step, shot }) {
-  const { play, reason, engineButton, playDemo, expectReason, expectPlaying } =
+  const { play, reason, playDemo, expectReason, expectNoEngineOffer, expectPlaying } =
     integratedStage(page)
 
   step('a truncated demo shows demoCorrupt and locks the timeline')
@@ -54,21 +54,21 @@ export default async function replaysIntegratedErrors({ page, step, shot }) {
   await reason.waitFor({ state: 'detached', timeout: 15_000 })
   await expectPlaying('the next demo')
 
-  step('missing map data names the map and offers engine mode')
+  step('missing map data names the map and offers no engine mode')
   await setFakeFailOn(page, 'load')
   await playDemo('ctf', REPLAYS_PLAY_CTF_DEMO)
   await expectReason(integratedErrorText('missingData', { file: 'maps/q2dm1.bsp' }))
-  await engineButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  await expectNoEngineOffer()
   await shot('integrated-missing-map')
 
-  step('a missing pak0.pak names the file and offers engine mode')
+  step('a missing pak0.pak names the file and offers no engine mode')
   const pak = join(installRoot, 'baseq2', 'pak0.pak')
   const aside = join(dirname(pak), 'pak0.pak.aside')
   await rename(pak, aside)
   try {
     await playDemo('baseq2', REPLAYS_PLAY_BASE_DEMO)
     await expectReason(integratedErrorText('missingData', { file: 'pak0.pak' }))
-    await engineButton.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    await expectNoEngineOffer()
     await shot('integrated-missing-pak0')
   } finally {
     await rename(aside, pak)

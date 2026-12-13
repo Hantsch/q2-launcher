@@ -3,13 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { usePlaybackStore } from '../playback-store'
 import { useStageReport } from '../useStageReport'
 import { fitAspect, type FitRect } from '../stage-fit'
-import { Button } from '../../../components/ui/Button'
 import { FullWindowLayer } from '../../../components/ui/FullWindowLayer'
 import { EngineCanvas } from '../integrated/EngineCanvas'
 import { CinemaOverlay } from '../cinema/CinemaOverlay'
 import type { RowPatcher } from '../demo-editor-store'
 import type { DemoRow } from '@shared/modules/replays'
-import type { PlayerMode } from '@shared/replays/player-mode'
 import type { LocalizedMessage } from '@shared/types'
 
 const STAGE_ASPECT = 4 / 3
@@ -17,10 +15,6 @@ const STAGE_ASPECT = 4 / 3
 export interface DemoStageProps {
   /** Overrides the store's `stageReason` (an i18n key with its params). */
   reason?: LocalizedMessage | null
-  /** `integrated` draws the engine in the picture box; only `engine` reports the rect to main. */
-  mode?: PlayerMode
-  /** Switches to engine mode and plays the refused demo there; the button shows when the store offers it. */
-  onPlayInEngineMode?: () => void
   /** The playing demo's row for the cinema's comments; null when the list does not hold it. */
   demo?: DemoRow | null
   onRowPatched?: RowPatcher
@@ -30,28 +24,18 @@ export interface DemoStageProps {
  * Story 170: the free area of the Demos view while a demo plays (or is about to) - a centred 4:3
  * picture box whose measured viewport rect is what the launcher hands `demo.play` as the stage.
  */
-export function DemoStage({
-  reason,
-  mode = 'engine',
-  onPlayInEngineMode,
-  demo = null,
-  onRowPatched,
-}: DemoStageProps) {
+export function DemoStage({ reason, demo = null, onRowPatched }: DemoStageProps) {
   const { t } = useTranslation()
   const areaRef = useRef<HTMLDivElement>(null)
   const pictureRef = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<FitRect>({ x: 0, y: 0, width: 0, height: 0 })
   const storeReason = usePlaybackStore((s) => s.stageReason)
   const shownReason = reason !== undefined ? reason : storeReason
-  const engineModeOffer = usePlaybackStore((s) => s.stageEngineModeOffer)
   const integratedPhase = usePlaybackStore((s) => s.integratedPhase)
   // The canvas outlives the loading, playing and finished phases and a refusal shown over it.
-  const showCanvas = usePlaybackStore(
-    (s) => mode === 'integrated' && s.session?.kind === 'integrated',
-  )
+  const showCanvas = usePlaybackStore((s) => s.session?.kind === 'integrated')
   const cinema = usePlaybackStore(
-    (s) =>
-      mode === 'integrated' && s.session?.kind === 'integrated' && s.session.mode !== 'preview',
+    (s) => s.session?.kind === 'integrated' && s.session.mode !== 'preview',
   )
 
   useEffect(() => {
@@ -65,7 +49,7 @@ export function DemoStage({
     return () => observer.disconnect()
   }, [])
 
-  useStageReport(pictureRef, mode === 'engine')
+  useStageReport(pictureRef, false)
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-5" data-testid="replays-stage">
@@ -103,11 +87,6 @@ export function DemoStage({
           <p className="text-xs text-ink-muted" role="status" data-testid="replays-stage-reason">
             {t(shownReason.key, shownReason.params)}
           </p>
-          {engineModeOffer && onPlayInEngineMode && (
-            <Button size="sm" onClick={onPlayInEngineMode} data-testid="replays-stage-play-engine">
-              {t('replays.integrated.playInEngineMode')}
-            </Button>
-          )}
         </div>
       )}
     </div>

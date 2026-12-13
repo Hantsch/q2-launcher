@@ -55,7 +55,7 @@ describe('flow selection on the real tree', () => {
       'src/renderer/src/modules/replays/export/encoder-choice.ts',
     )
     for (const name of [
-      'replays-playback-mode',
+      'replays-integrated-only',
       'replays-play-integrated',
       'replays-play-mvd2-integrated',
       'replays-integrated-canvas',

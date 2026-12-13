@@ -2,7 +2,7 @@
 // catalog install into the active installation, closes the dialog, plays nothing and never trusts the
 // mod; once the job is done the demo plays without asking.
 //
-// The "engine" is the fixture's stand-in client (see `replays-play-q2pro.mjs`); the catalog and its one
+// The demo plays in the integrated stage on the renderer's fake engine (see `replays-play-integrated.mjs`); the catalog and its one
 // package are served by the offline fixture server (`modsReplays`), so nothing leaves the machine.
 import { variantUserDataDir } from '../lib/harness.mjs'
 import { STATE_WRITE_GRACE_MS, readStateJson } from '../lib/state-json.mjs'
@@ -15,7 +15,6 @@ import {
   writeReplaysModInstallFixture,
 } from '../lib/fixture.mjs'
 import { openAllDemos, openFolder } from '../lib/replays-copy-in.mjs'
-import { readLog } from '../lib/flow-common.mjs'
 import { FLOW_WAIT_BUDGET_MS } from '../lib/flow-wait-budget.mjs'
 
 export const variant = REPLAYS_MOD_INSTALL_VARIANT
@@ -28,10 +27,10 @@ let server = null
 
 export async function setup() {
   if (process.platform === 'win32' && !vendoredExtractorExists()) return {}
-  writeReplaysModInstallFixture()
+  const fixture = writeReplaysModInstallFixture()
   server = await startBootstrapFixtureServer({ modsReplays: { withOpentdm: true } })
   console.log(`  fixture server: ${server.baseUrl}`)
-  return { env: { Q2L_UI_CONTENT_REPO_BASE: server.baseUrl } }
+  return { env: { ...fixture.env, Q2L_UI_CONTENT_REPO_BASE: server.baseUrl } }
 }
 
 export async function teardown() {
@@ -71,11 +70,11 @@ export default async function replaysModInstall({ page, step, shot }) {
   await page.getByTestId('nav-replays').waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await openAllDemos(page)
   await openFolder(page, 'baseq2')
-  const { logPath } = await page.evaluate(() => window.q2.invoke('app:getInfo'))
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   const dialog = page.getByTestId('replays-mod-missing-dialog')
   const install = page.getByTestId('replays-mod-missing-install')
-  const demoCommand = `+demo ${REPLAYS_PLAY_MISSING_MOD_DEMO}`
+  const canvas = page.getByTestId('replays-engine-canvas')
+  const loading = page.getByTestId('replays-integrated-loading')
   const listJobs = async () =>
     (await page.evaluate(() => window.q2.invoke('jobs:list'))).filter(
       (job) => job.moduleId === 'mods',
@@ -88,13 +87,6 @@ export default async function replaysModInstall({ page, step, shot }) {
     .first()
     .click({ timeout: TIMEOUT_MS })
   await play.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
-  await page.evaluate(() => {
-    window.__q2lPhases = []
-    if (!window.__q2lArmed) {
-      window.__q2lArmed = true
-      window.q2.on('launch:state', (state) => window.__q2lPhases.push(state.phase))
-    }
-  })
   await play.click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
   await page
@@ -114,11 +106,8 @@ export default async function replaysModInstall({ page, step, shot }) {
   await install.click({ timeout: TIMEOUT_MS })
   await dialog.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
   await waitFor(async () => (await listJobs()).length > jobsBefore, 'a mods job in jobs:list')
-  await new Promise((resolve) => setTimeout(resolve, 1_000))
-  if (readLog(logPath).includes(demoCommand)) {
-    throw new Error(
-      `replays-mod-install: Install must not play the demo (${demoCommand} found in main.log)`,
-    )
+  if ((await canvas.count()) !== 0 || (await loading.count()) !== 0) {
+    throw new Error('replays-mod-install: Install must not start a playback session')
   }
 
   step('install does not trust the mod')
@@ -142,25 +131,8 @@ export default async function replaysModInstall({ page, step, shot }) {
     () => `the mods job to succeed (jobs: ${JSON.stringify(lastJobs)})`,
     JOB_TIMEOUT_MS,
   )
-  await page.evaluate(() => {
-    window.__q2lPhases = []
-  })
   await play.click({ timeout: TIMEOUT_MS })
-  await waitFor(
-    () => readLog(logPath).includes(demoCommand),
-    `main.log ${demoCommand}`,
-    LAUNCH_TIMEOUT_MS,
-  )
+  await canvas.waitFor({ state: 'visible', timeout: LAUNCH_TIMEOUT_MS })
   if ((await dialog.count()) !== 0)
     throw new Error('replays-mod-install: the installed mod must play without the dialog')
-  await page.waitForFunction(
-    () => {
-      const phases = window.__q2lPhases ?? []
-      return (
-        phases.lastIndexOf('running') !== -1 && phases.length > phases.lastIndexOf('running') + 1
-      )
-    },
-    undefined,
-    { timeout: LAUNCH_TIMEOUT_MS },
-  )
 }

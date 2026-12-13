@@ -1,7 +1,7 @@
 // The integrated player's stage as a flow reads it: Play on a demo row, the failure reason the stage
 // shows, and the canvas painting against the fake engine's frame counter.
 //
-// Selectors: `replays-engine-canvas`, `replays-stage-reason`, `replays-stage-play-engine`,
+// Selectors: `replays-engine-canvas`, `replays-stage-reason`,
 // `replays-timeline-stop`, `replays-crumb`, `actionbar-play[data-action="view"]`.
 import { readFileSync } from 'node:fs'
 import { fakeEngineCounters } from './fake-engine.mjs'
@@ -23,7 +23,6 @@ export function integratedStage(page) {
   const canvas = page.getByTestId('replays-engine-canvas')
   const play = page.locator('[data-testid="actionbar-play"][data-action="view"]')
   const reason = page.getByTestId('replays-stage-reason')
-  const engineButton = page.getByTestId('replays-stage-play-engine')
 
   /** Back to the demo list, then selects `name` (inside `folder`) and clicks Play. */
   async function playDemo(folder, name) {
@@ -46,6 +45,13 @@ export function integratedStage(page) {
     )
   }
 
+  /** The stage offers no way out of the integrated player: no engine-mode button next to the reason. */
+  async function expectNoEngineOffer() {
+    await reason.waitFor({ state: 'visible' })
+    if ((await page.getByTestId('replays-stage-play-engine').count()) !== 0)
+      throw new Error('the stage offers engine mode next to its failure reason')
+  }
+
   async function expectPlaying(label) {
     await canvas.waitFor({ state: 'visible' })
     await poll(
@@ -62,5 +68,5 @@ export function integratedStage(page) {
     )
   }
 
-  return { canvas, play, reason, engineButton, playDemo, expectReason, expectPlaying }
+  return { canvas, play, reason, playDemo, expectReason, expectNoEngineOffer, expectPlaying }
 }
