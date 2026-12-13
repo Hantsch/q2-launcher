@@ -143,6 +143,45 @@ describe('integrated player volume', () => {
   })
 })
 
+describe('integrated player paused load', () => {
+  it('a paused load runs no frame before play', async () => {
+    const t = await setup()
+    await t.load({ startPaused: true })
+    expect(t.play).toHaveBeenCalledTimes(1)
+    expect(counters().bridgeCalls).toEqual([['q2l_set_paused', 1]])
+    expect(counters().frames).toBe(0)
+    expect(counters().state.paused).toBe(1)
+  })
+
+  it('a paused load reports itself paused once loaded', async () => {
+    const t = await setup()
+    await t.load({ startPaused: true })
+    t.runFrame()
+    t.hooks[0].onLoading()
+    t.hooks[0].onPlaying()
+    expect(t.events).toContainEqual({ kind: 'paused', paused: true })
+  })
+
+  it('a paused load reports its start position even when the loaded state already held it', async () => {
+    const t = await setup()
+    counters().state.positionMs = 21000
+    await t.load({ startPaused: true, startAtMs: 21000 })
+    t.runFrame()
+    t.hooks[0].onLoading()
+    t.hooks[0].onPlaying()
+    t.frameWith()
+    expect(t.events.filter((e) => e.kind === 'position')).toEqual([
+      { kind: 'position', positionMs: 21000, durationMs: 60000 },
+    ])
+  })
+
+  it('a load without startPaused leaves the engine unpaused', async () => {
+    const t = await setup()
+    await t.load()
+    expect(counters().bridgeCalls).toEqual([])
+  })
+})
+
 describe('integrated player lost context', () => {
   it('a lost GL context stops the frame loop and no frame calls into the module again', async () => {
     const t = await setup()

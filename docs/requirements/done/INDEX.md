@@ -464,3 +464,4 @@ second roadmap.
 - 370 — The launcher checks for an update on every start and asks me · S50 · every start checks and a found update raises an Update now / Later dialog
 - 371 — Demos play only in the integrated player · S50 · the engine window and the engine/integrated switch are gone; Demos always play in the launcher, a stored engine choice is ignored.
 - 374 — The integrated player frees the engine when I stop or leave · S50 · Stop and leaving Demos drop the engine, audio and data session; each Play builds a fresh instance
+- 375 — My last demo and its position come back · S50 · Demos reopens the last demo at its last position, paused, after a tab return and a restart; MVD2 player restored.

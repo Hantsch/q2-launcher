@@ -2,8 +2,10 @@ import { z } from 'zod'
 import {
   demoListSortSchema,
   nameTemplateTextSchema,
+  replaysLastDemoSchema,
   storedExtraFolderSchema,
   type ReplaysExtraFolder,
+  type ReplaysLastDemo,
 } from '@shared/modules/replays'
 import {
   EXPORT_OPTIONS_DEFAULTS,
@@ -50,6 +52,8 @@ export interface ReplaysState {
    * null until a session changed it. Mute is never remembered, only the level under it (story 237).
    */
   demoVolume: number | null
+  /** The demo the in-app player was last on and where; null until one was played. */
+  lastDemo: ReplaysLastDemo | null
   /** HUD options remembered per player mode; each mode falls back to its own defaults. */
   hudOptions: Record<PlayerMode, HudOptions>
   exportOptions: ExportOptions
@@ -169,6 +173,11 @@ export function parseReplaysState(raw: unknown): ReplaysState {
   )
   const demoVolume = demoVolumeResult.success ? demoVolumeResult.data : null
 
+  const lastDemoResult = replaysLastDemoSchema.safeParse(
+    (raw as { lastDemo?: unknown } | null)?.lastDemo,
+  )
+  const lastDemo = lastDemoResult.success ? lastDemoResult.data : null
+
   return {
     nameTemplates,
     extraFolders,
@@ -176,6 +185,7 @@ export function parseReplaysState(raw: unknown): ReplaysState {
     modWarning,
     listSort,
     demoVolume,
+    lastDemo,
     hudOptions: parseHudOptions((raw as { hudOptions?: unknown } | null)?.hudOptions),
     exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
   }
@@ -226,6 +236,23 @@ export function rememberDemoVolume(state: StateStore, percent: number): void {
   replaysState(state).update((live) => ({ ...live, demoVolume: percent }))
 }
 
+/** Remembers the last demo; an equal value is not written again. */
+export function rememberLastDemo(state: StateStore, value: ReplaysLastDemo): void {
+  replaysState(state).update((live) => {
+    const prev = live.lastDemo
+    if (
+      prev !== null &&
+      prev.demoId === value.demoId &&
+      prev.installationId === value.installationId &&
+      prev.positionMs === value.positionMs &&
+      prev.povClientNum === value.povClientNum
+    ) {
+      return live
+    }
+    return { ...live, lastDemo: { ...value } }
+  })
+}
+
 const replaysSpec: StateSectionSpec<ReplaysState> = {
   key: 'replays',
   parse: parseReplaysState,
@@ -238,6 +265,7 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     modWarning: { enabled: true, trustedMods: [] },
     listSort: null,
     demoVolume: null,
+    lastDemo: null,
     hudOptions: structuredClone(DEFAULT_HUD_OPTIONS),
     exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
   }),

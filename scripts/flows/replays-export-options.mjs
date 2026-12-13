@@ -43,8 +43,8 @@ const fail = makeFail('replays-export-options')
 export default async function replaysExportOptions({ page, step, shot }) {
   const id = (p, name) => p.getByTestId(`replays-export-${name}`)
 
-  async function loadDemo(p) {
-    // The demo must outlast every export here, so the fake's counters get a long play time.
+  // The demo must outlast every export here, so the fake's counters get a long play time.
+  async function longPlay(p) {
     await p.evaluate(() => {
       let counters
       Object.defineProperty(globalThis, '__q2lFakeEngine', {
@@ -62,16 +62,24 @@ export default async function replaysExportOptions({ page, step, shot }) {
         },
       })
     })
+  }
+
+  async function waitForStage(p) {
+    await p.getByTestId('replays-engine-canvas').waitFor({ state: 'visible', timeout: 15_000 })
+    await p
+      .getByTestId('replays-timeline-export')
+      .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  }
+
+  async function loadDemo(p) {
+    await longPlay(p)
     const play = p.locator('[data-testid="actionbar-play"][data-action="view"]')
     await openDemos(p)
     await openFolder(p, 'ctf')
     await selectDemo(p, REPLAYS_PLAY_CTF_DEMO)
     await poll('Play to be enabled', async () => !(await play.isDisabled()), TIMEOUT_MS)
     await play.click({ timeout: TIMEOUT_MS })
-    await p.getByTestId('replays-engine-canvas').waitFor({ state: 'visible', timeout: 15_000 })
-    await p
-      .getByTestId('replays-timeline-export')
-      .waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+    await waitForStage(p)
   }
 
   async function openDialog(p) {
@@ -201,7 +209,11 @@ export default async function replaysExportOptions({ page, step, shot }) {
   mkdirSync(restartDir, { recursive: true })
   copyFileSync(statePath, join(restartDir, STATE_FILE))
   await withApp({ variant: restartVariant, env: launchEnv }, async ({ page: second }) => {
-    await loadDemo(second)
+    // The copied state carries the demo the first launch played: Demos reopens it, paused,
+    // instead of showing the list (story 375).
+    await longPlay(second)
+    await second.getByTestId('nav-replays').click({ timeout: TIMEOUT_MS })
+    await waitForStage(second)
     await openDialog(second)
     await expectChosen(second, 'after a restart')
     await closeDialog(second)

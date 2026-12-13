@@ -7,7 +7,7 @@ import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
 import { StateStore } from '../../services/state'
-import { parseReplaysState, replaysState } from './persisted'
+import { parseReplaysState, rememberLastDemo, replaysState } from './persisted'
 import { installTempDir } from '../../../test-support/temp-dir'
 
 /**
@@ -24,6 +24,7 @@ describe('parseReplaysState', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
+      lastDemo: null,
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
@@ -99,6 +100,7 @@ describe('parseReplaysState', () => {
       modWarning: { enabled: true, trustedMods: [] },
       listSort: null,
       demoVolume: null,
+      lastDemo: null,
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
     })
@@ -254,6 +256,23 @@ describe('replays state section', () => {
     expect({ ...after, replays: undefined }).toEqual({ ...before, replays: undefined })
   })
 
+  it('the last demo round-trips through state', async () => {
+    const value = {
+      demoId: 'a1b2c3d4e5f60718',
+      installationId: 'inst-1',
+      positionMs: 91_500,
+      povClientNum: 3,
+    }
+    expect(replaysState(state).get().lastDemo).toBeNull()
+
+    rememberLastDemo(state, value)
+    await state.settle()
+
+    const reloaded = new StateStore(filePath, { migrations: 'none' })
+    await reloaded.load()
+    expect(replaysState(reloaded).get().lastDemo).toEqual(value)
+  })
+
   it('a state.json without the replays key loads the default replays state, with no schema bump', async () => {
     await writeFile(
       filePath,
@@ -314,6 +333,32 @@ describe('parseReplaysState exportOptions', () => {
       resolution: '720p',
       speed: 2,
     })
+  })
+})
+
+describe('parseReplaysState lastDemo', () => {
+  it('a malformed last demo reads as none and keeps the rest of the section', () => {
+    const good = {
+      demoId: 'a1b2c3d4e5f60718',
+      installationId: 'i',
+      positionMs: 5,
+      povClientNum: null,
+    }
+    expect(parseReplaysState({ lastDemo: good }).lastDemo).toEqual(good)
+    const bads = [
+      'x',
+      null,
+      { ...good, demoId: 'C:\\demos\\a.dm2' },
+      { ...good, positionMs: -1 },
+      { ...good, positionMs: 1.5 },
+      { ...good, povClientNum: -2 },
+      { ...good, installationId: '' },
+    ]
+    for (const bad of bads) {
+      const parsed = parseReplaysState({ lastDemo: bad, demoVolume: 40 })
+      expect(parsed.lastDemo, JSON.stringify(bad)).toBeNull()
+      expect(parsed.demoVolume).toBe(40)
+    }
   })
 })
 

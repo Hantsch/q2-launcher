@@ -969,7 +969,9 @@
         "src/main/lib/pack-entry.ts",
         "src/renderer/src/modules/replays/pov-cycle.ts",
         "src/renderer/src/modules/replays/components/usePovKeys.ts",
-        "src/main/services/engine-data-port.ts"
+        "src/main/services/engine-data-port.ts",
+        "src/renderer/src/modules/replays/useLastDemoRestore.ts",
+        "src/renderer/src/modules/replays/last-demo-store.ts"
       ],
       "flows": [
         "replays-integrated-canvas",
@@ -981,7 +983,9 @@
         "replays-integrated-timeline",
         "replays-play-integrated",
         "replays-play-mvd2-integrated",
-        "replays-integrated-only"
+        "replays-integrated-only",
+        "replays-last-demo-return",
+        "replays-last-demo-restart"
       ],
       "why": "The integrated player: the engine canvas in the stage, its loader and the fake engine the flows run against."
     },

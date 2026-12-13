@@ -257,8 +257,19 @@ export function createIntegratedPlayer(
       // The loaded position counts as emitted; only a later change is a position event.
       lastPosition = { at: Number.NEGATIVE_INFINITY, positionMs: s.positionMs }
       emit({ kind: 'loaded', map: s.map, durationMs, pov: povOf(s) })
+      // A demo loaded paused has no later pause change to report, so its first state says so.
+      if (s.paused !== 0) {
+        pauseIntegratedAudio(true)
+        emit({ kind: 'paused', paused: true })
+      }
       if (s.players.length > 0) emit({ kind: 'players', players: s.players })
-      if (startAtMs !== undefined && live(gen)) mod._q2l_seek(1, startAtMs)
+      if (startAtMs !== undefined && live(gen)) {
+        mod._q2l_seek(1, startAtMs)
+        // 'loaded' carries no position and the state read above can already hold the target (a
+        // state published before the demo command), so the start position is reported on the next
+        // frame either way: a paused demo never moves its clock to report it later. (story 375)
+        lastPosition = { at: Number.NEGATIVE_INFINITY, positionMs: Number.NaN }
+      }
     },
     onRefused: ({ key, params }) => {
       if (!live(gen)) return
@@ -293,6 +304,8 @@ export function createIntegratedPlayer(
         host.pauseLoop()
         module = host.module
         engineHost = host
+        // Paused before the first frame and before audio, so the demo opens on a still picture.
+        if (command.startPaused) host.module._q2l_set_paused(1)
         startLoop()
         playStarted = true
         const errorBase = readState(host.module.HEAPU8, host.module._q2l_state()).errorSeq

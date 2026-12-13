@@ -65,12 +65,14 @@ vi.mock('./client', (importOriginal) =>
 import { usePlaybackStore } from './playback-store'
 import { playbackCinema, setWindowFullScreen } from './client'
 import { useHudOptionsStore } from './hud-options-store'
+import { useLastDemoStore } from './last-demo-store'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { expected } from './optimistic-timeline'
 
 const okResult = { ok: true, value: undefined }
 const refused = { ok: false, error: { key: 'replays.timeline.refused' } }
 
+const remembered = vi.fn()
 const emit = (event: PlayerEvent): void => {
   for (const listener of [...fake.listeners]) listener(event)
 }
@@ -79,6 +81,8 @@ const position = (positionMs: number, durationMs: number | null = 90_000): void 
 
 beforeEach(() => {
   usePlaybackStore.getState().endSession()
+  remembered.mockReset()
+  useLastDemoStore.setState({ remember: remembered })
   fake.send.mockReset()
   fake.send.mockReturnValue(okResult)
   fake.dispose.mockClear()
@@ -113,6 +117,40 @@ describe('playback store', () => {
       demoId: 'x',
       installationId: 'i1',
       startAtMs: 5000,
+    })
+  })
+
+  it('a paused begin loads the demo paused at its start position', () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
+      id: 'x',
+      archived: false,
+      kind: 'integrated',
+      installationId: 'i1',
+      startAtS: 5,
+      startPaused: true,
+    })
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'load',
+      demoId: 'x',
+      installationId: 'i1',
+      startAtMs: 5000,
+      startPaused: true,
+    })
+  })
+
+  it('a start position from remembered milliseconds loads as whole milliseconds', () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
+      id: 'x',
+      archived: false,
+      kind: 'integrated',
+      installationId: 'i1',
+      startAtS: 1005 / 1000,
+    })
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'load',
+      demoId: 'x',
+      installationId: 'i1',
+      startAtMs: 1005,
     })
   })
 
@@ -781,5 +819,112 @@ describe('start position', () => {
 
     expect(fake.send).not.toHaveBeenCalled()
     expect(usePlaybackStore.getState().session).toMatchObject({ demoId: 'd1', archived: true })
+  })
+})
+
+describe('remembering the last demo', () => {
+  const begin = (): void => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
+      id: 'x',
+      archived: false,
+      kind: 'integrated',
+      installationId: 'i1',
+    })
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    remembered.mockClear()
+  }
+  const at = (positionMs: number, povClientNum: number | null = null) => ({
+    demoId: 'x',
+    installationId: 'i1',
+    positionMs,
+    povClientNum,
+  })
+
+  it('a playing demo reports its position once per second', () => {
+    begin()
+    position(1000)
+    position(1250)
+    position(1900)
+    position(2100)
+
+    expect(remembered.mock.calls).toEqual([[at(1000)], [at(2100)]])
+  })
+
+  it('pausing and stopping report the exact position', () => {
+    begin()
+    position(1000)
+    position(1300)
+    emit({ kind: 'paused', paused: true })
+    position(1400)
+    usePlaybackStore.getState().endSession()
+
+    expect(remembered.mock.calls.at(-2)).toEqual([at(1300)])
+    expect(remembered.mock.calls.at(-1)).toEqual([at(1400)])
+  })
+
+  it('a seek reports the position it lands on', async () => {
+    begin()
+    position(1000)
+    position(1100)
+    await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 1.5 })
+    position(1500)
+
+    expect(remembered.mock.calls.at(-1)).toEqual([at(1500)])
+  })
+
+  it('a demo played to the end is remembered at its start', () => {
+    begin()
+    position(89_000)
+    emit({ kind: 'finished' })
+    usePlaybackStore.getState().endSession()
+
+    expect(remembered.mock.calls).toEqual([[at(89_000)], [at(0)]])
+  })
+
+  it('a demo played to the end stays remembered at its start after later events', () => {
+    begin()
+    position(89_000)
+    emit({ kind: 'finished' })
+    emit({ kind: 'paused', paused: true })
+    emit({ kind: 'pov', pov: { clientNum: 3, name: 'Bob' } })
+    position(89_500)
+
+    expect(remembered.mock.calls.at(-1)).toEqual([at(0)])
+  })
+
+  it('seeking back after the end makes the position reportable again', async () => {
+    begin()
+    position(89_000)
+    emit({ kind: 'finished' })
+    await usePlaybackStore.getState().sendTimeline({ kind: 'seekTo', seconds: 10 })
+    position(10_000)
+    usePlaybackStore.getState().endSession()
+
+    expect(remembered.mock.calls.at(-2)).toEqual([at(10_000)])
+    expect(remembered.mock.calls.at(-1)).toEqual([at(10_000)])
+  })
+
+  it('leaving right after a restore keeps the saved position', () => {
+    usePlaybackStore.getState().beginSession('a.dm2', 90_000, {
+      id: 'x',
+      archived: false,
+      kind: 'integrated',
+      installationId: 'i1',
+      startAtS: 42,
+    })
+    emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
+    remembered.mockClear()
+    usePlaybackStore.getState().endSession()
+
+    expect(remembered.mock.calls).toEqual([[at(42_000)]])
+  })
+
+  it('a watched-player change is remembered', () => {
+    begin()
+    position(2000)
+    remembered.mockClear()
+    emit({ kind: 'pov', pov: { clientNum: 3, name: 'Bob' } })
+
+    expect(remembered).toHaveBeenCalledWith(at(2000, 3))
   })
 })

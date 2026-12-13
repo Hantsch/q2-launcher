@@ -68,6 +68,7 @@ export const playerCommandSchema = z.discriminatedUnion('kind', [
     demoId: z.string().min(1),
     installationId: z.string().min(1),
     startAtMs: z.number().int().min(0).optional(),
+    startPaused: z.boolean().optional(),
   }),
   z.strictObject({ kind: z.literal('play') }),
   z.strictObject({ kind: z.literal('pause') }),

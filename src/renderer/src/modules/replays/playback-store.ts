@@ -29,6 +29,7 @@ import {
 } from './client'
 import { hudDiffFromDefaults } from '@shared/replays/hud-options'
 import { useHudOptionsStore } from './hud-options-store'
+import { useLastDemoStore } from './last-demo-store'
 import { createDemoPlayer } from './demo-player'
 import { createHudThrottle, type HudThrottle } from './live-hud-throttle'
 import { adjacentPov } from './pov-cycle'
@@ -173,6 +174,8 @@ export interface SessionDemo {
   id: string
   archived: boolean
   startAtS?: number
+  /** Loads the integrated player paused, so the first frame at `startAtS` is still. */
+  startPaused?: boolean
   /** Required to load a demo into the integrated player. */
   installationId?: string
   kind?: PlayerMode
@@ -239,6 +242,50 @@ const mirrorOf = (pv: PlayerView): PlaybackView => ({
   ended: pv.ended,
   stillCount: pv.stillCount,
 })
+
+/** Per integrated session: the second last reported, whether the next position follows a seek, and
+ * whether the demo's end was already remembered (as its start) so `endSession` leaves it alone. */
+let reportedSecond: number | null = null
+let reportNextPosition = false
+let finishedReported = false
+/** Where a restored session was asked to start; stands in for the position until the first
+ * position event, so leaving before the start seek lands keeps the saved position. */
+let requestedStartMs: number | null = null
+
+function resetLastDemoReporting(startAtMs: number | null): void {
+  reportedSecond = null
+  reportNextPosition = false
+  finishedReported = false
+  requestedStartMs = startAtMs
+}
+
+/** Remembers where an integrated session is; `positionMs` overrides the player's last position. */
+function reportLastDemo(positionMs?: number): void {
+  const session = usePlaybackStore.getState().session
+  if (session?.kind !== 'integrated' || session.demoId === null) return
+  if (session.installationId === undefined || session.playerView === null) return
+  useLastDemoStore.getState().remember({
+    demoId: session.demoId,
+    installationId: session.installationId,
+    positionMs: Math.max(
+      0,
+      Math.round(
+        positionMs ??
+          (reportedSecond === null && requestedStartMs !== null
+            ? requestedStartMs
+            : session.playerView.positionMs),
+      ),
+    ),
+    povClientNum: session.playerView.pov?.clientNum ?? null,
+  })
+}
+
+/** A demo played to its end is remembered at its start, and `endSession` keeps that. */
+function reportFinishedDemo(): void {
+  if (finishedReported) return
+  reportLastDemo(0)
+  finishedReported = true
+}
 
 function clearTimers(): void {
   for (const t of timers) clearTimeout(t)
@@ -338,6 +385,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     unsubscribeAll()
     clearTimers()
     disposePlayer()
+    resetLastDemoReporting(demo?.startAtS !== undefined ? Math.round(demo.startAtS * 1000) : null)
     const optimistic = createTimeline({ view: null, durationMs: knownDurationMs }, Date.now())
     const integrated = demo?.kind === 'integrated'
     // Created before the display subscription below: both listen to the display event.
@@ -386,6 +434,18 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         const playerView = reducePlayerView(s.session.playerView, event)
         return { session: { ...s.session, playerView, view: mirrorOf(playerView) } }
       })
+    const reportOnEvent = (event: PlayerEvent): void => {
+      if (finishedReported) return
+      if (event.kind === 'position') {
+        const second = Math.floor(event.positionMs / 1000)
+        if (!reportNextPosition && second === reportedSecond) return
+        reportNextPosition = false
+        reportedSecond = second
+        reportLastDemo()
+      } else if (event.kind === 'paused' || event.kind === 'pov') {
+        reportLastDemo()
+      }
+    }
     const applyRememberedHud = (): void => {
       const diff = hudDiffFromDefaults(
         'integrated',
@@ -413,6 +473,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         case 'finished':
           get().setIntegratedPhase('finished')
           fold(event)
+          reportFinishedDemo()
           return
         case 'error':
           if (loaded) {
@@ -445,6 +506,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
         }
         default:
           fold(event)
+          if (loaded) reportOnEvent(event)
       }
     }
     const onEvent = (event: PlayerEvent): void => {
@@ -476,14 +538,15 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     // The display event only fires on change; read the state the session starts in (cinema availability).
     // Main knows no integrated session, so there is no display state to read for one.
     if (integrated) {
-      const { id, installationId, startAtS } = demo
+      const { id, installationId, startAtS, startPaused } = demo
       void (async () => {
         const result = await sendCommand(
           {
             kind: 'load',
             demoId: id,
             installationId: installationId ?? '',
-            ...(startAtS !== undefined ? { startAtMs: startAtS * 1000 } : {}),
+            ...(startAtS !== undefined ? { startAtMs: Math.round(startAtS * 1000) } : {}),
+            ...(startPaused ? { startPaused: true } : {}),
           },
           () => Promise.resolve(fail('replays.playback.error.noSession')),
         )
@@ -505,6 +568,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     if (get().session?.kind === 'integrated' && get().session?.mode === 'fullscreen') {
       void setWindowFullScreen(false).catch(() => {})
     }
+    if (get().integratedPhase !== 'failed' && !finishedReported) reportLastDemo()
     unsubscribeAll()
     clearTimers()
     disposePlayer()
@@ -571,6 +635,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     if (current.kind === 'integrated') {
       const error = await sendCommand(toCommand(action), () => playbackTimeline(action))
       if (error !== null) return error
+      if (action.kind === 'jump' || action.kind === 'seekTo') {
+        reportNextPosition = true
+        finishedReported = false
+      }
       if (action.kind === 'speed' && get().session !== null) get().setSpeed(action.value)
       return null
     }
@@ -744,6 +812,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       return
     }
     if (state === 'finished') {
+      reportFinishedDemo()
       set((s) => {
         if (s.session === null) return s
         const prev = s.session.view

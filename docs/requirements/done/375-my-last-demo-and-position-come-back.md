@@ -1,7 +1,7 @@
 ---
 id: 375
 title: My last demo and its position come back
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -19,14 +19,14 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Leaving Demos while a demo plays or is paused, then returning, shows the same demo
+- [x] **AC1** — Leaving Demos while a demo plays or is paused, then returning, shows the same demo
       selected and loaded at the same position (± 1 s), paused.
-- [ ] **AC2** — After a launcher restart, the Demos tab opens with the last demo loaded at its last
+- [x] **AC2** — After a launcher restart, the Demos tab opens with the last demo loaded at its last
       position, paused.
-- [ ] **AC3** — A demo that was played to the end comes back at its start.
-- [ ] **AC4** — If the last demo no longer exists, Demos opens as without a last demo and shows no
+- [x] **AC3** — A demo that was played to the end comes back at its start.
+- [x] **AC4** — If the last demo no longer exists, Demos opens as without a last demo and shows no
       error.
-- [ ] **AC5** — For an MVD2 demo the watched player is restored too.
+- [x] **AC5** — For an MVD2 demo the watched player is restored too.
 
 ## Open Questions
 
@@ -150,3 +150,21 @@ Review: → default
   `useLastDemoRestore.test.ts` › "the watched player is set after the players are known".
 
 ## Done
+
+Change type: feat
+
+Demos reopens the last watched demo at its last position, paused, after a tab return and after a restart. The last demo lives in `state.json` (`replays.lastDemo`); the playback store reports it, `useLastDemoRestore` restores it once per mount via a paused load; MVD2 restores the watched player.
+
+Commit message: `375: Demos reopens the last demo at its last position, paused (also after restart, MVD2 player restored)`
+
+Verification (narrow gate): build, typecheck, lint green; `vitest --changed HEAD` via Electron's node 83 files / 1243 tests green; flows (each on a fresh seed) replays-last-demo-return, -restart, replays-play-mvd2-integrated, replays-integrated-timeline, replays-play-integrated, replays-export-options, replays-zip-entries, replays-row-quick-rating green. Review 1 (default): PASS, 2 findings fixed (late events no longer overwrite the finished 0; leaving right after a restore keeps the saved position), re-verified.
+AC -> test: AC1 flow return; AC2 flow restart + persisted round-trip; AC3 flow return + playback-store unit; AC4 useLastDemoRestore.test + persisted malformed; AC5 mvd2 flow + useLastDemoRestore.test; all passed. No manual residue.
+
+Decisions:
+- Restore waits for the post-scan list read (`listComplete` in ReplaysView) before deciding a demo is missing, else a restart restored nothing.
+- The integrated player sends a pause event on a paused load and a position event after the start seek (paused clock never reports it otherwise); `startAtMs` is rounded to an int.
+- Flows `replays-play-integrated` and `replays-export-options` adapted: Demos now reopens the last demo paused, so they navigate to Demos and Stop/wait for the canvas; their asserted checks are unchanged.
+- Single-flow runs need `npm run ui:seed` first (a stale fixture kept `lastDemo`/filters); `ui:flows` reseeds itself.
+- dm2 stores povClientNum 0; the refused `setPov` is ignored. design-scan hit `w-[32rem]` at ReplaysView.tsx is untouched pre-existing code.
+
+tiers: D 4 / hard 1 · review default · cycles 1 · agents 10

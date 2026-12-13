@@ -848,6 +848,13 @@ describe('replays module', () => {
         [REPLAYS_HANDLERS.integratedPrepare]: { demoId: 'nope', installationId: 'nope' },
         [REPLAYS_HANDLERS.integratedRelease]: { token: '00000000-0000-4000-8000-000000000000' },
         [REPLAYS_HANDLERS.integratedVolumeRemember]: { percent: 40 },
+        [REPLAYS_HANDLERS.readLastDemo]: {},
+        [REPLAYS_HANDLERS.rememberLastDemo]: {
+          demoId: 'a1b2c3d4e5f60718',
+          installationId: 'inst-1',
+          positionMs: 0,
+          povClientNum: null,
+        },
         [REPLAYS_HANDLERS.exportOpen]: { demoId: 'nope', suggestedName: 'clip.mp4' },
         [REPLAYS_HANDLERS.exportWrite]: {
           handle: '00000000-0000-4000-8000-000000000000',
@@ -1364,6 +1371,27 @@ describe('replays module lifecycle', () => {
       }),
     ).toEqual(ok(undefined))
     expect(replaysState(app.state).get().demoVolume).toBe(35)
+    await registry.disposeAll()
+  })
+
+  it('remembering the last demo rejects a payload that is not a demo id', async () => {
+    const { app } = await countingContext()
+    const registry = new MainModuleRegistry()
+    await registry.register(replaysModule, app)
+    const invoke = (type: string, payload?: unknown) =>
+      registry.invoke({ moduleId: 'replays', type, payload })
+    const bad = {
+      demoId: 'C:\\demos\\a.dm2',
+      installationId: 'inst-1',
+      positionMs: 0,
+      povClientNum: null,
+    }
+    expect((await invoke(REPLAYS_HANDLERS.rememberLastDemo, bad)).ok).toBe(false)
+    expect(await invoke(REPLAYS_HANDLERS.readLastDemo, {})).toEqual(ok(null))
+
+    const good = { ...bad, demoId: 'a1b2c3d4e5f60718', positionMs: 1200 }
+    expect(await invoke(REPLAYS_HANDLERS.rememberLastDemo, good)).toEqual(ok(undefined))
+    expect(await invoke(REPLAYS_HANDLERS.readLastDemo, {})).toEqual(ok(good))
     await registry.disposeAll()
   })
 

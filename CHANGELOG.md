@@ -15,6 +15,7 @@ version section when a release actually ships.
 ### Added
 
 - Update prompt: the launcher asks at every start whether to update when a newer version exists.
+- Demos reopen your last demo where you left it, paused.
 
 ### Changed
 

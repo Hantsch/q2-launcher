@@ -67,3 +67,23 @@
 - 2026-12-13 01:58 · 374 · review 1 · started
 - 2026-12-13 01:59 · 374 · review 1 · done
 - 2026-12-13 01:59 · 374 · story · done
+- 2026-12-13 02:00:02 · 375 · build · started
+- 2026-12-13 02:00:21 · 375 · D1 lastDemo persisted in main · started
+- 2026-12-13 02:02:49 · 375 · D1 lastDemo persisted in main · done
+- 2026-12-13 02:02:49 · 375 · D2 integrated player loads paused · started
+- 2026-12-13 02:03:55 · 375 · D2 integrated player loads paused · done
+- 2026-12-13 02:03:55 · 375 · D3 last demo is remembered · started
+- 2026-12-13 02:08:24 · 375 · D3 last demo is remembered · done
+- 2026-12-13 02:08:24 · 375 · D4 last demo comes back (hard) · started
+- 2026-12-13 02:28:57 · 375 · D4 last demo comes back (hard) · done
+- 2026-12-13 02:28:57 · 375 · verify · started
+- 2026-12-13 02:56:10 · 375 · verify · blocked: 4 replays flows red (export-options, play-integrated, row-quick-rating, zip-entries)
+- 2026-12-13 02:56:10 · 375 · fix flows · started
+- 2026-12-13 03:05:05 · 375 · fix flows · done
+- 2026-12-13 03:05:06 · 375 · review 1 · started
+- 2026-12-13 03:06:09 · 375 · review 1 · done
+- 2026-12-13 03:06:09 · 375 · fix review 1 · started
+- 2026-12-13 03:07:32 · 375 · fix review 1 · done
+- 2026-12-13 03:07:32 · 375 · verify (after review fix) · started
+- 2026-12-13 03:13:30 · 375 · verify (after review fix) · done
+- 2026-12-13 03:13:31 · 375 · story · done

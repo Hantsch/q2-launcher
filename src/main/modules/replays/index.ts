@@ -67,7 +67,13 @@ import { createPlaybackTimeline } from './playback-timeline'
 import { createPlaybackConsole } from './playback-console'
 import { createPlaybackStop } from './playback-stop'
 import { createPlaybackSessions } from './playback-sessions'
-import { rememberDemoVolume, replaysState, setExportOptions, setHudOptions } from './persisted'
+import {
+  rememberDemoVolume,
+  rememberLastDemo,
+  replaysState,
+  setExportOptions,
+  setHudOptions,
+} from './persisted'
 import { createReplaysScanService, nameMatcherFor, readDemoFacts } from './scan-service'
 import { SESSION_CVARS_PENDING_FILE, createCvarRestore } from './session-cvar-restore'
 import { createSidecarStore } from './sidecar-store'
@@ -664,6 +670,12 @@ export const replaysModule: MainModule = {
 
     handle(REPLAYS_HANDLERS.integratedVolumeRemember, (payload) => {
       rememberDemoVolume(app.state, payload.percent)
+      return ok(undefined)
+    })
+
+    handle(REPLAYS_HANDLERS.readLastDemo, () => ok(replaysState(app.state).get().lastDemo))
+    handle(REPLAYS_HANDLERS.rememberLastDemo, (payload) => {
+      rememberLastDemo(app.state, payload)
       return ok(undefined)
     })
 

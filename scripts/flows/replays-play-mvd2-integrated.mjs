@@ -2,7 +2,8 @@
 // pause, +-10 s, a click seek and the speed act on the engine, and the player picker, the previous
 // and next buttons and the [ ] keys (also in cinema) switch the watched player. The "engine" is the
 // renderer's fake engine (`__q2lFakeEngine`): a `.mvd2` name makes it report two players,
-// `FlowPlayer` and `FlowRival`.
+// `FlowPlayer` and `FlowRival`. The watched player is remembered with the last demo: leaving Demos
+// and coming back reloads the demo and watches that player again.
 //
 // Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
 // `replays-timeline-pov-{previous,next,keys,<clientNum>}`, `cinema-root[data-mode]`, `replays-timeline-cinema`,
@@ -15,6 +16,8 @@ import {
 } from '../lib/fixture.mjs'
 import { fakeEngineCounters, setFakeDemoLength } from '../lib/fake-engine.mjs'
 import { makeFail } from '../lib/flow-common.mjs'
+import { variantUserDataDir } from '../lib/harness.mjs'
+import { waitForStateJson } from '../lib/state-json.mjs'
 import { openDemos, openFolder, poll, selectDemo, TIMEOUT_MS } from '../lib/replays-copy-in.mjs'
 
 export const variant = REPLAYS_INTEGRATED_VARIANT
@@ -155,6 +158,31 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   await switchesTo(']', 'FlowPlayer', 0, () => page.keyboard.press(']'))
   await page.keyboard.press('Escape')
   await page.getByTestId('cinema-root').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+
+  step('the watched player comes back with the demo')
+  await switchesTo('the next button', 'FlowRival', 1, () =>
+    page.getByTestId('replays-timeline-pov-next').click({ timeout: TIMEOUT_MS }),
+  )
+  await waitForStateJson(
+    variantUserDataDir(REPLAYS_INTEGRATED_VARIANT),
+    (doc) => doc.replays?.lastDemo?.povClientNum === 1,
+    "state.json's replays.lastDemo to remember player 1",
+    { timeoutMs: TIMEOUT_MS },
+  )
+  const sentBeforeLeaving = (await setPovCalls()).length
+  await page.getByTestId('nav-home').click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page.getByTestId('nav-replays').click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  await poll(
+    'the reloaded demo to be told to watch player 1',
+    async () => {
+      const sent = await setPovCalls()
+      return sent.length > sentBeforeLeaving && sent.at(-1)[1] === 1
+    },
+    TIMEOUT_MS,
+  )
+  await shot('mvd2-integrated-pov-restored')
   await page.getByTestId('replays-timeline-stop').click({ timeout: TIMEOUT_MS })
   await canvas.waitFor({ state: 'detached', timeout: 10_000 })
 }

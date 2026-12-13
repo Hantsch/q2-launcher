@@ -12,6 +12,7 @@ import {
   type ReplaysDemoPlayResult,
   type ReplaysExportAudioFlags,
   type ReplaysIntegratedPrepareResult,
+  type ReplaysLastDemo,
   type ReplaysDemosMoveResult,
   type ReplaysModWarning,
   type ReplaysStageRect,
@@ -144,6 +145,15 @@ export function integratedRelease(token: string): Promise<Outcome<void>> {
 /** Persists the integrated player's volume level for the next demo, in either mode. */
 export function integratedVolumeRemember(percent: number): Promise<Outcome<void>> {
   return client.call(REPLAYS_HANDLERS.integratedVolumeRemember, { percent })
+}
+
+/** The demo and position the player was last at; null when none is remembered. */
+export function readLastDemo(): Promise<Outcome<ReplaysLastDemo | null>> {
+  return client.call(REPLAYS_HANDLERS.readLastDemo, {})
+}
+
+export function rememberLastDemo(value: ReplaysLastDemo): Promise<Outcome<void>> {
+  return client.call(REPLAYS_HANDLERS.rememberLastDemo, value)
 }
 
 /** Story 170: re-places the running demo's window after the stage picture's box changed. */

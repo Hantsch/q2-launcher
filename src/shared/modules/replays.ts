@@ -138,6 +138,10 @@ export const REPLAYS_HANDLERS = {
   integratedRelease: 'integrated.release',
   /** Remembers the level the in-app player ended at (percent 0-100). */
   integratedVolumeRemember: 'integrated.volumeRemember',
+  /** The last demo the in-app player was on, or null. */
+  readLastDemo: 'lastDemo.read',
+  /** Remembers the last demo and where the player was in it. */
+  rememberLastDemo: 'lastDemo.remember',
   /** Steers the running demo (pause, jump, seek, speed). */
   playbackTimeline: 'playback.timeline',
   /** Sets the running game's volume (`s_volume`), percent 0-100, plus the mute flag. */
@@ -727,6 +731,20 @@ export const replaysIntegratedVolumeRememberSchema = z
   .object({ percent: z.number().int().min(0).max(100) })
   .strict()
 
+/** Ids and numbers only: the demo is looked up again by id, never by a stored path. */
+export const replaysLastDemoSchema = z
+  .object({
+    demoId: z.string().regex(/^[0-9a-f]{16}$/),
+    installationId: z.string().min(1).max(512),
+    positionMs: z.number().int().min(0),
+    povClientNum: z.number().int().min(0).nullable(),
+  })
+  .strict()
+
+export type ReplaysLastDemo = z.infer<typeof replaysLastDemoSchema>
+
+export const replaysReadLastDemoSchema = z.object({}).strict()
+
 export interface ReplaysIntegratedFile {
   index: number
   vpath: string
@@ -882,6 +900,8 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.exportFfmpegAbort]: replaysExportHandleSchema,
   [REPLAYS_HANDLERS.exportAudioFlags]: replaysExportAudioFlagsSchema,
   [REPLAYS_HANDLERS.integratedVolumeRemember]: replaysIntegratedVolumeRememberSchema,
+  [REPLAYS_HANDLERS.readLastDemo]: replaysReadLastDemoSchema,
+  [REPLAYS_HANDLERS.rememberLastDemo]: replaysLastDemoSchema,
   [REPLAYS_HANDLERS.playbackTimeline]: timelineActionSchema,
   [REPLAYS_HANDLERS.playbackVolume]: replaysPlaybackVolumeSchema,
   [REPLAYS_HANDLERS.playbackStage]: replaysPlaybackStageSchema,
@@ -1031,6 +1051,8 @@ export type ReplaysContract = {
       ReplaysIntegratedReleaseResult
     >
     [REPLAYS_HANDLERS.integratedVolumeRemember]: ReplaysHandler<'integrated.volumeRemember', void>
+    [REPLAYS_HANDLERS.readLastDemo]: ReplaysHandler<'lastDemo.read', ReplaysLastDemo | null>
+    [REPLAYS_HANDLERS.rememberLastDemo]: ReplaysHandler<'lastDemo.remember', void>
     [REPLAYS_HANDLERS.exportOpen]: ReplaysHandler<'export.open', ReplaysExportOpenResult>
     [REPLAYS_HANDLERS.exportWrite]: ReplaysHandler<'export.write', void>
     [REPLAYS_HANDLERS.exportFinish]: ReplaysHandler<'export.finish', void>

@@ -232,6 +232,10 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
   await page.evaluate(() => {
     globalThis.__q2lFakeEngine.demoPlayMs = 300
   })
+  // Coming back reopens the left demo, paused (story 375); Stop returns to the list.
+  await page.getByTestId('nav-replays').click({ timeout: TIMEOUT_MS })
+  await canvas.waitFor({ state: 'visible', timeout: 15_000 })
+  await stop()
   await openDemos(page)
   await selectDemo(page, REPLAYS_PLAY_CTF_DEMO)
   await playSelected()

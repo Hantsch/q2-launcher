@@ -11,7 +11,11 @@ export interface DemoPlay {
    * Plays the demo this hook was rendered with; `acknowledgeModMissing` plays past the mod warning,
    * `startAtS` seeks there once the engine reports its first position.
    */
-  play(acknowledgeModMissing?: boolean, startAtS?: number): Promise<void>
+  play(
+    acknowledgeModMissing?: boolean,
+    startAtS?: number,
+    opts?: { paused?: boolean },
+  ): Promise<void>
 }
 
 /**
@@ -42,7 +46,11 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
     })
   }, [demo, installations, activeInstallationId, platform, gameRunning])
 
-  async function run(acknowledgeModMissing = false, startAtS?: number): Promise<void> {
+  async function run(
+    acknowledgeModMissing = false,
+    startAtS?: number,
+    opts?: { paused?: boolean },
+  ): Promise<void> {
     if (demo === null || eligibility === null) return
     const target = acknowledgeModMissing
       ? demoPlayEligibility({
@@ -63,6 +71,7 @@ export function useDemoPlay(demo: DemoRow | null): DemoPlay {
       kind: 'integrated',
       installationId: target.installationId,
       ...(startAtS !== undefined ? { startAtS } : {}),
+      ...(opts?.paused ? { startPaused: true } : {}),
     })
   }
 

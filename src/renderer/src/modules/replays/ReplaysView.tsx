@@ -64,6 +64,7 @@ import { DemoTimeline } from './components/DemoTimeline'
 import { usePlaybackStore } from './playback-store'
 import { useDemoPlay } from './useDemoPlay'
 import { useEndSessionOnLeave } from './useEndSessionOnLeave'
+import { useLastDemoRestore } from './useLastDemoRestore'
 import { DemoListFilterBar } from './DemoListFilterBar'
 import { findRowReplaceId, useDemoEditorStore, type RowPatcher } from './demo-editor-store'
 import { ReplaceSidecarDialog } from './components/ReplaceSidecarDialog'
@@ -210,6 +211,10 @@ export function ReplaysView() {
   // outright, never even started). A real `scan.progress` push takes over from there.
   const [scanning, setScanning] = useState(true)
   const [progress, setProgress] = useState<ReplaysScanProgress>(IDLE_SCAN_PROGRESS)
+  // The scan's end is pushed before the list read after it lands: only that read can tell the
+  // last demo is gone. (story 375)
+  const [listComplete, setListComplete] = useState(false)
+  useLastDemoRestore(demos, !listComplete)
   const stageMode = usePlaybackStore((state) => state.stageArmed || state.session !== null)
   const selectedId = useDemoEditorStore((state) => state.selectedId)
   const selectedIds = useDemoEditorStore((state) => state.selectedIds)
@@ -291,21 +296,24 @@ export function ReplaysView() {
   useEffect(() => {
     cancelledRef.current = false
 
-    function readIndex(): void {
-      void rereadLists()
+    const firstRead = rereadLists()
+    const completeAfter = (read: Promise<void>): void => {
+      void read.then(() => {
+        if (!cancelledRef.current) setListComplete(true)
+      })
     }
-
-    readIndex()
     void scanStart().then((result) => {
       if (cancelledRef.current) return
-      if (!result.ok) setScanning(false)
+      if (result.ok) return
+      setScanning(false)
+      completeAfter(firstRead)
     })
 
     const unsubscribe = onScanProgress((next) => {
       if (cancelledRef.current) return
       setScanning(next.running)
       setProgress(next)
-      if (!next.running) readIndex()
+      if (!next.running) completeAfter(rereadLists())
     })
 
     return () => {
