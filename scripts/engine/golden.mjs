@@ -59,17 +59,48 @@ export const EXPORT_OPTIONS_GOLDEN = 'hud-off'
 // The status bar band of the 640x480 picture, top row first.
 export const STATUS_BAR_ROWS = Object.freeze({ from: 432, to: 480 })
 
-/** True when some pixel of the status bar band differs between two top-row-first RGBA pictures. */
-export function statusBarDiffers(a, b, width) {
-  const stride = width * 4
-  const from = STATUS_BAR_ROWS.from * stride
-  const to = STATUS_BAR_ROWS.to * stride
-  for (let i = from; i < to; i++) if (a[i] !== b[i]) return true
+/** True when some pixel inside `box` ({ x0, x1, y0, y1 }, end-exclusive) differs between two top-row-first RGBA pictures. */
+export function boxDiffers(a, b, width, box) {
+  for (let y = box.y0; y < box.y1; y++)
+    for (let i = (y * width + box.x0) * 4, end = (y * width + box.x1) * 4; i < end; i++)
+      if (a[i] !== b[i]) return true
   return false
 }
 
+/** True when some pixel of the status bar band differs between two top-row-first RGBA pictures. */
+export function statusBarDiffers(a, b, width) {
+  const { from, to } = STATUS_BAR_ROWS
+  return boxDiffers(a, b, width, { x0: 0, x1: width, y0: from, y1: to })
+}
+
+// The lane case that plays the two OpenTDM repro demos against retail maps and needs the first
+// weapons-list slot (`xr -25 yv 0 picn` of a Q2 layout) drawn with the HUD on. It runs only with
+// --only weapons-list. (story 382)
+export const WEAPONS_LIST_CASE = 'weapons-list'
+
+/** The first icon slot of the layout at the right edge: 24 px wide, 24 px high, centred 108 px above the middle. */
+export function weaponsListBox(width, height, scale) {
+  return {
+    x0: width - 25 * scale,
+    x1: width,
+    y0: height / 2 - 120 * scale,
+    y1: height / 2 - 96 * scale,
+  }
+}
+
+/** True when every pixel inside `box` equals its first pixel. */
+export function boxIsFlat(pixels, width, box) {
+  const first = (box.y0 * width + box.x0) * 4
+  for (let y = box.y0; y < box.y1; y++)
+    for (let x = box.x0; x < box.x1; x++) {
+      const i = (y * width + x) * 4
+      for (let c = 0; c < 4; c++) if (pixels[i + c] !== pixels[first + c]) return false
+    }
+  return true
+}
+
 const USAGE =
-  'usage: npm run test:engine -- [--demo <name> | --only <case>] [--break-frame <n>] [--update] [--inject-audio-offset=<ms> with --only av-sync]'
+  'usage: npm run test:engine -- [--demo <name> | --only <case, e.g. weapons-list>] [--break-frame <n>] [--update] [--inject-audio-offset=<ms> with --only av-sync]'
 
 export function parseArgs(rawArgv) {
   const argv = rawArgv.flatMap((arg) =>
@@ -92,7 +123,7 @@ export function parseArgs(rawArgv) {
       const value = argv[++i]
       if (!value || value.startsWith('--'))
         throw new Error(
-          `--only needs a demo name or ${[...SOUND_CASES, EXPORT_OPTIONS_CASE].join(' or ')}. ${USAGE}`,
+          `--only needs a demo name or ${[...SOUND_CASES, EXPORT_OPTIONS_CASE, WEAPONS_LIST_CASE].join(' or ')}. ${USAGE}`,
         )
       out.only = value
     } else if (arg === '--break-frame') {
@@ -109,6 +140,8 @@ export function parseArgs(rawArgv) {
     throw new Error(`--only cannot be combined with --demo. ${USAGE}`)
   if (SOUND_CASES.includes(out.only) && (out.update || out.breakFrame !== undefined))
     throw new Error(`${out.only} records no golden and draws no frames. ${USAGE}`)
+  if (out.only === WEAPONS_LIST_CASE && (out.update || out.breakFrame !== undefined))
+    throw new Error(`${out.only} records no golden and draws no golden frames. ${USAGE}`)
   if (out.only === EXPORT_OPTIONS_CASE && out.breakFrame !== undefined)
     throw new Error(`${out.only} cannot be combined with --break-frame. ${USAGE}`)
   if (out.injectAudioOffsetMs !== undefined && out.only !== AV_SYNC_CASE)

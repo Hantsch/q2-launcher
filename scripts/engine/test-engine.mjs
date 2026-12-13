@@ -14,7 +14,7 @@
 // golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
 // (story 304, story 305, story 306, story 307, story 308, story 312, story 313)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg|mvd2>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg|mvd2|weapons-list>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
 // The mvd2 case plays tests/engine/demos/two-players.mvd2 through the same golden path as a .dm2 and then
@@ -49,6 +49,9 @@ import {
   GOLDEN_SETUP,
   MVD2_CASE,
   MVD2_DEMO,
+  WEAPONS_LIST_CASE,
+  boxDiffers,
+  boxIsFlat,
   buildGolden,
   diffRgba,
   emsdkVersion,
@@ -61,6 +64,7 @@ import {
   pngPlan,
   statusBarDiffers,
   summaryLine,
+  weaponsListBox,
 } from './golden.mjs'
 import { readUpstream } from './lib.mjs'
 import { audioTrackInfo, videoDurationS, videoTrackCodec } from '../lib/mp4-probe.mjs'
@@ -110,8 +114,10 @@ try {
   fail(error.message)
 }
 
-// Golden frames are drawn from the shareware data only, whatever retail install is configured.
-const { engineDir, paks } = resolveEngineInputs(fail, { allowRetail: false })
+// Golden frames are drawn from the shareware data only, whatever retail install is configured;
+// the weapons-list case needs the retail maps and takes the retail install.
+const inputs = resolveEngineInputs(fail, { allowRetail: args.only === WEAPONS_LIST_CASE })
+const { engineDir, paks } = inputs
 
 // Third-party repro demos that need maps the shareware data lacks; they stay committed but are not played.
 const REPRO_ONLY = JSON.parse(readFileSync(join(DEMOS_DIR, 'repro-only.json'), 'utf8'))
@@ -124,7 +130,7 @@ try {
 if (available.length === 0) fail('tests/engine/demos/ holds no playable .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
-const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, MVD2_CASE]
+const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, MVD2_CASE, WEAPONS_LIST_CASE]
 if (args.only !== undefined && !CASES.includes(args.only) && !available.includes(args.only))
   fail(`unknown case ${args.only} - the cases are ${[...available, ...CASES].join(', ')}`)
 const picked = args.only ?? args.demo
@@ -143,6 +149,7 @@ const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 // A golden recording leaves the controls out, like it leaves the sound out.
 const runMvd2Extras = picked === MVD2_CASE && !args.update
+const runWeaponsList = picked === WEAPONS_LIST_CASE
 const runAvSync = picked === AV_SYNC_CASE
 const runCorruptDemo = picked === CORRUPT_DEMO_CASE
 const runExportFfmpeg = picked === EXPORT_FFMPEG_CASE
@@ -500,6 +507,85 @@ async function runExportOptionsCase() {
 }
 const exportOptionsCode = runExportOptions ? await runExportOptionsCase() : 0
 
+const WEAPONS_LIST_MAPS = ['q2duel5', 'kaktus']
+const WEAPONS_LIST_MAX_STEPS = 1200
+const WEAPONS_LIST_DEMOS = [
+  {
+    kind: 'dm2',
+    name: 'shad-qw_DS04_q2duel5_20261209-201950',
+    file: 'shad-qw_DS04_q2duel5_20261209-201950.dm2',
+  },
+  { kind: 'mvd2', name: 'shad_yin_kaktus_edlcc2026', file: 'shad_yin_kaktus_edlcc2026.mvd2' },
+]
+
+/**
+ * Plays the two OpenTDM repro demos on retail maps with the HUD on and off; the first weapons-list
+ * slot at the right edge must differ between the two and not be a flat fill with the HUD on.
+ */
+async function runWeaponsListCase() {
+  const mapFiles = WEAPONS_LIST_MAPS.map((map) => {
+    const found = ['baseq2', 'opentdm']
+      .map((dir) => ({ path: join(inputs.dataDir, dir, 'maps', `${map}.bsp`) }))
+      .find(({ path }) => existsSync(path))
+    return found && { ...found, vpath: `baseq2/maps/${map}.bsp` }
+  })
+  const missing = WEAPONS_LIST_MAPS.filter((_, i) => !mapFiles[i])
+  if (!inputs.retailDir || missing.length > 0)
+    return fail(
+      `${WEAPONS_LIST_CASE}: needs Q2L_SPIKE_Q2DIR with ${missing.length > 0 ? missing.map((m) => `${m}.bsp`).join(', ') : WEAPONS_LIST_MAPS.map((m) => `${m}.bsp`).join(', ')} under baseq2/maps/ or opentdm/maps/; the maps are not in the shareware data`,
+    )
+  const box = weaponsListBox(width, height, 1)
+  let code = 0
+  for (const { kind, name, file } of WEAPONS_LIST_DEMOS) {
+    const mvd = kind === 'mvd2'
+    const play = async (hudOff) => {
+      const out = `${WEAPONS_LIST_CASE}-${kind}-${hudOff ? 'off' : 'on'}`
+      const outDir = join(REPO_ROOT, '.engine-test', out)
+      rmSync(outDir, { recursive: true, force: true })
+      const status = await runElectron({
+        Q2L_SPIKE_ENGINE_DIR: inputs.engineDir,
+        Q2L_SPIKE_PAKS: JSON.stringify(inputs.paks),
+        Q2L_SPIKE_FILES: JSON.stringify(mapFiles),
+        Q2L_SPIKE_DEMO: join(DEMOS_DIR, file),
+        Q2L_GOLDEN_DEMO: name,
+        Q2L_GOLDEN_OUT: out,
+        Q2L_GOLDEN_FILE: join(outDir, 'none.json'),
+        Q2L_GOLDEN_SEND_ALL: '1',
+        Q2L_GOLDEN_MAX_STEPS: String(WEAPONS_LIST_MAX_STEPS),
+        Q2L_GOLDEN_ARGS: JSON.stringify(hudOff ? [] : ['+set', 'scr_draw2d', '2']),
+        Q2L_GOLDEN_HUD_OFF: hudOff ? '1' : '',
+        ...(mvd ? { Q2L_GOLDEN_MVD: '1', Q2L_GOLDEN_PLAY: file, Q2L_GOLDEN_POV_NAME: 'shad' } : {}),
+      })
+      if (status !== 0)
+        return fail(`${WEAPONS_LIST_CASE}: ${kind}: the engine run failed (exit ${status})`)
+      return { outDir, run: JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8')) }
+    }
+    const off = await play(true)
+    const on = await play(false)
+    const topDown = (run, frame) => flipRows(readRaw(run.outDir, 1, frame), width, height)
+    const passing = off.run.runs[0]
+      .map((f) => f.frame)
+      .filter((frame) => existsSync(join(on.outDir, 'raw', `run1-${frame}.rgba`)))
+      .filter((frame) => {
+        const shown = topDown(on, frame)
+        return boxDiffers(shown, topDown(off, frame), width, box) && !boxIsFlat(shown, width, box)
+      })
+    if (passing.length === 0) {
+      console.error(
+        `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: the box x ${box.x0}-${box.x1 - 1}, y ${box.y0}-${box.y1 - 1} is empty or equal with the HUD on and off in all ${off.run.runs[0].length} sampled frames`,
+      )
+      code = 1
+      continue
+    }
+    console.log(
+      `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: slot drawn in ${passing.length} of ${off.run.runs[0].length} sampled frames (${passing.join(', ')})`,
+    )
+    await writePng(`.engine-test/${WEAPONS_LIST_CASE}/${kind}.png`, topDown(on, passing[0]))
+  }
+  return code
+}
+const weaponsListCode = runWeaponsList ? await runWeaponsListCase() : 0
+
 /** Exports through the ffmpeg tier (VP9 + PCM over IPC into the bundled ffmpeg) and reads the MP4 back. */
 async function runExportFfmpegCase() {
   if (!existsSync(FFMPEG_BIN)) {
@@ -631,5 +717,6 @@ process.exit(
     avSyncCode,
     corruptCode,
     exportFfmpegCode,
+    weaponsListCode,
   ),
 )

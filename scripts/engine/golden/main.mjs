@@ -51,7 +51,12 @@ const CONFIG = JSON.stringify({
   fps: GOLDEN_SETUP.fps,
   seed: GOLDEN_SETUP.seed,
   hashEvery: HASH_EVERY,
-  maxSteps: 3600,
+  maxSteps: Number(process.env.Q2L_GOLDEN_MAX_STEPS || 3600),
+  // A step cap given by the case is where it stops looking, not a hang.
+  capIsEnd: Boolean(process.env.Q2L_GOLDEN_MAX_STEPS),
+  povName: process.env.Q2L_GOLDEN_POV_NAME || null,
+  povNameOffset: layout.fields.pov_name.offset,
+  povNameCount: layout.fields.pov_name.count,
   breakFrame: BREAK_FRAME,
   update: UPDATE,
   hudOff: HUD_OFF,

@@ -111,3 +111,7 @@
 - 2026-12-13 03:42:55 · 373 · D1 engine bridge crosshair patch · started
 - 2026-12-13 03:45:32 · 373 · D1 engine bridge crosshair patch · done (docker acceptance pending)
 - 2026-12-13 03:45:41 · 373 · story · blocked: docker unavailable, engine lane cannot run
+- 2026-12-13 03:46:02 · 382 · build · started
+- 2026-12-13 03:46:42 · 382 · D1 weapons-list engine-lane case · started
+- 2026-12-13 03:51:25 · 382 · D1 weapons-list engine-lane case · done (case red: slot not drawn)
+- 2026-12-13 03:51:25 · 382 · story · blocked: weapons-list case red, D2 needs docker engine build

@@ -8,6 +8,8 @@ import { bootEngine, stepFrames } from './engine-page.js'
 import { assertSwiftShader } from './golden.js'
 
 const BREAK_BLOCK = 64
+const POV_SETTLE_STEPS = 3
+const POV_WARMUP_STEPS = 10
 
 watchCsp()
 
@@ -27,7 +29,7 @@ async function main() {
   const { engine, gl, glRenderer, demoState, playDemo } = await bootEngine(config, {
     // Flares fade by occlusion-query results that arrive asynchronously, so they depend on timing.
     extraArgs: ['+set', 'cl_flares', '0', ...config.extraArgs],
-    extraExports: ['_q2l_seed'],
+    extraExports: config.povName ? ['_q2l_seed', '_q2l_set_pov'] : ['_q2l_seed'],
   })
   assertSwiftShader(glRenderer)
   const width = gl.drawingBufferWidth
@@ -56,6 +58,22 @@ async function main() {
   const hashes1 = []
   const hashes2 = []
 
+  // A client number is not known up front: try each until the bridge reports the named player.
+  const followPov = (name) => {
+    const base = () => engine._q2l_state() + config.povNameOffset
+    const current = () => {
+      const bytes = engine.HEAPU8.subarray(base(), base() + config.povNameCount)
+      const end = bytes.indexOf(0)
+      return new TextDecoder().decode(end < 0 ? bytes : bytes.subarray(0, end))
+    }
+    for (let n = 0; n < 256; n++) {
+      engine._q2l_set_pov(n)
+      for (let i = 0; i < POV_SETTLE_STEPS; i++) engine._q2l_step(17)
+      if (current() === name) return
+    }
+    throw new Error(`no client 0-255 is named ${JSON.stringify(name)}`)
+  }
+
   const play = async (onSample, replay = false) => {
     // The MVD server outlives its demo: a second play must start from a disconnected client.
     if (replay && config.disconnectBeforeReplay) {
@@ -67,11 +85,16 @@ async function main() {
     playDemo()
     // Before any step, as the export controller sets it before it begins the capture.
     if (config.hudOff) engine.ccall('q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '0'])
+    if (config.povName) {
+      for (let i = 0; i < POV_WARMUP_STEPS; i++) engine._q2l_step(17)
+      followPov(config.povName)
+    }
     await stepFrames(engine, gl, {
       fps: config.fps,
       hashEvery: config.hashEvery,
       maxSteps: config.maxSteps,
       untilEnded: true,
+      capIsEnd: config.capIsEnd,
       demoState,
       transform,
       onSample,

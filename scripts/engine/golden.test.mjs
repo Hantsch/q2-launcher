@@ -4,7 +4,10 @@ import {
   HASH_EVERY,
   MVD2_CASE,
   MVD2_DEMO,
+  WEAPONS_LIST_CASE,
   assertSwiftShader,
+  boxDiffers,
+  boxIsFlat,
   buildGolden,
   diffRgba,
   emsdkVersion,
@@ -14,7 +17,9 @@ import {
   parseArgs,
   playableDemos,
   pngPlan,
+  statusBarDiffers,
   summaryLine,
+  weaponsListBox,
 } from './golden.mjs'
 
 const run = [
@@ -233,5 +238,56 @@ describe('pixel helpers', () => {
   it('flipRows reverses the row order', () => {
     const rgba = Uint8Array.of(1, 1, 1, 1, 2, 2, 2, 2)
     expect([...flipRows(rgba, 1, 2)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1])
+  })
+})
+
+describe('weapons-list box', () => {
+  it('the weapons-list box is the first icon slot at the right edge', () => {
+    expect(weaponsListBox(640, 480, 1)).toEqual({ x0: 615, x1: 640, y0: 120, y1: 144 })
+    expect(weaponsListBox(1280, 960, 2)).toEqual({ x0: 1230, x1: 1280, y0: 240, y1: 288 })
+  })
+
+  it('a box differs only when a pixel inside it differs', () => {
+    const width = 4
+    const a = new Uint8Array(width * 4 * 4)
+    const b = a.slice()
+    const box = { x0: 1, x1: 3, y0: 1, y1: 3 }
+    b[(0 * width + 0) * 4] = 9
+    b[(1 * width + 3) * 4] = 9
+    b[(3 * width + 2) * 4] = 9
+    expect(boxDiffers(a, b, width, box)).toBe(false)
+    b[(2 * width + 2) * 4 + 3] = 9
+    expect(boxDiffers(a, b, width, box)).toBe(true)
+  })
+
+  it('a box is flat only when every pixel inside equals the first', () => {
+    const width = 4
+    const pixels = new Uint8Array(width * 4 * 4).fill(7)
+    const box = { x0: 1, x1: 3, y0: 1, y1: 3 }
+    pixels[0] = 1
+    expect(boxIsFlat(pixels, width, box)).toBe(true)
+    pixels[(2 * width + 2) * 4 + 1] = 1
+    expect(boxIsFlat(pixels, width, box)).toBe(false)
+  })
+
+  it('statusBarDiffers still compares only the status bar band', () => {
+    const width = 640
+    const a = new Uint8Array(width * 480 * 4)
+    const b = a.slice()
+    b[(431 * width + 5) * 4] = 1
+    expect(statusBarDiffers(a, b, width)).toBe(false)
+    b[(479 * width + 639) * 4 + 2] = 1
+    expect(statusBarDiffers(a, b, width)).toBe(true)
+  })
+
+  it('weapons-list records no golden and draws no golden frames', () => {
+    expect(parseArgs(['--only', WEAPONS_LIST_CASE])).toEqual({
+      update: false,
+      only: WEAPONS_LIST_CASE,
+    })
+    expect(() => parseArgs(['--only', WEAPONS_LIST_CASE, '--update'])).toThrow(/weapons-list/)
+    expect(() => parseArgs(['--only', WEAPONS_LIST_CASE, '--break-frame', '15'])).toThrow(
+      /weapons-list/,
+    )
   })
 })

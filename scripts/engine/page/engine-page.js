@@ -61,7 +61,10 @@ export async function bootEngine(config, { extraArgs = [], extraExports = [] } =
   if (missing.length > 0)
     throw new Error(`the engine build lacks ${missing.join(', ')} - run npm run engine:build`)
   for (const dir of ['/q2/baseq2/demos', '/q2home']) engine.FS.mkdirTree(dir)
-  for (const { vpath, bytes } of files) engine.FS.writeFile(`/q2/${vpath}`, bytes)
+  for (const { vpath, bytes } of files) {
+    engine.FS.mkdirTree(`/q2/${vpath.slice(0, vpath.lastIndexOf('/'))}`)
+    engine.FS.writeFile(`/q2/${vpath}`, bytes)
+  }
   const mainStart = performance.now()
   engine.callMain([
     ...['+set', 'basedir', '/q2', '+set', 'homedir', '/q2home', '+set', 's_enable', '0'],
@@ -94,14 +97,24 @@ export async function bootEngine(config, { extraArgs = [], extraExports = [] } =
  * frame at a time and reads the RGBA drawing buffer on every `hashEvery`-th frame (frame = counted
  * step + 1). The read happens in the same task as the step because the buffer is cleared on
  * composite. Stops after `maxSteps` steps or, with `untilEnded`, when the demo leaves playing;
- * with `untilEnded`, reaching `maxSteps` while the demo still plays throws (hang guard).
+ * with `untilEnded`, reaching `maxSteps` while the demo still plays throws (hang guard) unless
+ * `capIsEnd` says the cap is the intended end of a long demo.
  * `transform(pixels, frame)`, when given, may change the read pixels in place before they are
  * hashed. Returns the number of counted steps.
  */
 export async function stepFrames(
   engine,
   gl,
-  { fps, hashEvery, maxSteps, untilEnded = false, demoState, onSample, transform },
+  {
+    fps,
+    hashEvery,
+    maxSteps,
+    untilEnded = false,
+    capIsEnd = false,
+    demoState,
+    onSample,
+    transform,
+  },
 ) {
   let streak = 0
   for (let warmup = 0; streak < WARMUP_STREAK; warmup++) {
@@ -140,7 +153,7 @@ export async function stepFrames(
     hashes.add(sha256)
     await onSample({ frame, sha256, pixels })
   }
-  if (untilEnded && !ended)
+  if (untilEnded && !ended && !capIsEnd)
     throw new Error(`parity: demo still playing after maxSteps (${maxSteps}) steps`)
   if (hashes.size < 2)
     throw new Error('parity: every sampled frame hashes the same - nothing was drawn')

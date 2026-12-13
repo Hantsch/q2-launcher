@@ -28,7 +28,11 @@ export const env = {
   engineDir: process.env.Q2L_SPIKE_ENGINE_DIR,
   paks: JSON.parse(process.env.Q2L_SPIKE_PAKS ?? '[]'),
   demo: process.env.Q2L_SPIKE_DEMO,
+  // Extra data files ([{ path, vpath }], e.g. retail maps) that a case mounts beside the paks.
+  files: JSON.parse(process.env.Q2L_SPIKE_FILES ?? '[]'),
 }
+
+const EXTRA_VPATH = /^(baseq2|opentdm)\/maps\/[\w-]+\.bsp$/
 
 /**
  * Starts the window. Options:
@@ -87,10 +91,18 @@ export function startEngineWindow(options) {
     ...extraFiles,
   }
 
+  for (const file of env.files) {
+    if (typeof file?.path !== 'string' || !EXTRA_VPATH.test(file?.vpath)) {
+      console.error(`main.mjs: Q2L_SPIKE_FILES entry ${JSON.stringify(file)} is not a map vpath`)
+      process.exit(2)
+    }
+  }
+
   // The demo goes to baseq2/demos/ because that is where `demo <name>` looks it up.
   const dataFiles = [
     ...env.paks.map((path) => ({ path, vpath: `baseq2/${basename(path).toLowerCase()}` })),
     { path: env.demo, vpath: `baseq2/demos/${basename(env.demo)}` },
+    ...env.files,
   ].map((file, index) => ({ ...file, index, size: statSync(file.path).size }))
   const manifest = JSON.stringify({
     files: dataFiles.map(({ index, vpath, size }) => ({ index, vpath, size })),

@@ -1,7 +1,7 @@
 ---
 id: 382
 title: The recorded weapons list shows in the integrated player
-status: ready # draft -> ready -> in-progress -> done
+status: in-progress # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -81,7 +81,7 @@ Order D1 → D2. A green D1 closes the story; D2 is then recorded as not needed.
 
 ## Deliverables
 
-- **D1 — Engine-lane case `weapons-list` on the real repro demos.** Tooling only, no product code.
+- [x] **D1 — Engine-lane case `weapons-list` on the real repro demos.** Tooling only, no product code.
   - `scripts/engine/golden.mjs`: export `WEAPONS_LIST_CASE = 'weapons-list'` (accepted by `--only`,
     listed in the usage text, not combinable with `--update`/`--break-frame`); add a pure
     `boxDiffers(a, b, width, box)` (box = `{ x0, x1, y0, y1 }`, top-row-first RGBA) and express the
@@ -143,3 +143,14 @@ Order D1 → D2. A green D1 closes the story; D2 is then recorded as not needed.
 Coverage: AC1 → D1 · AC2 → D1 · AC3 → D2 (conditional) + D1's case.
 
 ## Done
+
+### Blocker (build, S50)
+
+D1 is built (opt-in case `weapons-list`, tooling only) and runs on the prebuilt engine in `resources/engine/` with
+`Q2L_SPIKE_Q2DIR=D:/q2chrix`. It is **red on both demos**: over 80 sampled run-1 frames each (dm2 and MVD2 following
+`shad`), the first weapons-list slot (x 615-639, y 120-143) is byte-identical with `scr_draw2d 2` and with the HUD off, so
+no list icon is drawn; the rest of the frame does differ. No evidence PNGs were produced.
+
+D2 (engine patch for the missing rendering) needs `npm run engine:build`, which needs Docker; Docker is not installed on
+this machine, so D2 cannot be built or verified. Status stays `in-progress`. Open: confirm the red is real against a
+freshly built engine (the prebuilt `resources/engine` may predate the current patches), then find why the slot is not drawn.
