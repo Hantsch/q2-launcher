@@ -166,7 +166,8 @@ describe('integrated session start', () => {
       '+set s_enable 1',
       '+set s_driver web',
       '+set s_khz 48',
-      '+set s_volume 1',
+      '+set s_volume 0.25',
+      '+set s_mixahead 0.07',
       '+set s_auto_focus 0',
     ])
       expect(args).toContain(part)
@@ -225,6 +226,27 @@ describe('integrated session start', () => {
     expect(setsAt).toBeGreaterThan(-1)
     expect(setsAt).toBeLessThan(demoAt)
     expect(commands.join('\n')).not.toMatch(/\bexec\b|\.cfg/)
+  })
+
+  it("an installation config cannot change the session's sound cvars", async () => {
+    const config = [
+      { name: 's_khz', value: '22' },
+      { name: 's_volume', value: '1' },
+      { name: 's_mixahead', value: '0.3' },
+    ]
+    await playThrough(manifest({ config }))
+    const expected = Object.fromEntries(SESSION_CVARS)
+    expect(counters().cvars).toMatchObject({
+      s_khz: expected.s_khz,
+      s_volume: expected.s_volume,
+      s_mixahead: expected.s_mixahead,
+    })
+    await playThrough(manifest({ token: 'token-b', config }))
+    expect(counters().cvars).toMatchObject({
+      s_khz: expected.s_khz,
+      s_volume: expected.s_volume,
+      s_mixahead: expected.s_mixahead,
+    })
   })
 
   it('the console capture holds no plumbing lines', async () => {

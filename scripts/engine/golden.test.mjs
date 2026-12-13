@@ -252,7 +252,7 @@ describe('weapons-list box', () => {
     const a = new Uint8Array(width * 4 * 4)
     const b = a.slice()
     const box = { x0: 1, x1: 3, y0: 1, y1: 3 }
-    b[(0 * width + 0) * 4] = 9
+    b[0] = 9
     b[(1 * width + 3) * 4] = 9
     b[(3 * width + 2) * 4] = 9
     expect(boxDiffers(a, b, width, box)).toBe(false)

@@ -1,7 +1,7 @@
 ---
 id: 377
 title: Integrated sound is clean and in time
-status: ready # draft -> ready -> in-progress -> done
+status: in-progress # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -164,3 +164,7 @@ env`; `CEILING = 0.97`) and `processInt16(s16: Int16Array): Int16Array` (same ch
 - AC5 → manual residue: whether a real demo sounds clean and in time is a listening judgement that needs speakers and a listener; its measurable parts are AC1–AC4.
 
 ## Done
+
+### Blocker (build, sprint S50)
+
+Status stays `in-progress`. D1–D4 are implemented and green (unit tests for the integrated and shared replays folders, typecheck, and the `replays-play-integrated` flow including the new seek step). D5 (engine-lane checks for AC1, AC3 and AC4 against the real mixer) is not delivered: the `audio-capture` case needs the shareware data (`maps/demo1.bsp`), the cache `%LOCALAPPDATA%\q2l-engine-test` is missing, `D:/q2chrix` is a retail install without `demo1.bsp`, and `npm run engine:data` would download it (needs the user's approval; Docker is not needed for it). The checks were written once but could not run, so that code was reverted rather than left unverified. To finish: approve `npm run engine:data`, then redo D5 and run `npm run test:engine -- --only audio-capture`, then verify (step 5), review (step 6) and the Done section. Not yet run: full verify gate, clean-agent review, `lint` (red on `scripts/engine/golden.test.mjs:255` erasing-op, untouched by this story).

@@ -1,9 +1,6 @@
-import { AudioRing } from './audio-ring'
+import { AudioRing, type WorkletMessage } from './audio-ring'
 
 const STATUS_EVERY_QUANTA = 4
-
-type WorkletMessage =
-  { type: 'block'; left: Float32Array; right: Float32Array } | { type: 'gain'; value: number }
 
 class Q2lAudioProcessor extends AudioWorkletProcessor {
   private readonly ring = new AudioRing()
@@ -15,6 +12,11 @@ class Q2lAudioProcessor extends AudioWorkletProcessor {
       const message = event.data
       if (message.type === 'block') this.ring.push(message.left, message.right)
       else if (message.type === 'gain') this.ring.setGain(message.value)
+      else if (message.type === 'flush') {
+        this.ring.flush()
+        // At once, not on the next status tick: the output re-syncs its posted count to this one.
+        this.port.postMessage(this.ring.status())
+      }
     }
   }
 
@@ -22,12 +24,7 @@ class Q2lAudioProcessor extends AudioWorkletProcessor {
     const [left, right] = outputs[0] ?? []
     if (left && right) this.ring.pull(left, right)
     if (++this.quanta % STATUS_EVERY_QUANTA === 0) {
-      this.port.postMessage({
-        type: 'status',
-        consumedFrames: this.ring.consumedFrames,
-        underruns: this.ring.underruns,
-        buffered: this.ring.buffered,
-      })
+      this.port.postMessage(this.ring.status())
     }
     return true
   }

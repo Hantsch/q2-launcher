@@ -18,6 +18,8 @@ export interface FakeEngineCounters {
   /** Stereo frames handed to the audio output, and the frames it reported as played. */
   audioTaken: number
   audioConsumed: number
+  /** Peak of the tone a capture step paints, in S16 units. */
+  captureAmplitude: number
   /** Every bridge call except the per-frame tick and the pointer lookup, as [name, ...args]. */
   bridgeCalls: (string | number)[][]
   /** Makes the named engine call throw once; the harness sets it before the call. */
@@ -123,6 +125,7 @@ const factory: EngineFactory = (args) => {
     demoPlayMs: 1500,
     audioTaken: 0,
     audioConsumed: 0,
+    captureAmplitude: 2000,
     bridgeCalls: [],
     failNext: null,
     failOn: null,
@@ -403,7 +406,9 @@ const factory: EngineFactory = (args) => {
       if (capturing) {
         for (let i = 0; i < 48 * ms; i++)
           captureQueue.push(
-            Math.round(8000 * Math.sin((2 * Math.PI * 440 * captureTone++) / 48000)),
+            Math.round(
+              counters.captureAmplitude * Math.sin((2 * Math.PI * 440 * captureTone++) / 48000),
+            ),
           )
       }
       publishState()
@@ -457,7 +462,7 @@ const factory: EngineFactory = (args) => {
       const count = Math.min(frames, Math.max(0, room))
       for (let i = 0; i < count; i++) {
         const sample = Math.round(
-          8000 * Math.sin((2 * Math.PI * 440 * (counters.audioTaken + i)) / 48000),
+          2000 * Math.sin((2 * Math.PI * 440 * (counters.audioTaken + i)) / 48000),
         )
         heap16[(ptr >> 1) + 2 * i] = sample
         heap16[(ptr >> 1) + 2 * i + 1] = sample

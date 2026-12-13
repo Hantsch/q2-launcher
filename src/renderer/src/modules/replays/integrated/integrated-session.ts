@@ -86,6 +86,11 @@ export function pauseIntegratedAudio(paused: boolean): void {
   audio?.pause(paused)
 }
 
+/** After every seek: what was queued belongs to the old position. (story 377) */
+export function flushIntegratedAudio(): void {
+  audio?.flush()
+}
+
 export function holdIntegratedAudio(held: boolean): void {
   audio?.hold(held)
 }

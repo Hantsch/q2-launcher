@@ -115,3 +115,15 @@
 - 2026-12-13 03:46:42 · 382 · D1 weapons-list engine-lane case · started
 - 2026-12-13 03:51:25 · 382 · D1 weapons-list engine-lane case · done (case red: slot not drawn)
 - 2026-12-13 03:51:25 · 382 · story · blocked: weapons-list case red, D2 needs docker engine build
+- 2026-12-13 03:51:40 · 377 · build · started
+- 2026-12-13 03:52:00 · 377 · D1 headroom limiter · started
+- 2026-12-13 03:52:49 · 377 · D1 headroom limiter · done
+- 2026-12-13 03:52:49 · 377 · D2 live output headroom · started
+- 2026-12-13 03:54:07 · 377 · D2 live output headroom · done
+- 2026-12-13 03:54:07 · 377 · D3 export level · started
+- 2026-12-13 03:55:00 · 377 · D3 export level · done
+- 2026-12-13 03:55:00 · 377 · D4 flush across pause/seek · started
+- 2026-12-13 04:00:56 · 377 · D4 flush across pause/seek · done
+- 2026-12-13 04:00:56 · 377 · D5 engine lane audio checks · started
+- 2026-12-13 04:06:14 · 377 · D5 engine lane audio checks · blocked (shareware data missing, download needs approval)
+- 2026-12-13 04:06:14 · 377 · story · blocked: D5 needs engine:data download

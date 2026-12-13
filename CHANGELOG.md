@@ -8,6 +8,10 @@ New changes go under `## Unreleased` as you make them — the release workflow
 refuses to run while that section is empty, and promotes it into a dated
 version section when a release actually ships.
 
+### Fixed
+
+- Integrated player sound no longer clips in loud scenes and stays in time.
+
 ## Unreleased
 
 <!-- Add your changes here as '- ...' items, grouped under '### Added' / '### Changed' / '### Fixed' / '### Removed' / '### Security' headings. -->

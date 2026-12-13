@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AUDIO_SAMPLE_RATE } from '@shared/replays/audio-frames'
+import { CEILING, HEADROOM_VOLUME } from '@shared/replays/audio-limiter'
+import { SESSION_CVARS } from '@shared/replays/integrated-config'
 import {
   createAudioOutput,
   TAKE_FRAMES,
@@ -77,7 +80,7 @@ function fakeContext(addModule: () => Promise<void> = async () => undefined) {
 
 const SCRATCH_PTR = 64
 
-/** An engine with `queued` stereo frames ready; every frame is left 0.5, right -0.5. */
+/** An engine with `queued` stereo frames ready; every frame is left 0.5, right -0.5 once the engine's headroom is restored. */
 function fakeModule(queued = 0) {
   const calls: (string | number)[][] = []
   const module = {
@@ -92,8 +95,8 @@ function fakeModule(queued = 0) {
       calls.push(['take', ptr, frames])
       const n = Math.min(frames, module.queued)
       for (let i = 0; i < n; i++) {
-        module.HEAP16[(ptr >> 1) + 2 * i] = 16384
-        module.HEAP16[(ptr >> 1) + 2 * i + 1] = -16384
+        module.HEAP16[(ptr >> 1) + 2 * i] = 4096
+        module.HEAP16[(ptr >> 1) + 2 * i + 1] = -4096
       }
       module.queued -= n
       return n
@@ -121,6 +124,35 @@ afterEach(() => {
 })
 
 describe('audio output', () => {
+  it("the output context runs at the engine's mixing rate", () => {
+    const khz = Number(SESSION_CVARS.find(([name]) => name === 's_khz')?.[1])
+    const rates: number[] = []
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor(options: AudioContextOptions) {
+          rates.push(options.sampleRate ?? 0)
+        }
+      },
+    )
+    createAudioOutput()
+    expect(rates).toEqual([khz * 1000])
+    expect(rates[0]).toBe(AUDIO_SAMPLE_RATE)
+  })
+
+  it("volume 100 % plays at the engine's own s_volume level", async () => {
+    const { module, node } = await started(0)
+    const takenSample = 4096
+    module.queued = TAKE_FRAMES
+    node.port.status(0)
+    const out = node.port.blocks().at(-1)
+    expect(out).toBeDefined()
+    const played = out!.left[TAKE_FRAMES - 1]
+    // The same mix at s_volume 1 is the sample times 1 / HEADROOM_VOLUME.
+    expect(Math.abs(played * 32768 - takenSample / HEADROOM_VOLUME)).toBeLessThanOrEqual(1)
+    expect(Math.abs(played)).toBeLessThan(CEILING)
+  })
+
   it('connects a stereo q2l-audio worklet to the destination on start', async () => {
     const { ctx, node } = await started()
     expect(ctx.audioWorklet.addModule).toHaveBeenCalledTimes(1)
@@ -253,6 +285,31 @@ describe('audio output', () => {
     expect(calls).toEqual([['consumed', 0]])
   })
 
+  it('a flush posts at once and its status settles the queue to what was posted after it', async () => {
+    const { output, node, module } = await started(TARGET_BUFFERED_FRAMES)
+    expect(output.stats().queuedFrames).toBe(TARGET_BUFFERED_FRAMES)
+    output.flush()
+    expect(node.port.posted.at(-1)).toEqual({ type: 'flush' })
+    expect(output.stats().flushes).toBe(1)
+
+    // A status the worklet sent before the flush arrived still counts the old queue.
+    node.port.status(1024)
+    module.queued = TAKE_FRAMES
+    // The flush status: everything posted before the flush counts as played.
+    node.port.onmessage?.({
+      data: {
+        type: 'status',
+        consumedFrames: TARGET_BUFFERED_FRAMES,
+        underruns: 0,
+        buffered: 0,
+        flushes: 1,
+      },
+    } as MessageEvent)
+    expect(module._q2l_audio_consumed).toHaveBeenLastCalledWith(TARGET_BUFFERED_FRAMES)
+    expect(output.stats().queuedFrames).toBe(TAKE_FRAMES)
+    expect(node.port.blocks().length).toBe(TARGET_BUFFERED_FRAMES / TAKE_FRAMES + 1)
+  })
+
   it('a context that cannot start leaves playback silent without throwing', async () => {
     const output = createAudioOutput({
       createContext: () => {
@@ -293,11 +350,13 @@ describe('audio output', () => {
 
     nodes = []
     vi.stubGlobal('__q2lFakeEngine', {})
-    const { output, node } = await started()
+    const { output, node } = await started(1024)
     node.port.status(512, 0, 2)
     expect((globalThis as { __q2lAudio?: unknown }).__q2lAudio).toEqual({
       underruns: 2,
       consumedFrames: 512,
+      queuedFrames: 512,
+      flushes: 0,
       gain: 1,
       state: 'running',
     })

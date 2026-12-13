@@ -66,7 +66,7 @@ describe('fake engine', () => {
     const ptr = raw._malloc(4096)
     expect(ptr).not.toBe(0)
     expect(raw._q2l_audio_take(ptr, 1024)).toBe(1024)
-    expect(raw.HEAP16[(ptr >> 1) + 2 * 27]).toBeGreaterThan(7000)
+    expect(raw.HEAP16[(ptr >> 1) + 2 * 27]).toBeGreaterThan(1750)
     expect(raw.HEAP16[(ptr >> 1) + 1]).toBe(raw.HEAP16[ptr >> 1])
     for (let i = 0; i < 4; i++) raw._q2l_audio_take(ptr, 1024)
     expect(counters().audioTaken).toBe(4800)

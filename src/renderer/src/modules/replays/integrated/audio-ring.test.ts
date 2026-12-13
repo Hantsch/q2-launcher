@@ -71,4 +71,25 @@ describe('AudioRing', () => {
     expect(ring.consumedFrames).toBe(PREBUFFER_FRAMES + 100)
     expect(ring.underruns).toBe(1)
   })
+
+  it('a flush drops the queue and counts it as played', () => {
+    const ring = primed(0.5)
+    const [l, r] = quantum()
+    ring.pull(l, r)
+    expect(ring.flush()).toBe(PREBUFFER_FRAMES - QUANTUM_FRAMES)
+    expect(ring.buffered).toBe(0)
+    expect(ring.consumedFrames).toBe(PREBUFFER_FRAMES)
+    expect(ring.status()).toMatchObject({
+      consumedFrames: PREBUFFER_FRAMES,
+      buffered: 0,
+      flushes: 1,
+    })
+
+    // Still primed: a block shorter than the prebuffer plays at once.
+    ring.push(...block(0.25, QUANTUM_FRAMES))
+    ring.pull(l, r)
+    expect(l[0]).toBe(0.25)
+    expect(ring.consumedFrames).toBe(PREBUFFER_FRAMES + QUANTUM_FRAMES)
+    expect(ring.underruns).toBe(0)
+  })
 })

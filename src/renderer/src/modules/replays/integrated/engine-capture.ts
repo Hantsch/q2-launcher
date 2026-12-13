@@ -1,3 +1,4 @@
+import { HeadroomLimiter } from '@shared/replays/audio-limiter'
 import { validateExportSize } from '@shared/replays/export-config'
 import { ok, type Outcome } from '@shared/types'
 import { readState, type EngineState } from './engine-state'
@@ -58,6 +59,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
   let capturing = false
   let ending: Promise<void> | null = null
   let scratch = 0
+  let limiter: HeadroomLimiter | null = null
 
   const finish = async (): Promise<void> => {
     try {
@@ -67,6 +69,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       if (mod && scratch !== 0) mod._free(scratch)
     } finally {
       scratch = 0
+      limiter = null
       host.holdAudio(false)
       host.unlockBuffer()
       try {
@@ -87,6 +90,7 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
       const mod = host.module()
       if (capturing || !mod || !host.isReady()) throw new Error('no capture possible')
       capturing = true
+      limiter = new HeadroomLimiter()
       host.setActive(true)
       host.haltLoop()
       try {
@@ -146,7 +150,9 @@ export function createEngineCapture(host: CaptureHost): EngineCapture & { isActi
         out.set(chunk, at)
         at += chunk.length
       }
-      return out
+      // The session mixes at HEADROOM_VOLUME; the export restores that gain and limits like the live output.
+      limiter ??= new HeadroomLimiter()
+      return limiter.processInt16(out)
     },
     clock() {
       const mod = host.module()

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { HEADROOM_VOLUME } from '@shared/replays/audio-limiter'
 import { fail } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createEngineCapture, EngineLostError, type CaptureHost } from './engine-capture'
@@ -105,6 +106,29 @@ describe('step-mode capture', () => {
     expect(t.player.capture().takeAudio().length).toBe(0)
     t.player.capture().step(1000)
     expect(t.player.capture().takeAudio().length).toBe(48 * 1000 * 2)
+    await t.player.capture().end()
+  })
+
+  it("a capture's sound comes back at the s_volume 1 level without clipping", async () => {
+    const t = await setup()
+    await t.player.capture().begin({ seed: 1, width: 640, height: 360 })
+    counters().captureAmplitude = 2000 * HEADROOM_VOLUME
+    t.player.capture().step(100)
+    const quiet = t.player.capture().takeAudio()
+    const peak = (a: Int16Array): number => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
+    expect(peak(quiet)).toBeGreaterThan(1990)
+    expect(peak(quiet)).toBeLessThanOrEqual(2000)
+    counters().captureAmplitude = 32000
+    t.player.capture().step(200)
+    const loud = t.player.capture().takeAudio()
+    expect(peak(loud)).toBeLessThan(32767)
+    let run = 0
+    let longest = 0
+    for (const v of loud) {
+      run = Math.abs(v) >= 32767 ? run + 1 : 0
+      longest = Math.max(longest, run)
+    }
+    expect(longest).toBe(0)
     await t.player.capture().end()
   })
 

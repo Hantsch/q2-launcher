@@ -119,7 +119,7 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     })
     .catch(() => fail('the engine was never started'))
   const soundArgs = ((await fakeEngineCounters(page)).mainArgs[0] ?? []).join(' ')
-  for (const part of ['s_driver web', 's_khz 48'])
+  for (const part of ['s_driver web', 's_khz 48', 's_volume 0.25', 's_mixahead 0.07'])
     if (!soundArgs.includes(part)) fail(`callMain args lack "${part}": ${soundArgs}`)
   await page
     .waitForFunction(() => (globalThis.__q2lAudio?.consumedFrames ?? 0) >= 8 * 48_000, null, {
@@ -141,6 +141,44 @@ export default async function replaysPlayIntegrated({ page, step, shot }) {
     async () => (await page.evaluate(() => globalThis.__q2lAudio?.gain)) === 0.4,
     TIMEOUT_MS,
   )
+
+  step('after pause, resume and a seek the sound stays in time')
+  const toggle = page.getByTestId('replays-timeline-toggle')
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await poll(
+    'the toggle to offer Play once paused',
+    async () => (await toggle.getAttribute('aria-label')) === 'Play',
+    TIMEOUT_MS,
+  )
+  await toggle.click({ timeout: TIMEOUT_MS })
+  await poll(
+    'the toggle to offer Pause once resumed',
+    async () => (await toggle.getAttribute('aria-label')) === 'Pause',
+    TIMEOUT_MS,
+  )
+  const seekBar = page.getByTestId('replays-timeline-seek')
+  const seekBox = await seekBar.boundingBox()
+  if (!seekBox) fail('the seek bar has no box')
+  await seekBar.click({
+    position: { x: seekBox.width * 0.3, y: seekBox.height / 2 },
+    timeout: TIMEOUT_MS,
+  })
+  await poll(
+    'the seek to flush the queued sound',
+    async () => ((await page.evaluate(() => globalThis.__q2lAudio?.flushes)) ?? 0) >= 1,
+    TIMEOUT_MS,
+  )
+  const afterSeek = await page.evaluate(() => ({ ...globalThis.__q2lAudio }))
+  await poll(
+    'the sound to keep playing after the seek',
+    async () =>
+      ((await page.evaluate(() => globalThis.__q2lAudio?.consumedFrames)) ?? 0) >=
+      afterSeek.consumedFrames + 24_000,
+    TIMEOUT_MS,
+  )
+  const settled = await page.evaluate(() => ({ ...globalThis.__q2lAudio }))
+  if (!(settled.queuedFrames <= 4800))
+    fail(`the sound trails the picture by more than 100 ms: ${JSON.stringify(settled)}`)
 
   step('the engine got the manifest under /q2, the launcher args and the session cvars')
   const engine = await fakeEngineCounters(page)

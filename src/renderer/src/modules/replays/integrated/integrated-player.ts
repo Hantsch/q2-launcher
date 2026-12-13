@@ -15,6 +15,7 @@ import { runConsole, type EngineHost, type RawEngineModule } from './engine-modu
 import { FORMAT_BITS, STATE_VERSION, readState, type EngineState } from './engine-state'
 import { mapEngineError } from './errors'
 import {
+  flushIntegratedAudio,
   holdIntegratedAudio,
   onEngineLost,
   pauseIntegratedAudio,
@@ -265,6 +266,7 @@ export function createIntegratedPlayer(
       if (s.players.length > 0) emit({ kind: 'players', players: s.players })
       if (startAtMs !== undefined && live(gen)) {
         mod._q2l_seek(1, startAtMs)
+        flushIntegratedAudio()
         // 'loaded' carries no position and the state read above can already hold the target (a
         // state published before the demo command), so the start position is reported on the next
         // frame either way: a paused demo never moves its clock to report it later. (story 375)
@@ -369,6 +371,7 @@ export function createIntegratedPlayer(
         if (target.kind === 'relative') mod._q2l_seek(0, target.ms)
         else if (target.kind === 'absolute') mod._q2l_seek(1, target.ms)
         else mod._q2l_seek(2, target.percent)
+        flushIntegratedAudio()
         break
       }
       case 'setSpeed':
@@ -378,6 +381,7 @@ export function createIntegratedPlayer(
         if (!isPaused()) return fail(STEP_WHILE_PLAYING)
         positionDue = true
         mod._q2l_seek(0, command.frames * STEP_MS)
+        flushIntegratedAudio()
         break
       case 'setVolume':
         setIntegratedVolume({ percent: command.percent, muted: command.muted })

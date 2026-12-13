@@ -6,7 +6,11 @@ import { adaptEngineModule, type EngineHost } from './engine-module'
 import factory, { type FakeEngineCounters, type FakeEngineState } from './fake-engine'
 import type { IntegratedHooks } from './integrated-session'
 import { createIntegratedPlayer } from './integrated-player'
-import { pauseIntegratedAudio, setIntegratedVolume } from './integrated-session'
+import {
+  flushIntegratedAudio,
+  pauseIntegratedAudio,
+  setIntegratedVolume,
+} from './integrated-session'
 
 vi.mock('./engine-loader', () => ({ engineLoader: { load: vi.fn(), discard: vi.fn() } }))
 vi.mock('./integrated-session', () => ({
@@ -14,6 +18,7 @@ vi.mock('./integrated-session', () => ({
   stopIntegrated: vi.fn(),
   setIntegratedVolume: vi.fn(),
   pauseIntegratedAudio: vi.fn(),
+  flushIntegratedAudio: vi.fn(),
   holdIntegratedAudio: vi.fn(),
   onEngineLost: vi.fn(() => () => undefined),
 }))
@@ -213,6 +218,28 @@ describe('integrated player commands', () => {
       ['q2l_seek', 0, -10000],
       ['q2l_seek', 2, 50],
     ])
+  })
+
+  it('a seek flushes the queued sound', async () => {
+    const t = await setup()
+    await t.started()
+    vi.mocked(flushIntegratedAudio).mockClear()
+    const order: string[] = []
+    vi.mocked(flushIntegratedAudio).mockImplementation(() => {
+      order.push(`flush after ${counters().bridgeCalls.length} seeks`)
+    })
+    t.player.send({ kind: 'seek', target: { kind: 'absolute', ms: 65000 } })
+    t.player.send({ kind: 'seek', target: { kind: 'relative', ms: -10000 } })
+    t.player.send({ kind: 'seek', target: { kind: 'percent', percent: 50 } })
+    t.frameWith({ paused: 1 })
+    t.player.send({ kind: 'step', frames: 1 })
+    expect(order).toEqual([
+      'flush after 1 seeks',
+      'flush after 2 seeks',
+      'flush after 3 seeks',
+      'flush after 4 seeks',
+    ])
+    vi.mocked(flushIntegratedAudio).mockReset()
   })
 
   it('pause, play, toggle, speed and volume reach the engine bridge', async () => {

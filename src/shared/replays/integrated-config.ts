@@ -1,3 +1,5 @@
+import { AUDIO_SAMPLE_RATE } from './audio-frames'
+import { HEADROOM_VOLUME } from './audio-limiter'
 import { findCvar } from '../config/catalog/cvar-catalog'
 import {
   splitTopLevelSemicolons,
@@ -17,8 +19,9 @@ export const SESSION_CVARS: readonly (readonly [name: string, value: string])[] 
   ['cl_demowait', '1'],
   ['s_enable', '1'],
   ['s_driver', 'web'],
-  ['s_khz', '48'],
-  ['s_volume', '1'],
+  ['s_khz', String(AUDIO_SAMPLE_RATE / 1000)],
+  ['s_volume', String(HEADROOM_VOLUME)],
+  ['s_mixahead', '0.07'],
   ['s_auto_focus', '0'],
 ]
 
