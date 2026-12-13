@@ -83,6 +83,7 @@ Demo player shortcuts: One configurable key per action, 13 actions (`src/shared/
 - `modWarningRead`, `modWarningSetEnabled`, `modWarningTrustMod`, `modWarningResetTrusted` — read, switch, trust a game dir, clear.
 - `hudOptionsRead` / `hudOptionsSet` — the persisted HUD options of both modes; set takes `{ mode, options }` and returns the stored record.
 - `shortcutsRead` / `shortcutsSet` / `shortcutsReset` — the persisted demo-player keys; set and reset return the stored map and refuse a reserved or already-used key.
+- `readLastDemo` / `rememberLastDemo` — the last integrated demo and its position (`lastDemo` above); the renderer restores it paused (story 375).
 - `exportOptionsRead` / `exportOptionsWrite` — the persisted export options; write returns the stored value.
 - `exportAudioFlags` — which AAC tier the export may use (native, polyfill or none), with the forced tier of a harness run, `ffmpeg: off | missing | ready` (off unless a dev build sets `Q2L_EXPORT_FFMPEG=1`; missing when no binary is in `resources/bin`) and `forceVideoTier` (`ffmpeg` or null).
 - `demosReveal` / `demosCopyPath` / `demoRename` — reveal, copy the resolved path, rename demo+sidecar.

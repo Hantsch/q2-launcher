@@ -11,8 +11,8 @@ Waiting on the user: 6 open cards in [asks](asks/) (A010–A015), legal sign-off
 
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
-- No core journeys named, the e2e gate protects nothing in particular — `/solution-architect` (since S39)
-- Tech debt 78/10 (70 rows in [TECH-DEBT.md](TECH-DEBT.md), 64 overdue, plus 8 lines below) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- No core journeys named, the e2e gate protects nothing in particular; 26 stories since the last solution review (341, limit 20) — `/solution-architect` (since S39)
+- Tech debt 83/10 (72 rows in [TECH-DEBT.md](TECH-DEBT.md), 64 overdue, plus 10 lines below and 1 open `kind: debt` story) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 

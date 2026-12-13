@@ -13,7 +13,7 @@ created: 2026-12-13
 
 ## Context
 
-S50 delivered 8 of 14 feedback stories (integrated-only demos, engine lifecycle, last-demo restore, installation config, cinema buttons, shortcuts, update prompt, no gamemode filter); five are blocked on Docker and the shareware data. Four unit tests were red only under Electron's Node on this machine (story 385): let a real Node 24 run (CI or the release check) confirm them before releasing.
+Do not merge `dev` into `main` (that releases) while the WIP engine patch 0018 of story 373 is unproven (A010). S50 delivered 8 of 14 feedback stories (integrated-only demos, engine lifecycle, last-demo restore, installation config, cinema buttons, shortcuts, update prompt, no gamemode filter); five are blocked on Docker and the shareware data. Four unit tests were red only under Electron's Node on this machine (story 385): let a real Node 24 run (CI or the release check) confirm them before releasing.
 
 ## Task
 
