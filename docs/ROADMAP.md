@@ -5,14 +5,13 @@
 _As of 2026-12-13._ Phases 1–4 and 7–11 are done, Mods 5.1 too (S31). Phase 12: 12.1–12.4, 12.6, 12.7 and design baselines A–C done; 12.5 is built except story 307 (TD-104).
 Last finished: [S51](sprints/done/S51/review.md) (373, 378–380, 382, 385–388): crosshair, recorded weapons list, active-players picker, POV cycling, MVD2 switch in cinema/fullscreen, exact Node pin, `npm run doctor`, engine lane on CI; 377 blocked on a non-deterministic mixer peak; gate green after one repair. Before: [S50](sprints/done/S50/review.md).
 Next: decide 377 (A025), then `/roadmap plan` — FB2 has only 377 left; tech debt is far over its limit (`/roadmap plan debt`); 307 and 330 stay blocked.
-Waiting on the user: 6 open cards in [asks](asks/), legal sign-off L1-L8 (317), confirming the F10 lane policy (316), pushing the OpenTDM manifest (327), and the manual residue in older testplans (S28–S49).
+Waiting on you: 5 cards → [docs/asks/](asks/)
 
 ## Stage
 
 Stage: live · signals: ci, release-workflow, unit-tests, e2e-config, tag, changelog
 
-- No core journeys named, the e2e gate protects nothing in particular; 26 stories since the last solution review (341, limit 20) — `/solution-architect` (since S39)
-- Tech debt 83/10 (72 rows in [TECH-DEBT.md](TECH-DEBT.md), 64 overdue, plus 10 lines below and 1 open `kind: debt` story) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
+- Tech debt 85/10 (74 rows in [TECH-DEBT.md](TECH-DEBT.md), 64 overdue, plus 10 lines below and 1 open `kind: debt` story) — plan a cleanup sprint — `/roadmap plan debt` (since S39)
 
 ## Phase overview
 
@@ -61,8 +60,6 @@ Phase 12 — integrated demo player, [concept](concepts/integrated-demo-player.m
 
 ## Tech debt
 
-- `scr_chathud` has the same default mismatch as the crosshair had (engine default vs. launcher default). [S51 review](sprints/done/S51/review.md)
-- Flaky once, green on retry, not quarantined: `replays-play-integrated` (loading text) and `replays-clip-record` (clip length). [S51 review](sprints/done/S51/review.md)
 - Fix the eight open S37 review findings (TD-060 to TD-067). [S37 review](sprints/done/S37/review.md)
 - Split the longest flow shard: the S36 gate's was 18.8 min, over the 15-min mark. [S36 review](sprints/done/S36/review.md)
 - R1Q2 demo pause/speed via a control channel (r1q2 has `pause`/`timescale`). [S36 review](sprints/done/S36/review.md)

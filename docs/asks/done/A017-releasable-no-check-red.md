@@ -1,7 +1,7 @@
 ---
 id: A017
 kind: do
-status: open
+status: closed
 story: none
 sprint: S50
 holds: nothing
@@ -27,3 +27,5 @@ created: 2026-12-13
 none
 
 ## Answer
+
+superseded: phase 4 of S51 ran again
