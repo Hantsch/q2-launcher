@@ -194,8 +194,8 @@ describe('release pipeline wiring', () => {
       expect(readmeWrite.content).toMatch(/\*\*Status:[^\n]*\(1\.0\.1\)/)
     })
 
-    describe('five jobs, one release', () => {
-      test('ci, plan, build-engine, build-linux and release exist, and release waits for the builds', () => {
+    describe('six jobs, one release', () => {
+      test('ci, plan, build-engine, build-linux, test-engine and release exist, and release waits for the builds', () => {
         const workflow = readWorkflow()
 
         expect(Object.keys(workflow.jobs).sort()).toEqual([
@@ -204,6 +204,7 @@ describe('release pipeline wiring', () => {
           'ci',
           'plan',
           'release',
+          'test-engine',
         ])
 
         // `needs` is what makes the split safe rather than merely parallel: the Windows job must
@@ -211,7 +212,7 @@ describe('release pipeline wiring', () => {
         // it must not derive its own version - it consumes the one `plan` decided.
         const needs = workflow.jobs.release.needs
         const needsList = Array.isArray(needs) ? needs : [needs]
-        expect(needsList.sort()).toEqual(['build-engine', 'build-linux', 'plan'])
+        expect(needsList.sort()).toEqual(['build-engine', 'build-linux', 'plan', 'test-engine'])
         expect(workflow.jobs['build-linux'].needs).toEqual(['plan', 'build-engine'])
       })
 
