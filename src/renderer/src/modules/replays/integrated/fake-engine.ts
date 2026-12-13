@@ -244,6 +244,21 @@ const factory: EngineFactory = (args) => {
     if (name === 'game') game = value
   }
 
+  // The bridge's crosshair rule: off remembers the current style, on keeps a configured style.
+  let rememberedCrosshair = 0
+  const setBridgeCvar = (name: string, value: string): void => {
+    if (name !== 'crosshair') return setCvar(name, value)
+    const current = Number(counters.cvars.crosshair ?? 0) || 0
+    const host = Number(value) || 0
+    // Only the HUD's on value (1) defers to a configured style; any other value is a configured style itself.
+    if (host > 1) return setCvar(name, value)
+    if (host === 0) {
+      if (current !== 0) rememberedCrosshair = current
+      setCvar(name, '0')
+    } else if (current !== 0) setCvar(name, String(current))
+    else setCvar(name, String(rememberedCrosshair || host))
+  }
+
   // Q2PRO runs the line immediately, so a script's effects are visible as soon as ccall returns.
   const runCommand = (line: string): void => {
     const [word, ...rest] = line.split(/\s+/)
@@ -505,7 +520,7 @@ const factory: EngineFactory = (args) => {
     ccall: (name, _returnType, _argTypes, callArgs) => {
       if (name === 'q2l_console' && typeof callArgs[0] === 'string') runLines(callArgs[0])
       else if (name === 'q2l_set_cvar' && typeof callArgs[0] === 'string')
-        setCvar(callArgs[0], String(callArgs[1] ?? ''))
+        setBridgeCvar(callArgs[0], String(callArgs[1] ?? ''))
       return undefined
     },
   }

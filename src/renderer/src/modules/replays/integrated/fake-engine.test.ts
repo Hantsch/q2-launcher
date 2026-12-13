@@ -271,6 +271,15 @@ describe('fake engine console', () => {
     expect(counters().cvars.game).toBe('mod')
   })
 
+  it("the fake engine's crosshair on keeps a configured style", async () => {
+    const raw = await boot(() => undefined)
+    runConsole(raw, 'set crosshair 2')
+    raw.ccall('q2l_set_cvar', null, ['string', 'string'], ['crosshair', '0'])
+    expect(counters().cvars.crosshair).toBe('0')
+    raw.ccall('q2l_set_cvar', null, ['string', 'string'], ['crosshair', '1'])
+    expect(counters().cvars.crosshair).toBe('2')
+  })
+
   it('a demo reaches its end and keeps the last picture', async () => {
     vi.useFakeTimers()
     try {

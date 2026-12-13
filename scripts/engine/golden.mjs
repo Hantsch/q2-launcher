@@ -73,6 +73,17 @@ export function statusBarDiffers(a, b, width) {
   return boxDiffers(a, b, width, { x0: 0, x1: width, y0: from, y1: to })
 }
 
+// The lane case that plays a demo with the crosshair off, on and styled and needs the crosshair drawn
+// in the middle of the picture. (story 373)
+export const CROSSHAIR_CASE = 'crosshair'
+// The 24 x 24 px box at the centre of the 640x480 picture that holds the crosshair pic.
+export const CROSSHAIR_BOX = Object.freeze({ x0: 308, x1: 332, y0: 228, y1: 252 })
+
+/** True when some pixel of the centre box differs between two top-row-first RGBA pictures. */
+export function centreBoxDiffers(a, b, width) {
+  return boxDiffers(a, b, width, CROSSHAIR_BOX)
+}
+
 // The lane case that plays the two OpenTDM repro demos against retail maps and needs the first
 // weapons-list slot (`xr -25 yv 0 picn` of a Q2 layout) drawn with the HUD on. It runs only with
 // --only weapons-list. (story 382)
@@ -123,7 +134,7 @@ export function parseArgs(rawArgv) {
       const value = argv[++i]
       if (!value || value.startsWith('--'))
         throw new Error(
-          `--only needs a demo name or ${[...SOUND_CASES, EXPORT_OPTIONS_CASE, WEAPONS_LIST_CASE].join(' or ')}. ${USAGE}`,
+          `--only needs a demo name or ${[...SOUND_CASES, EXPORT_OPTIONS_CASE, CROSSHAIR_CASE, WEAPONS_LIST_CASE].join(' or ')}. ${USAGE}`,
         )
       out.only = value
     } else if (arg === '--break-frame') {
@@ -141,6 +152,8 @@ export function parseArgs(rawArgv) {
   if (SOUND_CASES.includes(out.only) && (out.update || out.breakFrame !== undefined))
     throw new Error(`${out.only} records no golden and draws no frames. ${USAGE}`)
   if (out.only === WEAPONS_LIST_CASE && (out.update || out.breakFrame !== undefined))
+    throw new Error(`${out.only} records no golden and draws no golden frames. ${USAGE}`)
+  if (out.only === CROSSHAIR_CASE && (out.update || out.breakFrame !== undefined))
     throw new Error(`${out.only} records no golden and draws no golden frames. ${USAGE}`)
   if (out.only === EXPORT_OPTIONS_CASE && out.breakFrame !== undefined)
     throw new Error(`${out.only} cannot be combined with --break-frame. ${USAGE}`)

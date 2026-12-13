@@ -1,7 +1,7 @@
 ---
 id: 373
 title: The crosshair shows in the integrated player
-status: in-progress # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -21,10 +21,10 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With Crosshair on, the integrated player draws a crosshair at the screen centre in a
+- [x] **AC1** — With Crosshair on, the integrated player draws a crosshair at the screen centre in a
       dm2 demo and in an MVD2 demo.
-- [ ] **AC2** — With Crosshair off, none is drawn.
-- [ ] **AC3** — The choice survives switching demos and restarting the launcher.
+- [x] **AC2** — With Crosshair off, none is drawn.
+- [x] **AC3** — The choice survives switching demos and restarting the launcher.
 
 ## Open Questions
 
@@ -98,7 +98,7 @@ is loaded, so the host's `crosshair 1` arrives after the configured style.
       sentence in `docs/systems/replays-module.md` where the integrated HUD is described — the
       bridge's crosshair on keeps a configured style and restores the last style after off.
 
-- [ ] **D2 — The engine lane proves the crosshair is drawn (dm2 and MVD2).** Files:
+- [x] **D2 — The engine lane proves the crosshair is drawn (dm2 and MVD2).** Files:
       `scripts/engine/golden.mjs` (export `CROSSHAIR_CASE = 'crosshair'`, accepted by `--only`),
       `scripts/engine/golden/main.mjs` (pass a new env `Q2L_GOLDEN_CROSSHAIR` into the page
       config), `scripts/engine/golden/page.js` (`config.crosshair`: a list of steps, each
@@ -125,7 +125,7 @@ is loaded, so the host's `crosshair 1` arrives after the configured style.
       green. Doc: in `docs/systems/replays-module.md`, beside the engine lane's other cases, the
       `crosshair` case and what it compares.
 
-- [ ] **D3 — An integrated play always applies the crosshair choice.** Files:
+- [x] **D3 — An integrated play always applies the crosshair choice.** Files:
       `src/renderer/src/modules/replays/playback-store.ts`, `playback-store.test.ts`,
       `src/renderer/src/modules/replays/integrated/fake-engine.ts`, `fake-engine.test.ts`,
       `src/main/modules/replays/persisted.test.ts`, `scripts/flows/replays-hud-options.mjs`,
@@ -192,6 +192,16 @@ engine draws; the flow proves the user's toggle reaches the engine and is rememb
 
 ## Done
 
-### Blocker (build, 2026-12-13)
+The integrated player now always sends the HUD crosshair choice on play, and the engine bridge (patch 0018) keeps a configured style while the host toggles it. The engine lane has a `crosshair` case (dm2 and MVD2); the fake engine mirrors the rule; the flow walks on, off and next play with `state.json`.
 
-D1 is written (patch `0018`, bridge test, doc sentence; vitest green, `git apply --check` green on the pinned upstream with 0001..0017). The engine lane cannot run on this machine: `docker` is not installed or not on PATH, so `npm run engine:build` and `npm run test:engine -- --only crosshair` (the only proof of AC1/AC2, and D2's whole acceptance) are INCONCLUSIVE. D2 and D3 are not started. Needs a machine with Docker; then run D1's engine build, D2, D3.
+Change type: fix
+Commit message: `373: integrated player always applies the crosshair choice; bridge keeps the configured style; engine-lane crosshair case`
+
+Decisions:
+- The shipped engine already draws crosshair style 1 by default (the existing goldens contain it), so the "off equals the golden" check of the plan was false. The engine lane compares instead: on equals the golden in every sampled frame; off equals a reference run (`crosshair 0` set through the console) in the centre box and the reference differs from on (AC2); dm2 styled differs from on (style kept).
+- The fake engine treats host values above 1 as a configured style (config cvars use the same `q2l_set_cvar` entry); the real bridge only ever receives 0 or 1 from the HUD.
+- Finding left open: MVD2 on/off pass without patch 0018; only the dm2 styled run needs it. The step-2 flow cvar poll is true already from the previous play; `aria-checked` and `state.json` carry that proof.
+
+Verification (narrow gate): typecheck, lint, `npx vitest run --changed HEAD` (591 tests), `npm run ui:flow -- replays-hud-options`, design scan: green. `npm run engine:build` green; full `npm run test:engine` green; `npm run test:engine -- --only crosshair` green. AC1 -> engine case `crosshair` dm2+mvd2, playback-store "turns the crosshair on", flow step 1, bridge-patch + fake-engine tests: passed. AC2 -> engine case (reference run), flow step 1: passed. AC3 -> flow "the next integrated play keeps Crosshair off", persisted.test "the HUD options round-trip through state.json": passed. No manual residue. Review: stage 1 UNCLEAR on AC2 proof, fixed in one cycle (reference run).
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 6 (D2, D3, verify, review, fix; D1 build run by orchestrator; D1 was hard-marked but already written in the earlier WIP commit)

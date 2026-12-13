@@ -45,3 +45,19 @@
 - 2026-12-13 10:21:23 · 387 · review 1 · done
 - 2026-12-13 10:22:42 · 387 · story · done
 - 2026-12-13 10:22:55 · 387 · story · done
+- 2026-12-13 10:23:09 · 373 · build · started
+- 2026-12-13 10:23:32 · 373 · D1 engine bridge crosshair · started (resume: engine build proof)
+- 2026-12-13 10:24:38 · 373 · D1 engine bridge crosshair · done (engine:build green)
+- 2026-12-13 10:24:38 · 373 · D2 engine lane crosshair case · started
+- 2026-12-13 10:29:10 · 373 · D2 engine lane crosshair case · done
+- 2026-12-13 10:29:20 · 373 · D3 renderer crosshair apply · started
+- 2026-12-13 10:35:08 · 373 · D3 renderer crosshair apply · done
+- 2026-12-13 10:35:08 · 373 · verify · started
+- 2026-12-13 10:37:17 · 373 · verify · done
+- 2026-12-13 10:37:17 · 373 · review 1 · started
+- 2026-12-13 10:38:37 · 373 · review 1 · done (AC2 finding -> fix)
+- 2026-12-13 10:38:37 · 373 · D2 fix AC2 reference run · started
+- 2026-12-13 10:39:54 · 373 · D2 fix AC2 reference run · done
+- 2026-12-13 10:39:54 · 373 · verify 2 (default test:engine) · started
+- 2026-12-13 10:41:41 · 373 · verify 2 · done
+- 2026-12-13 10:41:50 · 373 · story · done

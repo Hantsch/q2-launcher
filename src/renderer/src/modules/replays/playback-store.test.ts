@@ -269,16 +269,21 @@ describe('playback store', () => {
     expect(fake.send).not.toHaveBeenCalled()
     answer({ ok: true, value: remembered })
     await vi.waitFor(() => expect(fake.send).toHaveBeenCalledTimes(1))
-    expect(fake.send).toHaveBeenCalledWith({ kind: 'setHud', options: { draw2d: 0 } })
+    expect(fake.send).toHaveBeenCalledWith({
+      kind: 'setHud',
+      options: { draw2d: 0, crosshair: true },
+    })
     useHudOptionsStore.setState({ options: DEFAULT_HUD_OPTIONS })
   })
 
-  it('an integrated session with default HUD options sends no setHud', () => {
+  it('an integrated session with default HUD options turns the crosshair on', () => {
     useHudOptionsStore.setState({ loaded: true })
     beginIntegrated()
     fake.send.mockClear()
     emit({ kind: 'loaded', map: 'q2dm1', durationMs: 90_000, pov: null })
-    expect(fake.send).not.toHaveBeenCalled()
+    expect(fake.send.mock.calls.filter(([c]) => c.kind === 'setHud')).toEqual([
+      [{ kind: 'setHud', options: { crosshair: true } }],
+    ])
   })
 
   it('an engine session does not resend the remembered HUD', () => {

@@ -24,6 +24,10 @@ version section when a release actually ships.
 - The demo player frees its memory, sound and CPU when you stop or leave Demos.
 - Cinema shows no fullscreen button; Exit fullscreen returns straight to the Demos view.
 
+### Fixed
+
+- The integrated player shows the crosshair again when the HUD menu has it on.
+
 ### Removed
 
 - Demos always play inside the launcher; the engine window option is gone.

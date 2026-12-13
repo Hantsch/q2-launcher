@@ -447,11 +447,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
       }
     }
     const applyRememberedHud = (): void => {
-      const diff = hudDiffFromDefaults(
-        'integrated',
-        useHudOptionsStore.getState().options.integrated,
-      )
-      if (Object.keys(diff).length > 0) void next.send({ kind: 'setHud', options: diff })
+      const remembered = useHudOptionsStore.getState().options.integrated
+      // The engine's crosshair cvar starts at the config's value, so the choice is always sent.
+      const diff = {
+        ...hudDiffFromDefaults('integrated', remembered),
+        crosshair: remembered.crosshair,
+      }
+      void next.send({ kind: 'setHud', options: diff })
     }
     const onIntegratedEvent = (event: PlayerEvent): void => {
       switch (event.kind) {

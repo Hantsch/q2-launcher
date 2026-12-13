@@ -259,6 +259,23 @@ describe('replays state section', () => {
     expect({ ...after, replays: undefined }).toEqual({ ...before, replays: undefined })
   })
 
+  it('the HUD options round-trip through state.json', async () => {
+    await state.load()
+    const hudOptions = {
+      ...DEFAULT_HUD_OPTIONS,
+      integrated: { ...DEFAULT_HUD_OPTIONS.integrated, crosshair: false },
+    }
+
+    replaysState(state).update((live) => ({ ...live, hudOptions }))
+    await state.settle()
+
+    const reloaded = new StateStore(filePath, { migrations: 'none' })
+    await reloaded.load()
+
+    expect(replaysState(reloaded).get().hudOptions.integrated.crosshair).toBe(false)
+    expect(replaysState(reloaded).get().hudOptions.engine).toEqual(DEFAULT_HUD_OPTIONS.engine)
+  })
+
   it('the last demo round-trips through state', async () => {
     const value = {
       demoId: 'a1b2c3d4e5f60718',

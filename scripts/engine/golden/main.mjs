@@ -60,6 +60,7 @@ const CONFIG = JSON.stringify({
   breakFrame: BREAK_FRAME,
   update: UPDATE,
   hudOff: HUD_OFF,
+  crosshair: JSON.parse(process.env.Q2L_GOLDEN_CROSSHAIR || 'null'),
   sendAll: SEND_ALL,
   goldenFrames: golden?.frames ?? null,
 })

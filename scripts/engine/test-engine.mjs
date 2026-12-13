@@ -3,7 +3,8 @@
 // then runs the audio-capture case (every capture step yields exactly its own sound frames) and the
 // aac-tiers case (the native and the software AAC encoder give the same audio length), then the
 // export-options case (the first demo with the HUD off equals its own golden and has no status
-// bar, which the HUD-on picture has). The av-sync
+// bar, which the HUD-on picture has), then the crosshair case (dm2 and MVD2: the crosshair on equals
+// their goldens, and off and style 2 differ from it in the centre of the picture). The av-sync
 // case (every sound the demo plays lands at its demo time in an exported MP4) runs only with
 // --only av-sync: it takes 8 s, but stays out of the default run while it is red - required
 // sounds buried under louder ones find no onset (see scripts/engine/av-sync-check.mjs).
@@ -14,7 +15,7 @@
 // golden, an audio frame-count mismatch, a status bar still drawn or an A/V sync failure, 2 on a usage or setup error.
 // (story 304, story 305, story 306, story 307, story 308, story 312, story 313)
 //
-//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|av-sync|corrupt-demo|export-ffmpeg|mvd2|weapons-list>] [--break-frame <n>] [--update]
+//   npm run test:engine [-- --demo <name> | --only <demo|audio-capture|aac-tiers|export-options|crosshair|av-sync|corrupt-demo|export-ffmpeg|mvd2|weapons-list>] [--break-frame <n>] [--update]
 //   npm run test:engine -- --only av-sync [--inject-audio-offset=<ms>]
 //
 // The mvd2 case plays tests/engine/demos/two-players.mvd2 through the same golden path as a .dm2 and then
@@ -43,6 +44,7 @@ import {
   AUDIO_CAPTURE_CASE,
   AV_SYNC_CASE,
   CORRUPT_DEMO_CASE,
+  CROSSHAIR_CASE,
   EXPORT_FFMPEG_CASE,
   EXPORT_OPTIONS_CASE,
   EXPORT_OPTIONS_GOLDEN,
@@ -53,6 +55,7 @@ import {
   boxDiffers,
   boxIsFlat,
   buildGolden,
+  centreBoxDiffers,
   diffRgba,
   emsdkVersion,
   evaluate,
@@ -130,7 +133,7 @@ try {
 if (available.length === 0) fail('tests/engine/demos/ holds no playable .dm2 demo')
 if (args.demo !== undefined && !available.includes(args.demo))
   fail(`unknown demo ${args.demo} - tests/engine/demos/ has ${available.join(', ')}`)
-const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, MVD2_CASE, WEAPONS_LIST_CASE]
+const CASES = [...SOUND_CASES, EXPORT_OPTIONS_CASE, CROSSHAIR_CASE, MVD2_CASE, WEAPONS_LIST_CASE]
 if (args.only !== undefined && !CASES.includes(args.only) && !available.includes(args.only))
   fail(`unknown case ${args.only} - the cases are ${[...available, ...CASES].join(', ')}`)
 const picked = args.only ?? args.demo
@@ -148,6 +151,7 @@ const runAudio = picked === AUDIO_CAPTURE_CASE || (picked === undefined && !args
 const runAacTiers = picked === AAC_TIERS_CASE || (picked === undefined && !args.update)
 const runExportOptions = picked === EXPORT_OPTIONS_CASE || (picked === undefined && !args.update)
 // A golden recording leaves the controls out, like it leaves the sound out.
+const runCrosshair = picked === CROSSHAIR_CASE || (picked === undefined && !args.update)
 const runMvd2Extras = picked === MVD2_CASE && !args.update
 const runWeaponsList = picked === WEAPONS_LIST_CASE
 const runAvSync = picked === AV_SYNC_CASE
@@ -507,6 +511,103 @@ async function runExportOptionsCase() {
 }
 const exportOptionsCode = runExportOptions ? await runExportOptionsCase() : 0
 
+const CROSSHAIR_MAX_STEPS = 90
+const CROSSHAIR_OFF = [{ set: '1' }, { set: '0' }]
+const CROSSHAIR_ON = [{ set: '1' }]
+const CROSSHAIR_NONE = [{ console: 'crosshair 0' }]
+const CROSSHAIR_STYLED = [{ console: 'crosshair 2' }, { set: '0' }, { set: '1' }]
+
+/**
+ * Plays dm2 and MVD2 for their first ~3 s with the crosshair off, on and (dm2) in style 2: the engine
+ * draws style 1 by default, so on must equal the demo's golden, off must equal a reference run with the
+ * engine's own `crosshair 0` (nothing drawn) in the centre box, and style 2 must survive a toggle.
+ */
+async function runCrosshairCase() {
+  const targets = [
+    { label: 'dm2', demo: available[0], mvd: false, styled: true },
+    { label: 'mvd2', demo: MVD2_DEMO, mvd: true, styled: false },
+  ]
+  let code = 0
+  for (const { label, demo, mvd, styled } of targets) {
+    const play = async (variant, steps) => {
+      const name = `${CROSSHAIR_CASE}-${label}-${variant}`
+      const outDir = join(REPO_ROOT, '.engine-test', name)
+      rmSync(outDir, { recursive: true, force: true })
+      const status = await runElectron({
+        Q2L_SPIKE_ENGINE_DIR: engineDir,
+        Q2L_SPIKE_PAKS: JSON.stringify(paks),
+        Q2L_SPIKE_DEMO: demoFile(demo),
+        Q2L_GOLDEN_DEMO: demo,
+        Q2L_GOLDEN_OUT: name,
+        Q2L_GOLDEN_FILE: join(outDir, 'none.json'),
+        Q2L_GOLDEN_SEND_ALL: '1',
+        Q2L_GOLDEN_MAX_STEPS: String(CROSSHAIR_MAX_STEPS),
+        Q2L_GOLDEN_CROSSHAIR: JSON.stringify(steps),
+        ...(mvd
+          ? {
+              Q2L_GOLDEN_PLAY: MVD2_FILE,
+              Q2L_GOLDEN_ARGS: JSON.stringify(MVD2_ARGS),
+              Q2L_GOLDEN_MVD: '1',
+            }
+          : {}),
+      })
+      if (status !== 0)
+        return fail(`${CROSSHAIR_CASE}: ${label}: the engine run failed (exit ${status})`)
+      return { outDir, run: JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8')) }
+    }
+    const off = await play('off', CROSSHAIR_OFF)
+    const on = await play('on', CROSSHAIR_ON)
+    const none = await play('none', CROSSHAIR_NONE)
+    const style = styled ? await play('styled', CROSSHAIR_STYLED) : null
+    const goldenFile = join(GOLDEN_DIR, `${demo}.${GOLDEN_SETUP.renderer}.json`)
+    if (!existsSync(goldenFile))
+      return fail(`${CROSSHAIR_CASE}: ${label}: no golden at ${goldenFile}`)
+    const golden = JSON.parse(readFileSync(goldenFile, 'utf8'))
+    const sampled = on.run.runs[0]
+    const topDown = (run, frame) => flipRows(readRaw(run.outDir, 1, frame), width, height)
+    const problems = []
+    const moved = sampled.filter(({ frame, sha256 }) => golden.frames[frame] !== sha256)
+    if (sampled.length === 0) problems.push('no frame was sampled')
+    if (moved.length > 0)
+      problems.push(
+        `with the crosshair on, frames ${moved.map((f) => f.frame).join(', ')} differ from the golden`,
+      )
+    const frames = sampled.map((f) => f.frame)
+    const differs = (a, b) =>
+      frames.some((f) => centreBoxDiffers(topDown(a, f), topDown(b, f), width))
+    if (differs(off, none))
+      problems.push('with the crosshair off, the centre box differs from the crosshair 0 reference')
+    if (!differs(none, on))
+      problems.push(
+        `the centre box is the same with the crosshair on and at crosshair 0 in all ${frames.length} sampled frames`,
+      )
+    if (style && !differs(on, style))
+      problems.push('the centre box of style 2 equals style 1 in all sampled frames')
+    if (problems.length > 0) {
+      for (const problem of problems)
+        console.error(`test:engine: ${CROSSHAIR_CASE}: ${label}: ${problem}`)
+      for (const [variant, run] of [
+        ['off', off],
+        ['on', on],
+        ['none', none],
+        ['styled', style],
+      ])
+        if (run)
+          for (const frame of frames)
+            await writePng(
+              `.engine-test/${CROSSHAIR_CASE}-${label}-${variant}/${frame}.png`,
+              topDown(run, frame),
+            )
+      code = 1
+    } else
+      console.log(
+        `test:engine: ${CROSSHAIR_CASE}: ${label}: on equals the golden in ${sampled.length} frames, the crosshair is drawn${styled ? ' and keeps its style' : ''}`,
+      )
+  }
+  return code
+}
+const crosshairCode = runCrosshair ? await runCrosshairCase() : 0
+
 const WEAPONS_LIST_MAPS = ['q2duel5', 'kaktus']
 const WEAPONS_LIST_MAX_STEPS = 1200
 const WEAPONS_LIST_DEMOS = [
@@ -714,6 +815,7 @@ process.exit(
     mvd2Code === 0 ? 0 : 1,
     aacCode,
     exportOptionsCode,
+    crosshairCode,
     avSyncCode,
     corruptCode,
     exportFfmpegCode,

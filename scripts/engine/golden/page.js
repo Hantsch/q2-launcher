@@ -85,6 +85,10 @@ async function main() {
     playDemo()
     // Before any step, as the export controller sets it before it begins the capture.
     if (config.hudOff) engine.ccall('q2l_set_cvar', null, ['string', 'string'], ['scr_draw2d', '0'])
+    for (const step of config.crosshair ?? []) {
+      if (step.console) engine.ccall('q2l_console', null, ['string'], [`${step.console}\n`])
+      else engine.ccall('q2l_set_cvar', null, ['string', 'string'], ['crosshair', step.set])
+    }
     if (config.povName) {
       for (let i = 0; i < POV_WARMUP_STEPS; i++) engine._q2l_step(17)
       followPov(config.povName)

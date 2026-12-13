@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CROSSHAIR_CASE,
   GOLDEN_SETUP,
   HASH_EVERY,
   MVD2_CASE,
@@ -9,6 +10,7 @@ import {
   boxDiffers,
   boxIsFlat,
   buildGolden,
+  centreBoxDiffers,
   diffRgba,
   emsdkVersion,
   evaluate,
@@ -268,6 +270,22 @@ describe('weapons-list box', () => {
     expect(boxIsFlat(pixels, width, box)).toBe(true)
     pixels[(2 * width + 2) * 4 + 1] = 1
     expect(boxIsFlat(pixels, width, box)).toBe(false)
+  })
+
+  it('centreBoxDiffers compares only the 24 px box at the centre', () => {
+    const width = 640
+    const a = new Uint8Array(width * 480 * 4)
+    const b = a.slice()
+    b[(227 * width + 320) * 4] = 1
+    b[(240 * width + 331 + 1) * 4] = 1
+    expect(centreBoxDiffers(a, b, width)).toBe(false)
+    b[(240 * width + 331) * 4 + 1] = 1
+    expect(centreBoxDiffers(a, b, width)).toBe(true)
+  })
+
+  it('--only crosshair records no golden', () => {
+    expect(parseArgs(['--only', CROSSHAIR_CASE])).toEqual({ update: false, only: CROSSHAIR_CASE })
+    expect(() => parseArgs(['--only', CROSSHAIR_CASE, '--update'])).toThrow(/crosshair/)
   })
 
   it('statusBarDiffers still compares only the status bar band', () => {
