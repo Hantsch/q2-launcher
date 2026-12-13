@@ -32,6 +32,8 @@ Context:
 
 ## Decisions (Sprint)
 
+- **(User)** Blocker (Docker / shareware data): install and resume — Docker Desktop and Node 24.22.1 installed, shareware data cached on 2026-12-13 (A014).
+
 - **One order, defined once:** `povOrder(players)` in `pov-cycle.ts` (ascending client number,
   the engine's own roster order) is what both the picker renders and `adjacentPov` walks, so AC3
   cannot drift when [[379]] filters the roster.

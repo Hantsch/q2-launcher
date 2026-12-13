@@ -1,7 +1,7 @@
 ---
 id: A014
 kind: decide
-status: answered
+status: closed
 story: 380
 sprint: S50
 holds: story 380 is blocked
@@ -25,5 +25,6 @@ The cycle fix is proven on a new `four-players.mvd2` recorded with native Q2PRO 
 docs/requirements/380-next-and-previous-player-visit-every-player.md
 
 ## Answer
+
 1. Install Docker and allow the data download, resume
-Carries into S51.
+   Carries into S51.

@@ -30,6 +30,8 @@ Context:
 
 ## Decisions (Sprint)
 
+- **(User)** Blocker (Docker / shareware data): install and resume — Docker Desktop and Node 24.22.1 installed, shareware data cached on 2026-12-13 (A010).
+
 - Root cause: Q2PRO registers `crosshair` with default `0` (`src/client/screen.c`, upstream pin),
   while the integrated HUD default is `crosshair: true` and `playback-store.ts`
   `applyRememberedHud` sends only differences from the defaults — so a default session never turns

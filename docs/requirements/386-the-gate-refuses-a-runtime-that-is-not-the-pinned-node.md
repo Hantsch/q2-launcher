@@ -1,7 +1,7 @@
 ---
 id: 386
 title: The gate refuses a runtime that is not the pinned Node
-status: draft
+status: ready
 kind: debt
 prototypes: none
 created: 2026-12-13
@@ -22,56 +22,45 @@ Today ([solution review 2026-12-13](../architecture/2026-12-13-solution-review.m
 
 ## Open Questions
 
-- Exact version on every gate, or exact on `check:runner` and major-only (warn) in plain `vitest`?
-- If the two `%TEMP%` tests stay red on real Node 24, they are a path-class finding of their own, not part of this story.
+- ~~Exact version on every gate, or exact on `check:runner` and major-only (warn) in plain `vitest`?~~ answered → Decisions (Sprint)
+- ~~If the two `%TEMP%` tests stay red on real Node 24, they are a path-class finding of their own, not part of this story.~~ → Decisions (Sprint)
 
 ## Decisions (Sprint)
 
-<Leave empty. Filled by `/sprint`'s clarification round and by `/refine <id>` when it runs
-inside a sprint: one line per decision the user made, with the answer and why. Outside a
-sprint only the answer of a card lands here.>
+- **(User)** Where the exact pin is enforced: check:runner and verify:release refuse anything but the pinned version; plain vitest only warns (A018).
+- The `%TEMP%` reds (`source-tarball.test.mjs`, `temp-dir.test.ts`) belong to story 385, not here: this story changes only which runtime a gate accepts.
+- The Electron check sits in `nodeParity` itself, so the plain-vitest warning also names an Electron-as-Node run: AC1 asks it of `nodeParity`, and a warning that stays silent under the shim is the S50 failure.
+- The Electron version is injected (`electron = process.versions.electron`) like `actual` already is, so the tests never depend on the runtime that runs them.
+- The refusal names all three managers, one command line each (`nvm install/use`, `fnm install/use`, `volta install node@<pin>`): the maintainer's manager is unknown, and AC3 lists the three.
+- AC4's search is a test over `scripts/` and the living docs (`docs/` minus the dated records `docs/requirements/`, `docs/sprints/`, `docs/architecture/`, `docs/reviews/`, `docs/asks/`), and it matches _setting_ `ELECTRON_RUN_AS_NODE` to 1 or a node/PATH shim — never the harness scrubs that delete the variable (`harness.mjs`, `engine/*.mjs`, `docs/UI-VERIFICATION.md`), which are the opposite of a workaround; history is not rewritten.
+- One allowlist entry for AC4: `scripts/repo-hygiene.test.mjs`'s comment that measures Electron's bundled Node with `ELECTRON_RUN_AS_NODE=1 npx electron -p process.versions.node` — it reads Electron's version for the Electron→Node pin, it runs no gate.
+- `CONTRIBUTING.md` gets one sentence that the gates refuse any other Node, so the rule is findable before the refusal hits; no systems doc covers the gate scripts.
 
 ## Plan
 
-<Leave empty. Filled by `/refine <id>`: a short, precise overview — max. ~50 lines.
-Concrete steps, affected files, order. No essay.>
+1. `scripts/lib/node-parity.mjs` (+ `.d.mts`): `nodeParity(pinned, actual, { exact = false, electron } = {})` → not ok when `electron` is set (message: Electron's Node is not the pinned Node), when `exact` and `actual !== pinned` (v-prefix stripped), or when the majors differ. One message helper builds the refusal text with both versions and the nvm/fnm/volta lines.
+2. `warnOnNodeMismatch` passes `exact: false` (major + Electron); `refuseOnNodeMismatch` passes `exact: true` — its only callers are `check:runner` and `verify:release`, both already call it first in `main()` (pinned by the existing call-order test). Both take `electron = process.versions.electron`.
+3. `scripts/lib/node-parity.test.mjs`: Electron case, patch-level case on a gate, warn stays silent on a patch mismatch, refusal text names the three managers; the existing "same major passes" test splits into warn-silent / gate-refuses.
+4. Exit code: both gates already set `process.exitCode = 1` when `refuseOnNodeMismatch` returns false; the existing source-order test ("every gate script…") is extended to pin that, since `REPO_ROOT` is fixed and a child run cannot seed a mismatch.
+5. AC4: a test in `node-parity.test.mjs` walks the scoped files and fails on a match outside the allowlist; `CONTRIBUTING.md` line 18 gains the refusal sentence.
 
 ## Deliverables
 
-<Leave empty. Filled by `/refine <id>`: small pieces, each with its own acceptance
-(scrum-like) and the files it touches. `/build` implements them in order, in one go.
-Every acceptance criterion above must be covered by at least one deliverable **and** by the
-test named for it in `## Acceptance Tests` — the test is part of the deliverable that
-implements the behaviour, never a clean-up afterwards. Refine checks both before
-`status: ready`, build refuses to start without them.>
-
-- [ ] D1 — <smallest useful, individually acceptable result; names the files it touches>
-- [ ] D2 — ...
+- [ ] D1 — **Exact pin on gates, Electron refused.** Files: `scripts/lib/node-parity.mjs`, `scripts/lib/node-parity.d.mts`, `scripts/lib/node-parity.test.mjs`. Today `nodeParity(pinned, actual)` compares majors only, so Electron run as Node (it reports `process.versions.node` 24.22.1) passes both gates. Change to `nodeParity(pinned, actual, { exact = false, electron } = {})`: not ok when `electron` is a non-empty string (message says Node is Electron's `<electron>` bundled Node, not a standalone Node `<pinned>`), when `exact` and the v-stripped `actual` differs from `pinned`, or when the majors differ. Every not-ok message names `actual` and `pinned` and how to get the pin, one line per manager: `nvm install <pin> && nvm use <pin>`, `fnm install <pin> && fnm use <pin>`, `volta install node@<pin>`. `warnOnNodeMismatch({ root, actual, electron = process.versions.electron, warn })` calls with `exact: false` (unchanged never-throw behaviour); `refuseOnNodeMismatch({ root, actual, electron = process.versions.electron, error })` calls with `exact: true` and still returns `false` after printing. Update the `.d.mts` signatures. Tests (behaviour names, no ids): "a gate refuses Electron run as Node even when its Node version matches the pin" (inject `actual: pinned, electron: '43.8.4'` → refuse false, warn prints one line); "a gate refuses a patch-level mismatch" (`actual` = pin with patch+1 → refuse false, message has both versions); "plain vitest stays silent on a patch-level mismatch" (warn, same input → no line); "a refusal names nvm, fnm and volta and the gate exits non-zero" (message contains the three commands; extend the existing "every gate script…" test to assert that in each gate's `main()` the `refuseOnNodeMismatch(` call is followed by `process.exitCode = 1` before the next statement block — the source-order check already in that test is the pattern). Replace the old "the same major with another minor passes silently" test (now false for gates). Acceptance: `npx vitest run scripts/lib/node-parity.test.mjs` green; `node scripts/check-runner.mjs` on the pinned Node 24.22.1 passes the guard.
+- [ ] D2 — **No shim workaround left in scripts or living docs.** Files: `scripts/lib/node-parity.test.mjs`, `CONTRIBUTING.md`. Add test "no script or living doc runs the repo under Electron as Node": walk `scripts/**` (files `.mjs/.js/.ts/.cjs/.ps1/.sh/.cmd`) and `docs/**/*.md` minus `docs/requirements/`, `docs/sprints/`, `docs/architecture/`, `docs/reviews/`, `docs/asks/` (dated records); fail on `/ELECTRON_RUN_AS_NODE\s*[=:]\s*['"]?1/` or `/\b(PATH|node)[ -]shim\b/i`, reporting `file:line`. Skip `scripts/lib/node-parity.mjs` and its test (the guard itself); allowlist exactly one entry, `scripts/repo-hygiene.test.mjs`, with a comment that it measures Electron's bundled Node and runs no gate. Deleting the variable (`delete env.ELECTRON_RUN_AS_NODE` in `scripts/lib/harness.mjs`, `scripts/engine/*.mjs`) must not match. `CONTRIBUTING.md` after the line "CI runs the Node version in `.node-version`…": one sentence that `check:runner` and `verify:release` refuse any other Node, Electron's bundled Node included, and plain `vitest` only warns. Acceptance: the test green on the current tree; it turns red when a line `ELECTRON_RUN_AS_NODE=1 npm run check:runner` is added to `docs/UI-VERIFICATION.md` (check by hand, then revert).
 
 ## Model Hints
 
-<Agent tier per deliverable. Default is the cheap tier with `/build`'s effort — leave
-unmarked. If a step needs more brainpower: "D3 (balancing formula) → deliverable-hard" (Opus +
-high effort, agent in `.claude/agents/`) plus a one-sentence risk justification.
-Plus one line for the code review, default: "Review: → default".>
+Both Ds default tier: a pure function with injected inputs and a file-scanning test, no cross-module behaviour.
+
+Review: → default
 
 ## Acceptance Tests
 
-<Leave empty. Filled by `/refine <id>`: one line per acceptance criterion above, naming the
-automated test that proves it — level, file, and the test name it will carry. The tests are
-written by the deliverables, not afterwards; `/build` re-checks this mapping and that the
-tests pass before `status: done`. This section replaces the manual test plan: acceptance is
-the suite, not a click list.
-
-Example paths below; your real test layout and the commands that run it are in
-`.claude/ai-scrum.md` (`e2e-story`, `test-story`).
-
-- AC1 → e2e `tests/e2e/<flow>.spec.ts` › "<test name>" (real surface, per
-  `ui-acceptance-required`)
-- AC2 → unit `tests/core/<module>.test.ts` › "<test name>"
-- AC3 → **manual residue:** <the real reason it cannot be automated — an OS dialog, a
-  specific machine, a paid external service>. Becomes a card for the user and goes into the
-  sprint review; blocks nothing.>
+- AC1 → unit `scripts/lib/node-parity.test.mjs` › "a gate refuses Electron run as Node even when its Node version matches the pin"
+- AC2 → unit `scripts/lib/node-parity.test.mjs` › "a gate refuses a patch-level mismatch" (and "plain vitest stays silent on a patch-level mismatch" for the warn-only side of A018)
+- AC3 → unit `scripts/lib/node-parity.test.mjs` › "a refusal names nvm, fnm and volta and the gate exits non-zero" (exit proven with "every gate script and the test config call the parity check")
+- AC4 → unit `scripts/lib/node-parity.test.mjs` › "no script or living doc runs the repo under Electron as Node"
 
 ## Done
 

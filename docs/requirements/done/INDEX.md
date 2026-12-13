@@ -468,3 +468,4 @@ second roadmap.
 - 372 — The integrated player uses my installation's packs and config · S50 · integrated Play applies the installation's filtered .cfg cvars and fresh packs
 - 376 — Cinema and fullscreen show only the buttons that apply · S50 · cinema has no fullscreen button; fullscreen exits straight to the Demos view
 - 381 — Demo player shortcuts I can see and change · S50 · 13 configurable player keys, tooltips name them, Settings list with conflict refusal
+- 385 — The unit suite runs green on the maintainer's machine · S51 · gate proven green on real Node 24.22.1, no code change

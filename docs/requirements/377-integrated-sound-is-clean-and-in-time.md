@@ -37,6 +37,8 @@ Context:
 
 ## Decisions (Sprint)
 
+- **(User)** Blocker (Docker / shareware data): install and resume — Docker Desktop and Node 24.22.1 installed, shareware data cached on 2026-12-13 (A012).
+
 - Cause of the clipping: the session mixes at `s_volume 1` and the slider is a gain applied after the engine's int16 clip (`Q_clip_int16` in Q2PRO's `TransferPaintBuffer`), so loud scenes clip inside the engine whatever the slider says; the fix moves headroom into the engine mix, because a gain after the clip cannot undo it.
 - Headroom: the session mixes at `s_volume 0.25` (−12 dB), the launcher restores ×4 in float and a stereo-linked peak limiter (instant attack, ~50 ms release, ceiling 0.97) keeps the result below full scale; 12 dB leaves ~84 dB of int16 range, far above Q2's 8/16-bit 22 kHz assets.
 - AC1 "no run at full scale" means no two consecutive output samples with |x| ≥ 32767/32768; the "fixed loud segment" is `move-fire.dm2`'s fire window 85–110 plus up to four loud shareware sounds started in the same frame, chosen so the unmodified `s_volume 1` mix does clip (checked as a precondition, so the test cannot pass on a quiet stimulus).

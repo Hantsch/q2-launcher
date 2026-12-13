@@ -56,6 +56,8 @@ w_*` icons and their `xr -75` ammo numbers) from the status bar when the option 
 
 ## Decisions (Sprint)
 
+- **(User)** Blocker (Docker / shareware data): install and resume — Docker Desktop and Node 24.22.1 installed, shareware data cached on 2026-12-13 (A011).
+
 - **(User)** Weapons list shape: verify first, no option — check by frame capture that the recorded weapons list (OpenTDM `hud`, recorded in the demo's status bar) renders in the integrated player for both test demos; if it does, the story is done with no new option; if it does not, fix the rendering. ACs 1–3 about a "Weapons" option are superseded by this. (`hud` is OpenTDM's server command, `g_weapon_hud`; it cannot run during playback.)
 - **(User)** What "weapons HUD" means: the engine HUD that lists the weapons the watched player carries on the right side of the screen (shown by a `hud` command), not the gun model.
 - **The proof plays the two real demos against a local installation, not a fixture:** both maps (`q2duel5`, `kaktus`) are missing from the shareware data and cannot be committed, no OpenTDM is at hand to record a genuine list on `demo1`, and the demos README forbids a synthesized recording; the maintainer's installation (e.g. `D:/q2chrix`) carries both maps, so the case runs locally with `Q2L_SPIKE_Q2DIR`.

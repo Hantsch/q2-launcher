@@ -1,7 +1,7 @@
 ---
 id: A012
 kind: decide
-status: answered
+status: closed
 story: 377
 sprint: S50
 holds: story 377 is blocked
@@ -25,5 +25,6 @@ D1-D4 (limiter, seek flush, latency) are built and green in unit tests and the `
 docs/requirements/377-integrated-sound-is-clean-and-in-time.md
 
 ## Answer
+
 1. Allow the download, resume
-engine:data approved 2026-12-13; D5 carries into S51.
+   engine:data approved 2026-12-13; D5 carries into S51.

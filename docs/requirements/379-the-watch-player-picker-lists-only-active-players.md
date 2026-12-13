@@ -31,6 +31,8 @@ Context:
 
 ## Decisions (Sprint)
 
+- **(User)** Blocker (Docker / shareware data): install and resume — Docker Desktop and Node 24.22.1 installed, shareware data cached on 2026-12-13 (A013).
+
 - **The spectator field is the MVD's own per-frame player state, not a name or a mod string:** the
   recording server writes a player state only for an active client (upstream `src/server/mvd.c`
   `player_is_active`: never `PM_SPECTATOR`, not a chaser in `PM_FREEZE` / `PMF_NO_PREDICTION`), so on
