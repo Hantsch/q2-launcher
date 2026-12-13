@@ -1,7 +1,7 @@
 ---
 id: 387
 title: An engine change is proven on CI before it can ship
-status: ready
+status: done
 kind: debt
 prototypes: none
 created: 2026-12-13
@@ -15,9 +15,9 @@ Today ([solution review 2026-12-13](../architecture/2026-12-13-solution-review.m
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — `.github/workflows/engine.yml` exists, triggers on `pull_request` into `main` with paths covering `engine/**` and `scripts/engine/**`, builds the engine on ubuntu and runs `npm run test:engine` on windows-latest, every job with `timeout-minutes`.
-- [ ] **AC2** — `release.yml` has a job running `npm run test:engine` on the built engine, and the `release` job's `needs` includes it.
-- [ ] **AC3** — `scripts/verify-release.test.mjs`'s workflow-coverage test passes with both new `test:engine` run lines covered.
+- [x] **AC1** — `.github/workflows/engine.yml` exists, triggers on `pull_request` into `main` with paths covering `engine/**` and `scripts/engine/**`, builds the engine on ubuntu and runs `npm run test:engine` on windows-latest, every job with `timeout-minutes`.
+- [x] **AC2** — `release.yml` has a job running `npm run test:engine` on the built engine, and the `release` job's `needs` includes it.
+- [x] **AC3** — `scripts/verify-release.test.mjs`'s workflow-coverage test passes with both new `test:engine` run lines covered.
 - [ ] **AC4** — A seeded broken engine patch makes the `engine.yml` run red (one dispatch run, linked in the Done section).
 
 ## Open Questions
@@ -72,7 +72,7 @@ reproduction and durations, listing `engine` as a required check.
 
 ## Deliverables
 
-- [ ] D1 — **Engine-lane CI logic.** New `scripts/engine/lane-ci.mjs` exporting
+- [x] D1 — **Engine-lane CI logic.** New `scripts/engine/lane-ci.mjs` exporting
       `ENGINE_LANE_PATHS = ['engine/', 'scripts/engine/', 'tests/engine/', '.github/workflows/engine.yml']`,
       `touchesEngine(files)` (true when any repo-relative, `/`-separated path starts with one of them —
       the workflow file by equality), and `laneVerdict({ changes, changed, build, test })` →
@@ -87,7 +87,7 @@ scripts/engine/lane-ci.mjs verdict` reads `CHANGES_RESULT`, `ENGINE_CHANGED`, `B
       scripts/engine runs the lane, one touching only src does not", "the rollup passes a skipped lane
       and a green lane only", "a failed changes job fails the rollup". Mirror the module/test style of
       `scripts/engine/engine-cache.mjs` + `engine-cache.test.mjs`.
-- [ ] D2 — **`.github/workflows/engine.yml` + its tests + coverage.**
+- [x] D2 — **`.github/workflows/engine.yml` + its tests + coverage.**
       `Reference: .github/workflows/release.yml` (job `build-engine`: ubuntu, `setup-node-electron`
       with `electron: 'false'`, `actions/cache` of `.engine-build` keyed on the engine inputs,
       `npm run engine:build`, `upload-artifact`; job `release`: `download-artifact` of the engine into
@@ -116,7 +116,7 @@ doctor`, never re-fetched per run") and for the rollup verdict ("aggregates the 
     shape. AC3's existing test must pass unchanged.
     **Local rehearsal (AC4):** add an uncommitted `engine/patches/0099-broken.patch` that does not apply, run `npm run engine:build` and record in
     Done that it exits non-zero naming the patch; delete the file afterwards (never commit it).
-- [ ] D3 — **`release.yml` job `test-engine`.** `Reference: .github/workflows/release.yml` job
+- [x] D3 — **`release.yml` job `test-engine`.** `Reference: .github/workflows/release.yml` job
       `release` (guard step "Refuse a commit the ci checks did not see", `setup-node-electron`,
       download of the `engine` artefact into `${{ github.workspace }}`). Differences: `runs-on:
 windows-latest`, `timeout-minutes: 30`, `needs: [plan, build-engine]`, `if: ${{ !cancelled() &&
@@ -132,7 +132,7 @@ test:engine` steps as engine.yml's `test` job, and the `.engine-test/` upload on
       commit plan did not see" and "Windows jobs and the release pipeline stay blocking", and assert
       test-engine downloads the `engine` artefact and never runs `engine:build`/`engine:source`. The
       `test:engine` and `engine:data` coverage entries come from D2.
-- [ ] D4 — **Lane map in `CLAUDE.md` `## Test lanes`** (approved, A020). Add row `pr-engine` —
+- [x] D4 — **Lane map in `CLAUDE.md` `## Test lanes`** (approved, A020). Add row `pr-engine` —
       Trigger: PR into main, manual (`engine.yml`); Command: `changes` → `engine:build` (ubuntu) →
       `test:engine` (windows) → rollup `engine`; OS: Ubuntu build host + Windows; Blocks: yes, the
       rollup `engine` passes when no engine input changed. `release` row: Command gains
@@ -166,9 +166,15 @@ engine:build` red on a non-applying patch, the first command of that run. The li
 
 ## Done
 
-<Leave empty. Filled by `/build <id>` after implementation:
+Added the engine lane to CI: `engine.yml` (changes -> ubuntu build -> windows `test:engine` -> always-running rollup `engine`), a tested `scripts/engine/lane-ci.mjs` deciding "engine inputs touched" and the rollup verdict, and a `test-engine` job in `release.yml` that `release` needs and requires green. The `CLAUDE.md` lane table has the `pr-engine` row (A020).
 
-- Short summary (2–5 lines): what was done.
-- `Change type: feat | fix | perf | refactor | test | docs | build | ci | chore` — decides the release bump.
-- Commit message (1–2 lines, keywords are enough).
-- Verification: build/test/lint result + review outcome; open points/blockers, if any.>
+Change type: ci
+
+Commit message: `387: engine lane on CI (engine.yml + release test-engine), rollup check, lane map`
+
+Verification: narrow gate (story touches no UI, so no e2e flows). `npm run build`, `typecheck`, `lint`, `format:check` green; `npx vitest run --changed HEAD` green (56 tests); all seven named tests ran and passed (workflows.test.mjs x3, lane-ci.test.mjs x3, verify-release.test.mjs coverage test). Review 1 (default tier): one real finding fixed, the `engine-pr` artefact stores its three files flat, so `test` now downloads into `resources/engine` (pinned in the engine.yml test); re-verified green. Format fix of story 386's done file (prettier) was out of this story's files but red in the gate.
+
+- AC1-AC3 PASS by the tests above. AC4 manual residue (A024): dispatch run needs a push. Local rehearsal: `npm run engine:build` with an uncommitted non-applying `0099-broken.patch` exited 1 (`applying 0099-broken.patch`, `engine:build failed (exit 128)`); patch deleted. The dispatch-run link goes here after the maintainer's push. On-GitHub residue: that run, golden reproduction and durations on the runner, listing `engine` as required check.
+- Unfixed review notes: the rollup test only proves `always()` and the needs list, not the env wiring; the lane-ci CLI paths have no test.
+
+tiers: D 4 / hard 0 · review default · cycles 1 · agents 6

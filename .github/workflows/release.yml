@@ -44,6 +44,8 @@ concurrency:
 #                           tarball. Blocking: neither package ships without it (story 316).
 #   build-linux (ubuntu)    downloads that engine, builds the AppImage AT THE PLANNED VERSION and
 #                           uploads it as a workflow artifact. Advisory: it never stops the release.
+#   test-engine (windows)   runs test:engine against that engine with the Electron binary, before
+#                           anything is packaged or published. Blocking (story 387).
 #   release (windows)       downloads the same engine, builds Windows, smoke-launches it, and hands
 #                           scripts/release.mjs the SAME version the other jobs used (`--version`,
 #                           never a second derivation) - a version derived twice is a release whose
@@ -307,13 +309,64 @@ jobs:
           CHECK: release.yml/build-linux
         run: node scripts/linux-advisory.mjs
 
+  test-engine:
+    name: Test engine
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: [plan, build-engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-engine.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Refuse a commit the ci checks did not see
+        shell: bash
+        env:
+          GUARDED_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if [ "$HEAD_SHA" != "$GUARDED_SHA" ]; then
+            echo "::error::checked out $HEAD_SHA but the ci checks approved $GUARDED_SHA" >&2
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup-node-electron
+
+      - name: Download the engine artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: ${{ github.workspace }}
+
+      - name: Cache the shareware data
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\q2l-engine-test
+          key: engine-data-${{ hashFiles('tests/engine/data.lock.json') }}
+
+      - name: Fetch the shareware data
+        run: npm run engine:data
+
+      - name: Engine tests
+        run: npm run test:engine
+
+      - name: Upload the engine test evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-test-evidence
+          path: .engine-test/
+          retention-days: 7
+
   release:
     name: Release
     runs-on: windows-latest
-    needs: [plan, build-engine, build-linux]
+    needs: [plan, build-engine, build-linux, test-engine]
     # A failed or skipped `build-linux` must not stop the release: Windows ships alone. A failed
-    # `build-engine` must: the Windows package would ship without its demo player.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-engine.result == 'success' }}
+    # `build-engine` must: the Windows package would ship without its demo player. So must a failed
+    # `test-engine`: an engine its tests refused is not shipped.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-engine.result == 'success' && needs.test-engine.result == 'success' }}
     steps:
       - uses: actions/checkout@v4
         with:

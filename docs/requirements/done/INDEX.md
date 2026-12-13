@@ -471,3 +471,4 @@ second roadmap.
 - 385 — The unit suite runs green on the maintainer's machine · S51 · gate proven green on real Node 24.22.1, no code change
 - 386 — The gate refuses a runtime that is not the pinned Node · S51 · gates refuse non-exact Node and Electron-as-Node; docs-lane scan forbids shims
 - 388 — A missing host prerequisite is named before a lane starts · S51 · `npm run doctor` names Node/Docker/data/engine-cache gaps and verify:release preflights it (exit 3 = UNVERIFIED).
+- 387 — An engine change is proven on CI before it can ship · S51 · engine.yml PR lane with rollup check and a release test-engine job the release needs

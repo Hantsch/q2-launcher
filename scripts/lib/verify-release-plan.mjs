@@ -114,6 +114,25 @@ export const COVERAGE = [
   { match: /^npm run package:dir:smoke$/, step: 'npm run package:dir:smoke' },
   { match: /^npm run ui:seed$/, step: 'npm run ui:seed' },
   { match: /^npm run engine:build$/, step: 'npm run engine:build' },
+  { match: /^npm run test:engine$/, step: 'npm run test:engine' },
+  {
+    match:
+      /^if \[ "\$EVENT" = workflow_dispatch \]; then\n(?:.*\n)*\s*node scripts\/engine\/lane-ci\.mjs changed "\$BASE_SHA" "\$HEAD_SHA" >> "\$GITHUB_OUTPUT"\nfi$/,
+    local: false,
+    reason:
+      'Decides whether a PR touches engine inputs; verify:release always runs the engine steps.',
+  },
+  {
+    match: /^npm run engine:data$/,
+    local: false,
+    reason:
+      'The shareware data cache is a host prerequisite, named by `npm run doctor`, never re-fetched per run.',
+  },
+  {
+    match: /^node scripts\/engine\/lane-ci\.mjs verdict$/,
+    local: false,
+    reason: 'Aggregates the CI engine jobs into one check; verify:release runs those steps itself.',
+  },
   {
     match: /^npm run engine:source -- --version "\$PLANNED_VERSION"$/,
     step: 'npm run engine:source -- --version <planned>',

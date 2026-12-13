@@ -1,0 +1,138 @@
+name: engine
+
+# The engine lane: builds the demo player's engine on Linux and runs the engine tests against that
+# build on Windows. It runs on every PR into main so its `engine` rollup always reports; the build
+# and test jobs are skipped for a PR that touches no engine input, and the rollup stays green.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Engine inputs changed
+    runs-on: windows-latest
+    timeout-minutes: 5
+    outputs:
+      engine: ${{ steps.diff.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-node-electron
+        with:
+          electron: 'false'
+
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/engine/lane-ci.mjs changed "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: changes
+    if: ${{ needs.changes.outputs.engine == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node-electron
+        with:
+          electron: 'false'
+
+      # The build tree holds the upstream clone and emscripten's object files; it is only valid for
+      # the pinned upstream commit, patches, toolchain image and cross files, so every engine input keys it.
+      - name: Cache the engine build tree
+        uses: actions/cache@v4
+        with:
+          path: .engine-build
+          key: engine-build-${{ hashFiles('engine/UPSTREAM', 'engine/patches/**', 'engine/docker/**', 'engine/cross/**') }}
+
+      - name: Build the engine
+        run: npm run engine:build
+
+      # The three files share resources/engine/, so the artifact stores them flat; the test job
+      # downloads into that directory to put them back where the engine lane looks.
+      - name: Upload the engine artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-pr
+          path: |
+            resources/engine/q2pro.js
+            resources/engine/q2pro.wasm
+            resources/engine/SOURCE.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    name: Test engine
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node-electron
+
+      - name: Download the engine artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-pr
+          path: ${{ github.workspace }}/resources/engine
+
+      - name: Cache the shareware data
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\q2l-engine-test
+          key: engine-data-${{ hashFiles('tests/engine/data.lock.json') }}
+
+      - name: Fetch the shareware data
+        run: npm run engine:data
+
+      - name: Engine tests
+        run: npm run test:engine
+
+      - name: Upload the engine test evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-test-evidence
+          path: .engine-test/
+          retention-days: 7
+
+  engine:
+    name: Engine lane
+    runs-on: windows-latest
+    timeout-minutes: 5
+    needs: [changes, build, test]
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node-electron
+        with:
+          electron: 'false'
+
+      - name: Engine lane verdict
+        shell: bash
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          ENGINE_CHANGED: ${{ needs.changes.outputs.engine }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: node scripts/engine/lane-ci.mjs verdict
