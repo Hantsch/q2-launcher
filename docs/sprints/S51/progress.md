@@ -8,3 +8,13 @@
 - 2026-12-13 10:01 · 385 · review 1 · started
 - 2026-12-13 10:02 · 385 · review 1 · done
 - 2026-12-13 10:02 · 385 · story · done
+- 2026-12-13 10:02:42 · 386 · build · started
+- 2026-12-13 10:02:57 · 386 · D1 Exact pin on gates, Electron refused · started
+- 2026-12-13 10:03:41 · 386 · D1 Exact pin on gates, Electron refused · done
+- 2026-12-13 10:03:41 · 386 · D2 No shim workaround left · started
+- 2026-12-13 10:04:43 · 386 · D2 No shim workaround left · done
+- 2026-12-13 10:04:43 · 386 · verify · started
+- 2026-12-13 10:06:08 · 386 · verify · done
+- 2026-12-13 10:06:08 · 386 · review 1 · started
+- 2026-12-13 10:06:50 · 386 · review 1 · done
+- 2026-12-13 10:06:50 · 386 · story · done

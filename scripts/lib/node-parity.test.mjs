@@ -6,7 +6,8 @@ import { readPinnedNode, refuseOnNodeMismatch, warnOnNodeMismatch } from './node
 const pinned = readPinnedNode(REPO_ROOT)
 const major = Number(pinned.split('.')[0])
 const otherMajor = `${major + 2}.1.0`
-const sameMajor = `${major}.0.1`
+const [maj, min, pat] = pinned.split('.')
+const patchPlusOne = `${maj}.${min}.${Number(pat) + 1}`
 
 describe('Node major parity', () => {
   it('a different local major warns with both versions', () => {
@@ -17,14 +18,44 @@ describe('Node major parity', () => {
     expect(lines[0]).toContain(otherMajor)
   })
 
-  it('the same major with another minor passes silently', () => {
+  it('a gate refuses Electron run as Node even when its Node version matches the pin', () => {
     const lines = []
-    warnOnNodeMismatch({ root: REPO_ROOT, actual: sameMajor, warn: (m) => lines.push(m) })
+    const ok = refuseOnNodeMismatch({
+      root: REPO_ROOT,
+      actual: pinned,
+      electron: '43.8.4',
+      error: (m) => lines.push(m),
+    })
+    expect(ok).toBe(false)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('Electron 43.8.4')
+  })
+
+  it('a gate refuses a patch-level mismatch', () => {
+    const lines = []
+    const ok = refuseOnNodeMismatch({
+      root: REPO_ROOT,
+      actual: patchPlusOne,
+      error: (m) => lines.push(m),
+    })
+    expect(ok).toBe(false)
+    expect(lines.join('\n')).toContain(patchPlusOne)
+    expect(lines.join('\n')).toContain(pinned)
+  })
+
+  it('plain vitest stays silent on a patch-level mismatch', () => {
+    const lines = []
+    warnOnNodeMismatch({ root: REPO_ROOT, actual: patchPlusOne, warn: (m) => lines.push(m) })
     expect(lines).toEqual([])
-    expect(
-      refuseOnNodeMismatch({ root: REPO_ROOT, actual: sameMajor, error: (m) => lines.push(m) }),
-    ).toBe(true)
-    expect(lines).toEqual([])
+  })
+
+  it('a refusal names nvm, fnm and volta', () => {
+    const lines = []
+    refuseOnNodeMismatch({ root: REPO_ROOT, actual: otherMajor, error: (m) => lines.push(m) })
+    const text = lines.join('\n')
+    expect(text).toContain(`nvm install ${pinned} && nvm use ${pinned}`)
+    expect(text).toContain(`fnm install ${pinned} && fnm use ${pinned}`)
+    expect(text).toContain(`volta install node@${pinned}`)
   })
 
   it('a gate refuses a different local major and names the fix', () => {
@@ -63,6 +94,13 @@ describe('Node major parity', () => {
       expect(
         refuse < firstStep,
         `${name}: refuseOnNodeMismatch must run in main() before its first step (a new gate script must do the same)`,
+      ).toBe(true)
+      const afterRefuse = body.slice(refuse)
+      const exitAt = afterRefuse.indexOf('process.exitCode = 1')
+      expect(exitAt, `${name}: a false return sets process.exitCode = 1`).toBeGreaterThan(-1)
+      expect(
+        exitAt < afterRefuse.indexOf('return'),
+        `${name}: process.exitCode = 1 comes before the early return`,
       ).toBe(true)
       const statusAt = body.indexOf("'--status'")
       if (statusAt >= 0) {

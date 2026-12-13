@@ -216,7 +216,7 @@ never shows up.
 ## The `ELECTRON_RUN_AS_NODE` note
 
 This repo is often developed from a terminal hosted inside an Electron app,
-which exports `ELECTRON_RUN_AS_NODE=1` in its own environment. If that
+which sets `ELECTRON_RUN_AS_NODE` in its own environment. If that
 variable is inherited by a child process, `electron.exe` boots as plain
 Node.js instead of Electron, and the main process dies on its very first
 `require('electron')` — with a confusing stack trace, not an obvious message.

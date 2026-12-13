@@ -16,6 +16,7 @@ npm run dev
 ```
 
 CI runs the Node version in `.node-version`; the supported floor is `engines` in `package.json`.
+`check:runner` and `verify:release` refuse any other Node, Electron's bundled Node included, and plain `vitest` only warns.
 `npm install` downloads an Electron binary (~100 MB) on first run.
 
 ### Scripts
