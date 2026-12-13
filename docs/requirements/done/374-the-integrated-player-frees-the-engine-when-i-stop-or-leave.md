@@ -187,3 +187,5 @@ Decisions:
 - Gaps (not failures): the finished-demo-on-stage leave is covered by code reading only.
 
 tiers: D 2 / hard 1 · review default · cycles 1 · agents 5
+
+- Sprint gate regression: `page.waitForTimeout(300)` in `scripts/flows/replays-play-integrated.mjs` broke the repo-hygiene fixed-sleep rule; replaced by a frame-counter poll in 70611f45.

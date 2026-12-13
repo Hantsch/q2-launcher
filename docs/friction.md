@@ -28,3 +28,9 @@ Rules:
 - A subagent never writes here; only the orchestrator does.
 
 ## Notes
+
+- 2026-12-13 · /sprint · S50 · local Node 22.14 against the Node 24 pin: jsdom vitest and `check:runner` refuse, every agent and the gate ran through Electron's Node → install Node 24.22.1 locally (story 385) · cause: project
+- 2026-12-13 · /sprint · S50 · no Docker and no cached shareware data: five stories (373, 377, 379, 380, 382) blocked on the engine lane → check the engine lane's needs at sprint start and ask then · cause: workflow
+- 2026-12-13 · /build · S50 · `e2e-story`'s `--affected {files}` reads flow names, not file paths → name the flows (`{test}`) in the profile's `e2e-story` · cause: project
+- 2026-12-13 · /build · S50 · plans refined before 371 named files 371 removed (`playback-mode-store.ts`) → pass the earlier stories' removals to later build prompts · cause: workflow
+- 2026-12-13 · /build · S50 · build agents wrote CRLF files twice in an LF repo → state LF in the build prompt · cause: workflow

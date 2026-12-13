@@ -1,6 +1,6 @@
 ---
 sprint: S50
-status: in-progress # planned | in-progress | done
+status: done # planned | in-progress | done
 branch: dev # set by /sprint
 milestone: Feedback 2026-12-12
 ---
@@ -35,3 +35,13 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 - Left out: 369 (code signing — needs a certificate or signing service the maintainer buys; open question there) and 383 (minimap — concept-sized, a spike first). Still blocked: 307, 330.
 - Not a story: "launch parameters per installation" shipped in 0.11.0 (365, Library row, added to every Play and Join).
 - Every draft's open question has a stated default for the clarify round.
+
+## Regression gate
+
+Gate: 6 of 10 min · inside budget · repair 1 min
+
+- Commit: 3c66f405 (gate fix 70611f45).
+- Steps: build green 0 min · test (`check:runner`, run under Electron's Node 24.22.1 via a PATH shim, local Node is 22.14) red 3 min · e2e-core (smoke tier, 4 parallel) green 3 min.
+- `repo-hygiene` fixed-sleep rule → fixed in 70611f45 (story 374's `waitForTimeout(300)` in `replays-play-integrated.mjs`).
+- `architecture.test.ts`, `unlock/verify.test.ts`, `source-tarball.test.mjs`, `temp-dir.test.ts` → open, environmental (Electron Node / BoringSSL / %TEMP%), not in the sprint diff → story 385.
+- No quarantine entries written; no unexpected pass.
