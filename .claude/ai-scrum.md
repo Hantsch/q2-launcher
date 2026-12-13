@@ -19,7 +19,7 @@ ai-scrum-version: 4.19.0
 project: Q2 Launcher
 
 stage: live <!-- prototype | mvp | stable | live — a profile without the key ran as live; kept -->
-core-journeys: none <!-- only read with ui-acceptance-required: core -->
+core-journeys: first start sets up a playable Quake II; add an installation, change a setting, launch; find a server and join it; play a demo in the launcher; install a mod from the catalog; see what changed after an update <!-- only read with ui-acceptance-required: core -->
 tech-debt-limit: 10 <!-- open tech-debt items before a cleanup sprint is due -->
 architect-review-every: 20 <!-- stories done since the last solution review before a new one is recommended; 0 = never by count -->
 architect-auto: true <!-- true | false — /sprint starts /solution-architect (tech-rules) itself, at its end, when /roadmap check newly asks for a review; false = the advice line only -->
@@ -168,7 +168,7 @@ ac-tests-required: true
           itself does. Use this for throwaway or spike projects.
 -->
 
-ui-acceptance-required: true
+ui-acceptance-required: core
 <!--
   true  = a criterion that describes something the USER does is proven through the
           real surface — the `e2e` command from `## Verify`. A console command, a
