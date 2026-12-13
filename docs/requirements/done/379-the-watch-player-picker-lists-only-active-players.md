@@ -206,6 +206,7 @@ Review: PASS (clean agent, 1 cycle); nits fixed (quitter cfg time comment, heade
 AC -> test: AC1 engine "roster lists the players and none of the spectators", "set_pov on a spectator changes nothing", bridge-patch tests, flow step; AC2 engine join/leave checks + flow step; AC3 engine "watched player is never a spectator", integrated-player and playback-store unit tests, flow step — all passed. No manual residue.
 
 Decisions:
+
 - Patch numbered 0020 (0018, 0019 existed); fallback `false` outside MVD builds.
 - Engine-lane roster case starts its first check at 3.0 s because RecIdle enters at demo frames 5-15; RecLate joins at frame 123 and RecQuitter leaves at frame 281 (measured, README), not the 12 s / 24 s targets.
 - RecSpec's "never has a player state" rests on `setu spectator 1` + server log, and is proven on playback by the roster never listing slot 1.

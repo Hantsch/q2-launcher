@@ -1,4 +1,23 @@
-import type { PovInfo } from '@shared/replays/player-api'
+import {
+  POV_NEEDS_MVD2_KEY,
+  unavailableReason,
+  type PlayerCapabilities,
+  type PovInfo,
+} from '@shared/replays/player-api'
+
+/** The i18n key saying why the player trio is unavailable; null when it works or there is no session. */
+export function povUnavailableReason(
+  session: {
+    capabilities: PlayerCapabilities
+    playerView: { players: PovInfo[] } | null
+  } | null,
+): string | null {
+  if (session === null) return null
+  return (
+    unavailableReason(session.capabilities, 'pov') ??
+    ((session.playerView?.players ?? []).length === 0 ? POV_NEEDS_MVD2_KEY : null)
+  )
+}
 
 /** The players by client number, as the picker lists them and next/previous visit them; never mutates. (story 380) */
 export function povOrder(players: PovInfo[]): PovInfo[] {

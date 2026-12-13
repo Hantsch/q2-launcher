@@ -2,8 +2,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent
 import { useTranslation } from 'react-i18next'
 import {
   AppWindow,
-  ChevronLeft,
-  ChevronRight,
   Maximize2,
   MessageSquarePlus,
   MonitorPlay,
@@ -17,11 +15,7 @@ import {
 } from 'lucide-react'
 import type { LocalizedMessage } from '@shared/types'
 import type { DemoRow } from '@shared/modules/replays'
-import {
-  POV_NEEDS_MVD2_KEY,
-  R1Q2_CAPABILITIES,
-  unavailableReason,
-} from '@shared/replays/player-api'
+import { R1Q2_CAPABILITIES } from '@shared/replays/player-api'
 import { SIDECAR_LIMITS } from '@shared/replays/sidecar'
 import {
   JUMP_STEP_S,
@@ -38,6 +32,7 @@ import { cn } from '../../../lib/cn'
 import { ExportDialog } from '../export/ExportDialog'
 import { useClipStore } from '../export/clip-store'
 import { useExportStore, selectExportLocked } from '../export/export-store'
+import { povUnavailableReason } from '../pov-cycle'
 import { getSessionPlayer, usePlaybackStore } from '../playback-store'
 import { useHudOptionsStore } from '../hud-options-store'
 import { controlAvailability, type SteeringControl } from '../control-availability'
@@ -46,7 +41,7 @@ import type { RowPatcher } from '../demo-editor-store'
 import { UnavailableHint } from './UnavailableHint'
 import { LivePlayerInfo } from './LivePlayerInfo'
 import { HudMenu } from './HudMenu'
-import { PovMenu } from './PovMenu'
+import { PovControls } from './PovControls'
 import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
 import { createTimeline } from '../optimistic-timeline'
@@ -122,12 +117,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   )
 
   // Derived above the early return: the key listener below must be registered on every render.
-  const povPlayers = session?.playerView?.players ?? []
-  const povReasonKey =
-    session === null
-      ? null
-      : (unavailableReason(session.capabilities, 'pov') ??
-        (povPlayers.length === 0 ? POV_NEEDS_MVD2_KEY : null))
+  const povReasonKey = povUnavailableReason(session)
   const povBlocked = session === null || povReasonKey !== null || exporting
 
   async function stepPov(direction: 1 | -1): Promise<void> {
@@ -366,28 +356,6 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     } satisfies DemoShortcutHandlers)
   }
 
-  const povStepButton = (direction: 'previous' | 'next') => (
-    <IconButton
-      size="lg"
-      label={
-        direction === 'previous' ? t('replays.player.pov.previous') : t('replays.player.pov.next')
-      }
-      disabled={frozen}
-      // Stays focusable when unavailable so its reason is reachable.
-      aria-disabled={povBlocked || undefined}
-      aria-describedby={povReasonKey === null ? undefined : povReasonId}
-      shortcut={shortcutHint(keys, direction === 'previous' ? 'previousPlayer' : 'nextPlayer', t)}
-      onClick={() => void stepPov(direction === 'previous' ? -1 : 1)}
-      className={cn(FOCUS_RING, povBlocked && 'cursor-not-allowed opacity-45')}
-      data-testid={`replays-timeline-pov-${direction}`}
-    >
-      {direction === 'previous' ? (
-        <ChevronLeft className="size-6" />
-      ) : (
-        <ChevronRight className="size-6" />
-      )}
-    </IconButton>
-  )
   const showsPlay = toggleShowsPlay({ paused, ended, failed: startFailed })
   const stateText = startFailed
     ? null
@@ -629,16 +597,14 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         {/* Story 187: YouTube-style view buttons - cinema (theater) and fullscreen; none once fullscreen. */}
         {!fullscreen && (
           <>
-            {povStepButton('previous')}
-            <PovMenu
-              player={getSessionPlayer()}
-              povClientNum={pv?.pov?.clientNum ?? null}
-              players={pv?.players ?? []}
-              available={!povBlocked}
+            <PovControls
+              testId="replays-timeline-pov"
+              blocked={povBlocked}
+              disabled={frozen}
               describedBy={povReasonKey === null ? undefined : povReasonId}
               focusRing={FOCUS_RING}
+              onStep={(direction) => void stepPov(direction)}
             />
-            {povStepButton('next')}
             <HudMenu
               mode={session.kind}
               player={getSessionPlayer()}

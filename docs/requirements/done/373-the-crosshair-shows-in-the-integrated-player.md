@@ -198,6 +198,7 @@ Change type: fix
 Commit message: `373: integrated player always applies the crosshair choice; bridge keeps the configured style; engine-lane crosshair case`
 
 Decisions:
+
 - The shipped engine already draws crosshair style 1 by default (the existing goldens contain it), so the "off equals the golden" check of the plan was false. The engine lane compares instead: on equals the golden in every sampled frame; off equals a reference run (`crosshair 0` set through the console) in the centre box and the reference differs from on (AC2); dm2 styled differs from on (style kept).
 - The fake engine treats host values above 1 as a configured style (config cvars use the same `q2l_set_cvar` entry); the real bridge only ever receives 0 or 1 from the HUD.
 - Finding left open: MVD2 on/off pass without patch 0018; only the dm2 styled run needs it. The step-2 flow cvar poll is true already from the previous play; `aria-checked` and `state.json` carry that proof.

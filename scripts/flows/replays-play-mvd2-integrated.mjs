@@ -7,7 +7,7 @@
 //
 // Selectors: `replays-engine-canvas`, `replays-timeline-{state,toggle,back,forward,seek,speed,pov,stop}`,
 // `replays-timeline-pov-{previous,next,keys,<clientNum>}`, `cinema-root[data-mode]`, `replays-timeline-cinema`,
-// `replays-live-info`. The picker follows the roster the engine reports: a player who joins is listed,
+// `replays-timeline-fullscreen`, `cinema-pov{,-previous,-next,-<clientNum>}`, `replays-live-info`. The picker follows the roster the engine reports: a player who joins is listed,
 // one who leaves is dropped, and a watched player who leaves is no longer marked or named.
 import {
   REPLAYS_INTEGRATED_VARIANT,
@@ -162,8 +162,62 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
     .locator('[data-testid="cinema-root"][data-mode="cinema"]')
     .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
   await switchesTo('2', 'FlowPlayer', 0, () => page.keyboard.press('2'))
+
+  // The bar fades after a moment without input and then takes no clicks: a mouse move brings it back.
+  const cinemaRoot = page.getByTestId('cinema-root')
+  const showBar = () => cinemaRoot.hover({ timeout: TIMEOUT_MS })
+  const clickInBar = async (id) => {
+    await showBar()
+    await page.getByTestId(id).click({ timeout: TIMEOUT_MS })
+  }
+
+  step("the cinema bar's previous, picker and next switch the watched player")
+  await switchesTo('the cinema next button', 'FlowRival', 1, () => clickInBar('cinema-pov-next'))
+  await switchesTo('the cinema previous button', 'FlowPlayer', 0, () =>
+    clickInBar('cinema-pov-previous'),
+  )
+  await clickInBar('cinema-pov')
+  await switchesTo('the cinema picker', 'FlowRival', 1, () =>
+    page.getByTestId('cinema-pov-1').click({ timeout: TIMEOUT_MS }),
+  )
+  // A checkable picker item leaves the menu open, so the mark is read without reopening it.
+  const cinemaWatched = await page
+    .getByTestId('cinema-pov-1')
+    .getAttribute('aria-checked', { timeout: TIMEOUT_MS })
+  if (cinemaWatched !== 'true')
+    fail(`the cinema picker does not mark FlowRival as watched (${cinemaWatched})`)
   await page.keyboard.press('Escape')
-  await page.getByTestId('cinema-root').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="cinema-root"][data-mode="cinema"]')
+    .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+  await page.getByTestId('cinema-pov-1').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+
+  step('a player switched in cinema stays watched after leaving cinema')
+  const povCallsInCinema = (await setPovCalls()).length
+  await page.keyboard.press('Escape')
+  await cinemaRoot.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  if (!((await liveInfo.textContent()) ?? '').includes('FlowRival'))
+    fail('the strip does not name FlowRival after leaving cinema')
+  const povCallsAfter = await setPovCalls()
+  if (povCallsAfter.length !== povCallsInCinema || povCallsAfter.at(-1)[1] !== 1)
+    fail(`leaving cinema changed the watched player: ${JSON.stringify(povCallsAfter)}`)
+  await page.getByTestId('replays-timeline-pov').click({ timeout: TIMEOUT_MS })
+  const stripWatched = await page
+    .getByTestId('replays-timeline-pov-1')
+    .getAttribute('aria-checked', { timeout: TIMEOUT_MS })
+  if (stripWatched !== 'true') fail(`the strip picker does not mark FlowRival (${stripWatched})`)
+  await page.keyboard.press('Escape')
+
+  step("the fullscreen bar's next switches the watched player")
+  await page.getByTestId('replays-timeline-fullscreen').click({ timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="cinema-root"][data-mode="fullscreen"]')
+    .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+  await switchesTo('the fullscreen next button', 'FlowPlayer', 0, () =>
+    clickInBar('cinema-pov-next'),
+  )
+  await page.keyboard.press('Escape')
+  await cinemaRoot.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 
   step('the picker lists only the players the engine reports, as they join and leave')
   const player = { clientNum: 0, name: 'FlowPlayer' }

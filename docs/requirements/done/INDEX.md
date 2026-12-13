@@ -476,3 +476,4 @@ second roadmap.
 - 382 — The recorded weapons list shows in the integrated player · S51 · MVD2 followers now get the mod's unicast status bar (engine patch 0019); opt-in weapons-list case proves both demos.
 - 379 — The watch-player picker lists only active players · S51 · engine roster takes only active MVD player slots (patch 0020); real spectator recording; null pov event
 - 380 — Next and previous player visit every player · S51 · one cycle order shared with the picker, resume in place, four-player recording and real-engine cycle check
+- 378 — I switch the MVD2 player in cinema and fullscreen · S51 · the cinema and fullscreen bar carry the player picker and previous/next for an MVD2, absent for a dm2

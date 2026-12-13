@@ -36,7 +36,7 @@ let CinemaOverlay: typeof import('./CinemaOverlay').CinemaOverlay
 let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
 type PlaybackActions = Pick<
   ReturnType<typeof usePlaybackStore.getState>,
-  'pause' | 'setCinema' | 'setWindowFullscreen'
+  'pause' | 'setCinema' | 'setWindowFullscreen' | 'stepPov'
 >
 let realActions: PlaybackActions
 
@@ -44,8 +44,8 @@ beforeAll(async () => {
   await initI18n('en')
   ;({ CinemaOverlay } = await import('./CinemaOverlay'))
   ;({ usePlaybackStore } = await import('../playback-store'))
-  const { pause, setCinema, setWindowFullscreen } = usePlaybackStore.getState()
-  realActions = { pause, setCinema, setWindowFullscreen }
+  const { pause, setCinema, setWindowFullscreen, stepPov } = usePlaybackStore.getState()
+  realActions = { pause, setCinema, setWindowFullscreen, stepPov }
 })
 
 beforeEach(() => {
@@ -326,6 +326,90 @@ describe('CinemaOverlay', () => {
       fireEvent.doubleClick(screen.getByTestId('cinema-toggle'))
       expect(cinema).not.toHaveBeenCalled()
       expect(fullscreen).not.toHaveBeenCalled()
+    })
+
+    describe('player controls', () => {
+      const roster = [
+        { clientNum: 1, name: 'alice' },
+        { clientNum: 3, name: 'bob' },
+      ]
+      const withPlayers = (mode: 'cinema' | 'fullscreen' = 'cinema'): void => {
+        beginIntegrated({ players: roster, pov: roster[0] })
+        act(() =>
+          usePlaybackStore.setState((s) => ({ session: s.session && { ...s.session, mode } })),
+        )
+      }
+      const stubStepPov = (result: unknown = null): ReturnType<typeof vi.fn> => {
+        const stepPov = vi.fn().mockResolvedValue(result)
+        act(() => usePlaybackStore.setState({ stepPov }))
+        return stepPov
+      }
+
+      it('an MVD2 cinema bar shows previous, the player picker and next', () => {
+        withPlayers()
+        render(createElement(CinemaOverlay))
+        const bar = within(screen.getByTestId('cinema-controls'))
+        expect(bar.getByTestId('cinema-pov-previous')).toBeTruthy()
+        expect(bar.getByTestId('cinema-pov')).toBeTruthy()
+        expect(bar.getByTestId('cinema-pov-next')).toBeTruthy()
+      })
+
+      it('the cinema next button watches the next player', async () => {
+        withPlayers()
+        const stepPov = stubStepPov()
+        render(createElement(CinemaOverlay))
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('cinema-pov-next'))
+        })
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('cinema-pov-previous'))
+        })
+        expect(stepPov.mock.calls).toEqual([[1], [-1]])
+      })
+
+      it('the fullscreen bar shows the player controls too', () => {
+        withPlayers('fullscreen')
+        render(createElement(CinemaOverlay))
+        expect(screen.getByTestId('cinema-root').getAttribute('data-mode')).toBe('fullscreen')
+        expect(screen.getByTestId('cinema-pov-next')).toBeTruthy()
+        expect(screen.getByTestId('cinema-pov')).toBeTruthy()
+      })
+
+      it('a dm2 cinema bar shows no player controls', () => {
+        for (const mode of ['cinema', 'fullscreen'] as const) {
+          beginIntegrated({ players: [] })
+          act(() =>
+            usePlaybackStore.setState((s) => ({ session: s.session && { ...s.session, mode } })),
+          )
+          const { unmount } = render(createElement(CinemaOverlay))
+          expect(screen.queryByTestId('cinema-pov')).toBeNull()
+          expect(screen.queryByTestId('cinema-pov-previous')).toBeNull()
+          expect(screen.queryByTestId('cinema-pov-next')).toBeNull()
+          unmount()
+        }
+      })
+
+      it('Escape with the player picker open stays in cinema', async () => {
+        withPlayers()
+        const { cinema } = spies()
+        render(createElement(CinemaOverlay))
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('cinema-pov'))
+        })
+        const item = screen.getByTestId('cinema-pov-3')
+        fireEvent.keyDown(item, { key: 'Escape', code: 'Escape' })
+        expect(cinema).not.toHaveBeenCalled()
+      })
+
+      it('a refused player switch shows in the cinema error line', async () => {
+        withPlayers()
+        stubStepPov({ key: 'replays.playback.error.noSession' })
+        render(createElement(CinemaOverlay))
+        await act(async () => {
+          fireEvent.click(screen.getByTestId('cinema-pov-next'))
+        })
+        expect(screen.getByTestId('cinema-error').textContent).not.toBe('')
+      })
     })
   })
 

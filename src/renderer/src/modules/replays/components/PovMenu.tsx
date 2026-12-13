@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye } from 'lucide-react'
 import type { DemoPlayer, PovInfo } from '@shared/replays/player-api'
@@ -17,6 +18,22 @@ export interface PovMenuProps {
   /** Id of the visible line that says why the picker is unavailable. */
   describedBy?: string
   focusRing: string
+  /** Test id of the trigger; items take `${testId}-${clientNum}`. */
+  testId?: string
+  onOpenChange?: (open: boolean) => void
+}
+
+function OpenReporter({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  useEffect(() => {
+    onOpenChange?.(open)
+  }, [open, onOpenChange])
+  return null
 }
 
 /**
@@ -30,6 +47,8 @@ export function PovMenu({
   available,
   describedBy,
   focusRing,
+  testId = 'replays-timeline-pov',
+  onOpenChange,
 }: PovMenuProps) {
   const { t } = useTranslation()
 
@@ -41,7 +60,7 @@ export function PovMenu({
 
   const items: MenuItem[] = povOrder(players).map((p) => ({
     id: `pov-${p.clientNum}`,
-    testId: `replays-timeline-pov-${p.clientNum}`,
+    testId: `${testId}-${p.clientNum}`,
     label: p.name,
     checked: p.clientNum === povClientNum,
     onSelect: () => void choose(p.clientNum),
@@ -49,21 +68,24 @@ export function PovMenu({
 
   return (
     <Menu items={items} side="below" label={t('replays.player.pov.label')}>
-      {({ toggle }) => (
-        <IconButton
-          size="lg"
-          label={t('replays.player.pov.label')}
-          aria-disabled={!available || undefined}
-          aria-describedby={available ? undefined : describedBy}
-          aria-haspopup="menu"
-          onClick={() => {
-            if (available) toggle()
-          }}
-          className={cn(focusRing, !available && 'cursor-not-allowed opacity-45')}
-          data-testid="replays-timeline-pov"
-        >
-          <Eye className="size-6" />
-        </IconButton>
+      {({ open, toggle }) => (
+        <>
+          <OpenReporter open={open} onOpenChange={onOpenChange} />
+          <IconButton
+            size="lg"
+            label={t('replays.player.pov.label')}
+            aria-disabled={!available || undefined}
+            aria-describedby={available ? undefined : describedBy}
+            aria-haspopup="menu"
+            onClick={() => {
+              if (available) toggle()
+            }}
+            className={cn(focusRing, !available && 'cursor-not-allowed opacity-45')}
+            data-testid={testId}
+          >
+            <Eye className="size-6" />
+          </IconButton>
+        </>
       )}
     </Menu>
   )

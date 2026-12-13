@@ -10,7 +10,7 @@
 //
 // Selectors: `replays-timeline-cinema`, `cinema-root[data-mode][data-controls]`, `cinema-controls`,
 // `cinema-{fullscreen,leave,seek[data-position-ms]}`, `replays-timeline-{fullscreen,seek}`, `replays-timeline`,
-// `replays-engine-canvas`, `actionbar-play[data-action="view"]`,
+// `replays-engine-canvas`, `actionbar-play[data-action="view"]`, `cinema-pov{,-previous,-next}`,
 // `cinema-{add-comment,comments}`, `replays-timeline-comment-{field,mark}`, `replays-detail-comment`.
 import {
   REPLAYS_INTEGRATED_VARIANT,
@@ -160,6 +160,10 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
   const keys = (await fakeEngineCounters(page)).keyEvents
   if (keys !== 0) fail(`the engine saw ${keys} key events in cinema`)
 
+  step('a .dm2 cinema and fullscreen bar shows no player controls')
+  for (const id of ['cinema-pov', 'cinema-pov-previous', 'cinema-pov-next'])
+    if ((await page.getByTestId(id).count()) !== 0) fail(`${id} is shown for a .dm2 in cinema`)
+
   step('In cinema there is no fullscreen button, and F11, F and a double-click stay in cinema')
   const c = await centreMouse()
   await controls.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
@@ -186,6 +190,10 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
   if ((await page.getByTestId('cinema-leave').count()) !== 0)
     fail('fullscreen shows an Exit cinema mode button')
   await shot('fullscreen')
+  step('a .dm2 cinema and fullscreen bar shows no player controls')
+  for (const id of ['cinema-pov', 'cinema-pov-previous', 'cinema-pov-next'])
+    if ((await page.getByTestId(id).count()) !== 0) fail(`${id} is shown for a .dm2 in fullscreen`)
+
   const fullscreenPositionMs = Number(
     await page.getByTestId('cinema-seek').getAttribute('data-position-ms'),
   )

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PovInfo } from '@shared/replays/player-api'
-import { adjacentPov } from './pov-cycle'
+import { POV_NEEDS_MVD2_KEY, R1Q2_CAPABILITIES } from '@shared/replays/player-api'
+import { adjacentPov, povUnavailableReason } from './pov-cycle'
 
 const roster = (...nums: number[]): PovInfo[] =>
   nums.map((clientNum) => ({ clientNum, name: `p${clientNum}` }))
@@ -69,5 +70,32 @@ describe('cycling the watched player', () => {
   it('an empty roster has no next player', () => {
     expect(adjacentPov([], null, 1)).toBeNull()
     expect(adjacentPov([], 2, -1)).toBeNull()
+  })
+})
+
+describe('the availability of the player trio', () => {
+  const mvd2 = { ...R1Q2_CAPABILITIES, pov: true }
+
+  it('a session without players has the needs-MVD2 reason', () => {
+    expect(povUnavailableReason({ capabilities: mvd2, playerView: null })).toBe(POV_NEEDS_MVD2_KEY)
+    expect(povUnavailableReason({ capabilities: mvd2, playerView: { players: [] } })).toBe(
+      POV_NEEDS_MVD2_KEY,
+    )
+  })
+
+  it('an MVD2 session with players has no reason', () => {
+    expect(
+      povUnavailableReason({ capabilities: mvd2, playerView: { players: roster(0, 1) } }),
+    ).toBe(null)
+    expect(povUnavailableReason(null)).toBe(null)
+  })
+
+  it('a session lacking the pov capability has that capability reason', () => {
+    const reason = povUnavailableReason({
+      capabilities: { ...mvd2, pov: false },
+      playerView: { players: roster(0) },
+    })
+    expect(reason).not.toBeNull()
+    expect(reason).not.toBe(POV_NEEDS_MVD2_KEY)
   })
 })

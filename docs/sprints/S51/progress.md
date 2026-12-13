@@ -109,3 +109,20 @@
 - 2026-12-13 12:24:24 · 380 · review 1 · done
 - 2026-12-13 12:24:34 · 380 · story · done
 - 2026-12-13 12:24:39 · 380 · story · done
+- 2026-12-13 16:35:42 · 378 · build · started
+- 2026-12-13 16:35:53 · 378 · D1 shared player trio · started
+- 2026-12-13 16:38:01 · 378 · D1 shared player trio · done
+- 2026-12-13 16:38:02 · 378 · D2 cinema bar player controls · started
+- 2026-12-13 16:40:26 · 378 · D2 cinema bar player controls · done
+- 2026-12-13 16:40:26 · 378 · D3 dm2 absence, docs, changelog · started
+- 2026-12-13 16:41:32 · 378 · D3 dm2 absence, docs, changelog · done
+- 2026-12-13 16:41:32 · 378 · verify · started
+- 2026-12-13 16:45:22 · 378 · verify · blocked: flow replays-play-mvd2-integrated cinema picker step red
+- 2026-12-13 16:45:44 · 378 · D2 flow fix (picker stays open after a pick) · done
+- 2026-12-13 16:45:44 · 378 · verify · started
+- 2026-12-13 16:47:46 · 378 · D2 fix (refocus cinema root after picker closes) · done
+- 2026-12-13 16:47:46 · 378 · verify · started
+- 2026-12-13 16:49:43 · 378 · verify · done
+- 2026-12-13 16:49:43 · 378 · review 1 · started
+- 2026-12-13 16:50:19 · 378 · review 1 · done
+- 2026-12-13 16:50:21 · 378 · story · done

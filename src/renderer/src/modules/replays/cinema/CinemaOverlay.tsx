@@ -41,6 +41,8 @@ import { useExpectedTimeline } from '../components/useExpectedTimeline'
 import { CommentsList } from '../components/CommentsList'
 import { CommentField, CommentMarks } from '../components/TimelineComments'
 import { UnavailableHint } from '../components/UnavailableHint'
+import { PovControls } from '../components/PovControls'
+import { povUnavailableReason } from '../pov-cycle'
 import { useCinemaComments } from './useCinemaComments'
 import { useIdleFade } from './useIdleFade'
 
@@ -85,6 +87,9 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
   const [error, setError] = useState<LocalizedMessage | null>(null)
   const [composing, setComposing] = useState<{ demoId: string; atMs: number } | null>(null)
   const [popupOpen, setPopupOpen] = useState(false)
+  const [povMenuOpen, setPovMenuOpen] = useState(false)
+  // Set in the commit that opens or closes the picker, like `popupListRef`: the state lags an effect behind.
+  const povMenuOpenRef = useRef(false)
 
   useEffect(() => {
     if (usePlaybackStore.getState().session === null) beginSession('', null)
@@ -119,7 +124,12 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
         : comments.comments.length >= SIDECAR_LIMITS.comments
           ? 'replays.comments.error.limit'
           : null
-  const { visible, show } = useIdleFade(CINEMA_IDLE_MS, hovered || paused || fieldOpen || popupOpen)
+  const povShown = povUnavailableReason(session) === null
+  // The picker's menu is portalled out of the bar, so hover alone would let the bar fade under it.
+  const { visible, show } = useIdleFade(
+    CINEMA_IDLE_MS,
+    hovered || paused || fieldOpen || popupOpen || povMenuOpen,
+  )
   const showsPlay = toggleShowsPlay({ paused, ended })
   const positionText = formatPlaybackPosition(shownPositionMs)
   const durationText = hasDuration
@@ -183,7 +193,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
     if (event.key === 'Escape') {
       // The open popup closes itself on the document's Escape; an open field closes from wherever
       // focus is, and neither leaves cinema. (story 359)
-      if (popupListRef.current !== null) return
+      if (popupListRef.current !== null || povMenuOpenRef.current) return
       if (fieldOpen) {
         event.preventDefault()
         closeComment()
@@ -405,6 +415,21 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
               <span className="mr-2 text-sm text-danger" role="alert" data-testid="cinema-error">
                 {t(error.key, error.params)}
               </span>
+            )}
+            {povShown && (
+              <PovControls
+                testId="cinema-pov"
+                blocked={false}
+                disabled={false}
+                focusRing={FOCUS_RING}
+                onStep={(direction) => void act(() => stepPlayer(direction))}
+                onOpenChange={(open) => {
+                  // The closed menu takes its focused item with it; without this Escape no longer leaves cinema.
+                  if (!open && povMenuOpenRef.current) rootRef.current?.focus()
+                  povMenuOpenRef.current = open
+                  setPovMenuOpen(open)
+                }}
+              />
             )}
             <Select
               aria-label={t('replays.timeline.speed')}

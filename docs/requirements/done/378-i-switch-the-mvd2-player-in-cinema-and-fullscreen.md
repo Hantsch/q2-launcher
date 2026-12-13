@@ -1,7 +1,7 @@
 ---
 id: 378
 title: I switch the MVD2 player in cinema and fullscreen
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -21,11 +21,11 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — With an MVD2 demo in cinema mode, the bar shows the previous button, the picker and
+- [x] **AC1** — With an MVD2 demo in cinema mode, the bar shows the previous button, the picker and
       the next button; each switches the watched player.
-- [ ] **AC2** — The same in fullscreen.
-- [ ] **AC3** — For a dm2 demo, cinema and fullscreen show none of these controls.
-- [ ] **AC4** — A switch in cinema is kept when leaving cinema.
+- [x] **AC2** — The same in fullscreen.
+- [x] **AC3** — For a dm2 demo, cinema and fullscreen show none of these controls.
+- [x] **AC4** — A switch in cinema is kept when leaving cinema.
 
 ## Open Questions
 
@@ -177,3 +177,28 @@ Review: → default
   watched after leaving cinema".
 
 ## Done
+
+Cinema and fullscreen bar now carry the strip's previous/picker/next as one shared `PovControls`, shown only
+when `povUnavailableReason(session)` is null (MVD2 with players); a dm2 shows nothing. A switch in cinema is
+the shared store's, so it survives leaving cinema.
+
+Change type: feat
+Commit message: `378: cinema and fullscreen bar switch the MVD2 player (PovControls, povUnavailableReason)`
+
+Verification (narrow gate): typecheck, lint green; `npx vitest run --changed HEAD` green (26 files, 441 tests);
+`npm run ui:flows -- scripts/flows/replays-play-mvd2-integrated.mjs scripts/flows/replays-integrated-cinema.mjs
+--parallel=4` green. Review stage 1: PASS, nits only. AC to test: all named component, unit and flow steps ran
+and passed (AC1-AC4 as in `## Acceptance Tests`). No manual residue. Engine lane: the MVD2 flow ran on the fake
+engine bridge as the criteria name.
+
+Decisions:
+
+- A checkable kit `Menu` item leaves the menu open, so the flow reads `aria-checked` right after the pick instead of
+  reopening (the plan's "on reopening" would close it), then Escape closes only the picker.
+- Closing the picker refocuses the cinema root, otherwise the next Escape no longer leaves cinema.
+- `e2e-story`'s `--affected` takes a git ref, so the two flows were run by name.
+- Unfixed nits: inline `onOpenChange` re-reports idempotently; weak refusal-text assertion; presence-only fullscreen
+  test duplicates the cinema one (the flow proves the fullscreen switch). `design-scan` DS-T8 at CinemaOverlay
+  `transition-opacity` is an untouched pre-existing line.
+
+tiers: D 3 / hard 0 · review default · cycles 1 · agents 8

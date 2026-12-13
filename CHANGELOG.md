@@ -14,6 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
+- Cinema and fullscreen: switch the watched MVD2 player with the picker and arrows.
 - Update prompt: the launcher asks at every start whether to update when a newer version exists.
 - Demos reopen your last demo where you left it, paused.
 - The demo player uses your installation's packs and display settings.
