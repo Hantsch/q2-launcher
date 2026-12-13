@@ -25,6 +25,7 @@ version section when a release actually ships.
 ### Changed
 
 - The demo player frees its memory, sound and CPU when you stop or leave Demos.
+- Cinema shows no fullscreen button; Exit fullscreen returns straight to the Demos view.
 
 ### Removed
 

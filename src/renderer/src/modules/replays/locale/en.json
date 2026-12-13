@@ -180,6 +180,7 @@
         "label": "Cinema controls",
         "enter": "Cinema mode",
         "leave": "Exit cinema mode",
+        "exitFullscreen": "Exit fullscreen",
         "back60": "Back 60 seconds",
         "forward60": "Forward 60 seconds"
       },

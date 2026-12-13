@@ -22,7 +22,7 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 - [ ] 373 — The crosshair shows in the integrated player (blocked: Docker missing, engine lane cannot run → A010)
 - [ ] 382 — The recorded weapons list shows in the integrated player (blocked: weapons list red, engine fix needs Docker → A011)
 - [ ] 377 — Integrated sound is clean and in time (blocked: engine audio check needs shareware data download → A012)
-- [ ] 376 — Cinema and fullscreen show only the buttons that apply
+- [x] 376 — Cinema and fullscreen show only the buttons that apply
 - [ ] 379 — The watch-player picker lists only active players
 - [ ] 380 — Next and previous player visit every player
 - [ ] 378 — I switch the MVD2 player in cinema and fullscreen

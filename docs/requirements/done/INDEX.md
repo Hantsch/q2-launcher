@@ -466,3 +466,4 @@ second roadmap.
 - 374 — The integrated player frees the engine when I stop or leave · S50 · Stop and leaving Demos drop the engine, audio and data session; each Play builds a fresh instance
 - 375 — My last demo and its position come back · S50 · Demos reopens the last demo at its last position, paused, after a tab return and a restart; MVD2 player restored.
 - 372 — The integrated player uses my installation's packs and config · S50 · integrated Play applies the installation's filtered .cfg cvars and fresh packs
+- 376 — Cinema and fullscreen show only the buttons that apply · S50 · cinema has no fullscreen button; fullscreen exits straight to the Demos view

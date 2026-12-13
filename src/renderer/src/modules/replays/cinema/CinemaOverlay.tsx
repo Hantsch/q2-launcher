@@ -4,6 +4,7 @@ import {
   AppWindow,
   FastForward,
   Maximize2,
+  Minimize2,
   MessageSquarePlus,
   MessagesSquare,
   Pause,
@@ -76,7 +77,6 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
   const beginSession = usePlaybackStore((state) => state.beginSession)
   const sendTimeline = usePlaybackStore((state) => state.sendTimeline)
   const setCinema = usePlaybackStore((state) => state.setCinema)
-  const setWindowFullscreen = usePlaybackStore((state) => state.setWindowFullscreen)
   const pause = usePlaybackStore((state) => state.pause)
   const rootRef = useRef<HTMLDivElement>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
@@ -138,14 +138,9 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
     return refusal === null
   }
 
-  async function toggleWindowFullscreen(): Promise<void> {
-    setError(null)
-    const refusal = await setWindowFullscreen(!windowFullscreen)
-    if (refusal) setError(refusal)
-  }
-
   async function fullscreen(): Promise<void> {
-    if (integrated) return toggleWindowFullscreen()
+    // An integrated window is fullscreened from the strip only; here the one way is out.
+    if (integrated) return windowFullscreen ? leave() : undefined
     // A paused demo would sit frozen behind the fullscreen window with no visible way to resume.
     if (paused && !(await send({ kind: 'togglePause' }))) return
     await send({ kind: 'fullscreen' })
@@ -184,7 +179,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
     // Checked before any guard, so the hidden default menu's accelerator never fullscreens the window itself.
     if (integrated && event.key === 'F11') {
       event.preventDefault()
-      void toggleWindowFullscreen()
+      if (windowFullscreen) void leave()
       return
     }
     if (event.key === 'Escape') {
@@ -201,8 +196,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
     }
     if (integrated && event.key === 'Escape') {
       event.preventDefault()
-      if (windowFullscreen) void toggleWindowFullscreen()
-      else void leave()
+      void leave()
       return
     }
     const action = cinemaKeyAction(
@@ -231,7 +225,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
     // The comments popup is portalled out of the root, yet its double-click still bubbles here.
     if (!rootRef.current?.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('[data-testid="cinema-controls"]')) return
-    void toggleWindowFullscreen()
+    if (windowFullscreen) void leave()
   }
 
   return (
@@ -436,25 +430,37 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
                 </Popover>
               </>
             )}
-            <IconButton
-              size="lg"
-              label={t('replays.timeline.cinema.leave')}
-              onClick={() => void leave()}
-              className={FOCUS_RING}
-              data-testid="cinema-leave"
-            >
-              {/* The launcher strip's cinema toggle in its "in cinema" state: back to the window. */}
-              <AppWindow className="size-6" />
-            </IconButton>
-            <IconButton
-              size="lg"
-              label={t('common.label.fullscreen')}
-              onClick={() => void fullscreen()}
-              className={FOCUS_RING}
-              data-testid="cinema-fullscreen"
-            >
-              <Maximize2 className="size-6" />
-            </IconButton>
+            {!windowFullscreen && (
+              <IconButton
+                size="lg"
+                label={t('replays.timeline.cinema.leave')}
+                onClick={() => void leave()}
+                className={FOCUS_RING}
+                data-testid="cinema-leave"
+              >
+                {/* The launcher strip's cinema toggle in its "in cinema" state: back to the window. */}
+                <AppWindow className="size-6" />
+              </IconButton>
+            )}
+            {(windowFullscreen || !integrated) && (
+              <IconButton
+                size="lg"
+                label={
+                  windowFullscreen
+                    ? t('replays.timeline.cinema.exitFullscreen')
+                    : t('common.label.fullscreen')
+                }
+                onClick={() => void fullscreen()}
+                className={FOCUS_RING}
+                data-testid="cinema-fullscreen"
+              >
+                {windowFullscreen ? (
+                  <Minimize2 className="size-6" />
+                ) : (
+                  <Maximize2 className="size-6" />
+                )}
+              </IconButton>
+            )}
           </div>
           {commentReason !== null && (
             <UnavailableHint

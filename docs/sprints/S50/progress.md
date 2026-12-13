@@ -127,3 +127,13 @@
 - 2026-12-13 04:00:56 · 377 · D5 engine lane audio checks · started
 - 2026-12-13 04:06:14 · 377 · D5 engine lane audio checks · blocked (shareware data missing, download needs approval)
 - 2026-12-13 04:06:14 · 377 · story · blocked: D5 needs engine:data download
+- 2026-12-13 04:06:41 · 376 · build · started
+- 2026-12-13 04:06:58 · 376 · D1 buttons that apply · started
+- 2026-12-13 04:09:34 · 376 · D1 buttons that apply · done
+- 2026-12-13 04:09:34 · 376 · verify · started
+- 2026-12-13 04:14:09 · 376 · verify · done
+- 2026-12-13 04:14:09 · 376 · review 1 · started
+- 2026-12-13 04:14:51 · 376 · review 1 · done (1 test fix)
+- 2026-12-13 04:14:51 · 376 · D1 review fix · started
+- 2026-12-13 04:16:10 · 376 · D1 review fix · done
+- 2026-12-13 04:16:12 · 376 · story · done

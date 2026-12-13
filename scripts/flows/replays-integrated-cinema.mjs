@@ -1,15 +1,16 @@
 // Integrated cinema is the stage's own picture box grown to the whole window: the one engine canvas
 // fills the window, the cinema controls lie over it and fade, keys steer the player and never the
-// engine, fullscreen is entered and left from the button, F11, Escape and a double-click, and every
-// size change reaches the engine without a second instance or a stalled loop. The "engine" is the
-// renderer's fake engine (`__q2lFakeEngine`). Under the offscreen harness `window:setFullScreen`
+// engine, cinema offers no way into fullscreen, fullscreen is entered from the strip and left from its
+// Exit fullscreen button, F11, F, Escape and a double-click, and every size change reaches the
+// engine without a second instance or a stalled loop. The "engine" is the renderer's fake engine (`__q2lFakeEngine`). Under the offscreen harness `window:setFullScreen`
 // does not fullscreen the window, so only the mode the stage reports is asserted.
 //
 // Space pauses the demo and silences it (the audio output suspends), the next Space resumes both.
 // A comment added in cinema shows as a mark and in the Comments popup, whose Escape stays in cinema.
 //
 // Selectors: `replays-timeline-cinema`, `cinema-root[data-mode][data-controls]`, `cinema-controls`,
-// `cinema-fullscreen`, `replays-engine-canvas`, `actionbar-play[data-action="view"]`,
+// `cinema-{fullscreen,leave,seek[data-position-ms]}`, `replays-timeline-{fullscreen,seek}`, `replays-timeline`,
+// `replays-engine-canvas`, `actionbar-play[data-action="view"]`,
 // `cinema-{add-comment,comments}`, `replays-timeline-comment-{field,mark}`, `replays-detail-comment`.
 import {
   REPLAYS_INTEGRATED_VARIANT,
@@ -159,28 +160,61 @@ export default async function replaysIntegratedCinema({ page, app, step, shot })
   const keys = (await fakeEngineCounters(page)).keyEvents
   if (keys !== 0) fail(`the engine saw ${keys} key events in cinema`)
 
-  step(
-    'Fullscreen, F11 and a double-click on the picture enter fullscreen; Escape and a second double-click leave it',
-  )
-  await centreMouse()
-  await page.getByTestId('cinema-fullscreen').click({ timeout: TIMEOUT_MS })
-  await inMode('fullscreen')
-  await shot('fullscreen')
-  await page.keyboard.press('Escape')
-  await inMode('cinema')
-  await page.keyboard.press('F11')
-  await inMode('fullscreen')
-  await page.keyboard.press('Escape')
-  await inMode('cinema')
+  step('In cinema there is no fullscreen button, and F11, F and a double-click stay in cinema')
   const c = await centreMouse()
+  await controls.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if ((await page.getByTestId('cinema-fullscreen').count()) !== 0)
+    fail('cinema shows a fullscreen button')
+  await page.keyboard.press('F11')
+  await page.keyboard.press('f')
   await page.mouse.dblclick(c.left + c.width / 2, c.top + c.height / 2)
-  await inMode('fullscreen')
-  await page.mouse.dblclick(c.left + c.width / 2, c.top + c.height / 2)
+  await sleep(500)
   await inMode('cinema')
 
-  step('stage, cinema, stage reports each canvas size to the engine and playback goes on')
+  step(
+    "Fullscreen from the Demos view shows Exit fullscreen and no Exit cinema mode button; it returns to the Demos view at the demo's position",
+  )
+  const fullscreenButton = page.getByTestId('cinema-fullscreen')
   await page.keyboard.press('Escape')
   await root.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page.getByTestId('replays-timeline-fullscreen').click({ timeout: TIMEOUT_MS })
+  await inMode('fullscreen')
+  await centreMouse()
+  await controls.waitFor({ state: 'visible', timeout: TIMEOUT_MS })
+  if ((await fullscreenButton.getAttribute('aria-label')) !== 'Exit fullscreen')
+    fail(`the fullscreen button reads "${await fullscreenButton.getAttribute('aria-label')}"`)
+  if ((await page.getByTestId('cinema-leave').count()) !== 0)
+    fail('fullscreen shows an Exit cinema mode button')
+  await shot('fullscreen')
+  const fullscreenPositionMs = Number(
+    await page.getByTestId('cinema-seek').getAttribute('data-position-ms'),
+  )
+  await fullscreenButton.click({ timeout: TIMEOUT_MS })
+  await root.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="replays-timeline-cinema"][data-mode="preview"]')
+    .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+  const stagePositionMs = Number(
+    await page
+      .getByTestId('replays-timeline')
+      .getByTestId('replays-timeline-seek')
+      .getAttribute('data-position-ms'),
+  )
+  if (stagePositionMs < fullscreenPositionMs)
+    fail(
+      `the Demos view is at ${stagePositionMs} ms, behind the ${fullscreenPositionMs} ms of fullscreen`,
+    )
+
+  step('Escape in fullscreen returns to the Demos view')
+  await page.getByTestId('replays-timeline-fullscreen').click({ timeout: TIMEOUT_MS })
+  await inMode('fullscreen')
+  await page.keyboard.press('Escape')
+  await root.waitFor({ state: 'detached', timeout: TIMEOUT_MS })
+  await page
+    .locator('[data-testid="replays-timeline-cinema"][data-mode="preview"]')
+    .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+
+  step('stage, cinema, stage reports each canvas size to the engine and playback goes on')
   await poll('the stage size to reach the engine', () => engineMatchesCanvas(page), TIMEOUT_MS)
   const onStage = await fakeEngineCounters(page)
   await enterCinema()

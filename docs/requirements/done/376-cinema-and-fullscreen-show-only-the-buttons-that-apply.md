@@ -1,7 +1,7 @@
 ---
 id: 376
 title: Cinema and fullscreen show only the buttons that apply
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -20,13 +20,13 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — In cinema mode (not fullscreen) no fullscreen button is shown.
-- [ ] **AC2** — In fullscreen no "Exit cinema mode" button is shown.
-- [ ] **AC3** — In fullscreen the fullscreen button's tooltip and accessible name are "Exit
+- [x] **AC1** — In cinema mode (not fullscreen) no fullscreen button is shown.
+- [x] **AC2** — In fullscreen no "Exit cinema mode" button is shown.
+- [x] **AC3** — In fullscreen the fullscreen button's tooltip and accessible name are "Exit
       fullscreen".
-- [ ] **AC4** — Activating it leaves fullscreen and cinema and shows the normal Demos view, with the
+- [x] **AC4** — Activating it leaves fullscreen and cinema and shows the normal Demos view, with the
       demo still at its position.
-- [ ] **AC5** — Esc in fullscreen does the same as AC4.
+- [x] **AC5** — Esc in fullscreen does the same as AC4.
 
 ## Open Questions
 
@@ -82,3 +82,23 @@ One renderer change in `CinemaOverlay.tsx`, driven by `windowFullscreen` (`sessi
 - AC5 → e2e `scripts/flows/replays-integrated-cinema.mjs` › "Escape in fullscreen returns to the Demos view"; unit `CinemaOverlay.test.tsx` › "Escape in fullscreen leaves fullscreen and cinema at once"
 
 ## Done
+
+Cinema now shows no fullscreen button and fullscreen no Exit-cinema button. In fullscreen the button reads
+"Exit fullscreen" (`Minimize2`); it, Esc, F11, `f` and a double-click on the picture leave to the Demos view
+through `setCinema(false)`. In cinema F11 is prevented but inert, and `f` and a double-click do nothing.
+
+Change type: feat
+
+Commit message: `376: cinema has no fullscreen button, fullscreen exits straight to the Demos view`
+
+Decisions:
+
+- `en.bundle.json` snapshot updated for the new `exitFullscreen` key (file snapshot, `-u` on that one test).
+- Review fix: double-click-on-controls test moved to fullscreen (it passed vacuously in cinema); added a fullscreen Esc-guard test (comment field). The two F11 comment tests were re-asserted to "prevented, no fullscreen".
+- Flow: the stale no-op Escape before "stage, cinema, stage" removed; Demos-view position read from `replays-timeline-seek[data-position-ms]`.
+- design-scan hit DS-T8 at `CinemaOverlay.tsx:251` is on an untouched line, not blocking. `docs/showcase/tools/capture.mjs` uses `cinema-leave` in cinema only, unaffected.
+- Not covered: comments-popup variant of the fullscreen Esc guard (same guard code path as the comment field).
+
+Verification (narrow gate): build, typecheck, lint green; `vitest run --changed HEAD` 1869 tests green after the snapshot update, `architecture.test.ts` 46/46; flows `replays-integrated-cinema`, `replays-demo-comments-archive`, `replays-integrated-only`, `replays-play-mvd2-integrated` green (cinema flow re-run green after the review fix). Full gate pending (sprint's). AC1 to AC5 each mapped to the named unit test and flow step; all ran and passed. No manual residue. Review: default stage, PASS, 1 cycle.
+
+tiers: D 1 / hard 0 · review default · cycles 1 · agents 4

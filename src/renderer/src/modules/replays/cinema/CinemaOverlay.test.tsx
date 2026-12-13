@@ -21,6 +21,7 @@ vi.mock('../client', (importOriginal) =>
     playbackTimeline: (...args: unknown[]) => playbackTimeline(...args),
     playbackStop: vi.fn(),
     playbackCinema: (...args: unknown[]) => playbackCinema(...args),
+    setWindowFullScreen: async () => {},
     playbackDisplayRead: () => new Promise(() => {}),
     onPlaybackPosition: () => () => {},
     onPlaybackState: () => () => {},
@@ -227,46 +228,73 @@ describe('CinemaOverlay', () => {
       expect(screen.getByTestId('cinema-root').getAttribute('data-mode')).toBe('preview')
     })
 
-    it('F11 and a double-click on the picture toggle fullscreen in an integrated session', () => {
-      beginIntegrated()
-      const { fullscreen } = spies()
-      render(createElement(CinemaOverlay))
-      const root = screen.getByTestId('cinema-root')
-      expect(fireEvent.keyDown(root, { key: 'F11' })).toBe(false)
-      fireEvent.keyDown(root, { key: 'f', code: 'KeyF' })
-      fireEvent.doubleClick(root)
-      expect(fullscreen).toHaveBeenCalledTimes(3)
-      expect(fullscreen.mock.calls.every((c) => c[0] === true)).toBe(true)
-      expect(playbackTimeline).not.toHaveBeenCalled()
-    })
-
-    it('Escape leaves fullscreen first, then cinema', () => {
-      beginIntegrated()
-      const { fullscreen, cinema } = spies()
+    const enterFullscreen = (): void =>
       act(() =>
         usePlaybackStore.setState((s) => ({
           session: s.session && { ...s.session, mode: 'fullscreen' },
         })),
       )
+
+    it('cinema offers no way into fullscreen: no button, F11 prevented, F and a double-click change nothing', () => {
+      beginIntegrated()
+      const { fullscreen, cinema } = spies()
       render(createElement(CinemaOverlay))
       const root = screen.getByTestId('cinema-root')
-      fireEvent.keyDown(root, { key: 'Escape', code: 'Escape' })
-      expect(fullscreen).toHaveBeenCalledWith(false)
+      expect(screen.queryByRole('button', { name: /fullscreen/i })).toBeNull()
+      expect(fireEvent.keyDown(root, { key: 'F11' })).toBe(false)
+      fireEvent.keyDown(root, { key: 'f', code: 'KeyF' })
+      fireEvent.doubleClick(root)
+      expect(fullscreen).not.toHaveBeenCalled()
       expect(cinema).not.toHaveBeenCalled()
-      act(() =>
-        usePlaybackStore.setState((s) => ({
-          session: s.session && { ...s.session, mode: 'cinema' },
-        })),
-      )
-      fireEvent.keyDown(root, { key: 'Escape', code: 'Escape' })
-      expect(cinema).toHaveBeenCalledWith(false)
+      expect(playbackTimeline).not.toHaveBeenCalled()
+      expect(root.getAttribute('data-mode')).toBe('preview')
     })
 
-    it('a double-click on the controls does not toggle fullscreen', () => {
+    it('fullscreen shows Exit fullscreen and no Exit cinema mode button', () => {
       beginIntegrated()
-      const { fullscreen } = spies()
+      enterFullscreen()
       render(createElement(CinemaOverlay))
+      expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Exit cinema mode' })).toBeNull()
+    })
+
+    it('in fullscreen, Exit fullscreen, F11, F and a double-click on the picture leave to the Demos view', () => {
+      beginIntegrated()
+      const { fullscreen, cinema } = spies()
+      enterFullscreen()
+      render(createElement(CinemaOverlay))
+      const root = screen.getByTestId('cinema-root')
+      fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
+      expect(cinema).toHaveBeenCalledTimes(1)
+      expect(fireEvent.keyDown(root, { key: 'F11' })).toBe(false)
+      expect(cinema).toHaveBeenCalledTimes(2)
+      fireEvent.keyDown(root, { key: 'f', code: 'KeyF' })
+      expect(cinema).toHaveBeenCalledTimes(3)
+      fireEvent.doubleClick(root)
+      expect(cinema).toHaveBeenCalledTimes(4)
+      expect(cinema.mock.calls.every((c) => c[0] === false)).toBe(true)
+      expect(fullscreen).not.toHaveBeenCalled()
+    })
+
+    it('Escape in fullscreen leaves fullscreen and cinema at once', () => {
+      beginIntegrated()
+      const { fullscreen, cinema } = spies()
+      enterFullscreen()
+      render(createElement(CinemaOverlay))
+      fireEvent.keyDown(screen.getByTestId('cinema-root'), { key: 'Escape', code: 'Escape' })
+      expect(cinema).toHaveBeenCalledTimes(1)
+      expect(cinema).toHaveBeenCalledWith(false)
+      expect(fullscreen).not.toHaveBeenCalled()
+    })
+
+    it('a double-click on the controls does not leave fullscreen', () => {
+      beginIntegrated()
+      const { fullscreen, cinema } = spies()
+      enterFullscreen()
+      render(createElement(CinemaOverlay))
+      fireEvent.doubleClick(screen.getByTestId('cinema-controls'))
       fireEvent.doubleClick(screen.getByTestId('cinema-toggle'))
+      expect(cinema).not.toHaveBeenCalled()
       expect(fullscreen).not.toHaveBeenCalled()
     })
   })
@@ -345,17 +373,17 @@ describe('CinemaOverlay', () => {
       return screen.getByTestId('replays-timeline-comment-field')
     }
 
-    it('F11 with the comment field open still toggles fullscreen and is prevented', async () => {
+    it('F11 with the comment field open is prevented and does not fullscreen', async () => {
       beginIntegrated()
       const { fullscreen } = stubActions()
       renderWithComments()
       const field = await openField()
 
       expect(fireEvent.keyDown(field, { key: 'F11' })).toBe(false)
-      expect(fullscreen).toHaveBeenCalledWith(true)
+      expect(fullscreen).not.toHaveBeenCalled()
     })
 
-    it('F11 with the comments popup open still toggles fullscreen and is prevented', () => {
+    it('F11 with the comments popup open is prevented and does not fullscreen', () => {
       beginIntegrated()
       const { fullscreen } = stubActions()
       renderWithComments()
@@ -363,7 +391,7 @@ describe('CinemaOverlay', () => {
       const dialog = screen.getByRole('dialog', { name: 'Comments' })
 
       expect(fireEvent.keyDown(dialog, { key: 'F11' })).toBe(false)
-      expect(fullscreen).toHaveBeenCalledWith(true)
+      expect(fullscreen).not.toHaveBeenCalled()
     })
 
     it('Escape with focus outside the open comment field closes the field and stays in cinema', async () => {
@@ -378,6 +406,25 @@ describe('CinemaOverlay', () => {
       expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
       expect(document.activeElement).toBe(screen.getByTestId('cinema-add-comment'))
       expect(playbackCinema).not.toHaveBeenCalled()
+    })
+
+    it('in fullscreen, Escape closes the open comment field first and does not leave', async () => {
+      beginIntegrated()
+      stubActions()
+      const cinema = vi.fn().mockResolvedValue(null)
+      act(() => usePlaybackStore.setState({ setCinema: cinema }))
+      act(() =>
+        usePlaybackStore.setState((s) => ({
+          session: s.session && { ...s.session, mode: 'fullscreen' },
+        })),
+      )
+      renderWithComments()
+      const field = await openField()
+
+      fireEvent.keyDown(field, { key: 'Escape', code: 'Escape' })
+
+      expect(screen.queryByTestId('replays-timeline-comment-field')).toBeNull()
+      expect(cinema).not.toHaveBeenCalled()
     })
 
     it('Space with focus outside the open comment field still toggles pause', async () => {
