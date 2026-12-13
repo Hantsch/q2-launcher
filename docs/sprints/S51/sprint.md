@@ -17,7 +17,7 @@ a defect again. At the end, `npm run verify:release` is green on the sprint's fi
 
 - [x] 385 — The unit suite runs green on the maintainer's machine
 - [x] 386 — The gate refuses a runtime that is not the pinned Node
-- [ ] 388 — A missing host prerequisite is named before a lane starts
+- [x] 388 — A missing host prerequisite is named before a lane starts
 - [ ] 387 — An engine change is proven on CI before it can ship
 - [ ] 373 — The crosshair shows in the integrated player
 - [ ] 382 — The recorded weapons list shows in the integrated player

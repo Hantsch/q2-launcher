@@ -56,6 +56,7 @@
     "engine:verify": "node scripts/engine/verify.mjs",
     "engine:budget": "node scripts/engine/budget.mjs",
     "test:engine": "node scripts/engine/test-engine.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "engine:data": "node scripts/engine/fetch-data.mjs",
     "engine:smoke": "node spikes/284-demo-frame-in-electron/harness.mjs",
     "verify:linux": "node scripts/verify-linux.mjs",

@@ -72,14 +72,17 @@ export function storeEngine(cacheDir, key, { artefactDir, licenceFile, upstreamG
   return entry
 }
 
-export function lookupEngine(cacheDir, key) {
+/** `touch: false` is a pure read: the entry's mtime orders pruning, so a probe must not renew it. */
+export function lookupEngine(cacheDir, key, { touch = true } = {}) {
   const entry = join(cacheDir, key)
   if (!ENTRY_FILES.every((f) => existsSync(join(entry, f))) || !existsSync(join(entry, 'src.git')))
     return null
   const { artefacts } = parseSourceInfo(readFileSync(join(entry, 'SOURCE.txt'), 'utf8'))
   if (!ARTEFACTS.every((f) => artefacts[f] === sha256(readFileSync(join(entry, f))))) return null
-  const now = new Date()
-  utimesSync(entry, now, now)
+  if (touch) {
+    const now = new Date()
+    utimesSync(entry, now, now)
+  }
   return entry
 }
 

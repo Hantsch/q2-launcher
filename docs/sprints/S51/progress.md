@@ -18,3 +18,15 @@
 - 2026-12-13 10:06:08 · 386 · review 1 · started
 - 2026-12-13 10:06:50 · 386 · review 1 · done
 - 2026-12-13 10:06:50 · 386 · story · done
+- 2026-12-13 10:07:01 · 388 · build · started
+- 2026-12-13 10:07:18 · 388 · D1 doctor · started
+- 2026-12-13 10:08:45 · 388 · D1 doctor · done
+- 2026-12-13 10:08:46 · 388 · D2 verify-release preflight · started
+- 2026-12-13 10:09:28 · 388 · D2 verify-release preflight · done
+- 2026-12-13 10:09:28 · 388 · D3 docs · started
+- 2026-12-13 10:10:30 · 388 · D3 docs · done
+- 2026-12-13 10:10:30 · 388 · verify · started
+- 2026-12-13 10:11:22 · 388 · verify · done
+- 2026-12-13 10:11:22 · 388 · review 1 · started
+- 2026-12-13 10:12:05 · 388 · review 1 · done
+- 2026-12-13 10:12:05 · 388 · story · done

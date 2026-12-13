@@ -18,6 +18,11 @@
 // unreferenced snapshot object - no branch, ref or index of yours is touched. When that differs
 // from HEAD a warning says so: commit exactly that, or the PR runs on a different tree.
 //
+// First, before the fetch, the snapshot and npm ci, the doctor (scripts/doctor.mjs) checks Node, the
+// shareware data and the engine cache within seconds: red exits 1, and a cache miss without Docker
+// exits 3 and prints UNVERIFIED (CI's engine lane proves it); neither writes last-run.json. A failing
+// `engine:build` inside the run stays red.
+//
 // In the snapshot it runs every blocking step of the PR workflows and the release job, in the
 // order of hostSteps() in scripts/lib/verify-release-plan.mjs: npm ci and `npm run check` first
 // (format, typecheck, lint, unit tests), then `engine:build` (all three are gates: a failure
@@ -51,13 +56,19 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { refuseOnNodeMismatch } from './lib/node-parity.mjs'
+import { runDoctor } from './doctor.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
 import { acquireRunLock } from './lib/run-lock.mjs'
 import { runnerEnv, runNpm } from './lib/runner-env.mjs'
 import { checkoutTree, snapshotWorkingTree } from './lib/snapshot.mjs'
 import { buildRecord, statusVerdict } from './lib/verify-release-record.mjs'
-import { hostSteps, PACKAGED_APP, runPhase, verdict } from './lib/verify-release-plan.mjs'
+import {
+  hostSteps,
+  PACKAGED_APP,
+  preflightOutcome,
+  runPhase,
+  verdict,
+} from './lib/verify-release-plan.mjs'
 import { loadWorkflow } from './lib/workflow-yaml.mjs'
 
 const IS_WIN = process.platform === 'win32'
@@ -130,8 +141,20 @@ async function main() {
     return
   }
   await acquireRunLock({ command: 'npm run verify:release' })
-  if (!refuseOnNodeMismatch({ root: REPO_ROOT })) {
-    process.exitCode = 1
+  const doctor = runDoctor()
+  for (const text of doctor.lines) console.log(text)
+  const outcome = preflightOutcome(doctor.exitCode)
+  if (outcome !== 'go') {
+    const missing = doctor.lines.filter((text) => text.includes('MISSING')).join('; ')
+    if (outcome === 'unverified') {
+      console.error(
+        `verify:release: UNVERIFIED - ${missing} - the engine lane on CI proves it (story 387); start Docker to verify locally`,
+      )
+      process.exitCode = 3
+    } else {
+      console.error(`verify:release: RED - ${missing}`)
+      process.exitCode = 1
+    }
     return
   }
   const base = parseBase(process.argv.slice(2))

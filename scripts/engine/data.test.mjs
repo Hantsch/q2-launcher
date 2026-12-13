@@ -8,6 +8,7 @@ import { installTempDir } from '../../src/test-support/temp-dir.ts'
 import {
   REPO_ROOT,
   assertOutsideRepo,
+  engineDataCached,
   ensureEngineData,
   extractArchive,
   resolveCacheDir,
@@ -247,5 +248,23 @@ describe('engine data cache', () => {
       sizeBytes: entry.sizeBytes,
       sha256: entry.sha256,
     })
+  })
+})
+
+describe('engineDataCached', () => {
+  const lock = { archive: { sha256: 'a1' }, pak0: { sha256: sha(PAK) } }
+  const seed = (marker, pak) => {
+    const dir = work()
+    mkdirSync(join(dir, 'baseq2'), { recursive: true })
+    writeFileSync(join(dir, 'data.lock.json'), JSON.stringify(marker))
+    writeFileSync(join(dir, 'baseq2', 'pak0.pak'), pak)
+    return dir
+  }
+
+  test('is true only for the locked archive and a pak0.pak with the locked hash', () => {
+    expect(engineDataCached(lock, seed(lock, PAK))).toBe(true)
+    expect(engineDataCached(lock, seed({ archive: { sha256: 'other' } }, PAK))).toBe(false)
+    expect(engineDataCached(lock, seed(lock, Buffer.from('tampered')))).toBe(false)
+    expect(engineDataCached(lock, join(work(), 'empty'))).toBe(false)
   })
 })

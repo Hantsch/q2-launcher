@@ -10,6 +10,8 @@ import {
   coveringEntry,
   hostSteps,
   localStep,
+  preflightOutcome,
+  preflightSteps,
   runPhase,
   uncovered,
   verdict,
@@ -123,6 +125,12 @@ describe('verify:release covers the blocking CI steps', () => {
 })
 
 describe('verify:release step order', () => {
+  test('the doctor runs as a preflight before npm ci and its outcome decides red, UNVERIFIED or go on', () => {
+    expect(preflightSteps()).toEqual([{ label: 'npm run doctor', gate: true, kind: 'doctor' }])
+    expect(realHostSteps()[0].label).toBe('npm ci')
+    expect([0, 1, 3, null].map(preflightOutcome)).toEqual(['go', 'red', 'unverified', 'red'])
+  })
+
   test('check runs right after npm ci and before ui:verify and any packaging, and gates the rest', () => {
     const steps = realHostSteps()
     const labels = steps.map((step) => step.label)

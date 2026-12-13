@@ -97,6 +97,12 @@ function cachedMarkerMatches(lock, cacheDir) {
   }
 }
 
+/** True only when the cache holds this lock's archive marker and a pak0.pak with the pinned hash. */
+export function engineDataCached(lock, cacheDir) {
+  if (!cachedMarkerMatches(lock, cacheDir)) return false
+  return sha256File(join(cacheDir, 'baseq2', 'pak0.pak')) === lock.pak0.sha256
+}
+
 /** Ends by logging the cache path, so a CLI caller can read it from the last output line. */
 export async function ensureEngineData({
   lock,

@@ -470,3 +470,4 @@ second roadmap.
 - 381 — Demo player shortcuts I can see and change · S50 · 13 configurable player keys, tooltips name them, Settings list with conflict refusal
 - 385 — The unit suite runs green on the maintainer's machine · S51 · gate proven green on real Node 24.22.1, no code change
 - 386 — The gate refuses a runtime that is not the pinned Node · S51 · gates refuse non-exact Node and Electron-as-Node; docs-lane scan forbids shims
+- 388 — A missing host prerequisite is named before a lane starts · S51 · `npm run doctor` names Node/Docker/data/engine-cache gaps and verify:release preflights it (exit 3 = UNVERIFIED).

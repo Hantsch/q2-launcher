@@ -29,6 +29,7 @@ CI runs the Node version in `.node-version`; the supported floor is `engines` in
 | `npm start`           | runs the built output without packaging                             |
 | `npm run typecheck`   | `tsc -b` over both TS projects                                      |
 | `npm test`            | Vitest unit tests                                                   |
+| `npm run doctor`      | lists what this machine can run: Node, Docker, data, engine cache   |
 | `npm run format`      | Prettier                                                            |
 | `npm run icon`        | regenerates `build/icon.{png,ico}` from `scripts/generate-icon.mjs` |
 | `npm run package:win` | typecheck, build, then an NSIS installer + zip in `release/`        |
@@ -38,8 +39,8 @@ CI runs `npm run format:check`; run `git config blame.ignoreRevsFile .git-blame-
 ### Before a PR into main: `npm run verify:release`
 
 One command that answers "will the PR checks go green, and will the release
-run after the merge?" (`scripts/verify-release.mjs`). It runs on the host; it
-needs no Docker and no act.
+run after the merge?" (`scripts/verify-release.mjs`). It runs on the host.
+`npm run doctor` lists what this machine can run (Node pin, Docker, shareware data, engine cache); `verify:release` runs it first and stops within seconds — red when Node or the data is missing, UNVERIFIED (exit 3) when the engine cache misses and Docker is down.
 
 It verifies what GitHub will actually run on: the **merge of your branch into
 `origin/main`** (a PR's checks never run on the branch alone), taken from your

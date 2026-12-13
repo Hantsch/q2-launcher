@@ -16,6 +16,18 @@ export function windowsVerifyFlows(uiFlowsDoc) {
   })
 }
 
+/** The host-prerequisite check that runs before anything else, in the repo checkout. (story 388) */
+export function preflightSteps() {
+  return [{ label: 'npm run doctor', gate: true, kind: 'doctor' }]
+}
+
+/** The doctor's exit code as a decision: 3 is "cannot verify here", not a failure of the tree. */
+export function preflightOutcome(exitCode) {
+  if (exitCode === 0) return 'go'
+  if (exitCode === 3) return 'unverified'
+  return 'red'
+}
+
 /**
  * The host steps, in order: `[{ label, gate, kind, args?, env? }]`. `kind` is what the script
  * executes: `npm` / `node` with `args`, or the two release.mjs calls it handles itself. A failing

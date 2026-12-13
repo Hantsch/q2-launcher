@@ -5,6 +5,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
@@ -120,6 +121,14 @@ describe('engine cache', () => {
   test('a stored engine is a hit', () => {
     storeEngine(cacheDir, 'k', seedBuild())
     expect(lookupEngine(cacheDir, 'k')).toBe(join(cacheDir, 'k'))
+  })
+
+  test('a lookup without touch leaves the entry mtime unchanged', () => {
+    const entry = storeEngine(cacheDir, 'k', seedBuild())
+    const old = new Date('2020-01-01T00:00:00Z')
+    utimesSync(entry, old, old)
+    expect(lookupEngine(cacheDir, 'k', { touch: false })).toBe(entry)
+    expect(statSync(entry).mtimeMs).toBe(old.getTime())
   })
 
   test('a damaged entry is a miss', () => {
