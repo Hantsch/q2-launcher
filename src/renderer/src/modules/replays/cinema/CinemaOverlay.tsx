@@ -15,7 +15,8 @@ import {
 } from 'lucide-react'
 import type { DemoRow } from '@shared/modules/replays'
 import type { LocalizedMessage } from '@shared/types'
-import { CINEMA_IDLE_MS, cinemaKeyAction } from '@shared/replays/cinema'
+import { CINEMA_IDLE_MS } from '@shared/replays/cinema'
+import { unavailableReason } from '@shared/replays/player-api'
 import { SIDECAR_LIMITS } from '@shared/replays/sidecar'
 import {
   JUMP_STEP_S,
@@ -30,6 +31,9 @@ import { Select } from '../../../components/ui/controls'
 import { Popover } from '../../../components/ui/Popover'
 import { cn } from '../../../lib/cn'
 import { usePlaybackStore } from '../playback-store'
+import { controlAvailability } from '../control-availability'
+import { shortcutHint, useDemoShortcutsStore } from '../demo-shortcuts-store'
+import { useDemoShortcuts, type DemoShortcutHandlers } from '../components/useDemoShortcuts'
 import { createTimeline } from '../optimistic-timeline'
 import { toggleShowsPlay } from '../toggle-face'
 import type { RowPatcher } from '../demo-editor-store'
@@ -43,17 +47,6 @@ import { useIdleFade } from './useIdleFade'
 const FOCUS_RING =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-500'
 const createEmpty = createTimeline({ view: null }, 0)
-
-/**
- * A key typed into a text control, or into the comments popup, belongs to that control. The popup
- * is portalled out of the root, and its keys still bubble to the root through the React tree.
- * (A focused speed select is not text entry: Space and the arrows keep steering the demo there.)
- */
-function isOwnKeyTarget(target: EventTarget, root: HTMLElement | null): boolean {
-  if (!(target instanceof Element)) return false
-  if (root !== null && !root.contains(target)) return true
-  return target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]') !== null
-}
 
 export interface CinemaOverlayProps {
   /**
@@ -78,6 +71,10 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
   const sendTimeline = usePlaybackStore((state) => state.sendTimeline)
   const setCinema = usePlaybackStore((state) => state.setCinema)
   const pause = usePlaybackStore((state) => state.pause)
+  const step = usePlaybackStore((state) => state.step)
+  const stepPlayer = usePlaybackStore((state) => state.stepPov)
+  const setVolume = usePlaybackStore((state) => state.setVolume)
+  const keys = useDemoShortcutsStore((state) => state.map)
   const rootRef = useRef<HTMLDivElement>(null)
   const addCommentRef = useRef<HTMLButtonElement>(null)
   // Set and cleared in the commit that shows or removes the popup; `popupOpen` lags behind by an
@@ -91,6 +88,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
 
   useEffect(() => {
     if (usePlaybackStore.getState().session === null) beginSession('', null)
+    void useDemoShortcutsStore.getState().load()
     rootRef.current?.focus()
   }, [beginSession])
 
@@ -191,26 +189,72 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
         closeComment()
         return
       }
-    } else if (isOwnKeyTarget(event.target, rootRef.current)) {
-      return
-    }
-    if (integrated && event.key === 'Escape') {
       event.preventDefault()
       void leave()
-      return
     }
-    const action = cinemaKeyAction(
-      { key: event.key, code: event.code, shiftKey: event.shiftKey },
-      integrated ? shownSpeed : (usePlaybackStore.getState().session?.speed ?? shown.speed),
-    )
-    if (action === null) return
-    // Keep a focused button from also activating on Space.
-    event.preventDefault()
-    if (action.kind === 'togglePause' && ended) return
-    if (action.kind === 'leave') void leave()
-    else if (action.kind === 'fullscreen') void fullscreen()
-    else void send(action)
   }
+
+  async function act(run: () => Promise<LocalizedMessage | null>): Promise<void> {
+    setError(null)
+    const refusal = await run()
+    if (refusal) setError(refusal)
+  }
+
+  // The rest of the keys come from the demo shortcut map: each one runs what its control runs, and
+  // only while that control is offered in this view. (story 381)
+  const keyHandlers: DemoShortcutHandlers = {}
+  if (session !== null) {
+    const availability = controlAvailability({
+      mode: session.kind,
+      capabilities: session.capabilities,
+      controlsReason: session.controlsUnavailable,
+      paused,
+      ended,
+      fullscreen: session.fullscreen,
+      failed: pv?.error ?? null,
+    })
+    const povOffered =
+      unavailableReason(session.capabilities, 'pov') === null && (pv?.players.length ?? 0) > 0
+    const volume = session.volume
+    const nudgeVolume = (delta: number): void => {
+      const percent = Math.min(100, Math.max(0, volume.percent + delta))
+      void act(() => setVolume({ percent, muted: false }))
+    }
+    Object.assign(keyHandlers, {
+      togglePause: () => {
+        if (!ended) void send({ kind: 'togglePause' })
+      },
+      seekBack: ({ shiftKey }) =>
+        void send({ kind: 'jump', deltaS: shiftKey ? -PAGE_STEP_S : -JUMP_STEP_S }),
+      seekForward: ({ shiftKey }) =>
+        void send({ kind: 'jump', deltaS: shiftKey ? PAGE_STEP_S : JUMP_STEP_S }),
+      ...(!windowFullscreen ? { cinema: () => void leave() } : {}),
+      ...(windowFullscreen || !integrated ? { fullscreen: () => void fullscreen() } : {}),
+      ...(comments !== null ? { addComment: () => void startComment() } : {}),
+      ...(availability.step.enabled
+        ? {
+            stepBack: () => void act(() => step(-1)),
+            stepForward: () => void act(() => step(1)),
+          }
+        : {}),
+      ...(povOffered
+        ? {
+            previousPlayer: () => void act(() => stepPlayer(-1)),
+            nextPlayer: () => void act(() => stepPlayer(1)),
+          }
+        : {}),
+      ...(integrated || session.controlsUnavailable === null
+        ? {
+            volumeDown: () => nudgeVolume(-5),
+            volumeUp: () => nudgeVolume(5),
+            mute: () => void act(() => setVolume({ ...volume, muted: !volume.muted })),
+          }
+        : {}),
+    } satisfies DemoShortcutHandlers)
+  }
+  // Mounted only outside the normal view (the stage shows it in cinema and fullscreen, the engine
+  // overlay window is cinema itself), where the timeline strip's own listener is off.
+  useDemoShortcuts(keyHandlers, session !== null)
 
   function handleSeekClick(event: MouseEvent<HTMLDivElement>): void {
     if (!hasDuration) return
@@ -307,6 +351,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
               onClick={() => {
                 if (!ended) void send({ kind: 'togglePause' })
               }}
+              shortcut={shortcutHint(keys, 'togglePause', t)}
               className={cn(FOCUS_RING, ended && 'cursor-not-allowed opacity-45')}
               data-testid="cinema-toggle"
             >
@@ -325,6 +370,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
               size="lg"
               label={t('replays.timeline.back')}
               onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S })}
+              shortcut={shortcutHint(keys, 'seekBack', t)}
               className={FOCUS_RING}
               data-testid="cinema-back"
             >
@@ -334,6 +380,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
               size="lg"
               label={t('replays.timeline.forward')}
               onClick={() => void send({ kind: 'jump', deltaS: JUMP_STEP_S })}
+              shortcut={shortcutHint(keys, 'seekForward', t)}
               className={FOCUS_RING}
               data-testid="cinema-forward"
             >
@@ -381,6 +428,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
                   aria-disabled={commentReason !== null || undefined}
                   aria-describedby={commentReason !== null ? commentReasonId : undefined}
                   onClick={() => void startComment()}
+                  shortcut={shortcutHint(keys, 'addComment', t)}
                   className={cn(
                     FOCUS_RING,
                     commentReason !== null && 'cursor-not-allowed opacity-45',
@@ -435,6 +483,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
                 size="lg"
                 label={t('replays.timeline.cinema.leave')}
                 onClick={() => void leave()}
+                shortcut={shortcutHint(keys, 'cinema', t)}
                 className={FOCUS_RING}
                 data-testid="cinema-leave"
               >
@@ -451,6 +500,7 @@ export function CinemaOverlay({ demo, onRowPatched }: CinemaOverlayProps) {
                     : t('common.label.fullscreen')
                 }
                 onClick={() => void fullscreen()}
+                shortcut={shortcutHint(keys, 'fullscreen', t)}
                 className={FOCUS_RING}
                 data-testid="cinema-fullscreen"
               >

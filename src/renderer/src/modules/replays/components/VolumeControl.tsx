@@ -4,6 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react'
 import { IconButton } from '../../../components/ui/Button'
 import { cn } from '../../../lib/cn'
 import type { PlaybackVolume } from '../playback-store'
+import { shortcutHint, useDemoShortcutsStore } from '../demo-shortcuts-store'
 
 export interface VolumeControlProps {
   volume: PlaybackVolume
@@ -27,6 +28,9 @@ export function VolumeControl({
   onChange,
 }: VolumeControlProps) {
   const { t } = useTranslation()
+  const keys = useDemoShortcutsStore((state) => state.map)
+  const down = shortcutHint(keys, 'volumeDown', t)
+  const up = shortcutHint(keys, 'volumeUp', t)
   // While the user drags, their value wins over display pushes that lag behind it.
   const [local, setLocal] = useState<number | null>(null)
   const level = local ?? volume.percent
@@ -44,6 +48,7 @@ export function VolumeControl({
         disabled={disabled}
         aria-describedby={describedBy}
         aria-pressed={muted}
+        shortcut={shortcutHint(keys, 'mute', t)}
         onClick={() => onChange({ percent: level, muted: !muted })}
         className={focusRing}
         data-testid="replays-timeline-volume-toggle"
@@ -59,6 +64,12 @@ export function VolumeControl({
         disabled={disabled}
         aria-describedby={describedBy}
         aria-label={t('replays.timeline.volume.label')}
+        title={t('replays.timeline.volume.keysTitle', {
+          label: t('replays.timeline.volume.label'),
+          down: down.label,
+          up: up.label,
+        })}
+        aria-keyshortcuts={`${down.aria} ${up.aria}`}
         aria-valuetext={text}
         onChange={(event) => {
           const percent = Number(event.target.value)

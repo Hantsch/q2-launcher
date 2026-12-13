@@ -28,7 +28,13 @@
 
 import { speedDownCommands, speedUpCommands } from '@shared/config/catalog/demo-speed'
 import { BACK_TO_WINDOW_COMMAND, guardDemoCommand } from '@shared/replays/demo-guard'
-import { JUMP_STEP_S, PAGE_STEP_S } from '@shared/replays/timeline'
+import { PAGE_STEP_S } from '@shared/replays/timeline'
+
+/**
+ * The in-game demo jump binds keep their 10 s step: they are written into users' configs, and the
+ * launcher player's shorter step must not rewrite binds already saved there. (story 381)
+ */
+const IN_GAME_JUMP_S = 10
 
 export type ActionCategoryId = 'movement' | 'weapons' | 'drops' | 'demo'
 
@@ -316,7 +322,7 @@ export const DEMO_ACTIONS: Action[] = [
     id: 'demoJumpBack',
     labelKey: 'config.actionCatalog.demoJumpBack.label',
     label: 'Demo jump back',
-    command: guardDemoCommand(`seek -${JUMP_STEP_S}`),
+    command: guardDemoCommand(`seek -${IN_GAME_JUMP_S}`),
     category: 'demo',
     descriptionKey: 'config.actionCatalog.demoJumpBack.description',
   },
@@ -324,7 +330,7 @@ export const DEMO_ACTIONS: Action[] = [
     id: 'demoJumpForward',
     labelKey: 'config.actionCatalog.demoJumpForward.label',
     label: 'Demo jump forward',
-    command: guardDemoCommand(`seek +${JUMP_STEP_S}`),
+    command: guardDemoCommand(`seek +${IN_GAME_JUMP_S}`),
     category: 'demo',
     descriptionKey: 'config.actionCatalog.demoJumpForward.description',
   },

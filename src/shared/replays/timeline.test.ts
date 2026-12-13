@@ -23,7 +23,7 @@ const sample = (over: Partial<PlaybackSample> = {}): PlaybackSample => ({
 
 describe('constants', () => {
   it('pins the step sizes and speed list', () => {
-    expect(JUMP_STEP_S).toBe(10)
+    expect(JUMP_STEP_S).toBe(5)
     expect(PAGE_STEP_S).toBe(60)
     expect([...SPEED_STEPS]).toEqual([0.25, 0.5, 1, 2, 4])
   })
@@ -34,8 +34,8 @@ describe('timelineActionSchema', () => {
     for (const a of [
       { kind: 'togglePause' },
       { kind: 'jump', deltaS: -60 },
-      { kind: 'jump', deltaS: -10 },
-      { kind: 'jump', deltaS: 10 },
+      { kind: 'jump', deltaS: -5 },
+      { kind: 'jump', deltaS: 5 },
       { kind: 'jump', deltaS: 60 },
       { kind: 'seekTo', seconds: 0 },
       { kind: 'seekTo', seconds: 754 },
@@ -59,7 +59,7 @@ describe('timelineActionSchema', () => {
   })
 
   it('refuses a jump delta that is not in the list', () => {
-    for (const deltaS of [0, 5, -30, 30, 120, 10.5]) {
+    for (const deltaS of [0, 10, -10, 30, 120, 5.5]) {
       expect(timelineActionSchema.safeParse({ kind: 'jump', deltaS }).success).toBe(false)
     }
   })
@@ -77,14 +77,14 @@ describe('timelineActionSchema', () => {
 
 describe('buildTimelineCommand', () => {
   it('builds seek -10 / +10 / -60 / +60', () => {
-    expect(buildTimelineCommand({ kind: 'jump', deltaS: -10 }, 'seek')).toBe('seek -10')
-    expect(buildTimelineCommand({ kind: 'jump', deltaS: 10 }, 'seek')).toBe('seek +10')
+    expect(buildTimelineCommand({ kind: 'jump', deltaS: -5 }, 'seek')).toBe('seek -5')
+    expect(buildTimelineCommand({ kind: 'jump', deltaS: 5 }, 'seek')).toBe('seek +5')
     expect(buildTimelineCommand({ kind: 'jump', deltaS: -60 }, 'seek')).toBe('seek -60')
     expect(buildTimelineCommand({ kind: 'jump', deltaS: 60 }, 'seek')).toBe('seek +60')
   })
 
   it('uses the given seek verb', () => {
-    expect(buildTimelineCommand({ kind: 'jump', deltaS: 10 }, 'demoseek')).toBe('demoseek +10')
+    expect(buildTimelineCommand({ kind: 'jump', deltaS: 5 }, 'demoseek')).toBe('demoseek +5')
     expect(buildTimelineCommand({ kind: 'seekTo', seconds: 30 }, 'demoseek')).toBe('demoseek 30')
   })
 

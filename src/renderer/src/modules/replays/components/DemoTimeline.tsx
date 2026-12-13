@@ -51,7 +51,8 @@ import { VolumeControl } from './VolumeControl'
 import { CommentField, CommentMarks } from './TimelineComments'
 import { createTimeline } from '../optimistic-timeline'
 import { useExpectedTimeline } from './useExpectedTimeline'
-import { usePovKeys } from './usePovKeys'
+import { useDemoShortcuts, type DemoShortcutHandlers } from './useDemoShortcuts'
+import { shortcutHint, useDemoShortcutsStore } from '../demo-shortcuts-store'
 
 // `outline-solid` re-enables the outline style the shared Select's `focus:outline-none` switches off.
 // Only read when there is no session, where the component renders nothing anyway.
@@ -87,6 +88,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const pause = usePlaybackStore((state) => state.pause)
   const stepPlayer = usePlaybackStore((state) => state.stepPov)
   const exporting = useExportStore(selectExportLocked)
+  const keys = useDemoShortcutsStore((state) => state.map)
   const [error, setError] = useState<LocalizedMessage | null>(null)
   // The native speed popup paints above the page (and the game window): park the game while it is open.
   const [speedOpen, setSpeedOpen] = useState(false)
@@ -109,6 +111,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   const optimistic = session?.optimistic
   useEffect(() => {
     void useHudOptionsStore.getState().load()
+    void useDemoShortcutsStore.getState().load()
   }, [])
   const shown = useExpectedTimeline(
     optimistic ?? createEmpty,
@@ -133,7 +136,14 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     const refusal = await stepPlayer(direction)
     if (refusal) setError(refusal)
   }
-  usePovKeys((direction) => void stepPov(direction), !povBlocked)
+  // Filled in below the early return, where the button handlers exist; the hook reads it after the
+  // commit. Only the normal view listens: cinema and fullscreen belong to the overlay's listener,
+  // which is mounted alongside this strip, and one key must act once. (story 381)
+  const keyHandlers: DemoShortcutHandlers = {}
+  useDemoShortcuts(
+    keyHandlers,
+    session !== null && session.mode === 'preview' && !session.fullscreen,
+  )
 
   if (session === null) return null
 
@@ -299,13 +309,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
   }
 
   function handleSeekKey(event: KeyboardEvent<HTMLDivElement>): void {
-    if (frozen) return
-    if ((event.key === '.' || event.key === ',') && availability.step.enabled) {
-      event.preventDefault()
-      void stepFrame(event.key === '.' ? 1 : -1)
-      return
-    }
-    if (!hasDuration || !availability.seek.enabled) return
+    if (frozen || !hasDuration || !availability.seek.enabled) return
     let action: TimelineAction | null = null
     switch (event.key) {
       case 'ArrowLeft':
@@ -332,6 +336,36 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
     void send(action, action.kind === 'jump' ? 'jump' : 'seek')
   }
 
+  const nudgeVolume = (delta: number): void => {
+    const percent = Math.min(100, Math.max(0, session.volume.percent + delta))
+    void changeVolume({ percent, muted: false })
+  }
+
+  const volumeLocked = frozen || (locked && !integrated)
+  if (!frozen) {
+    Object.assign(keyHandlers, {
+      togglePause: toggle,
+      seekBack: ({ shiftKey }) =>
+        void send({ kind: 'jump', deltaS: shiftKey ? -PAGE_STEP_S : -JUMP_STEP_S }, 'jump'),
+      seekForward: ({ shiftKey }) =>
+        void send({ kind: 'jump', deltaS: shiftKey ? PAGE_STEP_S : JUMP_STEP_S }, 'jump'),
+      stepBack: () => void stepFrame(-1),
+      stepForward: () => void stepFrame(1),
+      previousPlayer: () => void stepPov(-1),
+      nextPlayer: () => void stepPov(1),
+      cinema: () => void toggleCinema(),
+      ...(ended ? {} : { fullscreen: () => void enterFullscreen() }),
+      ...(canComment ? { addComment: () => void startComment() } : {}),
+    } satisfies DemoShortcutHandlers)
+  }
+  if (!volumeLocked) {
+    Object.assign(keyHandlers, {
+      volumeDown: () => nudgeVolume(-5),
+      volumeUp: () => nudgeVolume(5),
+      mute: () => void changeVolume({ ...session.volume, muted: !session.volume.muted }),
+    } satisfies DemoShortcutHandlers)
+  }
+
   const povStepButton = (direction: 'previous' | 'next') => (
     <IconButton
       size="lg"
@@ -342,7 +376,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
       // Stays focusable when unavailable so its reason is reachable.
       aria-disabled={povBlocked || undefined}
       aria-describedby={povReasonKey === null ? undefined : povReasonId}
-      aria-keyshortcuts={direction === 'previous' ? '[' : ']'}
+      shortcut={shortcutHint(keys, direction === 'previous' ? 'previousPlayer' : 'nextPlayer', t)}
       onClick={() => void stepPov(direction === 'previous' ? -1 : 1)}
       className={cn(FOCUS_RING, povBlocked && 'cursor-not-allowed opacity-45')}
       data-testid={`replays-timeline-pov-${direction}`}
@@ -436,6 +470,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           label={showsPlay ? t('common.action.play') : t('replays.timeline.pause')}
           disabled={frozen}
           onClick={toggle}
+          shortcut={shortcutHint(keys, 'togglePause', t)}
           // A failed start's toggle is a live retry, so it is never dimmed.
           className={cn(
             FOCUS_RING,
@@ -463,6 +498,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           label={t('replays.timeline.back')}
           disabled={frozen}
           onClick={() => void send({ kind: 'jump', deltaS: -JUMP_STEP_S }, 'jump')}
+          shortcut={shortcutHint(keys, 'seekBack', t)}
           className={FOCUS_RING}
           data-testid="replays-timeline-back"
           {...busy('seek')}
@@ -475,6 +511,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
           label={t('replays.timeline.forward')}
           disabled={frozen}
           onClick={() => void send({ kind: 'jump', deltaS: JUMP_STEP_S }, 'jump')}
+          shortcut={shortcutHint(keys, 'seekForward', t)}
           className={FOCUS_RING}
           data-testid="replays-timeline-forward"
           {...busy('seek')}
@@ -496,6 +533,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               aria-disabled={blocked || undefined}
               aria-describedby={locked ? engineReasonId : showStepReason ? stepReasonId : undefined}
               onClick={() => void stepFrame(direction === 'back' ? -1 : 1)}
+              shortcut={shortcutHint(keys, direction === 'back' ? 'stepBack' : 'stepForward', t)}
               className={cn(FOCUS_RING, blocked && 'cursor-not-allowed opacity-45')}
               data-testid={`replays-timeline-step-${direction}`}
             >
@@ -535,7 +573,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
         )}
         <VolumeControl
           volume={session.volume}
-          disabled={frozen || (locked && !integrated)}
+          disabled={volumeLocked}
           describedBy={locked && !integrated ? engineReasonId : undefined}
           focusRing={FOCUS_RING}
           onChange={(volume) => void changeVolume(volume)}
@@ -577,6 +615,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               locked ? engineReasonId : commentReason !== null ? commentReasonId : undefined
             }
             onClick={() => void startComment()}
+            shortcut={shortcutHint(keys, 'addComment', t)}
             className={cn(
               FOCUS_RING,
               (commentReason !== null || !availability.comment.enabled) &&
@@ -622,6 +661,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
                     : undefined
               }
               onClick={() => void toggleCinema()}
+              shortcut={shortcutHint(keys, 'cinema', t)}
               className={cn(FOCUS_RING, cinemaBlocked && 'cursor-not-allowed opacity-45')}
               data-testid="replays-timeline-cinema"
               data-mode={session.mode}
@@ -635,6 +675,7 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
               label={t('common.label.fullscreen')}
               disabled={ended || exporting}
               onClick={() => void enterFullscreen()}
+              shortcut={shortcutHint(keys, 'fullscreen', t)}
               {...gate('fullscreen')}
               aria-describedby={locked ? engineReasonId : undefined}
               className={cn(
@@ -696,7 +737,10 @@ export function DemoTimeline({ demo = null, onRowPatched }: DemoTimelineProps) {
       )}
       {!povBlocked && !fullscreen && (
         <p className="text-xs text-ink-muted" data-testid="replays-timeline-pov-keys">
-          {t('replays.player.pov.keys')}
+          {t('replays.player.pov.keys', {
+            previous: shortcutHint(keys, 'previousPlayer', t).label,
+            next: shortcutHint(keys, 'nextPlayer', t).label,
+          })}
         </p>
       )}
       {demo !== null && !fullscreen && !canExport && (

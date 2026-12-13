@@ -3258,7 +3258,7 @@
         "mapPov": "Map: {{map}} · POV: {{name}}"
       },
       "pov": {
-        "keys": "Switch player: [ previous · ] next",
+        "keys": "Switch player: {{previous}} previous · {{next}} next",
         "label": "Watch player",
         "next": "Next player",
         "previous": "Previous player"
@@ -3324,6 +3324,36 @@
     "settings": {
       "description": "Where the launcher looks for demos and how it names them."
     },
+    "shortcuts": {
+      "action": {
+        "cinema": "Cinema",
+        "togglePause": "Play / pause",
+        "volumeDown": "Volume down",
+        "volumeUp": "Volume up"
+      },
+      "capturing": "Press a key…",
+      "capturingLabel": "Press a key for {{action}}",
+      "change": "Change",
+      "changeLabel": "Change the key for {{action}}",
+      "error": {
+        "conflict": "That key is already used by another action.",
+        "reserved": "That key is reserved."
+      },
+      "heading": "Demo player shortcuts",
+      "key": {
+        "ArrowDown": "↓",
+        "ArrowLeft": "←",
+        "ArrowRight": "→",
+        "ArrowUp": "↑",
+        "Space": "Space"
+      },
+      "refusal": {
+        "conflict": "{{key}} is already used by {{action}}",
+        "reserved": "{{key}} is reserved"
+      },
+      "reset": "Reset",
+      "resetLabel": "Reset the key for {{action}}"
+    },
     "sidecar": {
       "error": {
         "archiveEntry": "Demos inside a zip archive cannot have notes.",
@@ -3370,7 +3400,7 @@
       }
     },
     "timeline": {
-      "back": "Back 10 seconds",
+      "back": "Back 5 seconds",
       "cinema": {
         "back60": "Back 60 seconds",
         "enter": "Cinema mode",
@@ -3381,7 +3411,7 @@
       },
       "durationUnknown": "--:--",
       "error": "The demo could not be steered.",
-      "forward": "Forward 10 seconds",
+      "forward": "Forward 5 seconds",
       "fullscreenKeys": "Fullscreen: steer the demo with your keys. Your \"Back to window\" key (Controls tab, Demo playback) returns it here.",
       "pause": "Pause",
       "seek": "Seek",
@@ -3395,6 +3425,7 @@
       "stepBack": "Step back one frame",
       "stepForward": "Step forward one frame",
       "volume": {
+        "keysTitle": "{{label}} ({{down}} / {{up}})",
         "label": "Game volume",
         "mute": "Mute",
         "muted": "Muted",

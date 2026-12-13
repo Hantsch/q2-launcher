@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { STATE_SCHEMA_VERSION } from '@shared/constants'
+import { DEFAULT_DEMO_SHORTCUTS } from '@shared/replays/demo-shortcuts'
 import { EXPORT_OPTIONS_DEFAULTS } from '@shared/replays/export-options'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { EMPTY_DEMO_LIST_FILTER } from '@shared/replays/list-filter'
@@ -27,6 +28,7 @@ describe('parseReplaysState', () => {
       lastDemo: null,
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
+      shortcuts: DEFAULT_DEMO_SHORTCUTS,
     })
   })
 
@@ -103,6 +105,7 @@ describe('parseReplaysState', () => {
       lastDemo: null,
       hudOptions: DEFAULT_HUD_OPTIONS,
       exportOptions: EXPORT_OPTIONS_DEFAULTS,
+      shortcuts: DEFAULT_DEMO_SHORTCUTS,
     })
   })
 
@@ -313,6 +316,40 @@ describe('parseReplaysState hudOptions', () => {
       expect(parseReplaysState({ hudOptions: bad }).hudOptions, String(bad)).toEqual(
         DEFAULT_HUD_OPTIONS,
       )
+  })
+})
+
+describe('parseReplaysState shortcuts', () => {
+  it('remembered shortcuts survive a reload and a broken entry falls back to its default', () => {
+    const parsed = parseReplaysState({
+      shortcuts: {
+        togglePause: 'p',
+        cinema: 42,
+        fullscreen: 'P',
+        seekBack: '',
+        mute: 'ArrowLeft',
+      },
+    })
+    expect(parsed.shortcuts).toEqual({ ...DEFAULT_DEMO_SHORTCUTS, togglePause: 'P' })
+    expect(parseReplaysState({ shortcuts: { mute: 'x', addComment: 'X' } }).shortcuts).toEqual({
+      ...DEFAULT_DEMO_SHORTCUTS,
+      mute: 'X',
+    })
+  })
+})
+
+describe('parseReplaysState shortcuts uniqueness', () => {
+  it('a reserved stored key takes its default', () => {
+    expect(parseReplaysState({ shortcuts: { cinema: 'Escape' } }).shortcuts).toEqual(
+      DEFAULT_DEMO_SHORTCUTS,
+    )
+  })
+
+  it('a default already taken by an earlier action resets the whole map', () => {
+    const parsed = parseReplaysState({ shortcuts: { togglePause: 'F', fullscreen: '' } })
+    expect(parsed.shortcuts).toEqual(DEFAULT_DEMO_SHORTCUTS)
+    const keys = Object.values(parsed.shortcuts).map((k) => k.toUpperCase())
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })
 

@@ -122,6 +122,36 @@
         "alreadyListed": "That folder is already in the list."
       }
     },
+    "shortcuts": {
+      "heading": "Demo player shortcuts",
+      "change": "Change",
+      "capturing": "Press a key…",
+      "capturingLabel": "Press a key for {{action}}",
+      "changeLabel": "Change the key for {{action}}",
+      "reset": "Reset",
+      "resetLabel": "Reset the key for {{action}}",
+      "action": {
+        "togglePause": "Play / pause",
+        "cinema": "Cinema",
+        "volumeDown": "Volume down",
+        "volumeUp": "Volume up"
+      },
+      "refusal": {
+        "conflict": "{{key}} is already used by {{action}}",
+        "reserved": "{{key}} is reserved"
+      },
+      "key": {
+        "Space": "Space",
+        "ArrowLeft": "←",
+        "ArrowRight": "→",
+        "ArrowUp": "↑",
+        "ArrowDown": "↓"
+      },
+      "error": {
+        "conflict": "That key is already used by another action.",
+        "reserved": "That key is reserved."
+      }
+    },
     "nameTemplate": {
       "error": {
         "empty": "Enter a naming pattern.",
@@ -172,8 +202,8 @@
     },
     "timeline": {
       "pause": "Pause",
-      "back": "Back 10 seconds",
-      "forward": "Forward 10 seconds",
+      "back": "Back 5 seconds",
+      "forward": "Forward 5 seconds",
       "stepBack": "Step back one frame",
       "stepForward": "Step forward one frame",
       "cinema": {
@@ -192,7 +222,8 @@
         "mute": "Mute",
         "unmute": "Unmute",
         "muted": "Muted",
-        "percent": "{{value}} %"
+        "percent": "{{value}} %",
+        "keysTitle": "{{label}} ({{down}} / {{up}})"
       },
       "speed": "Playback speed",
       "speedOption": "{{value}}x",
@@ -276,7 +307,7 @@
         "label": "Watch player",
         "previous": "Previous player",
         "next": "Next player",
-        "keys": "Switch player: [ previous · ] next"
+        "keys": "Switch player: {{previous}} previous · {{next}} next"
       },
       "hud": {
         "label": "HUD",

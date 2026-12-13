@@ -13,6 +13,13 @@ import {
   type ExtraFoldersResult,
 } from '@shared/modules/replays'
 import { DEV_MODULES } from '@shared/dev-modules'
+import {
+  DEFAULT_DEMO_SHORTCUTS,
+  isReservedShortcutKey,
+  normalizeShortcutKey,
+  shortcutConflict,
+  type DemoShortcutAction,
+} from '@shared/replays/demo-shortcuts'
 import { forcedAudioTier } from '@shared/replays/export-audio-flags'
 import { ffmpegExportState, forcedVideoTier } from '@shared/replays/export-ffmpeg'
 import { EMPTY_DEMO_LIST_FILTER, normalizeDemoListFilter } from '@shared/replays/list-filter'
@@ -72,6 +79,7 @@ import {
   rememberLastDemo,
   replaysState,
   setExportOptions,
+  setDemoShortcut,
   setHudOptions,
 } from './persisted'
 import { createReplaysScanService, nameMatcherFor, readDemoFacts } from './scan-service'
@@ -780,6 +788,20 @@ export const replaysModule: MainModule = {
       setHudOptions(app.state, payload.mode, payload.options)
       return ok(replaysState(app.state).get().hudOptions)
     })
+    handle(REPLAYS_HANDLERS.shortcutsRead, () => ok(replaysState(app.state).get().shortcuts))
+    const bindShortcut = (action: DemoShortcutAction, rawKey: string) => {
+      const key = normalizeShortcutKey(rawKey)
+      if (isReservedShortcutKey(key)) return fail('replays.shortcuts.error.reserved')
+      if (shortcutConflict(replaysState(app.state).get().shortcuts, action, key) !== null) {
+        return fail('replays.shortcuts.error.conflict')
+      }
+      setDemoShortcut(app.state, action, key)
+      return ok(replaysState(app.state).get().shortcuts)
+    }
+    handle(REPLAYS_HANDLERS.shortcutsSet, (payload) => bindShortcut(payload.action, payload.key))
+    handle(REPLAYS_HANDLERS.shortcutsReset, (payload) =>
+      bindShortcut(payload.action, DEFAULT_DEMO_SHORTCUTS[payload.action]),
+    )
     handle(REPLAYS_HANDLERS.exportOptionsRead, () =>
       ok(replaysState(app.state).get().exportOptions),
     )

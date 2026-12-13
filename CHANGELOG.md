@@ -21,6 +21,7 @@ version section when a release actually ships.
 - Update prompt: the launcher asks at every start whether to update when a newer version exists.
 - Demos reopen your last demo where you left it, paused.
 - The demo player uses your installation's packs and display settings.
+- Demo player shortcuts: see each key in its tooltip and change it in Settings.
 
 ### Changed
 

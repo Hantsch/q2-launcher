@@ -771,14 +771,14 @@ describe('optimistic timeline in the store', () => {
     usePlaybackStore.getState().beginSession('a.dm2', 90_000)
     position(10_000)
     fake.send.mockResolvedValue(refused)
-    expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 10 })).toEqual({
+    expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 5 })).toEqual({
       key: 'replays.timeline.refused',
     })
     expect(expected(sess().optimistic, now()).positionMs).toBe(10_000)
     fake.send.mockImplementation(() => {
       throw new Error('boom')
     })
-    expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 10 })).toEqual({
+    expect(await usePlaybackStore.getState().sendTimeline({ kind: 'jump', deltaS: 5 })).toEqual({
       key: 'replays.timeline.error',
     })
     expect(expected(sess().optimistic, now()).positionMs).toBe(10_000)

@@ -15,6 +15,8 @@ import { en } from './bundle'
 export const DYNAMIC_KEY_PREFIXES: readonly string[] = [
   // t(`installation.source.${installation.source}`) in src/renderer/src/views/LibraryView.tsx
   'installation.source.',
+  // t(`replays.shortcuts.key.${key}`) in src/renderer/src/modules/replays/demo-shortcuts-store.ts
+  'replays.shortcuts.key.',
   // `runner.kind.${runner.kind}` in src/main/ipc/installations.ts
   'runner.kind.',
   // `runner.unavailable.${runner.kind}` in src/main/ipc/installations.ts
@@ -135,6 +137,8 @@ export const DUPLICATE_EXCEPTIONS: Record<string, string> = {
   Scan: 'A section heading in the servers settings versus the button that starts a cleanup scan.',
   'Server list':
     'A section heading in the servers settings versus the servers view tab that shows the list.',
+  'Press a key…':
+    'The controls editor and the demo shortcuts list are separate modules and cannot share a key.',
   'Check again':
     'Three unrelated actions: re-validating an installation, applying a fix, re-checking the mods list.',
   Reset: 'A column header in the controls grid versus a name-template action button.',

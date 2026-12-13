@@ -10,7 +10,7 @@ import {
   type PlayerFeature,
 } from '@shared/replays/player-api'
 import { hudConsoleLines } from '@shared/replays/hud-options'
-import type { TimelineAction } from '@shared/replays/timeline'
+import { JUMP_STEP_S, PAGE_STEP_S, type TimelineAction } from '@shared/replays/timeline'
 import type {
   ReplaysPlaybackDisplay,
   ReplaysPlaybackPosition,
@@ -64,7 +64,7 @@ export interface NativePlayerDeps {
 type JumpDelta = Extract<TimelineAction, { kind: 'jump' }>['deltaS']
 
 /** Relative seeks the engine has a native jump for; any other delta is computed from the position. */
-const JUMP_MS = new Set([10_000, -10_000, 60_000, -60_000])
+const JUMP_MS = new Set([JUMP_STEP_S, PAGE_STEP_S].flatMap((s) => [s * 1000, -s * 1000]))
 
 export function createNativePlayer(deps: NativePlayerDeps): DemoPlayer {
   const { client } = deps

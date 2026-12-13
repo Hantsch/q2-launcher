@@ -933,7 +933,8 @@
         "replays-console-command",
         "replays-volume",
         "replays-integrated-only",
-        "replays-hud-options"
+        "replays-hud-options",
+        "replays-demo-shortcuts"
       ],
       "why": "Demo playback: staging, the playback channel, console, timeline, volume and stop."
     },
@@ -968,7 +969,9 @@
         "src/main/modules/replays/integrated-session.ts",
         "src/main/lib/pack-entry.ts",
         "src/renderer/src/modules/replays/pov-cycle.ts",
-        "src/renderer/src/modules/replays/components/usePovKeys.ts",
+        "src/renderer/src/modules/replays/components/useDemoShortcuts.ts",
+        "src/renderer/src/modules/replays/components/DemoShortcutsList.tsx",
+        "src/renderer/src/modules/replays/demo-shortcuts-store.ts",
         "src/main/services/engine-data-port.ts",
         "src/renderer/src/modules/replays/useLastDemoRestore.ts",
         "src/renderer/src/modules/replays/last-demo-store.ts",

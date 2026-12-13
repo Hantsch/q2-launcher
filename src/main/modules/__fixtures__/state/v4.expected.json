@@ -190,8 +190,20 @@
     "demoVolume": null,
     "lastDemo": null,
     "hudOptions": {
-      "engine": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":true,"showPause":true},
-      "integrated": {"draw2d":2,"chatHud":true,"crosshair":true,"demoBar":false,"showPause":false}
+      "engine": {
+        "draw2d": 2,
+        "chatHud": true,
+        "crosshair": true,
+        "demoBar": true,
+        "showPause": true
+      },
+      "integrated": {
+        "draw2d": 2,
+        "chatHud": true,
+        "crosshair": true,
+        "demoBar": false,
+        "showPause": false
+      }
     },
     "exportOptions": {
       "resolution": "1080p",
@@ -202,6 +214,21 @@
       "preset": "standard",
       "speed": 1,
       "nameTemplate": "{demo}_{from}-{to}"
+    },
+    "shortcuts": {
+      "togglePause": "Space",
+      "cinema": "C",
+      "fullscreen": "F",
+      "seekBack": "ArrowLeft",
+      "seekForward": "ArrowRight",
+      "volumeDown": "ArrowDown",
+      "volumeUp": "ArrowUp",
+      "mute": "M",
+      "addComment": "N",
+      "previousPlayer": "1",
+      "nextPlayer": "2",
+      "stepBack": ",",
+      "stepForward": "."
     }
   }
 }

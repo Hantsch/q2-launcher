@@ -16,6 +16,7 @@ import {
   setModWarningEnabled,
 } from './client'
 import { NameTemplatesList } from './NameTemplatesList'
+import { DemoShortcutsList } from './components/DemoShortcutsList'
 
 /**
  * Story 142: the extra-demo-folders list a user actually edits - a sibling block to
@@ -180,6 +181,7 @@ export function ReplaysSettingsSection() {
       <NameTemplatesList />
       <ExtraFoldersList />
       <ModWarningSettings />
+      <DemoShortcutsList />
     </>
   )
 }

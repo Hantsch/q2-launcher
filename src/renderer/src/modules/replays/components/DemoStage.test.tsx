@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { DEFAULT_DEMO_SHORTCUTS } from '@shared/replays/demo-shortcuts'
 import { EMPTY_DEMO_LIST_FILTER, type DemoListFilter } from '@shared/replays/list-filter'
 import type { DemoListSort } from '@shared/replays/list-sort'
 import { initI18n } from '../../../i18n'
@@ -26,6 +27,7 @@ vi.mock('../client', (importOriginal) =>
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
+    readDemoShortcuts: async () => ({ ok: true as const, value: DEFAULT_DEMO_SHORTCUTS }),
     playbackDisplayRead: () => new Promise(() => {}),
   }),
 )

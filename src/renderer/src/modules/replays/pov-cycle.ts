@@ -13,19 +13,3 @@ export function adjacentPov(
   if (at === -1) return direction === 1 ? ordered[0]! : ordered[ordered.length - 1]!
   return ordered[(at + direction + ordered.length) % ordered.length]!
 }
-
-export interface PovKeyEvent {
-  key: string
-  ctrlKey: boolean
-  metaKey: boolean
-  altKey: boolean
-  defaultPrevented: boolean
-}
-
-/** `]` is next, `[` previous. AltGr reports Ctrl+Alt and must still type the bracket on layouts that need it. */
-export function povKeyDirection(e: PovKeyEvent): 1 | -1 | null {
-  if (e.defaultPrevented || e.metaKey || (e.ctrlKey && !e.altKey)) return null
-  if (e.key === ']') return 1
-  if (e.key === '[') return -1
-  return null
-}

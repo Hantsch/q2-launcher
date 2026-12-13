@@ -9,7 +9,7 @@ import { z } from 'zod'
  * input can never inject arbitrary console text.
  */
 
-export const JUMP_STEP_S = 10
+export const JUMP_STEP_S = 5
 export const PAGE_STEP_S = 60
 export const SPEED_STEPS = [0.25, 0.5, 1, 2, 4] as const
 

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { DEFAULT_DEMO_SHORTCUTS } from '@shared/replays/demo-shortcuts'
 import { initI18n } from '../../../i18n'
 import type { DemoRow } from '@shared/modules/replays'
 import type { SidecarComment } from '@shared/replays/sidecar'
@@ -54,10 +55,13 @@ vi.mock('../client', (importOriginal) =>
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
+    readDemoShortcuts: async () => ({ ok: true as const, value: DEFAULT_DEMO_SHORTCUTS }),
   }),
 )
 
 let DemoTimeline: typeof import('./DemoTimeline').DemoTimeline
+let CinemaOverlay: typeof import('../cinema/CinemaOverlay').CinemaOverlay
+let useDemoShortcutsStore: typeof import('../demo-shortcuts-store').useDemoShortcutsStore
 let usePlaybackStore: typeof import('../playback-store').usePlaybackStore
 let useDemoEditorStore: typeof import('../demo-editor-store').useDemoEditorStore
 let useExportStore: typeof import('../export/export-store').useExportStore
@@ -65,6 +69,8 @@ let useExportStore: typeof import('../export/export-store').useExportStore
 beforeAll(async () => {
   await initI18n('en')
   ;({ DemoTimeline } = await import('./DemoTimeline'))
+  ;({ CinemaOverlay } = await import('../cinema/CinemaOverlay'))
+  ;({ useDemoShortcutsStore } = await import('../demo-shortcuts-store'))
   ;({ usePlaybackStore } = await import('../playback-store'))
   ;({ useDemoEditorStore } = await import('../demo-editor-store'))
   ;({ useExportStore } = await import('../export/export-store'))
@@ -145,8 +151,8 @@ describe('DemoTimeline transport', () => {
     fireEvent.click(testid('forward'))
     expect(playbackTimeline.mock.calls.map((c) => c[0])).toEqual([
       { kind: 'togglePause' },
-      { kind: 'jump', deltaS: -10 },
-      { kind: 'jump', deltaS: 10 },
+      { kind: 'jump', deltaS: -5 },
+      { kind: 'jump', deltaS: 5 },
     ])
   })
 
@@ -212,8 +218,8 @@ describe('DemoTimeline transport', () => {
       fireEvent.keyDown(seek, { key })
     }
     expect(playbackTimeline.mock.calls.map((c) => c[0])).toEqual([
-      { kind: 'jump', deltaS: -10 },
-      { kind: 'jump', deltaS: 10 },
+      { kind: 'jump', deltaS: -5 },
+      { kind: 'jump', deltaS: 5 },
       { kind: 'jump', deltaS: 60 },
       { kind: 'jump', deltaS: -60 },
       { kind: 'seekTo', seconds: 0 },
@@ -565,19 +571,22 @@ describe('DemoTimeline frame steps and integrated view', () => {
     }
   })
 
-  it('the step keys work only while the seek bar has focus', () => {
+  it('the step keys step a frame from the page, never from the speed select', () => {
     beginKind('integrated')
     setView({ paused: true, positionMs: 5000 })
     const step = vi.fn().mockResolvedValue(null)
     act(() => usePlaybackStore.setState({ step }))
     render(createElement(DemoTimeline))
-    fireEvent.keyDown(testid('seek'), { key: '.' })
+    fireEvent.keyDown(document.body, { key: '.' })
     expect(step).toHaveBeenLastCalledWith(1)
-    fireEvent.keyDown(testid('seek'), { key: ',' })
+    fireEvent.keyDown(document.body, { key: ',' })
     expect(step).toHaveBeenLastCalledWith(-1)
     step.mockClear()
     fireEvent.keyDown(testid('speed'), { key: '.' })
     expect(step).not.toHaveBeenCalled()
+    fireEvent.keyDown(testid('seek'), { key: '.' })
+    expect(step).toHaveBeenLastCalledWith(1)
+    step.mockClear()
     fireEvent.click(testid('step-forward'))
     expect(step).toHaveBeenLastCalledWith(1)
   })
@@ -591,7 +600,7 @@ describe('DemoTimeline frame steps and integrated view', () => {
     expect(testid('step-forward').getAttribute('aria-disabled')).toBe('true')
     expect(screen.queryByTestId('replays-timeline-step-reason')).toBeNull()
     fireEvent.click(testid('step-forward'))
-    fireEvent.keyDown(testid('seek'), { key: '.' })
+    fireEvent.keyDown(document.body, { key: '.' })
     expect(step).not.toHaveBeenCalled()
   })
 
@@ -657,26 +666,26 @@ describe('DemoTimeline frame steps and integrated view', () => {
       expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
     })
 
-    it('] and [ on the page switch the watched player', async () => {
+    it('the next and previous player keys on the page switch the watched player', async () => {
       watchAlice()
       render(createElement(DemoTimeline))
-      await press(document.body, ']')
+      await press(document.body, '2')
       expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 3 })
-      await press(document.body, '[')
+      await press(document.body, '1')
       expect(playerSend).toHaveBeenLastCalledWith({ kind: 'setPov', clientNum: 5 })
       expect(playerSend).toHaveBeenCalledTimes(2)
     })
 
-    it('a bracket typed into a text field switches no player', async () => {
+    it('a player key typed into a text field switches no player', async () => {
       watchAlice()
       render(createElement(DemoTimeline))
       const field = document.body.appendChild(document.createElement('input'))
       field.focus()
       expect(document.activeElement).toBe(field)
-      await press(field, ']')
-      await press(field, '[')
+      await press(field, '2')
+      await press(field, '1')
       expect(playerSend).not.toHaveBeenCalled()
-      await press(document.body, ']')
+      await press(document.body, '2')
       expect(playerSend).toHaveBeenCalledTimes(1)
       field.remove()
     })
@@ -702,13 +711,13 @@ describe('DemoTimeline frame steps and integrated view', () => {
           return dialog
         },
       ],
-    ])('a bracket typed into %s switches no player', async (_name, build) => {
+    ])('a player key typed into %s switches no player', async (_name, build) => {
       watchAlice()
       render(createElement(DemoTimeline))
       const host = document.body.appendChild(build())
       const target = host.firstElementChild ?? host
-      await press(target, ']')
-      await press(target, '[')
+      await press(target, '2')
+      await press(target, '1')
       expect(playerSend).not.toHaveBeenCalled()
       expect(usePlaybackStore.getState().session?.playerView?.pov?.clientNum).toBe(1)
       host.remove()
@@ -725,15 +734,21 @@ describe('DemoTimeline frame steps and integrated view', () => {
           fireEvent.click(testid(id))
         })
       }
-      await press(document.body, ']')
+      await press(document.body, '2')
       expect(playerSend).not.toHaveBeenCalled()
     })
 
     it('the key hint names the player keys while switching is available', () => {
       watchAlice()
       const { unmount } = render(createElement(DemoTimeline))
-      expect(testid('pov-keys').textContent).toContain('[')
-      expect(testid('pov-keys').textContent).toContain(']')
+      expect(testid('pov-keys').textContent).toBe('Switch player: 1 previous · 2 next')
+      act(() =>
+        useDemoShortcutsStore.setState({
+          map: { ...DEFAULT_DEMO_SHORTCUTS, previousPlayer: 'Q', nextPlayer: 'E' },
+        }),
+      )
+      expect(testid('pov-keys').textContent).toBe('Switch player: Q previous · E next')
+      act(() => useDemoShortcutsStore.setState({ map: DEFAULT_DEMO_SHORTCUTS }))
       unmount()
       beginKind('integrated')
       render(createElement(DemoTimeline))
@@ -958,6 +973,69 @@ describe('DemoTimeline comments', () => {
 
     expect(screen.queryByTestId('replays-timeline-comment-mark')).toBeNull()
     expect((testid('add-comment') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it("each control's tooltip names its current key", async () => {
+    playDemo([])
+    const title = (id: string): string | null => testid(id).getAttribute('title')
+    expect(title('toggle')).toBe('Pause (Space)')
+    expect(title('back')).toBe('Back 5 seconds (←)')
+    expect(title('forward')).toBe('Forward 5 seconds (→)')
+    expect(title('step-back')).toBe('Step back one frame (,)')
+    expect(title('step-forward')).toBe('Step forward one frame (.)')
+    expect(title('cinema')).toBe('Cinema mode (C)')
+    expect(title('fullscreen')).toBe('Fullscreen (F)')
+    expect(title('volume-toggle')).toBe('Mute (M)')
+    expect(title('add-comment')).toBe('Add comment (N)')
+    expect(title('pov-previous')).toBe('Previous player (1)')
+    expect(title('pov-next')).toBe('Next player (2)')
+    expect(title('volume')).toBe('Game volume (↓ / ↑)')
+    expect(testid('volume').getAttribute('aria-keyshortcuts')).toBe('ArrowDown ArrowUp')
+    expect(testid('cinema').getAttribute('aria-keyshortcuts')).toBe('C')
+
+    const realSetCinema = usePlaybackStore.getState().setCinema
+    const setCinema = vi.fn().mockResolvedValue(null)
+    act(() => {
+      usePlaybackStore.setState({ setCinema })
+      useDemoShortcutsStore.setState({ map: { ...DEFAULT_DEMO_SHORTCUTS, cinema: 'V' } })
+    })
+    try {
+      expect(title('cinema')).toBe('Cinema mode (V)')
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'c' })
+      })
+      expect(setCinema).not.toHaveBeenCalled()
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'v' })
+      })
+      expect(setCinema).toHaveBeenCalledWith(true)
+    } finally {
+      act(() => {
+        usePlaybackStore.setState({ setCinema: realSetCinema })
+        useDemoShortcutsStore.setState({ map: DEFAULT_DEMO_SHORTCUTS })
+      })
+    }
+  })
+
+  it('one key press acts once in cinema', async () => {
+    act(() => {
+      usePlaybackStore.getState().beginSession('a.dm2', 125_000, {
+        id: DEMO_ID,
+        archived: false,
+        kind: 'integrated',
+        installationId: 'i1',
+      })
+    })
+    await act(async () => {
+      await usePlaybackStore.getState().setCinema(true)
+    })
+    playerSend.mockClear()
+    render(createElement(DemoTimeline, { demo: demoRow([]), onRowPatched }))
+    render(createElement(CinemaOverlay, { demo: demoRow([]), onRowPatched }))
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: ' ' })
+    })
+    expect(playerSend.mock.calls).toEqual([[{ kind: 'togglePause' }]])
   })
 
   it('offers no comments for a session without its demo row', () => {

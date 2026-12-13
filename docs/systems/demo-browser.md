@@ -725,7 +725,7 @@ Every "no" is visible, disabled and carries its reason as text, per CLAUDE.md.
    `excludeGuessed` toggle that drops guessed rows even under "any".
 6. **Date presets** — beyond "last 30 days" (today / 7 / 90 days / year?) and which date the filter
    uses when only file time is known.
-7. **Jump step sizes and speed steps** — placeholders (±10 s / ±60 s, 0.25×–4×) until decided.
+7. **Jump step sizes and speed steps** — placeholders (±5 s / ±60 s, 0.25×–4×) until decided.
 8. **Temporary copy cleanup** — exact rule after a crash (sweep `_launcher/` at startup? only files
    the launcher recorded?), and behaviour when the target is not writable.
 9. **MVD2 playback** — **resolved** (story [[162]], `src/shared/replays/demo-control.ts`): the

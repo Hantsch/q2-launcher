@@ -141,3 +141,27 @@
 - 2026-12-13 04:18:51 · 379 · story · blocked: no Docker (engine:build) and no shareware data for the new MVD2 fixture
 - 2026-12-13 04:19:12 · 380 · story · blocked
 - 2026-12-13 04:19:12 · 378 · story · skipped
+- 2026-12-13 04:19:12 · 381 · build · started
+- 2026-12-13 04:19:34 · 381 · D1 Shared shortcut model · started
+- 2026-12-13 04:20:25 · 381 · D1 Shared shortcut model · done
+- 2026-12-13 04:20:25 · 381 · D2 Persisted shortcuts and handlers · started
+- 2026-12-13 04:22:07 · 381 · D2 Persisted shortcuts and handlers · done
+- 2026-12-13 04:22:07 · 381 · D3 IconButton shortcut prop · started
+- 2026-12-13 04:22:47 · 381 · D3 IconButton shortcut prop · done
+- 2026-12-13 04:22:47 · 381 · D4 Renderer store and key hook · started
+- 2026-12-13 04:24:26 · 381 · D4 Renderer store and key hook · done
+- 2026-12-13 04:24:26 · 381 · D5 Player answers to the map (hard) · started
+- 2026-12-13 04:38:07 · 381 · D5 Player answers to the map (hard) · done
+- 2026-12-13 04:38:07 · 381 · D6 Settings shortcuts list and flow · started
+- 2026-12-13 04:50:20 · 381 · D6 Settings shortcuts list and flow · done
+- 2026-12-13 04:50:20 · 381 · D7 Docs · started
+- 2026-12-13 04:50:29 · 381 · D7 Docs · done
+- 2026-12-13 04:50:29 · 381 · verify · started
+- 2026-12-13 04:56:46 · 381 · verify · blocked: persisted-state golden, replays-volume flow (fixing)
+- 2026-12-13 04:56:47 · 381 · D8 Fix golden and volume flow · started
+- 2026-12-13 04:58:14 · 381 · D8 Fix golden and volume flow · done
+- 2026-12-13 04:58:14 · 381 · review 1 · started
+- 2026-12-13 05:02:56 · 381 · review 1 · done
+- 2026-12-13 05:02:56 · 381 · D9 Review fixes · started
+- 2026-12-13 05:09:37 · 381 · D9 Review fixes · done
+- 2026-12-13 05:09:56 · 381 · story · done

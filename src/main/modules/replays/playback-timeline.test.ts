@@ -29,8 +29,8 @@ describe('playback timeline', () => {
   it.each<[TimelineAction, string]>([
     [{ kind: 'togglePause' }, 'pause'],
     [{ kind: 'jump', deltaS: -60 }, 'seek -60'],
-    [{ kind: 'jump', deltaS: -10 }, 'seek -10'],
-    [{ kind: 'jump', deltaS: 10 }, 'seek +10'],
+    [{ kind: 'jump', deltaS: -5 }, 'seek -5'],
+    [{ kind: 'jump', deltaS: 5 }, 'seek +5'],
     [{ kind: 'jump', deltaS: 60 }, 'seek +60'],
     [{ kind: 'seekTo', seconds: 95 }, 'seek 95'],
     [{ kind: 'speed', value: 0.25 }, 'timescale 0.25'],
@@ -43,8 +43,8 @@ describe('playback timeline', () => {
 
   it('an mvd2 session sends the literal seek command', () => {
     const t = setup('mvd2')
-    t.timeline.run({ kind: 'jump', deltaS: -10 })
-    expect(t.send).toHaveBeenCalledWith('seek -10')
+    t.timeline.run({ kind: 'jump', deltaS: -5 })
+    expect(t.send).toHaveBeenCalledWith('seek -5')
   })
 
   it('the session format is what reaches demoSeekCommand', () => {
@@ -52,11 +52,11 @@ describe('playback timeline', () => {
     spy.mockImplementation((format) => `verb-${format} 1`)
     try {
       const mvd2 = setup('mvd2')
-      mvd2.timeline.run({ kind: 'jump', deltaS: 10 })
+      mvd2.timeline.run({ kind: 'jump', deltaS: 5 })
       expect(spy).toHaveBeenLastCalledWith('mvd2', expect.anything())
       expect(mvd2.send).toHaveBeenCalledWith(expect.stringMatching(/^verb-mvd2 /))
       const dm2 = setup('dm2')
-      dm2.timeline.run({ kind: 'jump', deltaS: 10 })
+      dm2.timeline.run({ kind: 'jump', deltaS: 5 })
       expect(spy).toHaveBeenLastCalledWith('dm2', expect.anything())
       expect(dm2.send).toHaveBeenCalledWith(expect.stringMatching(/^verb-dm2 /))
     } finally {

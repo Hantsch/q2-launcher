@@ -222,7 +222,7 @@ describe('native engine-mode player', () => {
     const { player, client } = setup()
     const refused = { ok: false as const, error: { key: 'replays.timeline.refused' } }
     client.playbackTimeline.mockResolvedValueOnce(refused)
-    expect(await player.send({ kind: 'seek', target: { kind: 'relative', ms: 10000 } })).toEqual(
+    expect(await player.send({ kind: 'seek', target: { kind: 'relative', ms: 5000 } })).toEqual(
       refused,
     )
   })
@@ -284,15 +284,15 @@ describe('native engine-mode player', () => {
     for (const key of keys) expect(textAt(key as string)).toEqual(expect.any(String))
   })
 
-  it('relative seeks use the native jump for 10 s and 60 s and a computed seekTo otherwise', () => {
+  it('relative seeks use the native jump for 5 s and 60 s and a computed seekTo otherwise', () => {
     const { player, client, handlers } = setup()
-    player.send({ kind: 'seek', target: { kind: 'relative', ms: 10000 } })
+    player.send({ kind: 'seek', target: { kind: 'relative', ms: 5000 } })
     player.send({ kind: 'seek', target: { kind: 'relative', ms: -60000 } })
-    expect(client.playbackTimeline).toHaveBeenNthCalledWith(1, { kind: 'jump', deltaS: 10 })
+    expect(client.playbackTimeline).toHaveBeenNthCalledWith(1, { kind: 'jump', deltaS: 5 })
     expect(client.playbackTimeline).toHaveBeenNthCalledWith(2, { kind: 'jump', deltaS: -60 })
     handlers.position?.(position(false, 12000))
-    player.send({ kind: 'seek', target: { kind: 'relative', ms: 5000 } })
-    expect(client.playbackTimeline).toHaveBeenNthCalledWith(3, { kind: 'seekTo', seconds: 17 })
+    player.send({ kind: 'seek', target: { kind: 'relative', ms: 10000 } })
+    expect(client.playbackTimeline).toHaveBeenNthCalledWith(3, { kind: 'seekTo', seconds: 22 })
   })
 
   it('a percent seek uses the pushed duration', () => {
@@ -306,7 +306,7 @@ describe('native engine-mode player', () => {
     const { player, client } = setup()
     const notYet = { ok: false, error: { key: 'replays.player.error.notSeekableYet' } }
     expect(player.send({ kind: 'seek', target: { kind: 'percent', percent: 50 } })).toEqual(notYet)
-    expect(player.send({ kind: 'seek', target: { kind: 'relative', ms: 5000 } })).toEqual(notYet)
+    expect(player.send({ kind: 'seek', target: { kind: 'relative', ms: 3000 } })).toEqual(notYet)
     expect(client.playbackTimeline).not.toHaveBeenCalled()
   })
 

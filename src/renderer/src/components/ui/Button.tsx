@@ -76,6 +76,8 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   label: string
   variant?: ButtonVariant
   size?: ButtonSize
+  /** The key bound to this action: `label` is its tooltip text, `aria` its `aria-keyshortcuts` value. */
+  shortcut?: { label: string; aria: string }
   /** React 19 accepts `ref` as a plain prop on function components (no `forwardRef` needed) - kept
    * explicit here since `ButtonHTMLAttributes` doesn't itself declare it. `DemoRow.tsx`'s row-level
    * quick favourite button uses it for its own ArrowRight/ArrowLeft focus movement. */
@@ -86,6 +88,7 @@ export function IconButton({
   label,
   variant = 'ghost',
   size = 'md',
+  shortcut,
   className,
   children,
   type = 'button',
@@ -97,7 +100,8 @@ export function IconButton({
       ref={ref}
       type={type}
       aria-label={label}
-      title={label}
+      title={shortcut ? `${label} (${shortcut.label})` : label}
+      aria-keyshortcuts={shortcut?.aria}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-sm border',
         'transition-colors duration-[--dur-fast] ease-[--ease-out-quart]',

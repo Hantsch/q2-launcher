@@ -59,7 +59,7 @@ describe('project', () => {
 })
 
 describe('enqueue', () => {
-  it('two quick jumps accumulate to +20', () => {
+  it('two quick jumps accumulate', () => {
     const start = createTimeline({ view: view(30_000, true) }, 0)
     const { state } = send(start, [jump(JUMP_STEP_S), 100], [jump(JUMP_STEP_S), 150])
     expect(expected(state, 200).positionMs).toBe(30_000 + 2 * JUMP_STEP_S * 1000)
@@ -68,13 +68,13 @@ describe('enqueue', () => {
   it('a first jump builds on the displayed, projected position', () => {
     const start = createTimeline({ view: view(30_000) }, 0)
     const { state } = send(start, [jump(JUMP_STEP_S), 500])
-    expect(expected(state, 500).positionMs).toBe(40_500)
+    expect(expected(state, 500).positionMs).toBe(35_500)
   })
 
   it('a seekTo targets its second', () => {
     const start = createTimeline({ view: view(30_000, true) }, 0)
     const { state } = send(start, [{ kind: 'seekTo', seconds: 120 }, 100], [jump(JUMP_STEP_S), 150])
-    expect(expected(state, 200).positionMs).toBe(130_000)
+    expect(expected(state, 200).positionMs).toBe(125_000)
   })
 
   it('clamps targets to the demo and builds later jumps on the clamped target', () => {
@@ -190,7 +190,7 @@ describe('applyReadback: position chain', () => {
     let s = send(start, [jump(JUMP_STEP_S), 100]).state
     s = applyReadback(s, view(30_400), 400)
     expect(s.position).toHaveLength(1)
-    expect(expected(s, 500).positionMs).toBe(40_500)
+    expect(expected(s, 500).positionMs).toBe(35_500)
   })
 
   it('a readback at an intermediate target confirms only up to it', () => {
@@ -201,17 +201,17 @@ describe('applyReadback: position chain', () => {
       [jump(JUMP_STEP_S), 150],
       [jump(JUMP_STEP_S), 200],
     ).state
-    s = applyReadback(s, view(50_000, true), 400)
-    expect(s.position.map((e) => e.targetMs)).toEqual([60_000])
-    expect(expected(s, 500).positionMs).toBe(60_000)
+    s = applyReadback(s, view(40_000, true), 400)
+    expect(s.position.map((e) => e.targetMs)).toEqual([45_000])
+    expect(expected(s, 500).positionMs).toBe(45_000)
   })
 
   it('a readback at the last target clears the chain', () => {
     const start = createTimeline({ view: view(30_000, true) }, 0)
     let s = send(start, [jump(JUMP_STEP_S), 100]).state
-    s = applyReadback(s, view(40_200, true), 400)
+    s = applyReadback(s, view(35_200, true), 400)
     expect(s.position).toHaveLength(0)
-    expect(expected(s, 500).positionMs).toBe(40_200)
+    expect(expected(s, 500).positionMs).toBe(35_200)
   })
 
   it('a readback matching no hypothesis wins', () => {
@@ -227,16 +227,16 @@ describe('applyReadback: position chain', () => {
       const start = createTimeline({ view: view(30_000, true), speed }, 0)
       const s = send(
         start,
-        [jump(JUMP_STEP_S), 100],
-        [jump(JUMP_STEP_S), 150],
-        [jump(JUMP_STEP_S), 200],
+        [jump(PAGE_STEP_S), 100],
+        [jump(PAGE_STEP_S), 150],
+        [jump(PAGE_STEP_S), 200],
       ).state
-      return applyReadback(s, view(44_000, true), 400)
+      return applyReadback(s, view(94_000, true), 400)
     }
     // 4 s from the first target: within 1.5 s x 4 at 4x, outside 1.5 s at 1x.
-    expect(at(4).position.map((e) => e.targetMs)).toEqual([50_000, 60_000])
+    expect(at(4).position.map((e) => e.targetMs)).toEqual([150_000, 210_000])
     expect(at(1).position).toHaveLength(0)
-    expect(expected(at(1), 500).positionMs).toBe(44_000)
+    expect(expected(at(1), 500).positionMs).toBe(94_000)
   })
 
   it('a resume and a jump sent together survive the first readback that shows only the resume', () => {
@@ -245,7 +245,7 @@ describe('applyReadback: position chain', () => {
     s = applyReadback(s, view(50_100, false), 60_300)
     expect(s.pause).toHaveLength(0)
     expect(s.position).toHaveLength(1)
-    expect(expected(s, 60_400)).toMatchObject({ positionMs: 60_400, paused: false })
+    expect(expected(s, 60_400)).toMatchObject({ positionMs: 55_400, paused: false })
   })
 })
 
@@ -280,8 +280,8 @@ describe('confirmSpeed and refuse', () => {
       [jump(PAGE_STEP_S), 30],
     )
     const s = refuse(state, ids[0])
-    expect(s.position.map((e) => e.targetMs)).toEqual([40_000, 100_000])
-    expect(expected(s, 40).positionMs).toBe(100_000)
+    expect(s.position.map((e) => e.targetMs)).toEqual([35_000, 95_000])
+    expect(expected(s, 40).positionMs).toBe(95_000)
   })
 
   it('refusing a seekTo rebuilds a following jump from where the chain stood before it', () => {
@@ -291,7 +291,7 @@ describe('confirmSpeed and refuse', () => {
       [{ kind: 'seekTo', seconds: 100 }, 10],
       [jump(JUMP_STEP_S), 20],
     )
-    expect(expected(refuse(state, ids[0]), 30).positionMs).toBe(40_000)
+    expect(expected(refuse(state, ids[0]), 30).positionMs).toBe(35_000)
   })
 })
 

@@ -1,6 +1,6 @@
 // An MVD2 demo plays in the integrated mode like a DM2: no engine-mode refusal, the picture shows,
-// pause, +-10 s, a click seek and the speed act on the engine, and the player picker, the previous
-// and next buttons and the [ ] keys (also in cinema) switch the watched player. The "engine" is the
+// pause, +-5 s, a click seek and the speed act on the engine, and the player picker, the previous
+// and next buttons and the player keys 1 and 2 (also in cinema) switch the watched player. The "engine" is the
 // renderer's fake engine (`__q2lFakeEngine`): a `.mvd2` name makes it report two players,
 // `FlowPlayer` and `FlowRival`. The watched player is remembered with the last demo: leaving Demos
 // and coming back reloads the demo and watches that player again.
@@ -54,7 +54,7 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   await poll('the demo clock to run', async () => (await positionMs()) > 0, 15_000)
   await shot('mvd2-integrated-playing')
 
-  step('pause, +-10 s, a click seek and the speed act on the engine')
+  step('pause, +-5 s, a click seek and the speed act on the engine')
   await page.getByTestId('replays-timeline-toggle').click({ timeout: TIMEOUT_MS })
   await poll('the engine to be paused', async () => (await engineState()).paused === 1, TIMEOUT_MS)
   await poll(
@@ -76,12 +76,12 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   const before = await positionMs()
   await page.getByTestId('replays-timeline-forward').click({ timeout: TIMEOUT_MS })
   await poll(
-    'forward 10 s',
-    async () => Math.abs((await positionMs()) - (before + 10_000)) < 1_000,
+    'forward 5 s',
+    async () => Math.abs((await positionMs()) - (before + 5_000)) < 1_000,
     TIMEOUT_MS,
   )
   await page.getByTestId('replays-timeline-back').click({ timeout: TIMEOUT_MS })
-  await poll('back 10 s', async () => Math.abs((await positionMs()) - before) < 1_000, TIMEOUT_MS)
+  await poll('back 5 s', async () => Math.abs((await positionMs()) - before) < 1_000, TIMEOUT_MS)
   await page.getByTestId('replays-timeline-speed').selectOption('0.5', { timeout: TIMEOUT_MS })
   await poll(
     'the engine speed to be 0.5',
@@ -144,18 +144,18 @@ export default async function replaysPlayMvd2Integrated({ page, step, shot }) {
   await switchesTo('the previous button', 'FlowRival', 1, () =>
     page.getByTestId('replays-timeline-pov-previous').click({ timeout: TIMEOUT_MS }),
   )
-  await switchesTo(']', 'FlowPlayer', 0, () => page.keyboard.press(']'))
-  await switchesTo('[', 'FlowRival', 1, () => page.keyboard.press('['))
+  await switchesTo('2', 'FlowPlayer', 0, () => page.keyboard.press('2'))
+  await switchesTo('1', 'FlowRival', 1, () => page.keyboard.press('1'))
   const keyHint = (await page.getByTestId('replays-timeline-pov-keys').textContent()) ?? ''
-  if (!keyHint.includes('[') || !keyHint.includes(']'))
+  if (keyHint.trim() !== 'Switch player: 1 previous · 2 next')
     fail(`the key hint does not name the player keys: ${keyHint}`)
 
-  step('a ] in cinema switches the watched player')
+  step('the next player key in cinema switches the watched player')
   await page.getByTestId('replays-timeline-cinema').click({ timeout: TIMEOUT_MS })
   await page
     .locator('[data-testid="cinema-root"][data-mode="cinema"]')
     .waitFor({ state: 'attached', timeout: TIMEOUT_MS })
-  await switchesTo(']', 'FlowPlayer', 0, () => page.keyboard.press(']'))
+  await switchesTo('2', 'FlowPlayer', 0, () => page.keyboard.press('2'))
   await page.keyboard.press('Escape')
   await page.getByTestId('cinema-root').waitFor({ state: 'detached', timeout: TIMEOUT_MS })
 

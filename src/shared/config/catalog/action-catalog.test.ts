@@ -56,7 +56,7 @@ describe('id uniqueness', () => {
 
 describe('DEMO_ACTIONS', () => {
   it("each demo action's command text is pinned", () => {
-    // Literal expectations: 10 and 60 are the timeline's JUMP_STEP_S / PAGE_STEP_S (story 165); if
+    // Literal expectations: 10 is the in-game jump step, 60 the timeline's PAGE_STEP_S (story 165); if
     // those constants change, these strings must change on purpose.
     const commands = Object.fromEntries(DEMO_ACTIONS.map((a) => [a.id, a.command]))
     const G = 'if x$cl_demopos ne x$q2l_armpos then '

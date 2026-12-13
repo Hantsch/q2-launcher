@@ -13,6 +13,14 @@ import {
   validateExportNameTemplate,
   type ExportOptions,
 } from '@shared/replays/export-options'
+import {
+  DEFAULT_DEMO_SHORTCUTS,
+  DEMO_SHORTCUT_ACTIONS,
+  isReservedShortcutKey,
+  normalizeShortcutKey,
+  type DemoShortcutAction,
+  type DemoShortcuts,
+} from '@shared/replays/demo-shortcuts'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
 import { hudOptionsSchema, type HudOptions } from '@shared/replays/player-api'
 import type { DemoListSort } from '@shared/replays/list-sort'
@@ -57,6 +65,8 @@ export interface ReplaysState {
   /** HUD options remembered per player mode; each mode falls back to its own defaults. */
   hudOptions: Record<PlayerMode, HudOptions>
   exportOptions: ExportOptions
+  /** The key each demo-player action is bound to; never two actions on one key. */
+  shortcuts: DemoShortcuts
 }
 
 const demoVolumeSchema = z.number().int().min(0).max(100)
@@ -188,6 +198,7 @@ export function parseReplaysState(raw: unknown): ReplaysState {
     lastDemo,
     hudOptions: parseHudOptions((raw as { hudOptions?: unknown } | null)?.hudOptions),
     exportOptions: parseExportOptions((raw as { exportOptions?: unknown } | null)?.exportOptions),
+    shortcuts: parseShortcuts((raw as { shortcuts?: unknown } | null)?.shortcuts),
   }
 }
 
@@ -199,6 +210,26 @@ function parseHudOptions(raw: unknown): Record<PlayerMode, HudOptions> {
     return parsed.success ? parsed.data : { ...DEFAULT_HUD_OPTIONS[mode] }
   }
   return { engine: pick('engine'), integrated: pick('integrated') }
+}
+
+/**
+ * Each action is judged alone; an entry that is broken, reserved or repeats an earlier action's key
+ * takes its default. If that default is taken too, the whole map is the defaults.
+ */
+function parseShortcuts(raw: unknown): DemoShortcuts {
+  const stored = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  const out = { ...DEFAULT_DEMO_SHORTCUTS }
+  const taken = new Set<string>()
+  for (const action of DEMO_SHORTCUT_ACTIONS) {
+    const value = stored[action]
+    const key = typeof value === 'string' && value.length > 0 ? normalizeShortcutKey(value) : null
+    const usable = key !== null && !isReservedShortcutKey(key) && !taken.has(key)
+    const chosen = usable ? key : normalizeShortcutKey(DEFAULT_DEMO_SHORTCUTS[action])
+    if (taken.has(chosen)) return { ...DEFAULT_DEMO_SHORTCUTS }
+    out[action] = usable ? key : DEFAULT_DEMO_SHORTCUTS[action]
+    taken.add(chosen)
+  }
+  return out
 }
 
 /** Each field is judged alone, so one stale value never resets the user's other export choices. */
@@ -228,6 +259,14 @@ export function setHudOptions(state: StateStore, mode: PlayerMode, options: HudO
   replaysState(state).update((live) => ({
     ...live,
     hudOptions: { ...live.hudOptions, [mode]: { ...options } },
+  }))
+}
+
+/** Remembers one action's key; the caller has already refused reserved and conflicting keys. */
+export function setDemoShortcut(state: StateStore, action: DemoShortcutAction, key: string): void {
+  replaysState(state).update((live) => ({
+    ...live,
+    shortcuts: { ...live.shortcuts, [action]: key },
   }))
 }
 
@@ -268,6 +307,7 @@ const replaysSpec: StateSectionSpec<ReplaysState> = {
     lastDemo: null,
     hudOptions: structuredClone(DEFAULT_HUD_OPTIONS),
     exportOptions: { ...EXPORT_OPTIONS_DEFAULTS },
+    shortcuts: { ...DEFAULT_DEMO_SHORTCUTS },
   }),
 }
 

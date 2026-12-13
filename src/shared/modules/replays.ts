@@ -8,6 +8,7 @@ import { DEMO_SORT_COLUMNS, type DemoListSort } from '../replays/list-sort'
 import type { BulkOutcome } from '../replays/bulk'
 import type { NameFacts } from '../replays/name-template'
 import { hudOptionsSchema, type HudOptions } from '../replays/hud-options-schema'
+import { DEMO_SHORTCUT_ACTIONS, type DemoShortcuts } from '../replays/demo-shortcuts'
 import { playerModeSchema, type PlayerMode } from '../replays/player-mode'
 import {
   exportOptionsSchema,
@@ -81,6 +82,9 @@ export const REPLAYS_HANDLERS = {
   listSetFilter: 'listFilter.write',
   hudOptionsRead: 'hudOptions.read',
   hudOptionsSet: 'hudOptions.set',
+  shortcutsRead: 'shortcuts.read',
+  shortcutsSet: 'shortcuts.set',
+  shortcutsReset: 'shortcuts.reset',
   exportOptionsRead: 'exportOptions.read',
   exportOptionsWrite: 'exportOptions.write',
   /** The missing-mod warning's persisted state. */
@@ -826,6 +830,12 @@ export const hudOptionsReadInputSchema = replaysNoInputSchema
 export const hudOptionsSetInputSchema = z
   .object({ mode: playerModeSchema, options: hudOptionsSchema })
   .strict()
+const demoShortcutActionSchema = z.enum(DEMO_SHORTCUT_ACTIONS)
+export const shortcutsReadInputSchema = replaysNoInputSchema
+export const shortcutsSetInputSchema = z
+  .object({ action: demoShortcutActionSchema, key: z.string().min(1).max(32) })
+  .strict()
+export const shortcutsResetInputSchema = z.object({ action: demoShortcutActionSchema }).strict()
 export const exportOptionsReadInputSchema = replaysNoInputSchema
 export const exportOptionsWriteInputSchema = z
   .object({
@@ -873,6 +883,9 @@ export const REPLAYS_HANDLER_SCHEMAS = {
   [REPLAYS_HANDLERS.listSetFilter]: listSetFilterInputSchema,
   [REPLAYS_HANDLERS.hudOptionsRead]: hudOptionsReadInputSchema,
   [REPLAYS_HANDLERS.hudOptionsSet]: hudOptionsSetInputSchema,
+  [REPLAYS_HANDLERS.shortcutsRead]: shortcutsReadInputSchema,
+  [REPLAYS_HANDLERS.shortcutsSet]: shortcutsSetInputSchema,
+  [REPLAYS_HANDLERS.shortcutsReset]: shortcutsResetInputSchema,
   [REPLAYS_HANDLERS.exportOptionsRead]: exportOptionsReadInputSchema,
   [REPLAYS_HANDLERS.exportOptionsWrite]: exportOptionsWriteInputSchema,
   [REPLAYS_HANDLERS.modWarningRead]: modWarningReadInputSchema,
@@ -1022,6 +1035,9 @@ export type ReplaysContract = {
       'hudOptions.set',
       Record<PlayerMode, HudOptions>
     >
+    [REPLAYS_HANDLERS.shortcutsRead]: ReplaysHandler<'shortcuts.read', DemoShortcuts>
+    [REPLAYS_HANDLERS.shortcutsSet]: ReplaysHandler<'shortcuts.set', DemoShortcuts>
+    [REPLAYS_HANDLERS.shortcutsReset]: ReplaysHandler<'shortcuts.reset', DemoShortcuts>
     [REPLAYS_HANDLERS.exportOptionsRead]: ReplaysHandler<'exportOptions.read', ExportOptions>
     [REPLAYS_HANDLERS.exportOptionsWrite]: ReplaysHandler<'exportOptions.write', ExportOptions>
     [REPLAYS_HANDLERS.modWarningRead]: ReplaysHandler<'modWarning.read', ReplaysModWarning>

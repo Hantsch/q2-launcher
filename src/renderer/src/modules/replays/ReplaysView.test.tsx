@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mockClient } from '../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { DEFAULT_DEMO_SHORTCUTS } from '@shared/replays/demo-shortcuts'
 import type {
   DemoRow as DemoRowData,
   ReplaysScanProgress,
@@ -113,6 +114,7 @@ vi.mock('./client', (importOriginal) =>
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
+    readDemoShortcuts: async () => ({ ok: true as const, value: DEFAULT_DEMO_SHORTCUTS }),
     playbackDisplayRead: () => new Promise(() => {}),
   }),
 )

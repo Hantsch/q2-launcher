@@ -8,6 +8,7 @@ import { INITIAL_PLAYER_VIEW } from '@shared/replays/player-api'
 import { makeDemoRow } from '../../../../../test-support/fixtures'
 import { mockClient } from '../../../test-support/mock-client'
 import { DEFAULT_HUD_OPTIONS } from '@shared/replays/hud-options'
+import { DEFAULT_DEMO_SHORTCUTS } from '@shared/replays/demo-shortcuts'
 import { initI18n } from '../../../i18n'
 
 vi.hoisted(() => {
@@ -27,6 +28,7 @@ vi.mock('../client', (importOriginal) =>
     onPlaybackState: () => () => {},
     onPlaybackDisplay: () => () => {},
     readHudOptions: async () => ({ ok: true as const, value: DEFAULT_HUD_OPTIONS }),
+    readDemoShortcuts: async () => ({ ok: true as const, value: DEFAULT_DEMO_SHORTCUTS }),
   }),
 )
 
@@ -118,8 +120,8 @@ describe('CinemaOverlay', () => {
     expect(sent()).toEqual([
       { kind: 'fullscreen' },
       { kind: 'togglePause' },
-      { kind: 'jump', deltaS: -10 },
-      { kind: 'jump', deltaS: 10 },
+      { kind: 'jump', deltaS: -5 },
+      { kind: 'jump', deltaS: 5 },
       { kind: 'jump', deltaS: -60 },
       { kind: 'jump', deltaS: 60 },
       { kind: 'speed', value: 2 },
@@ -129,7 +131,7 @@ describe('CinemaOverlay', () => {
     expect(playbackCinema).toHaveBeenCalledWith(false)
   })
 
-  it('keys go through the cinema key map and any key shows the controls', () => {
+  it('keys go through the demo shortcut map and any key shows the controls', () => {
     render(createElement(CinemaOverlay))
     const root = screen.getByTestId('cinema-root')
     fireEvent.keyDown(root, { key: ' ', code: 'Space' })
@@ -189,7 +191,6 @@ describe('CinemaOverlay', () => {
     const root = screen.getByTestId('cinema-root')
     fireEvent.click(toggle)
     fireEvent.keyDown(root, { key: ' ', code: 'Space' })
-    fireEvent.keyDown(root, { key: 'k', code: 'KeyK' })
     expect(sent()).toEqual([])
   })
 
@@ -247,6 +248,35 @@ describe('CinemaOverlay', () => {
       expect(fullscreen).not.toHaveBeenCalled()
       expect(cinema).not.toHaveBeenCalled()
       expect(playbackTimeline).not.toHaveBeenCalled()
+      expect(root.getAttribute('data-mode')).toBe('preview')
+    })
+
+    it('the fullscreen key exits fullscreen to the normal view and does nothing in cinema', async () => {
+      beginIntegrated()
+      act(() =>
+        usePlaybackStore.setState((s) => ({
+          session: s.session && { ...s.session, mode: 'cinema' },
+        })),
+      )
+      const fullscreen = vi.fn().mockResolvedValue(null)
+      act(() => usePlaybackStore.setState({ setWindowFullscreen: fullscreen }))
+      render(createElement(CinemaOverlay, { demo: null }))
+      const root = screen.getByTestId('cinema-root')
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'f' })
+      })
+      expect(fullscreen).not.toHaveBeenCalled()
+      expect(root.getAttribute('data-mode')).toBe('cinema')
+      expect(screen.getByTestId('cinema-leave').getAttribute('title')).toBe('Exit cinema mode (C)')
+
+      enterFullscreen()
+      expect(screen.getByTestId('cinema-fullscreen').getAttribute('title')).toBe(
+        'Exit fullscreen (F)',
+      )
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'f' })
+      })
+      expect(fullscreen).toHaveBeenCalledWith(false)
       expect(root.getAttribute('data-mode')).toBe('preview')
     })
 

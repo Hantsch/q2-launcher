@@ -566,6 +566,30 @@ describe('replays module', () => {
       expect(replaysState(reloaded).get().hudOptions.integrated).toEqual(options)
     })
 
+    it('setting a key held by another action is refused and changes nothing', async () => {
+      const set = await invoke(REPLAYS_HANDLERS.shortcutsSet, { action: 'mute', key: 'p' })
+      expect(set).toMatchObject({ ok: true, value: { mute: 'P' } })
+      expect(await invoke(REPLAYS_HANDLERS.shortcutsSet, { action: 'cinema', key: 'p' })).toEqual({
+        ok: false,
+        error: { key: 'replays.shortcuts.error.conflict' },
+      })
+      expect(
+        await invoke(REPLAYS_HANDLERS.shortcutsSet, { action: 'cinema', key: 'Escape' }),
+      ).toEqual({ ok: false, error: { key: 'replays.shortcuts.error.reserved' } })
+      expect(await invoke(REPLAYS_HANDLERS.shortcutsRead)).toEqual(set)
+
+      await invoke(REPLAYS_HANDLERS.shortcutsSet, { action: 'cinema', key: 'M' })
+      expect(await invoke(REPLAYS_HANDLERS.shortcutsReset, { action: 'mute' })).toEqual({
+        ok: false,
+        error: { key: 'replays.shortcuts.error.conflict' },
+      })
+      await invoke(REPLAYS_HANDLERS.shortcutsReset, { action: 'cinema' })
+      expect(await invoke(REPLAYS_HANDLERS.shortcutsReset, { action: 'mute' })).toMatchObject({
+        ok: true,
+        value: { mute: 'M', cinema: 'C' },
+      })
+    })
+
     it('a HUD options write with an unknown field is rejected', async () => {
       const options = { ...DEFAULT_HUD_OPTIONS.engine, bogus: 1 }
       expect(await invoke(REPLAYS_HANDLERS.hudOptionsSet, { mode: 'engine', options })).toEqual({
@@ -895,6 +919,9 @@ describe('replays module', () => {
           mode: 'engine',
           options: DEFAULT_HUD_OPTIONS.engine,
         },
+        [REPLAYS_HANDLERS.shortcutsRead]: undefined,
+        [REPLAYS_HANDLERS.shortcutsSet]: { action: 'mute', key: 'M' },
+        [REPLAYS_HANDLERS.shortcutsReset]: { action: 'mute' },
         [REPLAYS_HANDLERS.exportOptionsRead]: undefined,
         [REPLAYS_HANDLERS.exportOptionsWrite]: { options: EXPORT_OPTIONS_DEFAULTS },
         [REPLAYS_HANDLERS.modWarningRead]: undefined,

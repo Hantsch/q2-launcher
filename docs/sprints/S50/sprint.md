@@ -26,7 +26,7 @@ The user feedback of 2026-12-12 is in: demos play only in the integrated player,
 - [ ] 379 — The watch-player picker lists only active players (blocked: engine rebuild needs Docker, recording needs shareware data → A013)
 - [ ] 380 — Next and previous player visit every player (blocked: four-player recording needs shareware data, depends on 379 → A014)
 - [ ] 378 — I switch the MVD2 player in cinema and fullscreen (skipped: depends on blocked 379 and 380)
-- [ ] 381 — Demo player shortcuts I can see and change
+- [x] 381 — Demo player shortcuts I can see and change
 
 ## Notes
 

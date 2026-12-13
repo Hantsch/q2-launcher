@@ -1,4 +1,5 @@
 import type { HudOptions } from '@shared/replays/player-api'
+import type { DemoShortcutAction, DemoShortcuts } from '@shared/replays/demo-shortcuts'
 import type { PlayerMode } from '@shared/replays/player-mode'
 import type { ExportOptions } from '@shared/replays/export-options'
 import {
@@ -384,6 +385,21 @@ export function setHudOptions(
   options: HudOptions,
 ): Promise<Outcome<Record<PlayerMode, HudOptions>>> {
   return client.call(REPLAYS_HANDLERS.hudOptionsSet, { mode, options })
+}
+
+export function readDemoShortcuts(): Promise<Outcome<DemoShortcuts>> {
+  return client.call(REPLAYS_HANDLERS.shortcutsRead)
+}
+
+export function setDemoShortcut(
+  action: DemoShortcutAction,
+  key: string,
+): Promise<Outcome<DemoShortcuts>> {
+  return client.call(REPLAYS_HANDLERS.shortcutsSet, { action, key })
+}
+
+export function resetDemoShortcut(action: DemoShortcutAction): Promise<Outcome<DemoShortcuts>> {
+  return client.call(REPLAYS_HANDLERS.shortcutsReset, { action })
 }
 
 export function exportOptionsRead(): Promise<Outcome<ExportOptions>> {

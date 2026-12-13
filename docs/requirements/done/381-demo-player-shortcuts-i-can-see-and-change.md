@@ -1,7 +1,7 @@
 ---
 id: 381
 title: Demo player shortcuts I can see and change
-status: ready # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -22,15 +22,15 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — Default keys exist for: play/pause, cinema on/off, fullscreen on/off, seek back,
+- [x] **AC1** — Default keys exist for: play/pause, cinema on/off, fullscreen on/off, seek back,
       seek forward, volume down, volume up, mute, add comment, previous/next player, frame step.
-- [ ] **AC2** — Each control's tooltip shows its current key.
-- [ ] **AC3** — Settings has a "Demo player shortcuts" section listing every action with its key;
+- [x] **AC2** — Each control's tooltip shows its current key.
+- [x] **AC3** — Settings has a "Demo player shortcuts" section listing every action with its key;
       I can assign a new key and reset to the default.
-- [ ] **AC4** — Assigning a key already used by another action is refused with a visible message
+- [x] **AC4** — Assigning a key already used by another action is refused with a visible message
       naming that action.
-- [ ] **AC5** — A changed key works immediately and survives a restart.
-- [ ] **AC6** — No shortcut fires while focus is in a text field (comment text, search).
+- [x] **AC5** — A changed key works immediately and survives a restart.
+- [x] **AC6** — No shortcut fires while focus is in a text field (comment text, search).
 
 ## Open Questions
 
@@ -210,3 +210,21 @@ size="sm"` "Change" that becomes "Press a key…" while capturing (next non-modi
 Coverage: AC1 D1+D5 · AC2 D3+D5 · AC3 D2+D4+D6 · AC4 D1+D2+D6 · AC5 D2+D4 · AC6 D4.
 
 ## Done
+
+Configurable demo player shortcuts: 13 actions with default keys (Space, C, F, arrows, M, N, 1/2, `,` `.`), one `useDemoShortcuts` listener per view, tooltips naming each key via `IconButton`'s `shortcut` prop, persisted `shortcuts.read/set/reset` with reserved/conflict refusal in main, and a "Demo player shortcuts" block in Demos settings (assign, reset, visible refusal naming the action).
+
+Change type: feat
+Commit message: `381: demo player shortcuts — configurable keys, tooltips name them, Settings list`
+
+Verification: narrow gate. build, typecheck, lint green; `vitest run --changed HEAD` (electron node) green after the persisted-state golden fixtures were regenerated; architecture test 46/46. Flows green: replays-demo-shortcuts, -integrated-timeline, -integrated-cinema, -play-mvd2-integrated, -hud-options, -extra-folders, -volume (keyboard step moved to `M`). Review 1 (default): FAIL with 7 fixes, all applied and re-verified (slider keeps only its own keys, ß, dead keys, persisted uniqueness, own capturing key, docs, tautology test deleted).
+AC to test, all ran and passed: AC1 demo-shortcuts.test.ts + flow "the default keys drive the integrated player"; AC2 DemoTimeline.test.tsx + flow "a changed key shows in the play button's tooltip"; AC3 flow "a key is assigned and reset in Settings" + DemoShortcutsList.test.tsx; AC4 flow "a key used by another action is refused" + DemoShortcutsList.test.tsx + main index.test.ts; AC5 flow "a changed key works at once and after a restart" + persisted.test.ts; AC6 useDemoShortcuts.test.tsx + flow "typing in the comment field fires no shortcut". No manual residue.
+
+Decisions:
+
+- Previous/next player keys (1/2) bind to the existing prev/next-player actions; stories 378/379/380 are not built and nothing of them was added.
+- In-game action catalog keeps its 10 s seek (`IN_GAME_JUMP_S`), because saved binds match the literal `seek ±10`; native adapter's jump set now follows `JUMP_STEP_S`/`PAGE_STEP_S`.
+- A slider (`role=slider`, `input[type=range]`) ignores only its own keys (arrows, Home, End, Page keys); Space/C/F/M/N still fire after clicking a slider. Dead/composition keys are reserved; `ß` is not upper-cased; stored maps are repaired to unique, non-reserved keys.
+- In cinema, step/player/volume keys work while the player offers them.
+- `replays-timeline-keys` (engine fullscreen) names no launcher key and stays unchanged.
+
+tiers: D 7 / hard 1 · review default · cycles 1 · agents 12
