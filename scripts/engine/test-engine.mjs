@@ -609,14 +609,24 @@ async function runCrosshairCase() {
 const crosshairCode = runCrosshair ? await runCrosshairCase() : 0
 
 const WEAPONS_LIST_MAPS = ['q2duel5', 'kaktus']
-const WEAPONS_LIST_MAX_STEPS = 1200
+// The status bar in effect when either demo starts has no weapons list: OpenTDM appends it to
+// CS_STATUSBAR only when the player switches its `hud` on mid-recording (dm2 ~80 s, mvd2 ~51 s in, at
+// 30 steps per second). The window is a step range around that update; earlier frames are only hashed.
 const WEAPONS_LIST_DEMOS = [
   {
     kind: 'dm2',
     name: 'shad-qw_DS04_q2duel5_20261209-201950',
     file: 'shad-qw_DS04_q2duel5_20261209-201950.dm2',
+    sendFrom: 2250,
+    maxSteps: 2700,
   },
-  { kind: 'mvd2', name: 'shad_yin_kaktus_edlcc2026', file: 'shad_yin_kaktus_edlcc2026.mvd2' },
+  {
+    kind: 'mvd2',
+    name: 'shad_yin_kaktus_edlcc2026',
+    file: 'shad_yin_kaktus_edlcc2026.mvd2',
+    sendFrom: 1440,
+    maxSteps: 1800,
+  },
 ]
 
 /**
@@ -636,8 +646,9 @@ async function runWeaponsListCase() {
       `${WEAPONS_LIST_CASE}: needs Q2L_SPIKE_Q2DIR with ${missing.length > 0 ? missing.map((m) => `${m}.bsp`).join(', ') : WEAPONS_LIST_MAPS.map((m) => `${m}.bsp`).join(', ')} under baseq2/maps/ or opentdm/maps/; the maps are not in the shareware data`,
     )
   const box = weaponsListBox(width, height, 1)
+  mkdirSync(join(REPO_ROOT, '.engine-test', WEAPONS_LIST_CASE), { recursive: true })
   let code = 0
-  for (const { kind, name, file } of WEAPONS_LIST_DEMOS) {
+  for (const { kind, name, file, sendFrom, maxSteps } of WEAPONS_LIST_DEMOS) {
     const mvd = kind === 'mvd2'
     const play = async (hudOff) => {
       const out = `${WEAPONS_LIST_CASE}-${kind}-${hudOff ? 'off' : 'on'}`
@@ -652,7 +663,8 @@ async function runWeaponsListCase() {
         Q2L_GOLDEN_OUT: out,
         Q2L_GOLDEN_FILE: join(outDir, 'none.json'),
         Q2L_GOLDEN_SEND_ALL: '1',
-        Q2L_GOLDEN_MAX_STEPS: String(WEAPONS_LIST_MAX_STEPS),
+        Q2L_GOLDEN_SEND_FROM: String(sendFrom),
+        Q2L_GOLDEN_MAX_STEPS: String(maxSteps),
         Q2L_GOLDEN_ARGS: JSON.stringify(hudOff ? [] : ['+set', 'scr_draw2d', '2']),
         Q2L_GOLDEN_HUD_OFF: hudOff ? '1' : '',
         ...(mvd ? { Q2L_GOLDEN_MVD: '1', Q2L_GOLDEN_PLAY: file, Q2L_GOLDEN_POV_NAME: 'shad' } : {}),
@@ -664,22 +676,29 @@ async function runWeaponsListCase() {
     const off = await play(true)
     const on = await play(false)
     const topDown = (run, frame) => flipRows(readRaw(run.outDir, 1, frame), width, height)
-    const passing = off.run.runs[0]
+    const sampled = off.run.runs[0]
       .map((f) => f.frame)
-      .filter((frame) => existsSync(join(on.outDir, 'raw', `run1-${frame}.rgba`)))
-      .filter((frame) => {
-        const shown = topDown(on, frame)
-        return boxDiffers(shown, topDown(off, frame), width, box) && !boxIsFlat(shown, width, box)
-      })
+      .filter((frame) =>
+        [on, off].every((run) => existsSync(join(run.outDir, 'raw', `run1-${frame}.rgba`))),
+      )
+    const passing = sampled.filter((frame) => {
+      const shown = topDown(on, frame)
+      return boxDiffers(shown, topDown(off, frame), width, box) && !boxIsFlat(shown, width, box)
+    })
     if (passing.length === 0) {
       console.error(
-        `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: the box x ${box.x0}-${box.x1 - 1}, y ${box.y0}-${box.y1 - 1} is empty or equal with the HUD on and off in all ${off.run.runs[0].length} sampled frames`,
+        `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: the box x ${box.x0}-${box.x1 - 1}, y ${box.y0}-${box.y1 - 1} is empty or equal with the HUD on and off in all ${sampled.length} sampled frames from ${sendFrom} to ${maxSteps}`,
       )
+      if (sampled.length > 0)
+        await writePng(
+          `.engine-test/${WEAPONS_LIST_CASE}/${kind}.last.png`,
+          topDown(on, sampled[sampled.length - 1]),
+        )
       code = 1
       continue
     }
     console.log(
-      `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: slot drawn in ${passing.length} of ${off.run.runs[0].length} sampled frames (${passing.join(', ')})`,
+      `test:engine: ${WEAPONS_LIST_CASE}: ${kind}: slot drawn in ${passing.length} of ${sampled.length} sampled frames from ${sendFrom} (first ${passing[0]}, last ${passing[passing.length - 1]})`,
     )
     await writePng(`.engine-test/${WEAPONS_LIST_CASE}/${kind}.png`, topDown(on, passing[0]))
   }

@@ -69,6 +69,9 @@ const bridge = bridgeAfter(between, between2, mvdState, mvdPatch)
 const crosshairPatch = read(
   '../../engine/patches/0018-web-q2l-host-crosshair-keeps-the-configured-style.patch',
 )
+const statusbarPatch = read(
+  '../../engine/patches/0019-web-mvd-a-player-s-own-status-bar-reaches-its-follower.patch',
+)
 
 const bodyOf = (source, signature) => {
   const start = source.indexOf(`${signature}\n{\n`)
@@ -286,5 +289,31 @@ describe('engine bridge patch', () => {
     expect(branch[1]).toContain('q2l_net_stub_calls++;')
     // Every real open is counted, so a path that still opens one shows in the state.
     expect(net.match(/^\+    q2l_net_real_opens\+\+;$/gm)).toHaveLength(2)
+  })
+
+  it('an MVD keeps a status bar sent to one player and gives the common one back on leaving', () => {
+    expect(statusbarPatch.match(/^diff --git .*$/gm)).toEqual([
+      'diff --git a/src/server/mvd/game.c b/src/server/mvd/game.c',
+      'diff --git a/src/server/mvd/parse.c b/src/server/mvd/parse.c',
+    ])
+    const parse = addedOf(fileDiffOf(statusbarPatch, 'src/server/mvd/parse.c').join('\n'))
+      .map((l) => l.slice(1))
+      .join('\n')
+    // The status bar slots pass the common-configstring filter and are sized to their span.
+    expect(parse).toContain('statusbar = index >= CS_STATUSBAR && index < mvd->csr->airaccel;')
+    expect(parse).toContain('if (index < mvd->csr->general && !statusbar) {')
+    expect(parse).toContain(
+      'maxlen = statusbar ? Com_ConfigstringSize(mvd->csr, index) : MAX_QPATH;',
+    )
+    expect(parse).toContain('cs = MVD_Malloc(sizeof(*cs) + maxlen - 1);')
+    expect(parse).toContain('char string[MAX_NET_STRING];')
+
+    const game = fileDiffOf(statusbarPatch, 'src/server/mvd/game.c').join('\n')
+    // Leaving a target writes the common status bar before the next target's own strings.
+    expect(game).toContain('+            MSG_WriteString(mvd->configstrings[CS_STATUSBAR]);')
+    expect(game.match(/^\+    MVD_LeaveStatusbar\(client\);$/gm)).toHaveLength(2)
+    expect(game).toMatch(
+      /\+    MVD_LeaveStatusbar\(client\);\n\+\n {5}client->oldtarget = client->target;\n {5}client->target = target;\n/,
+    )
   })
 })

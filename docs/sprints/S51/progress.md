@@ -61,3 +61,16 @@
 - 2026-12-13 10:39:54 · 373 · verify 2 (default test:engine) · started
 - 2026-12-13 10:41:41 · 373 · verify 2 · done
 - 2026-12-13 10:41:50 · 373 · story · done
+- 2026-12-13 10:42:02 · 382 · build · started
+- 2026-12-13 10:42:25 · 382 · engine:build · started
+- 2026-12-13 10:42:29 · 382 · engine:build · done (cache hit, current patches)
+- 2026-12-13 10:47:39 · 382 · D1 red confirmed on fresh engine (dm2 + mvd2) · done
+- 2026-12-13 10:47:39 · 382 · D2 weapons-list rendering fix · started
+- 2026-12-13 10:51:59 · 382 · D2 first dispatch PARTIAL (cause: case window too short) · blocked
+- 2026-12-13 10:51:59 · 382 · D2 re-dispatch · started
+- 2026-12-13 11:15:39 · 382 · D2 weapons-list rendering fix · done
+- 2026-12-13 11:15:39 · 382 · verify · started
+- 2026-12-13 11:23:23 · 382 · verify · done
+- 2026-12-13 11:27:57 · 382 · review 1 · started
+- 2026-12-13 11:29:25 · 382 · review 1 · done
+- 2026-12-13 11:29:40 · 382 · story · done

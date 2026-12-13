@@ -26,6 +26,7 @@ version section when a release actually ships.
 
 ### Fixed
 
+- The weapons list a demo recorded now shows in the integrated player.
 - The integrated player shows the crosshair again when the HUD menu has it on.
 
 ### Removed

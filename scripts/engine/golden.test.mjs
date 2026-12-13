@@ -17,6 +17,7 @@ import {
   exitCode,
   flipRows,
   parseArgs,
+  parseSendFrom,
   playableDemos,
   pngPlan,
   statusBarDiffers,
@@ -307,5 +308,18 @@ describe('weapons-list box', () => {
     expect(() => parseArgs(['--only', WEAPONS_LIST_CASE, '--break-frame', '15'])).toThrow(
       /weapons-list/,
     )
+  })
+})
+
+describe('golden page send window', () => {
+  it('an unset start frame keeps and sends every frame', () => {
+    expect(parseSendFrom(undefined)).toBeNull()
+    expect(parseSendFrom('')).toBeNull()
+  })
+
+  it('a start frame is a positive whole number', () => {
+    expect(parseSendFrom('2100')).toBe(2100)
+    for (const bad of ['0', '-15', '1.5', 'abc', ' 15'])
+      expect(() => parseSendFrom(bad)).toThrow(/Q2L_GOLDEN_SEND_FROM/)
   })
 })

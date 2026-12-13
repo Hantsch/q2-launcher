@@ -473,3 +473,4 @@ second roadmap.
 - 388 — A missing host prerequisite is named before a lane starts · S51 · `npm run doctor` names Node/Docker/data/engine-cache gaps and verify:release preflights it (exit 3 = UNVERIFIED).
 - 387 — An engine change is proven on CI before it can ship · S51 · engine.yml PR lane with rollup check and a release test-engine job the release needs
 - 373 — The crosshair shows in the integrated player · S51 · integrated play always sends the crosshair choice; bridge keeps configured style; engine-lane case proves it
+- 382 — The recorded weapons list shows in the integrated player · S51 · MVD2 followers now get the mod's unicast status bar (engine patch 0019); opt-in weapons-list case proves both demos.

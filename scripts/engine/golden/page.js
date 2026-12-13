@@ -105,8 +105,13 @@ async function main() {
     })
   }
 
+  // Frames before `sendFrom` are hashed but neither kept nor sent: a long run would otherwise hold
+  // every run-1 picture in memory until run 2 reaches it.
+  const shown = (frame) => config.sendFrom === null || frame >= config.sendFrom
+
   await play(({ frame, sha256, pixels }) => {
     hashes1.push({ frame, sha256 })
+    if (!shown(frame)) return
     const copy = pixels.slice()
     run1.set(frame, { sha256, pixels: copy })
     if (config.update || config.sendAll || (config.goldenFrames && golden[frame] !== sha256)) {
@@ -117,6 +122,7 @@ async function main() {
 
   await play(({ frame, sha256, pixels }) => {
     hashes2.push({ frame, sha256 })
+    if (!shown(frame)) return
     const twin = run1.get(frame)
     if (twin?.sha256 !== sha256) {
       sendFrame(2, frame, pixels.slice())

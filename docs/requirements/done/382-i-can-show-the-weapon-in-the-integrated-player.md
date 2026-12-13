@@ -1,7 +1,7 @@
 ---
 id: 382
 title: The recorded weapons list shows in the integrated player
-status: in-progress # draft -> ready -> in-progress -> done
+status: done # draft -> ready -> in-progress -> done
 kind: feature
 prototypes: none
 created: 2026-12-12
@@ -20,10 +20,10 @@ Context:
 
 ## Acceptance Criteria
 
-- [ ] **AC1** — For a dm2 test demo recorded with OpenTDM's `hud` on, a frame of the integrated player
+- [x] **AC1** — For a dm2 test demo recorded with OpenTDM's `hud` on, a frame of the integrated player
       shows the weapons list on the right side at its recorded place.
-- [ ] **AC2** — The same holds for the watched player of an MVD2 test demo that carries the list.
-- [ ] **AC3** — If AC1 or AC2 fails, the rendering is fixed so both hold; the HUD menu gets no new
+- [x] **AC2** — The same holds for the watched player of an MVD2 test demo that carries the list.
+- [x] **AC3** — If AC1 or AC2 fails, the rendering is fixed so both hold; the HUD menu gets no new
       option either way.
 
 ## Open Questions
@@ -67,7 +67,7 @@ w_*` icons and their `xr -75` ammo numbers) from the status bar when the option 
 - **HUD on is `scr_draw2d 2`, the integrated default (`DEFAULT_HUD_OPTIONS.integrated.draw2d`):** the proof checks what a user sees without touching the HUD menu.
 - **The MVD2 run follows `shad`, found by name through `q2l_set_pov` and `pov_name`:** the list is a per-player unicast status bar, so the free-floating MVD view would show none and prove nothing.
 - **No `mvd_default_map demo1` for this case:** the installation's retail data has the default waiting map, and `demo1` is shareware-only.
-- **One on-frame PNG per demo is kept as evidence under `docs/sprints/S50/evidence/`:** the decision asks for a frame capture, and `.engine-test/` is ignored.
+- **One on-frame PNG per demo is kept as evidence under `docs/sprints/done/S51/evidence/`:** the decision asks for a frame capture, and `.engine-test/` is ignored.
 - **The rendering fix (D2) is conditional:** it runs only if D1's case is red, so a green D1 ends the story with no product change, no changelog line and no systems-doc change.
 - **No new flow:** the story adds no user action, and the flows drive a fake engine that cannot render a status bar.
 
@@ -109,25 +109,25 @@ Order D1 → D2. A green D1 closes the story; D2 is then recorded as not needed.
     `scripts/engine/golden/main.mjs` like `runExportOptionsCase` (`Q2L_GOLDEN_SEND_ALL=1`,
     `Q2L_GOLDEN_OUT` = `weapons-list-<dm2|mvd2>-<on|off>`, no golden file): on with `scr_draw2d 2`
     (the integrated default) via `Q2L_GOLDEN_ARGS`, off with `Q2L_GOLDEN_HUD_OFF=1`; the MVD2 with
-    `Q2L_GOLDEN_MVD=1`, `Q2L_GOLDEN_PLAY=<name>.mvd2`, `povName: 'shad'`, no `MVD2_ARGS`; cap at 1200
-    steps. Pass when, per demo, at least one sampled run-1 frame has `boxDiffers(on, off)` and the on
+    `Q2L_GOLDEN_MVD=1`, `Q2L_GOLDEN_PLAY=<name>.mvd2`, `povName: 'shad'`, no `MVD2_ARGS`; per-demo step window (see Done),
+    pass when, per demo, at least one sampled run-1 frame has `boxDiffers(on, off)` and the on
     box is not flat; print per demo the frames that pass. Write that frame's on picture as
     `.engine-test/weapons-list/<dm2|mvd2>.png` (reuse `writePng`). Not part of the default run.
   - `tests/engine/demos/README.md`: under "Repro-only demos", one paragraph: `--only weapons-list`
     plays the two OpenTDM demos with `Q2L_SPIKE_Q2DIR` pointing at an installation that has the maps;
     it is local, not in `verify:release`.
   - Run it: `Q2L_SPIKE_Q2DIR=D:/q2chrix npm run test:engine -- --only weapons-list` (any installation
-    with both maps). Green → copy the two PNGs to `docs/sprints/S50/evidence/382-dm2.png` and
+    with both maps). Green → copy the two PNGs to `docs/sprints/done/S51/evidence/382-dm2.png` and
     `382-mvd2.png`. Red → report which demo fails and stop; D2 follows.
-- **D2 — Fix the weapons-list rendering (only if D1 is red).** Find why the recorded `picn w_*`
-  slot is not drawn for the failing demo (dm2: `CS_STATUSBAR` layout drawing; MVD2: the watched
-  player's unicast `CS_STATUSBAR` in the MVD client) and fix it in the engine: a new patch in
-  `engine/patches/` with the next free number (mirror the newest patch and its text test in
-  `scripts/engine/bridge-patch.test.mjs`), rebuilt with `npm run engine:build`. No HUD menu option,
-  no change to `src/shared/replays/hud-options.ts`. Done when D1's case is green, the default
-  `npm run test:engine` run (goldens) stays green, and the evidence PNGs are copied as in D1. Add
-  one `### Fixed` line to `CHANGELOG.md` ("The weapons list a demo recorded now shows in the
-  integrated player") and one line on it to `docs/systems/replays-module.md`.
+- [x] **D2 — Fix the weapons-list rendering (only if D1 is red).** Find why the recorded `picn w_*`
+      slot is not drawn for the failing demo (dm2: `CS_STATUSBAR` layout drawing; MVD2: the watched
+      player's unicast `CS_STATUSBAR` in the MVD client) and fix it in the engine: a new patch in
+      `engine/patches/` with the next free number (mirror the newest patch and its text test in
+      `scripts/engine/bridge-patch.test.mjs`), rebuilt with `npm run engine:build`. No HUD menu option,
+      no change to `src/shared/replays/hud-options.ts`. Done when D1's case is green, the default
+      `npm run test:engine` run (goldens) stays green, and the evidence PNGs are copied as in D1. Add
+      one `### Fixed` line to `CHANGELOG.md` ("The weapons list a demo recorded now shows in the
+      integrated player") and one line on it to `docs/systems/replays-module.md`.
 
 ## Model Hints
 
@@ -146,13 +146,22 @@ Coverage: AC1 → D1 · AC2 → D1 · AC3 → D2 (conditional) + D1's case.
 
 ## Done
 
-### Blocker (build, S50)
+Both demos now show the recorded weapons list in the integrated player; no HUD option was added. The dm2 list was always
+drawn but the case stopped at 20 s, before the mod's `hud` update (~80 s in) - the case now samples a per-demo window
+(dm2 steps 2250-2700, list first at 2385; mvd2 1440-1800, first at 1530). The MVD2 list was a real engine bug: Q2PRO's
+`MVD_UnicastString` dropped OpenTDM's 721-byte unicast status bar for a follower; patch 0019 keeps it per player.
 
-D1 is built (opt-in case `weapons-list`, tooling only) and runs on the prebuilt engine in `resources/engine/` with
-`Q2L_SPIKE_Q2DIR=D:/q2chrix`. It is **red on both demos**: over 80 sampled run-1 frames each (dm2 and MVD2 following
-`shad`), the first weapons-list slot (x 615-639, y 120-143) is byte-identical with `scr_draw2d 2` and with the HUD off, so
-no list icon is drawn; the rest of the frame does differ. No evidence PNGs were produced.
+Change type: fix
+Commit: `382: weapons list a demo recorded shows for MVD2 followers (engine patch 0019); weapons-list case samples past the mod's hud update`
 
-D2 (engine patch for the missing rendering) needs `npm run engine:build`, which needs Docker; Docker is not installed on
-this machine, so D2 cannot be built or verified. Status stays `in-progress`. Open: confirm the red is real against a
-freshly built engine (the prebuilt `resources/engine` may predate the current patches), then find why the slot is not drawn.
+Decisions
+
+- Red on the fresh build confirmed (cache restored for current patches, incl. 0018); dm2 cause = sampling window, mvd2 = engine patch 0019 (D2 became needed only for mvd2).
+- `Q2L_GOLDEN_SEND_FROM` (unset = old behaviour) sends raw frames only from the window start, keeping memory bounded; the pass rule is unchanged.
+- Evidence: `docs/sprints/done/S51/evidence/382-dm2.png`, `382-mvd2.png` (path kept as the decision named it).
+- Review finding fixed: the new send-window tests got their own `describe`. Unfixed, by design: the 0019 text test only pins the patch text; the behaviour is proven by the opt-in `weapons-list` case (local, needs maps, not in `verify:release`).
+
+Verification (narrow gate): typecheck, lint, `npx vitest run --changed HEAD` green; `engine:build` green; `Q2L_SPIKE_Q2DIR=D:/q2chrix npm run test:engine -- --only weapons-list` exit 0 (dm2 22/31, mvd2 19/25 frames); default `npm run test:engine` exit 0, no golden changed; `--only mvd2` (two-players) 59/59. No flow: story adds no user action (e2e-story not applicable). Review: default stage, PASS.
+AC -> test: AC1 case `weapons-list` dm2 + golden.test.mjs "the weapons-list box is the first icon slot at the right edge" passed; AC2 same case mvd2 passed; AC3 case green after patch 0019, default goldens green, hud-options.test.ts "HUD options map to their cvars in a fixed order" passed. No manual residue.
+
+tiers: D 2 / hard 1 · review default · cycles 1 · agents 6

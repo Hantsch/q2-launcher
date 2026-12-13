@@ -110,6 +110,14 @@ export function boxIsFlat(pixels, width, box) {
   return true
 }
 
+/** The first sampled frame whose pixels the golden page keeps and sends; unset means every frame. */
+export function parseSendFrom(value) {
+  if (value === undefined || value === '') return null
+  if (!/^\d+$/.test(value) || Number(value) === 0)
+    throw new Error(`Q2L_GOLDEN_SEND_FROM needs a positive whole frame number, got ${value}`)
+  return Number(value)
+}
+
 const USAGE =
   'usage: npm run test:engine -- [--demo <name> | --only <case, e.g. weapons-list>] [--break-frame <n>] [--update] [--inject-audio-offset=<ms> with --only av-sync]'
 

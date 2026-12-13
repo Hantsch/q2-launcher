@@ -124,6 +124,7 @@ called. `takeAudio()` returns the stereo frames painted since the last take, dra
 - Open questions L5 (licence) and L6 (patents) mean ffmpeg is never bundled: `src/main/release-guard-ffmpeg.test.ts` fails when any `electron-builder*.yml` `extraResources` entry names ffmpeg, unless a licence manifest under resources/licenses lists `ffmpeg` with `cleared: true`.
 - The engine lane case `export-ffmpeg` (`npm run test:engine -- --only export-ffmpeg`) exports through the tier.
 - The engine lane case `crosshair` (default run, or `npm run test:engine -- --only crosshair`) plays the first ~3 s of the first .dm2 and of the MVD2 with the crosshair off, on and (dm2) in style 2 through `q2l_set_cvar`; on (the engine's default, style 1) must equal the demo's golden frames, and the 24x24 px box at the picture's centre must equal that of a reference run with the engine's own `crosshair 0` (nothing drawn) when off, differ between that reference and on, and differ between style 2 and style 1.
+- An MVD2 recorded with a per-player HUD (OpenTDM's weapons list, sent to one player as a status bar of its own) shows it while that player is followed: engine patch 0019 keeps a unicast status bar per player and gives the common one back when the viewer leaves that player; the opt-in engine lane case `weapons-list` covers it.
 
 ## Limitations
 

@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Q2 Launcher <engine@q2launcher.invalid>
+Date: Thu, 1 Jan 2026 00:00:00 +0000
+Subject: [PATCH 19/19] web: mvd a player's own status bar reaches its follower
+
+OpenTDM draws its weapons list by sending one player a status bar of its own; an MVD records that as a unicast configstring at CS_STATUSBAR. MVD_UnicastString dropped every unicast configstring below CS_GENERAL and every one longer than MAX_QPATH, so a viewer following that player never saw the list. A unicast status bar is now kept per player, sized to the status bar slots, and forwarded like other private configstrings; leaving the player (follow stop or another target) sends the common status bar back.
+---
+ src/server/mvd/game.c  | 25 ++++++++++++++++++++++++-
+ src/server/mvd/parse.c | 16 +++++++++++-----
+ 2 files changed, 36 insertions(+), 6 deletions(-)
+
+diff --git a/src/server/mvd/game.c b/src/server/mvd/game.c
+--- a/src/server/mvd/game.c
++++ b/src/server/mvd/game.c
+@@ -442,6 +442,27 @@ void MVD_WriteStringList(mvd_client_t *client, mvd_cs_t *cs)
+     }
+ }
+ 
++// A player's own status bar replaces the common one only while that player is
++// followed: leaving the player sends the common one back. (story 382)
++static void MVD_LeaveStatusbar(mvd_client_t *client)
++{
++    mvd_t *mvd = client->mvd;
++    mvd_cs_t *cs;
++
++    if (!client->target)
++        return;
++
++    for (cs = client->target->configstrings; cs; cs = cs->next) {
++        if (cs->index >= CS_STATUSBAR && cs->index < mvd->csr->airaccel) {
++            MSG_WriteByte(svc_configstring);
++            MSG_WriteShort(CS_STATUSBAR);
++            MSG_WriteString(mvd->configstrings[CS_STATUSBAR]);
++            SV_ClientAddMessage(client->cl, MSG_RELIABLE | MSG_CLEAR);
++            return;
++        }
++    }
++}
++
+ static void MVD_FollowStop(mvd_client_t *client)
+ {
+     mvd_t *mvd = client->mvd;
+@@ -462,6 +483,7 @@ static void MVD_FollowStop(mvd_client_t *client)
+     client->ps.fov = client->fov;
+ 
+     // send delta configstrings
++    MVD_LeaveStatusbar(client);
+     if (mvd->dummy)
+         MVD_WriteStringList(client, mvd->dummy->configstrings);
+ 
+@@ -482,10 +504,12 @@ static void MVD_FollowStart(mvd_client_t *client, mvd_player_t *target)
+         return;
+     }
+ 
++    // send delta configstrings
++    MVD_LeaveStatusbar(client);
++
+     client->oldtarget = client->target;
+     client->target = target;
+ 
+-    // send delta configstrings
+     MVD_WriteStringList(client, target->configstrings);
+ 
+     SV_ClientPrintf(client->cl, PRINT_LOW, "[MVD] Chasing %s.\n", target->name);
+diff --git a/src/server/mvd/parse.c b/src/server/mvd/parse.c
+--- a/src/server/mvd/parse.c
++++ b/src/server/mvd/parse.c
+@@ -237,11 +237,12 @@ static void MVD_UnicastLayout(mvd_t *mvd, mvd_player_t *player)
+ static void MVD_UnicastString(mvd_t *mvd, bool reliable, mvd_player_t *player)
+ {
+     int index;
+-    char string[MAX_QPATH];
++    char string[MAX_NET_STRING];
+     mvd_cs_t *cs;
+     byte *data;
+-    size_t length;
++    size_t length, maxlen;
+     uint32_t readcount;
++    bool statusbar;
+ 
+     data = msg_read.data + msg_read.readcount - 1;
+     readcount = msg_read.readcount - 1;
+@@ -252,11 +253,16 @@ static void MVD_UnicastString(mvd_t *mvd, bool reliable, mvd_player_t *player)
+     if (index < 0 || index >= mvd->csr->end) {
+         MVD_Destroyf(mvd, "%s: bad index: %d", __func__, index);
+     }
+-    if (index < mvd->csr->general) {
++    // A mod that draws a per-player HUD (OpenTDM's weapons list) sends that
++    // player a status bar of its own; it spans the status bar slots, so its
++    // entry is sized by its index, which stays fixed for the entry. (story 382)
++    statusbar = index >= CS_STATUSBAR && index < mvd->csr->airaccel;
++    if (index < mvd->csr->general && !statusbar) {
+         Com_DPrintf("%s: common configstring: %d\n", __func__, index);
+         return;
+     }
+-    if (length >= sizeof(string)) {
++    maxlen = statusbar ? Com_ConfigstringSize(mvd->csr, index) : MAX_QPATH;
++    if (length >= maxlen) {
+         Com_DPrintf("%s: oversize configstring: %d\n", __func__, index);
+         return;
+     }
+@@ -267,7 +273,7 @@ static void MVD_UnicastString(mvd_t *mvd, bool reliable, mvd_player_t *player)
+         }
+     }
+     if (!cs) {
+-        cs = MVD_Malloc(sizeof(*cs) + MAX_QPATH - 1);
++        cs = MVD_Malloc(sizeof(*cs) + maxlen - 1);
+         cs->index = index;
+         cs->next = player->configstrings;
+         player->configstrings = cs;
+-- 
+2.43.0
+

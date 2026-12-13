@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startEngineWindow } from '../../../spikes/lib/engine-window.mjs'
 import { REPO_ROOT } from '../data.mjs'
-import { GOLDEN_SETUP, HASH_EVERY } from '../golden.mjs'
+import { GOLDEN_SETUP, HASH_EVERY, parseSendFrom } from '../golden.mjs'
 
 const GOLDEN_DIR = dirname(fileURLToPath(import.meta.url))
 const ENGINE_DIR = dirname(GOLDEN_DIR)
@@ -62,6 +62,7 @@ const CONFIG = JSON.stringify({
   hudOff: HUD_OFF,
   crosshair: JSON.parse(process.env.Q2L_GOLDEN_CROSSHAIR || 'null'),
   sendAll: SEND_ALL,
+  sendFrom: parseSendFrom(process.env.Q2L_GOLDEN_SEND_FROM),
   goldenFrames: golden?.frames ?? null,
 })
 

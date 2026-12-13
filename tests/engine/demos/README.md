@@ -29,8 +29,9 @@ committed and `test-demos.test.ts` still checks their headers.
 
 `npm run test:engine -- --only weapons-list` plays the two OpenTDM repro demos (`shad-qw_DS04_q2duel5_*.dm2`,
 `shad_yin_kaktus_edlcc2026.mvd2`) with `Q2L_SPIKE_Q2DIR` pointing at an installation that has their maps
-(`q2duel5.bsp`, `kaktus.bsp`) and checks the first weapons-list slot is drawn. It is local and not part
-of `verify:release`.
+(`q2duel5.bsp`, `kaktus.bsp`) and checks the first weapons-list slot is drawn. Both demos start without the list: OpenTDM adds it
+when the player turns its `hud` on mid-recording, so the case samples a window around that update (dm2
+from step 2250, mvd2 from step 1440). It is local and not part of `verify:release`.
 
 ## move-fire.dm2
 
