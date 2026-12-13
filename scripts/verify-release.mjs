@@ -57,6 +57,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { runDoctor } from './doctor.mjs'
+import { refuseOnNodeMismatch } from './lib/node-parity.mjs'
 import { REPO_ROOT } from './lib/paths.mjs'
 import { acquireRunLock } from './lib/run-lock.mjs'
 import { runnerEnv, runNpm } from './lib/runner-env.mjs'
@@ -141,6 +142,10 @@ async function main() {
     return
   }
   await acquireRunLock({ command: 'npm run verify:release' })
+  if (!refuseOnNodeMismatch({ root: REPO_ROOT })) {
+    process.exitCode = 1
+    return
+  }
   const doctor = runDoctor()
   for (const text of doctor.lines) console.log(text)
   const outcome = preflightOutcome(doctor.exitCode)
