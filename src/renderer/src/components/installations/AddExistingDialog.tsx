@@ -23,6 +23,16 @@ export function AddExistingDialog() {
   const { t } = useTranslation()
   const closeDialog = useLauncher((state) => state.closeDialog)
   const addExisting = useLauncher((state) => state.addExisting)
+  const platform = useLauncher((state) => state.appInfo?.platform)
+
+  const folderPlaceholder =
+    platform === 'darwin'
+      ? t('dialog.addExisting.folderPlaceholderMac')
+      : platform === 'linux'
+        ? t('dialog.addExisting.folderPlaceholderLinux')
+        : t('dialog.addExisting.folderPlaceholder')
+  const dialogBody =
+    platform === 'darwin' ? t('dialog.addExisting.bodyMac') : t('dialog.addExisting.body')
 
   const [rootPath, setRootPath] = useState('')
   const [name, setName] = useState('')
@@ -35,6 +45,7 @@ export function AddExistingDialog() {
     const picked = await invoke('installations:pickFolder', {
       title: t('dialog.addExisting.pickTitle'),
       buttonLabel: t('common.action.useThisFolder'),
+      allowAppBundles: true,
     })
     if (!picked) return
 
@@ -87,7 +98,7 @@ export function AddExistingDialog() {
     <Modal
       open
       title={t('dialog.addExisting.title')}
-      description={t('dialog.addExisting.body')}
+      description={dialogBody}
       onClose={closeDialog}
       closeLabel={t('common.action.close')}
       footer={
@@ -105,7 +116,7 @@ export function AddExistingDialog() {
         <Field label={t('common.label.installationFolder')}>
           <PathPicker
             value={rootPath}
-            placeholder={t('dialog.addExisting.folderPlaceholder')}
+            placeholder={folderPlaceholder}
             onBrowse={() => void pickFolder()}
             browseLabel={t('common.label.browse')}
             disabled={inspecting || submitting}

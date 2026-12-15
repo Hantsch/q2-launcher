@@ -145,6 +145,7 @@ export class InstallationsService {
 
     const result = await inspectInstallation(rootPath, {
       ...(requestedExecutable ? { executablePath: requestedExecutable } : {}),
+      ...(bundle.writeDirPath ? { writeDirPath: bundle.writeDirPath } : {}),
     })
 
     if (result.status === 'missing') {
@@ -180,6 +181,7 @@ export class InstallationsService {
       lastValidatedAt: result.checkedAt,
       totalPlaytimeSeconds: 0,
       ...(executablePath ? { executablePath } : {}),
+      ...(bundle.writeDirPath ? { writeDirPath: bundle.writeDirPath } : {}),
       ...(result.detectedVersion ? { detectedVersion: result.detectedVersion } : {}),
       // Story 103: absent on Windows, where no header is read - so the key only ever appears on
       // a record whose executable was actually identified by its first bytes.

@@ -603,17 +603,18 @@ describe('macOS .app bundle unwrapping', () => {
       await writeFile(exePath, MACHO_HEADER)
       await chmod(exePath, 0o755)
 
-      const dataDir = join(
+      const qomRoot = join(
         fakeHome,
         'Library',
         'Application Support',
         'Quakes on Mac',
         'games',
         'quake2-metal',
-        'data',
-        'current',
       )
+      const dataDir = join(qomRoot, 'data', 'current')
+      const qomHomeDir = join(qomRoot, 'home')
       await mkdir(join(dataDir, BASE_GAME_DIR), { recursive: true })
+      await mkdir(join(qomHomeDir, BASE_GAME_DIR), { recursive: true })
       await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak0.pak', RETAIL_PAK_SIZES['pak0.pak'])
       await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak1.pak', RETAIL_PAK_SIZES['pak1.pak'])
       await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak2.pak', RETAIL_PAK_SIZES['pak2.pak'])
@@ -621,9 +622,11 @@ describe('macOS .app bundle unwrapping', () => {
       restorePlatform = stubPlatform('darwin')
       const resolved = await resolveAppBundle(appPath, fakeHome)
       expect(resolved.executablePath).toBe(exePath)
+      expect(resolved.writeDirPath).toBe(qomHomeDir)
 
       const result = await inspectInstallation(resolved.rootPath, {
         executablePath: resolved.executablePath,
+        writeDirPath: resolved.writeDirPath,
       })
       expect(result.engineKind).toBe('q2pro')
       expect(result.status).toBe('ok')

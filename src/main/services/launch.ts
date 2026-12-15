@@ -22,7 +22,7 @@ import {
 import { isDirectory, isFile, pathKey, readBinaryKind } from '../lib/fs-utils'
 import { createListenerSet } from '../lib/listeners'
 import { scopedLogger } from '../lib/logger'
-import { isWindows } from '../lib/platform'
+import { isMac, isWindows } from '../lib/platform'
 import {
   buildLaunchArgs,
   execsConnectCfg,
@@ -256,20 +256,58 @@ export class LaunchService {
     }
 
     // Split installs (e.g. a signed macOS `.app` bundle paired with an external game data folder)
-    // keep `baseq2/game*.dylib` beside the engine binary instead of inside `rootPath`. Passing
-    // `+set libdir <exeDir>` lets Q2PRO load its game library without copying files into the data dir.
+    // keep `baseq2/game*.dylib` beside the engine binary and user configs in a separate home dir.
+    // Passing `+set libdir` / `+set homedir` lets Q2PRO load both without copying files into data.
     const effectiveEngine = input.engine ?? installation.engineKind
     const exeDir = dirname(baseExecutable)
-    const hasExplicitLibdir = args.some(
-      (arg, i) => arg.toLowerCase() === '+set' && args[i + 1]?.toLowerCase() === 'libdir',
-    )
-    if (
-      effectiveEngine === 'q2pro' &&
-      !hasExplicitLibdir &&
-      pathKey(exeDir) !== pathKey(installation.rootPath) &&
-      (await isDirectory(join(exeDir, BASE_GAME_DIR)))
-    ) {
-      args.unshift('+set', 'libdir', exeDir)
+    const hasEarlyCvar = (name: string): boolean =>
+      args.some((arg, i) => arg.toLowerCase() === '+set' && args[i + 1]?.toLowerCase() === name)
+    if (effectiveEngine === 'q2pro') {
+      const preamble: string[] = []
+      const isSplitExe = pathKey(exeDir) !== pathKey(installation.rootPath)
+
+      if (
+        isSplitExe &&
+        !hasEarlyCvar('libdir') &&
+        (await isDirectory(join(exeDir, BASE_GAME_DIR)))
+      ) {
+        preamble.push('+set', 'libdir', exeDir)
+      }
+
+      let q2proHomeDir: string | undefined
+      if (
+        installation.writeDirPath &&
+        pathKey(installation.writeDirPath) !== pathKey(installation.rootPath)
+      ) {
+        q2proHomeDir = installation.writeDirPath
+      } else if (
+        isMac() &&
+        isSplitExe &&
+        basename(dirname(installation.rootPath)).toLowerCase() === 'data'
+      ) {
+        const siblingHome = join(dirname(dirname(installation.rootPath)), 'home')
+        if (await isDirectory(join(siblingHome, BASE_GAME_DIR))) {
+          q2proHomeDir = siblingHome
+        }
+      }
+
+      if (q2proHomeDir && !hasEarlyCvar('homedir')) {
+        preamble.push('+set', 'homedir', q2proHomeDir)
+        const hasQuakeOnMacExec = args.some(
+          (arg, i) =>
+            arg.toLowerCase() === '+exec' && args[i + 1]?.toLowerCase() === 'quakeonmac.cfg',
+        )
+        if (
+          isMac() &&
+          !options.omitLaunchParams &&
+          !hasQuakeOnMacExec &&
+          (await isFile(join(q2proHomeDir, BASE_GAME_DIR, 'quakeonmac.cfg')))
+        ) {
+          preamble.push('+exec', 'quakeonmac.cfg')
+        }
+      }
+
+      if (preamble.length > 0) args.unshift(...preamble)
     }
 
     // Story 103: on Windows - and for any executable the OS can run itself - `needsCompatRunner`

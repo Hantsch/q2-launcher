@@ -105,6 +105,7 @@ export function registerInstallationsIpc(app: AppContext): void {
       return ok(
         await inspectInstallation(resolved.rootPath, {
           ...(resolved.executablePath ? { executablePath: resolved.executablePath } : {}),
+          ...(resolved.writeDirPath ? { writeDirPath: resolved.writeDirPath } : {}),
         }),
       )
     },
@@ -149,9 +150,13 @@ export function registerInstallationsIpc(app: AppContext): void {
       return picked
     }
 
+    const allowAppBundles = isMac() && options.allowAppBundles === true
     const result = await showOpenDialog(event, {
       title: options.title,
-      properties: ['openDirectory', 'createDirectory'],
+      properties: allowAppBundles
+        ? ['openDirectory', 'openFile', 'createDirectory']
+        : ['openDirectory', 'createDirectory'],
+      ...(allowAppBundles ? { filters: [{ name: 'Applications', extensions: ['app'] }] } : {}),
       ...(options.buttonLabel ? { buttonLabel: options.buttonLabel } : {}),
       ...(options.defaultPath ? { defaultPath: options.defaultPath } : {}),
     })

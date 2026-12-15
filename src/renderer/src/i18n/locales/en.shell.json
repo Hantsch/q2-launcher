@@ -516,7 +516,10 @@
     "addExisting": {
       "title": "Add existing installation",
       "body": "Choose the folder that contains baseq2 – not baseq2 itself.",
+      "bodyMac": "Choose a Quake II app or the folder that contains baseq2 – not baseq2 itself.",
       "folderPlaceholder": "C:\\Quake2",
+      "folderPlaceholderMac": "/Applications/Quake II.app",
+      "folderPlaceholderLinux": "~/games/quake2",
       "pickTitle": "Select your Quake II folder",
       "detected": "Detected",
       "nameLabel": "Name in the launcher",

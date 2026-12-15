@@ -1923,9 +1923,12 @@
   "dialog": {
     "addExisting": {
       "body": "Choose the folder that contains baseq2 – not baseq2 itself.",
+      "bodyMac": "Choose a Quake II app or the folder that contains baseq2 – not baseq2 itself.",
       "detected": "Detected",
       "executableHint": "Several engine executables were found. Pick the one you want to launch.",
       "folderPlaceholder": "C:\\Quake2",
+      "folderPlaceholderLinux": "~/games/quake2",
+      "folderPlaceholderMac": "/Applications/Quake II.app",
       "nameLabel": "Name in the launcher",
       "pickTitle": "Select your Quake II folder",
       "submit": "Add installation",

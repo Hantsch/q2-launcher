@@ -456,6 +456,7 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
 export interface ResolvedAppBundle {
   rootPath: string
   executablePath?: string
+  writeDirPath?: string
 }
 
 /**
@@ -492,24 +493,31 @@ export async function resolveAppBundle(
   const bundleExe = executables[0] ? join(macosDir, executables[0]) : undefined
 
   if (bundleExe) {
-    const dataCandidates = [
-      join(
-        home,
-        'Library',
-        'Application Support',
-        'Quakes on Mac',
-        'games',
-        'quake2-metal',
-        'data',
-        'current',
-      ),
-      join(home, 'Library', 'Application Support', 'q2pro'),
-      join(home, 'Library', 'Application Support', 'yquake2'),
-      join(home, 'Library', 'Application Support', 'Quake2'),
+    const qomRoot = join(
+      home,
+      'Library',
+      'Application Support',
+      'Quakes on Mac',
+      'games',
+      'quake2-metal',
+    )
+    const dataCandidates: Array<{ dataDir: string; homeDir?: string }> = [
+      { dataDir: join(qomRoot, 'data', 'current'), homeDir: join(qomRoot, 'home') },
+      { dataDir: join(home, 'Library', 'Application Support', 'q2pro') },
+      { dataDir: join(home, 'Library', 'Application Support', 'yquake2') },
+      { dataDir: join(home, 'Library', 'Application Support', 'Quake2') },
     ]
     for (const candidate of dataCandidates) {
-      if (await resolveRelaxed(candidate, `${BASE_GAME_DIR}/pak0.pak`)) {
-        return { rootPath: await canonicalizePath(candidate), executablePath: bundleExe }
+      if (await resolveRelaxed(candidate.dataDir, `${BASE_GAME_DIR}/pak0.pak`)) {
+        const writeDirPath =
+          candidate.homeDir && (await isDirectory(candidate.homeDir))
+            ? await canonicalizePath(candidate.homeDir)
+            : undefined
+        return {
+          rootPath: await canonicalizePath(candidate.dataDir),
+          executablePath: bundleExe,
+          ...(writeDirPath ? { writeDirPath } : {}),
+        }
       }
     }
   }
