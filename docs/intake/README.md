@@ -23,20 +23,22 @@ source: Kingdom, the King
 created: 2026-12-10
 story: none
 rank: 2
+column: bereit
 ---
 
 The idea's text, as the one who had it wrote it. Free text, as long as it needs to be.
 ```
 
-| Field     | Values                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------- |
-| `id`      | the idea's id, kept by whoever handed it over                                                           |
-| `title`   | one line                                                                                                |
-| `status`  | `open`, then `taken` (a story was cut from it), or `dropped`                                            |
-| `source`  | where it came from, one line                                                                            |
-| `created` | the date                                                                                                |
-| `story`   | `none`, one story id, or the ids of every story cut from it, separated by commas (`story: 612, 615`)    |
-| `rank`    | optional, a plain number, lower first: the order the sender gave; no `rank` sorts after the ranked ones |
+| Field     | Values                                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | the idea's id, kept by whoever handed it over                                                                                                                                                     |
+| `title`   | one line                                                                                                                                                                                          |
+| `status`  | `open`, then `taken` (a story was cut from it), or `dropped`                                                                                                                                      |
+| `source`  | where it came from, one line                                                                                                                                                                      |
+| `created` | the date                                                                                                                                                                                          |
+| `story`   | `none`, one story id, or the ids of every story cut from it, separated by commas (`story: 612, 615`)                                                                                              |
+| `rank`    | optional, a plain number, lower first: the order the sender gave; no `rank` sorts after the ranked ones                                                                                           |
+| `column`  | optional, `konzept` (plan it first) or `bereit` (build it); an item without it is `bereit`; written by the bridge from the court's column and changed only by it, a typed item may set it by hand |
 
 `/roadmap plan` sets `status: taken` and the `story` id when it cuts a story from an item, and
 `dropped` only when you decline the item there. Otherwise you set `dropped` by hand. A file that
