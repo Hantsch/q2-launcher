@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { BASE_GAME_DIR, KNOWN_GAME_DIRS, NON_GAME_DIRS, RETAIL_PAK_SIZES } from '@shared/constants'
 import {
@@ -16,6 +17,7 @@ import type {
   ValidationResult,
 } from '@shared/types'
 import {
+  canonicalizePath,
   fileSize,
   isDirectory,
   isFile,
@@ -104,6 +106,20 @@ async function classifyEngine(
   }
 
   return { kind: 'unknown' }
+}
+
+/** Classifies an engine from an external executable's file name when `rootPath` itself holds none. */
+function classifyByExecutableName(
+  executablePath: string | undefined,
+): { kind: EngineKind; definition?: EngineDefinition } | null {
+  if (!executablePath) return null
+  const name = basename(executablePath).toLowerCase()
+  const matches = ENGINE_DEFINITIONS.filter((d) =>
+    d.executables.some((exe) => exe.toLowerCase() === name),
+  )
+  // Only unambiguous names (e.g. `q2pro`, `r1q2`, `yquake2`), never shared `quake2`.
+  if (matches.length !== 1) return null
+  return { kind: matches[0].kind, definition: matches[0] }
 }
 
 /**
@@ -267,7 +283,13 @@ export async function inspectInstallation(
   const rootListing = await listDir(rootPath)
   const rootFileNames = new Set(rootListing.files.map((f) => f.toLowerCase()))
 
-  const classified = await classifyEngine(rootPath, rootFileNames)
+  const rootClassified = await classifyEngine(rootPath, rootFileNames)
+  const classified =
+    rootClassified.kind === 'unknown' &&
+    options.executablePath &&
+    (await isFile(options.executablePath))
+      ? (classifyByExecutableName(options.executablePath) ?? rootClassified)
+      : rootClassified
   const engines = await detectEngines(rootPath, rootListing)
   const engineKind = defaultEngineKind(engines, classified.kind)
   const definition =
@@ -431,14 +453,73 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
   return !missingBaseDir || result.engineKind !== 'unknown'
 }
 
+export interface ResolvedAppBundle {
+  rootPath: string
+  executablePath?: string
+}
+
 /**
- * On macOS, a `.app` bundle's executables (and bundled `baseq2/`) live under `Contents/MacOS/`.
- * Unwrapping here lets a user pick `/Applications/Q2PRO.app` directly in the folder picker.
+ * On macOS, a `.app` bundle's executables live under `Contents/MacOS/`. Signed bundles (such as
+ * Quake II Native.app) keep `.pak` data outside the bundle under `~/Library/Application Support/`.
+ * Unwrapping here lets a user pick `/Applications/Quake II Native.app` directly and still get a
+ * playable installation with both the bundle's engine binary and its external game data folder.
  */
-export async function resolveAppBundleRoot(rootPath: string): Promise<string> {
-  if (!isMac() || !rootPath.toLowerCase().endsWith('.app')) return rootPath
+export async function resolveAppBundle(
+  rootPath: string,
+  home: string = homedir(),
+): Promise<ResolvedAppBundle> {
+  if (!isMac() || !rootPath.toLowerCase().endsWith('.app')) return { rootPath }
   const macosDir = join(rootPath, 'Contents', 'MacOS')
-  return (await isDirectory(macosDir)) ? macosDir : rootPath
+  if (!(await isDirectory(macosDir))) return { rootPath }
+
+  const macosBase = await resolveRelaxed(macosDir, BASE_GAME_DIR)
+  if (macosBase) {
+    const baseListing = await listDir(macosBase)
+    const hasPaks = baseListing.files.some((f) =>
+      PAK_EXTENSIONS.some((ext) => f.toLowerCase().endsWith(ext)),
+    )
+    if (hasPaks) return { rootPath: macosDir }
+  }
+
+  // Bundle holds no paks of its own: pair its engine executable with a macOS companion data dir
+  // when one holds `baseq2/pak0.pak`.
+  const macosListing = await listDir(macosDir)
+  const classified = await classifyEngine(
+    macosDir,
+    new Set(macosListing.files.map((f) => f.toLowerCase())),
+  )
+  const executables = await rankExecutables(macosDir, macosListing.files, classified.definition)
+  const bundleExe = executables[0] ? join(macosDir, executables[0]) : undefined
+
+  if (bundleExe) {
+    const dataCandidates = [
+      join(
+        home,
+        'Library',
+        'Application Support',
+        'Quakes on Mac',
+        'games',
+        'quake2-metal',
+        'data',
+        'current',
+      ),
+      join(home, 'Library', 'Application Support', 'q2pro'),
+      join(home, 'Library', 'Application Support', 'yquake2'),
+      join(home, 'Library', 'Application Support', 'Quake2'),
+    ]
+    for (const candidate of dataCandidates) {
+      if (await resolveRelaxed(candidate, `${BASE_GAME_DIR}/pak0.pak`)) {
+        return { rootPath: await canonicalizePath(candidate), executablePath: bundleExe }
+      }
+    }
+  }
+
+  return { rootPath: macosDir }
+}
+
+/** Backwards-compatible wrapper returning only the unwrapped root path. */
+export async function resolveAppBundleRoot(rootPath: string): Promise<string> {
+  return (await resolveAppBundle(rootPath)).rootPath
 }
 
 /**

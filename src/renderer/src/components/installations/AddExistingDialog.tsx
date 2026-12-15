@@ -49,7 +49,10 @@ export function AddExistingDialog() {
     setInspection(result.value)
     setExecutablePath(result.value.executables[0] ?? '')
     // Pre-fill a sensible name, but let the user override it.
-    const folder = picked.split(/[\\/]/).filter(Boolean).pop() ?? 'Quake II'
+    const folder = (picked.split(/[\\/]/).filter(Boolean).pop() ?? 'Quake II').replace(
+      /\.app$/i,
+      '',
+    )
     setName(
       result.value.engineKind === 'unknown'
         ? folder

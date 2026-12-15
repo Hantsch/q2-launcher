@@ -35,10 +35,12 @@ vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
 // out because a mocked module has only the exports its factory returns - the real runner detection
 // is never reached from here, since every test below hands `LaunchService` its own runner list.
 const readBinaryKindMock = vi.hoisted(() => vi.fn())
+const isDirectoryMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)))
 vi.mock('../lib/fs-utils', () => ({
   readBinaryKind: readBinaryKindMock,
   isFile: () => Promise.resolve(true),
-  isDirectory: () => Promise.resolve(false),
+  isDirectory: isDirectoryMock,
+  pathKey: (value: string) => value.toLowerCase(),
   listDir: () => Promise.resolve({ files: [], dirs: [] }),
   looksExecutable: () => Promise.resolve(false),
 }))
@@ -450,6 +452,32 @@ describe('LaunchService steam handoff', () => {
     expect(phases).toEqual(['starting', 'handed-off'])
     expect(phases).not.toContain('running')
     expect(installations.recordPlaySession).not.toHaveBeenCalled()
+  })
+
+  it('adds +set libdir for a split Q2PRO install whose executable sits beside its own baseq2', async () => {
+    restorePlatform = stubPlatform('darwin')
+    isDirectoryMock.mockResolvedValueOnce(true)
+    const splitInstallation = {
+      ...peInstallation,
+      engineKind: 'q2pro',
+      rootPath: '/Users/jd/Library/Application Support/Quakes on Mac/games/quake2-metal/data/depot',
+      executablePath: '/Applications/Quake II Native.app/Contents/MacOS/q2pro',
+      executableKind: 'macho',
+    } as unknown as Installation
+    const launch = new LaunchService({
+      installations: fakeInstallations(splitInstallation),
+      onStateChange: vi.fn(),
+      detectRunners: () => Promise.resolve([NATIVE]),
+    })
+
+    const planned = await launch.plan({ installationId: INSTALLATION })
+    if (!planned.ok) throw new Error(`expected a plan, got ${planned.error.key}`)
+    expect(planned.value.args.slice(0, 3)).toEqual([
+      '+set',
+      'libdir',
+      '/Applications/Quake II Native.app/Contents/MacOS',
+    ])
+    expect(planned.value.workingDirectory).toBe(splitInstallation.rootPath)
   })
 
   it('a stored steam choice with an unlisted client index falls back to the normal launch, never wrapping steam as a runner', async () => {

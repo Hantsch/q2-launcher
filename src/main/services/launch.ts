@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { rm, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { BASE_GAME_DIR } from '@shared/constants'
 import { CONNECT_CFG_NAME, renderConnectCfg } from '@shared/launch/userinfo'
 import { parseServerAddress } from '@shared/servers/address'
@@ -19,7 +19,7 @@ import {
   type LaunchState,
   type Outcome,
 } from '@shared/types'
-import { isFile, readBinaryKind } from '../lib/fs-utils'
+import { isDirectory, isFile, pathKey, readBinaryKind } from '../lib/fs-utils'
 import { createListenerSet } from '../lib/listeners'
 import { scopedLogger } from '../lib/logger'
 import { isWindows } from '../lib/platform'
@@ -253,6 +253,23 @@ export class LaunchService {
     const { args, dropped } = buildLaunchArgs(installation, input, options)
     for (const entry of dropped) {
       log.warn(`dropped unsafe launch value "${entry.value}" (${entry.reason})`)
+    }
+
+    // Split installs (e.g. a signed macOS `.app` bundle paired with an external game data folder)
+    // keep `baseq2/game*.dylib` beside the engine binary instead of inside `rootPath`. Passing
+    // `+set libdir <exeDir>` lets Q2PRO load its game library without copying files into the data dir.
+    const effectiveEngine = input.engine ?? installation.engineKind
+    const exeDir = dirname(baseExecutable)
+    const hasExplicitLibdir = args.some(
+      (arg, i) => arg.toLowerCase() === '+set' && args[i + 1]?.toLowerCase() === 'libdir',
+    )
+    if (
+      effectiveEngine === 'q2pro' &&
+      !hasExplicitLibdir &&
+      pathKey(exeDir) !== pathKey(installation.rootPath) &&
+      (await isDirectory(join(exeDir, BASE_GAME_DIR)))
+    ) {
+      args.unshift('+set', 'libdir', exeDir)
     }
 
     // Story 103: on Windows - and for any executable the OS can run itself - `needsCompatRunner`

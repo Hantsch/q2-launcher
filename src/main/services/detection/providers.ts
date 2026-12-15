@@ -187,6 +187,19 @@ function commonPathCandidates(): CandidatePath[] {
       ...(home
         ? [
             {
+              path: join(
+                home,
+                'Library',
+                'Application Support',
+                'Quakes on Mac',
+                'games',
+                'quake2-metal',
+                'data',
+                'current',
+              ),
+              source: 'retail' as InstallationSource,
+            },
+            {
               path: join(home, 'Library', 'Application Support', 'Quake2'),
               source: 'retail' as InstallationSource,
             },

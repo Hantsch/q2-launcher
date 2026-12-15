@@ -24,12 +24,7 @@ import { canonicalizePath, isDirectory, pathKey } from '../lib/fs-utils'
 import { scopedLogger } from '../lib/logger'
 import { readEngineState, writeEngineState, type InstallationEngineState } from './engine-state'
 import { deleteInstallationFolder } from './installation-removal'
-import {
-  inspectInstallation,
-  looksLikeQuake2,
-  resolveAppBundleRoot,
-  suggestName,
-} from './inspector'
+import { inspectInstallation, looksLikeQuake2, resolveAppBundle, suggestName } from './inspector'
 import type { StateStore } from './state'
 
 const log = scopedLogger('installations')
@@ -138,7 +133,9 @@ export class InstallationsService {
   // -------------------------------------------------------------------------
 
   async addExisting(input: AddExistingInstallationInput): Promise<Outcome<Installation>> {
-    const rootPath = await resolveAppBundleRoot(await canonicalizePath(input.rootPath))
+    const bundle = await resolveAppBundle(await canonicalizePath(input.rootPath))
+    const rootPath = bundle.rootPath
+    const requestedExecutable = input.executablePath ?? bundle.executablePath
     const key = pathKey(rootPath)
 
     const existing = this.state.installations().find((i) => pathKey(i.rootPath) === key)
@@ -147,7 +144,7 @@ export class InstallationsService {
     }
 
     const result = await inspectInstallation(rootPath, {
-      ...(input.executablePath ? { executablePath: input.executablePath } : {}),
+      ...(requestedExecutable ? { executablePath: requestedExecutable } : {}),
     })
 
     if (result.status === 'missing') {
@@ -158,14 +155,14 @@ export class InstallationsService {
     }
 
     const now = new Date().toISOString()
-    const executablePath = input.executablePath ?? result.executables[0]
+    const executablePath = requestedExecutable ?? result.executables[0]
     // The engine follows the executable: a caller-chosen client of another detected engine must
     // not be badged as the folder's default engine (story 246).
     const engineKind =
       (executablePath && engineOwning(result.engines, executablePath)?.kind) || result.engineKind
     const installation: Installation = {
       id: randomUUID(),
-      name: input.name?.trim() || suggestName(rootPath),
+      name: input.name?.trim() || suggestName(input.rootPath),
       rootPath,
       engineKind,
       launchArgs: [],

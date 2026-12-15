@@ -26,7 +26,7 @@ import {
   setInstallationIconInputSchema,
   updateInstallationInputSchema,
 } from '@shared/ipc-schemas'
-import { inspectInstallation, resolveAppBundleRoot } from '../services/inspector'
+import { inspectInstallation, resolveAppBundle } from '../services/inspector'
 import { listMaps } from '../services/map-list'
 import { JOB_INSTALLATION_BUSY } from '../services/job-runner'
 import { resolveVendoredExtractor } from '../services/package-staging'
@@ -101,8 +101,12 @@ export function registerInstallationsIpc(app: AppContext): void {
     installationsInspectPathSchema,
     async (rootPath) => {
       // Used by the add dialog to preview a folder before anything is registered.
-      const resolved = await resolveAppBundleRoot(await canonicalizePath(rootPath))
-      return ok(await inspectInstallation(resolved))
+      const resolved = await resolveAppBundle(await canonicalizePath(rootPath))
+      return ok(
+        await inspectInstallation(resolved.rootPath, {
+          ...(resolved.executablePath ? { executablePath: resolved.executablePath } : {}),
+        }),
+      )
     },
     'app.error.invalidPath',
   )
