@@ -207,9 +207,10 @@ async function findSteam(): Promise<DetectedRunner> {
   if (override !== undefined) return steamRunner((await isFile(override)) ? override : undefined)
 
   if (isMac()) {
+    // Check user Applications before system /Applications (matches HKCU-before-HKLM on Windows).
     const appCandidates = [
-      ['/Applications/Steam.app/Contents/MacOS', 'steam_osx'],
       [join(homedir(), 'Applications', 'Steam.app', 'Contents', 'MacOS'), 'steam_osx'],
+      ['/Applications/Steam.app/Contents/MacOS', 'steam_osx'],
     ] as const
     for (const [dir, name] of appCandidates) {
       if (await looksExecutable(dir, name)) return steamRunner(join(dir, name))
