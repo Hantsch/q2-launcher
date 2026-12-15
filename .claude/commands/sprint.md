@@ -1,11 +1,11 @@
 ---
 description: Runs a sprint (sprints/SNN/sprint.md) autonomously — branch, the release branch merged in, refine + build every story with its acceptance tests, one commit per story, a timed regression gate on the core journeys, the review doc, then — from stage stable on — the release check on the merge of the final commit.
-argument-hint: <sprint-id>
+argument-hint: <sprint-id> [unattended]
 model: sonnet
 effort: medium
 ---
 
-<!-- ai-scrum:managed 4.20.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.21.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Run sprint **$1**.
@@ -28,7 +28,8 @@ small things, no question on every detail decision.
 `## Open Questions` was left open on purpose — **never** decided by an agent. You (the
 orchestrator) resolve those, bundled, via `AskUserQuestion` in the clarification round
 (phase 1a) and in the follow-up after refine. Subagents cannot reach the user — that is why
-every user question goes through you.
+every user question goes through you. With `$2` = `unattended` nobody is asked: see
+`## Unattended mode`.
 
 All **other** detail decisions are made by the agents themselves, **verified against the
 spec** (story file, roadmap + the concept it links for the milestone, guardrails in
@@ -39,6 +40,45 @@ continues.
 
 All state lives in files (`sprint.md`, story files, commits) — after a context reset
 `/sprint $1` is **resumable** and continues at the first open spot.
+
+## Unattended mode
+
+`$2` = `unattended` switches it on for this run: no profile key, nothing persisted, and a resume
+needs the word again. Without it everything in this command runs exactly as written elsewhere.
+In this mode **no `AskUserQuestion` is called anywhere**. What the attended run asks, the run
+decides or parks as follows. A question is **critical** by the list in `## Critical questions` of
+`.claude/commands/refine.md`, and its line in `## Open Questions` carries ` (critical)` right
+before its card id (`- <question> (critical) → A007`).
+
+- **Precondition 3:** foreign uncommitted changes → abort with a report, no question.
+- **Phase 1a, an open question without ` (critical)`:** its card (written first if missing) gets
+  `holds: nothing` and `assumed: 1` and stays `open`. The story gets
+  `- Assumption (sprint): <question>: <option 1 label>` under `## Decisions (Sprint)`, and the
+  entry is marked `~~…~~ assumed → Decisions (Sprint)`.
+- **Phase 1a, a ` (critical)` question:** its card gets `holds: story <id> is blocked`, the
+  story's line in `sprint.md` gets `(blocked: critical question → A0xx)`, and the story is
+  skipped. The other stories go on.
+- **Phase 1b prompt, one more deviation:** it carries the critical list (point the agent at
+  `## Critical questions` in `.claude/commands/refine.md` and put the list into the prompt). A
+  new question on it → written with ` (critical)`, status stays `draft`, return
+  `BLOCKED: user question`. Every other decision that would belong to the user the agent takes
+  itself, as `- Assumption (sprint): <question>: <option> — <reason>` in
+  `## Decisions (Sprint)`, and lists in its return as `Assumed: <question>: <option>`, one per
+  line. A second hard D is no split question: keep one hard, mark the other default, record why.
+  For every `Assumed:` line you write one `decide` card (`holds: nothing`, `assumed: 1`, the taken
+  option as option 1) and append ` → A0xx` to the story's Decisions line — refine agents write
+  no cards.
+- **Follow-up after `BLOCKED: user question`:** a critical question → blocked as in phase 1a; a
+  non-critical one → assumed as in phase 1a, then the one extra refine round as always.
+- **Phase 3 step 1:** `review.md` gets a section **Assumptions**, one line each
+  `<story> · <question>: <option> → A0xx`, from the `Assumption (sprint)` lines of the sprint's
+  stories.
+- **Phase 4 step 4 and the NO or UNVERIFIED card:** unchanged — the run still repairs a red code
+  step at most twice, and its card is `do` or `decide`.
+- **Closing the run, a late result that contradicts the gate verdict:** not reopened (that is the
+  recommendation). The late line says so in one line, and an uncommitted `look` card names both
+  verdicts (`holds: nothing`). Never a commit: one after phase 4 would move `HEAD` off the tree the
+  release check judged.
 
 ## Cards — what waits on the user
 
@@ -79,6 +119,8 @@ shows one). `review.md`, `testplan.md`, the roadmap and your reports name a card
   on it (phase 1a), then close it: `status: closed`, and `git mv` the file to `<asks>/done/` (a
   card that was never committed: a plain move). An answer given in the chat is written into the
   card's `## Answer` first, in that shape, and handled the same way.
+- **Unattended** (`## Unattended mode`): a question's card is `holds: nothing`, `assumed: 1`
+  and stays open; only a critical question holds its story.
 - **`holds` changes nothing about the run.** Only an open question and a block hold work, exactly as
   before there were cards: the story stays `draft` or blocked. Every other card is `holds: nothing` — the
   sprint goes on, and the card tells the user what was left out or assumed.
@@ -262,7 +304,7 @@ story it names while that story is still open in this sprint — written into th
    are about to ask (step 2) that names no card yet gets one first (`decide`,
    `holds: story <id> stays draft`), its id at the end of the entry's line — the question is
    then visible outside this chat while the run waits.
-2. If open entries exist: put them to the user **bundled** via `AskUserQuestion` (max. 4
+2. Unattended: nothing is asked, see `## Unattended mode`. Otherwise, if open entries exist: put them to the user **bundled** via `AskUserQuestion` (max. 4
    questions per call, as many calls as needed). Per question: one sentence of story
    context, sensible answer options derived from spec/concept doc, one marked as
    recommended. Do NOT ask questions the story explicitly defers to refine, or pure
@@ -618,6 +660,8 @@ esac
      decision-free, as a tech-debt line for step 3. This
      section links to them and keeps no list of its own. Measured without it: ~15 and ~25
      unfixed findings in two sprints' reviews, none of which ever left them.
+   - **Assumptions** (unattended run only, `## Unattended mode`): one line each
+     `<story> · <question>: <option> → A0xx`.
    - **Blocked / open:** blocked stories with their reason and the id of the card that asks
      the user to decide (`→ A007`) — the question itself stays in the card.
    - **Regression gate:** from `## Regression gate` in `sprint.md` — the steps with their
@@ -872,7 +916,8 @@ at most 3 for the whole run, the ones that cost the most.
    call: no run, no fix, no attribution, no worktree, no "one clean run to be sure". The single
    exception is a late result that contradicts the recorded gate verdict (a suite recorded
    green now red, or the reverse): one line saying exactly that, then `AskUserQuestion` whether
-   to reopen the gate — reopening is the user's decision. After "done" the user wants to know
+   to reopen the gate — reopening is the user's decision. (Unattended: no question, see
+   `## Unattended mode`.) After "done" the user wants to know
    one thing: whether they can walk away. Twenty silent minutes of re-runs after the final
    report is what they experience as a hang.
 

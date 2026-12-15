@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Glob, Grep
 ---
 
-<!-- ai-scrum:managed 4.20.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.21.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 You judge whether a few screens look the way the project's design system says. The

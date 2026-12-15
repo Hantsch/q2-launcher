@@ -15,7 +15,7 @@
   update those files (`/ai-scrum:setup`). Hashes of the managed copies: .claude/ai-scrum.lock
 -->
 
-ai-scrum-version: 4.20.0
+ai-scrum-version: 4.21.0
 project: Q2 Launcher
 
 stage: live <!-- prototype | mvp | stable | live — a profile without the key ran as live; kept -->

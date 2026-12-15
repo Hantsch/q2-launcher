@@ -5,7 +5,7 @@ model: opus
 effort: high
 ---
 
-<!-- ai-scrum:managed 4.20.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
+<!-- ai-scrum:managed 4.21.0 - plugin-owned, written by /ai-scrum:setup. Do not edit:
      setup diffs this file on update and asks before replacing it. Project facts go in .claude/ai-scrum.md. -->
 
 Refine the story with ID **$1**.
@@ -306,6 +306,15 @@ it>[ · cause: project|tech-rules|workflow]`. Nothing to note → write nothing.
 change or delete a line. Not for a product bug, a failing test of the story or a decision for the
 user (those are a fix, a story, a card). Started by another command as a subagent → write nothing
 and put the notes under a `Friction:` line in your report; only the orchestrator writes the file.
+
+## Critical questions
+
+A question is **critical** when its answer cannot be taken back, spends money, touches privacy or
+security, touches the machines the project runs on or deploys to (a server, a NAS, a network
+device), or changes behaviour the users rely on. Its line in `## Open Questions` carries
+` (critical)` right before its card id (`- <question> (critical) → A007`). You write the mark
+here too, in a standalone run (it is harmless with a user present). An unattended sprint never
+answers a critical question itself; it parks the story.
 
 ## Rules
 
