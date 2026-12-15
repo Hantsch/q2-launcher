@@ -1,7 +1,7 @@
 # Q2 Launcher: community announcement
 
-The post text for announcing Q2 Launcher, and the showcase media that goes with it How the media is
-recorded: [README.md](README.md).
+The post text for announcing Q2 Launcher. The showcase media and the tools that recorded it were
+removed after the showcase; they are in the history at commit bd142617, under `docs/showcase/`.
 
 | File                           | What                                     | Use                |
 | ------------------------------ | ---------------------------------------- | ------------------ |
