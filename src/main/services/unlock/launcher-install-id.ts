@@ -1,15 +1,16 @@
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
+import { readMacHardwareUuid } from '../../lib/mac-hardware-id'
 import { regReadValue } from '../../lib/win-registry'
 
 /**
  * Derives this machine's launcher installation id (story 128).
  *
  * The id is a one-way, salted hash of a platform machine identifier
- * (`MachineGuid` on Windows, `/etc/machine-id` on Linux), never the raw value
- * itself. `resolveLauncherInstallId` must never let that raw value escape -
- * not in the return value, not in a thrown/caught error message, not logged -
- * only the derived 12-character base32 id may ever leave this module.
+ * (`MachineGuid` on Windows, `/etc/machine-id` on Linux, `IOPlatformUUID` on macOS), never the raw
+ * value itself. `resolveLauncherInstallId` must never let that raw value escape - not in the return
+ * value, not in a thrown/caught error message, not logged - only the derived 12-character base32 id
+ * may ever leave this module.
  */
 
 const SALT = 'q2-launcher/unlock/v1'
@@ -49,6 +50,7 @@ export interface ResolveLauncherInstallIdDeps {
   platform: NodeJS.Platform
   readRegistry: (key: string, valueName: string) => Promise<string | null>
   readFile: (path: string) => Promise<string>
+  readMacHardwareUuid: () => Promise<string | null>
 }
 
 function defaultDeps(): ResolveLauncherInstallIdDeps {
@@ -57,6 +59,7 @@ function defaultDeps(): ResolveLauncherInstallIdDeps {
     platform: process.platform,
     readRegistry: regReadValue,
     readFile: (path: string) => fs.readFile(path, 'utf8'),
+    readMacHardwareUuid,
   }
 }
 
@@ -83,7 +86,7 @@ async function readLinuxMachineId(
 export async function resolveLauncherInstallId(
   deps: Partial<ResolveLauncherInstallIdDeps> = {},
 ): Promise<string | null> {
-  const { platform, readRegistry, readFile } = { ...defaultDeps(), ...deps }
+  const { platform, readRegistry, readFile, readMacHardwareUuid } = { ...defaultDeps(), ...deps }
 
   try {
     let raw: string | null = null
@@ -92,6 +95,8 @@ export async function resolveLauncherInstallId(
       raw = await readRegistry('HKLM\\SOFTWARE\\Microsoft\\Cryptography', 'MachineGuid')
     } else if (platform === 'linux') {
       raw = await readLinuxMachineId(readFile)
+    } else if (platform === 'darwin') {
+      raw = await readMacHardwareUuid()
     }
 
     if (raw === null || raw.trim().length === 0) return null

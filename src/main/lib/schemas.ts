@@ -72,7 +72,7 @@ const installationSchema = z.object({
   // header is never read) simply lacks the key, and a mangled value degrades to "kind not known"
   // rather than dropping the whole installation. No migration step: `migrations.ts`'s own rule is
   // that a new optional field needs none (story 103)
-  executableKind: z.enum(['pe', 'elf', 'script', 'unknown']).optional().catch(undefined),
+  executableKind: z.enum(['pe', 'elf', 'macho', 'script', 'unknown']).optional().catch(undefined),
   // Every engine client the last inspection found. Same additive/forgiving convention as
   // `executableKind` right above: a record predating this field lacks the key until the startup
   // revalidation fills it, and a mangled value degrades to "not inspected yet" (story 246)

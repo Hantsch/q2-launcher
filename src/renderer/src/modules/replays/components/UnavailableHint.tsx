@@ -7,18 +7,21 @@ export interface UnavailableHintProps {
   reasonKey: string
   params?: Record<string, unknown>
   testId: string
-  /** On Linux the reason is prefixed so the missing feature reads as a platform gap. */
+  /** Off Windows, the reason is prefixed so the missing feature reads as a platform gap. */
   platform?: Platform
 }
 
 /** The visible reason a control is unavailable; a tooltip alone would not carry it. */
 export function UnavailableHint({ id, reasonKey, params, testId, platform }: UnavailableHintProps) {
   const { t } = useTranslation()
+  const reason = t(reasonKey, params)
   return (
     <p id={id} className="text-xs text-ink-muted" data-testid={testId}>
       {platform === 'linux'
-        ? t('replays.export.unavailable.onLinux', { reason: t(reasonKey, params) })
-        : t(reasonKey, params)}
+        ? t('replays.export.unavailable.onLinux', { reason })
+        : platform === 'darwin'
+          ? t('replays.export.unavailable.onMac', { reason })
+          : reason}
     </p>
   )
 }

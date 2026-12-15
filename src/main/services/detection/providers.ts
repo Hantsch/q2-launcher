@@ -5,7 +5,7 @@ import type { InstallationSource } from '@shared/types'
 import { isDirectory, listDir } from '../../lib/fs-utils'
 import { regQuery, regReadValue } from '../../lib/win-registry'
 import { scopedLogger } from '../../lib/logger'
-import { isWindows } from '../../lib/platform'
+import { isMac, isWindows } from '../../lib/platform'
 
 const log = scopedLogger('detect')
 
@@ -30,6 +30,11 @@ function looksLikeQuake2Folder(name: string): boolean {
  * directory instead of stubbing `node:os`.
  */
 export async function findSteamRoot(home: string = homedir()): Promise<string | null> {
+  if (isMac()) {
+    const candidate = join(home, 'Library', 'Application Support', 'Steam')
+    return (await isDirectory(candidate)) ? candidate : null
+  }
+
   if (!isWindows()) {
     // Native Linux install, native Linux install (older layout), and Flatpak's sandboxed data dir.
     const candidates = [
@@ -174,6 +179,32 @@ async function epicCandidates(): Promise<CandidatePath[]> {
  * follow, so hand-made folders directly on the system drive are the norm.
  */
 function commonPathCandidates(): CandidatePath[] {
+  if (isMac()) {
+    const home = process.env['HOME'] ?? ''
+    return [
+      { path: '/Applications/Quake2', source: 'retail' },
+      { path: '/Applications/Quake II', source: 'retail' },
+      ...(home
+        ? [
+            {
+              path: join(home, 'Library', 'Application Support', 'Quake2'),
+              source: 'retail' as InstallationSource,
+            },
+            {
+              path: join(home, 'Library', 'Application Support', 'yquake2'),
+              source: 'retail' as InstallationSource,
+            },
+            {
+              path: join(home, 'Library', 'Application Support', 'q2pro'),
+              source: 'retail' as InstallationSource,
+            },
+            { path: join(home, 'quake2'), source: 'retail' as InstallationSource },
+            { path: join(home, '.yq2'), source: 'retail' as InstallationSource },
+          ]
+        : []),
+    ]
+  }
+
   if (!isWindows()) {
     const home = process.env['HOME'] ?? ''
     return [

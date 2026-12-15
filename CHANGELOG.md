@@ -14,6 +14,7 @@ version section when a release actually ships.
 
 ### Added
 
+- macOS support: detect Steam and native installs, extract archives with 7-Zip, and package DMG/ZIP builds.
 - Cinema and fullscreen: switch the watched MVD2 player with the picker and arrows.
 - Update prompt: the launcher asks at every start whether to update when a newer version exists.
 - Demos reopen your last demo where you left it, paused.

@@ -40,7 +40,7 @@ const recordSchema = z.object({
     'unknown',
   ]),
   arch: z.enum(['x86', 'x64', 'arm64', 'unknown']),
-  platform: z.enum(['win32', 'linux']),
+  platform: z.enum(['win32', 'linux', 'darwin']),
   contentOnly: z.boolean(),
   pkzUnsupported: z.boolean().optional().catch(undefined),
   installedAt: z.number().finite(),

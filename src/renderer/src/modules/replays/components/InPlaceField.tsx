@@ -113,7 +113,7 @@ export function InPlaceField({
     if (event.key === 'Escape') {
       setDraft(null)
       setReason(null)
-    } else if (event.key === 'Enter' && (!multiline || event.ctrlKey)) {
+    } else if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
       event.preventDefault()
       void commit()
     }

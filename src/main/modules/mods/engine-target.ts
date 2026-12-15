@@ -1,14 +1,15 @@
+import type { Platform } from '@shared/types/common'
 import type { EngineKind } from '@shared/types/engine'
 import type { ModsErrorKey } from '@shared/modules/mods'
 import type { Installation } from '@shared/types/installation'
 import type { BinaryArch } from '../../lib/fs-utils'
-import { isWindows } from '../../lib/platform'
+import { isMac, isWindows } from '../../lib/platform'
 import { readEngineState } from '../../services/engine-state'
 import type { ModCatalogEntryParsed } from './catalog-schema'
 
 /** What a mod variant has to match: the platform and CPU architecture of the installation's engine. */
 export interface EngineTarget {
-  platform: 'win32' | 'linux'
+  platform: Platform
   arch: BinaryArch
   engineKind: EngineKind
 }
@@ -41,14 +42,18 @@ export async function resolveEngineTarget(
   if (!pkg?.arch) {
     arch = installation.executablePath ? await readArch(installation.executablePath) : 'unknown'
   }
-  const platform =
+  const platform: Platform =
     installation.executableKind === 'pe'
       ? 'win32'
       : installation.executableKind === 'elf'
         ? 'linux'
-        : isWindows()
-          ? 'win32'
-          : 'linux'
+        : installation.executableKind === 'macho'
+          ? 'darwin'
+          : isWindows()
+            ? 'win32'
+            : isMac()
+              ? 'darwin'
+              : 'linux'
   return { platform, arch, engineKind: installation.engineKind }
 }
 
@@ -56,7 +61,9 @@ export async function resolveEngineTarget(
 function targetArchMatches(variantArch: CatalogVariant['arch'], target: BinaryArch): boolean {
   if (target === 'unknown') return false
   return (
-    (target === 'x86_64' && variantArch === 'x64') || (target === 'x86' && variantArch === 'x86')
+    (target === 'x86_64' && variantArch === 'x64') ||
+    (target === 'x86' && variantArch === 'x86') ||
+    (target === 'arm64' && variantArch === 'arm64')
   )
 }
 

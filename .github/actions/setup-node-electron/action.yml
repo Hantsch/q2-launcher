@@ -25,13 +25,14 @@ runs:
       shell: bash
       run: echo "version=$(node -p "require('electron/package.json').version")" >> "$GITHUB_OUTPUT"
 
-    # Both runner OS cache locations are listed; the one that does not exist on a runner is ignored.
+    # All runner OS cache locations are listed; the ones that do not exist on a runner are ignored.
     - name: Cache the Electron download
       if: inputs.electron == 'true'
       uses: actions/cache@v4
       with:
         path: |
           ~/.cache/electron
+          ~/Library/Caches/electron
           ~\AppData\Local\electron\Cache
         key: electron-${{ runner.os }}-${{ steps.electron-version.outputs.version }}
 

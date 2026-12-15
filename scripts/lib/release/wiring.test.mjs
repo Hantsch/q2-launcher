@@ -104,6 +104,28 @@ describe('release pipeline wiring', () => {
     expect(resolved).toBe('Q2-Launcher-1.0.0-beta.1-linux-x86_64.AppImage')
   })
 
+  test("electron-builder's mac config uses a hyphenated, space-free artifactName, icon.icns and 7zz", () => {
+    const config = yaml.load(readFileSync(ELECTRON_BUILDER_PATH, 'utf8'))
+
+    const winAsset = expectedAssets('1.0.0-beta.1')[0]
+    const prefix = winAsset.slice(0, winAsset.indexOf('1.0.0-beta.1'))
+    expect(config.mac.artifactName).toContain(prefix)
+    expect(config.mac.artifactName).not.toContain(' ')
+    expect(config.mac.artifactName).not.toContain('${productName}')
+    expect(config.mac.icon).toBe('icon.icns')
+    expect(config.mac.target).toEqual(expect.arrayContaining(['dmg', 'zip']))
+
+    const binEntry = config.mac.extraResources.find((e) => e.from === 'resources/bin')
+    expect(binEntry.to).toBe('bin')
+    expect(binEntry.filter).toEqual(['7zz', 'License.txt'])
+
+    const resolved = config.mac.artifactName
+      .replace('${version}', '1.0.0-beta.1')
+      .replace('${arch}', 'arm64')
+      .replace('${ext}', 'dmg')
+    expect(resolved).toBe('Q2-Launcher-1.0.0-beta.1-mac-arm64.dmg')
+  })
+
   describe(".github/workflows/release.yml", () => {
     /** @returns {any} the parsed workflow, re-read per test so no test can leak a mutation. */
     function readWorkflow() {

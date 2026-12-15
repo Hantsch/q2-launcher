@@ -454,11 +454,15 @@ function buildBootstrapPackages({
  * `ctf`/`xatrix`/`rogue` discard payloads: this documents what the ALLOWLIST is expected to find,
  * not everything the archive contains.
  */
-export const BOOTSTRAP_FIXTURE_LAYOUT = {
-  engine: Object.values(ENGINE_FILES[process.platform === 'win32' ? 'win32' : 'linux']),
-  demo: ['Install/Data/baseq2/pak0.pak', 'Install/Data/baseq2/players/male/tris.md2'],
-  'point-release': ['baseq2/pak1.pak', 'baseq2/pak2.pak', 'baseq2/players/male/tris.md2'],
+export function bootstrapFixtureLayout(platform = process.platform) {
+  return {
+    engine: Object.values(ENGINE_FILES[platform === 'win32' ? 'win32' : 'linux']),
+    demo: ['Install/Data/baseq2/pak0.pak', 'Install/Data/baseq2/players/male/tris.md2'],
+    'point-release': ['baseq2/pak1.pak', 'baseq2/pak2.pak', 'baseq2/players/male/tris.md2'],
+  }
 }
+
+export const BOOTSTRAP_FIXTURE_LAYOUT = bootstrapFixtureLayout()
 
 /**
  * Creates the target folder fresh, holding exactly one loose file. Called on every run, which is

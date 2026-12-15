@@ -115,8 +115,8 @@ export const ENGINE_DEFINITIONS: readonly EngineDefinition[] = [
     supported: false,
     executables: ['yquake2.exe', 'quake2.exe', 'quake2'],
     dedicatedExecutables: ['q2ded.exe', 'q2ded'],
-    // yquake2 ships renderer libraries the original never had - Linux builds ship the same
-    // libraries as `.so`, alongside the Windows `.dll` ones.
+    // yquake2 ships renderer libraries the original never had - Linux ships `.so` and macOS ships
+    // `.dylib`, alongside the Windows `.dll` ones.
     markers: [
       'ref_gl3.dll',
       'ref_gles3.dll',
@@ -126,6 +126,10 @@ export const ENGINE_DEFINITIONS: readonly EngineDefinition[] = [
       'ref_gles3.so',
       'ref_gl1.so',
       'baseq2/game.so',
+      'ref_gl3.dylib',
+      'ref_gles3.dylib',
+      'ref_gl1.dylib',
+      'baseq2/game.dylib',
     ],
     configFileCandidates: ['yq2.cfg', 'config.cfg'],
     supportsFsGame: true,

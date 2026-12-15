@@ -1,0 +1,38 @@
+name: macos
+
+# Copied from .github/workflows/linux.yml (Rule 1 of electron-release).
+# Differences: runs on macos-latest, omits xvfb/apt-get/ELECTRON_DISABLE_SANDBOX (macOS has a native
+# display and sandboxed Electron), and runs unit tests + build on manual dispatch only so it never
+# gates Windows PRs or releases.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: Unit tests and build (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node-electron
+        with:
+          # Unit tests resolve `electron` to a stub (vitest.config.ts) and never need the binary.
+          electron: 'false'
+
+      # Vendors the universal macOS 7-Zip binary (`7zz`) so extractor.test.ts's real-archive block
+      # runs instead of skipping.
+      - name: Fetch 7-Zip binary
+        run: npm run fetch:7za
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

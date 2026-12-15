@@ -75,4 +75,20 @@ describe('engine target and variant selection', () => {
     const v = version([{ platform: 'win32', arch: 'x64', packages: [pkg('lib64')] }], [])
     expect(selectVariant(v, target)).toEqual({ refused: 'mods.error.noVariant' })
   })
+
+  it('a Mach-O engine resolves to darwin and falls back to content-only when no darwin library exists', async () => {
+    const target = await resolveEngineTarget(
+      { engineKind: 'q2pro', executablePath: '/Applications/q2/q2pro', executableKind: 'macho' },
+      [],
+      reading('arm64'),
+    )
+    expect(target).toEqual({ platform: 'darwin', arch: 'arm64', engineKind: 'q2pro' })
+    const linuxOnly = version([{ platform: 'linux', arch: 'arm64', packages: [pkg('lib-linux')] }])
+    expect(selectVariant(linuxOnly, target)).toMatchObject({ contentOnly: true })
+    const macLib = version([{ platform: 'darwin', arch: 'arm64', packages: [pkg('lib-mac')] }])
+    expect(selectVariant(macLib, target)).toMatchObject({
+      contentOnly: false,
+      variant: { platform: 'darwin', arch: 'arm64' },
+    })
+  })
 })

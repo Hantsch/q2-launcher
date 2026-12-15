@@ -151,7 +151,7 @@ export function buildEnterFullscreenLines({ switchMode }: { switchMode: boolean 
  */
 export function buildBackToWindowCfg(platform: NodeJS.Platform): string[] {
   const moved = `if x$cl_demopos ne x$${ARMPOS_CVAR} then q2l_back_go`
-  if (platform === 'linux') {
+  if (platform !== 'win32') {
     return [
       'alias q2l_back_go "vid_fullscreen 0"',
       `alias q2l_back_live "${moved}"`,

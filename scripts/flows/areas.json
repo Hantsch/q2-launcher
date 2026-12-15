@@ -213,6 +213,7 @@
         "src/main/features/**",
         "src/main/ipc/features.ts",
         "src/main/ipc/unlock.ts",
+        "src/main/lib/mac-hardware-id.ts",
         "src/main/services/unlock/**",
         "src/shared/features.ts",
         "src/shared/unlock.ts",

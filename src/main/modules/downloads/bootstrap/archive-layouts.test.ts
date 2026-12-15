@@ -102,7 +102,7 @@ describe('archive-layouts.json matches the shipped manifests, the allowlist and 
     // Defaults to the `'free-download'` data source (no `dataSource` passed), so this plan never
     // contains a `'retail'`-role entry (story 088 D3) - `layoutsByRole`'s keys predate that role
     // and only cover the manifest-sourced packages this test is about.
-    const plan = buildAssemblePlan({ engine: 'q2pro', scope: 'core' })
+    const plan = buildAssemblePlan({ engine: 'q2pro', scope: 'core', windowsLayout: true })
     // Only `required` entries are checked here: `baseq2/q2pro.menu` is `required: false` and is
     // deliberately excluded from the recorded listing (it was never independently measured - see
     // the story's Decisions). Filtering to `required === true` already excludes it; this comment
@@ -186,7 +186,7 @@ describe('archive-layouts.json matches the shipped manifests, the allowlist and 
     const layoutsByRole = new Map(layouts.packages.map((pkg) => [pkg.role, pkg]))
 
     const fixtureModule = await import('../../../../../scripts/lib/fixture.mjs')
-    const fixtureLayout = fixtureModule.BOOTSTRAP_FIXTURE_LAYOUT
+    const fixtureLayout = fixtureModule.bootstrapFixtureLayout('win32')
 
     for (const role of ['engine', 'demo', 'point-release'] as const) {
       const recorded = layoutsByRole.get(role)
@@ -212,7 +212,7 @@ describe('archive-layouts.json matches the shipped manifests, the allowlist and 
 
     // `scripts/` is plain Node ESM outside both TS projects; `fixture.d.mts` types the import.
     const fixtureModule = await import('../../../../../scripts/lib/fixture.mjs')
-    const fixtureLayout = fixtureModule.BOOTSTRAP_FIXTURE_LAYOUT
+    const fixtureLayout = fixtureModule.bootstrapFixtureLayout('win32')
 
     // `baseq2/q2pro.menu` ships in the fixture (it ships in the real engine package, per
     // buildFixedEntries()'s own comment) but is deliberately absent from archive-layouts.json's
@@ -225,7 +225,11 @@ describe('archive-layouts.json matches the shipped manifests, the allowlist and 
     // is not "measured", so it counts as accounted-for here too - resolved from `assemble.ts`'s
     // own `required` flag rather than a second, hand-typed literal.
     const optionalTargetsByRole = new Map<string, Set<string>>()
-    for (const entry of buildAssemblePlan({ engine: 'q2pro', scope: 'core' })) {
+    for (const entry of buildAssemblePlan({
+      engine: 'q2pro',
+      scope: 'core',
+      windowsLayout: true,
+    })) {
       if (entry.required) continue
       const set = optionalTargetsByRole.get(entry.role) ?? new Set<string>()
       set.add(entry.to)

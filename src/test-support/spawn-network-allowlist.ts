@@ -25,6 +25,7 @@
 export const ALLOWED_MAIN_SPAWN_NETWORK_FILES: ReadonlySet<string> = new Set([
   'src/main/services/launch.ts',
   'src/main/lib/win-registry.ts',
+  'src/main/lib/mac-hardware-id.ts', // runs ioreg to read macOS IOPlatformUUID for unlock install id
   'src/main/lib/renderer-source.ts',
   'src/main/modules/home/news/feed-fetcher.ts',
   'src/main/modules/home/images/fetch-image.ts',

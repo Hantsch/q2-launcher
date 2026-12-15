@@ -289,6 +289,28 @@ describe('readBinaryKind', () => {
     expect(await readBinaryKind(scriptFile)).toBe('script')
     expect(await readBinaryKind(join(dir(), 'does-not-exist'))).toBe('unknown')
   })
+
+  it('reads thin and universal Mach-O binaries as macho, and ignores Java class files', async () => {
+    const thin64 = join(dir(), 'q2pro-arm64')
+    await writeFile(thin64, Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0x00, 0x00, 0x01]))
+
+    const fat = join(dir(), 'q2pro-universal')
+    const fatBuf = Buffer.alloc(8)
+    fatBuf.writeUInt32BE(0xcafebabe, 0)
+    fatBuf.writeUInt32BE(2, 4)
+    await writeFile(fat, fatBuf)
+
+    const javaClass = join(dir(), 'Hello.class')
+    const classBuf = Buffer.alloc(8)
+    classBuf.writeUInt32BE(0xcafebabe, 0)
+    classBuf.writeUInt16BE(0, 4)
+    classBuf.writeUInt16BE(61, 6)
+    await writeFile(javaClass, classBuf)
+
+    expect(await readBinaryKind(thin64)).toBe('macho')
+    expect(await readBinaryKind(fat)).toBe('macho')
+    expect(await readBinaryKind(javaClass)).toBe('unknown')
+  })
 })
 
 describe('dirReadFailureReason', () => {
@@ -334,6 +356,32 @@ describe('readBinaryArch', () => {
       expect(await readBinaryArch(file), name).toBe(expected)
     }
     expect(await readBinaryArch(join(dir(), 'does-not-exist'))).toBe('unknown')
+  })
+
+  it('readBinaryArch reads arm64 and x86_64 from thin and universal Mach-O headers', async () => {
+    const thinArm64 = Buffer.alloc(16)
+    thinArm64.writeUInt32BE(0xcffaedfe, 0)
+    thinArm64.writeUInt32LE(0x0100000c, 4)
+    const thinArm64Path = join(dir(), 'macho-arm64')
+    await writeFile(thinArm64Path, thinArm64)
+
+    const thinX64 = Buffer.alloc(16)
+    thinX64.writeUInt32BE(0xcffaedfe, 0)
+    thinX64.writeUInt32LE(0x01000007, 4)
+    const thinX64Path = join(dir(), 'macho-x64')
+    await writeFile(thinX64Path, thinX64)
+
+    const fat = Buffer.alloc(8 + 20 * 2)
+    fat.writeUInt32BE(0xcafebabe, 0)
+    fat.writeUInt32BE(2, 4)
+    fat.writeUInt32BE(0x01000007, 8)
+    fat.writeUInt32BE(0x0100000c, 28)
+    const fatPath = join(dir(), 'macho-universal')
+    await writeFile(fatPath, fat)
+
+    expect(await readBinaryArch(thinArm64Path)).toBe('arm64')
+    expect(await readBinaryArch(thinX64Path)).toBe('x86_64')
+    expect(await readBinaryArch(fatPath)).toBe(process.arch === 'arm64' ? 'arm64' : 'x86_64')
   })
 })
 

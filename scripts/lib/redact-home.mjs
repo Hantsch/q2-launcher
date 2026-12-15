@@ -49,7 +49,7 @@ export function redactHome(value, homeDir) {
   const home = stripTrailingSeparators(homeDir)
   if (home.length === 0) return value
 
-  const caseInsensitive = process.platform === 'win32'
+  const caseInsensitive = process.platform !== 'linux'
   const pattern = new RegExp(
     `${homeDirPattern(home)}(?![A-Za-z0-9_-])`,
     caseInsensitive ? 'gi' : 'g',

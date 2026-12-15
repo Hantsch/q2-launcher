@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import {
   NATIVE_RUNNER_CHOICE,
@@ -15,7 +16,7 @@ import {
 } from '../lib/ui-harness'
 import { findSteamRoot, steamLibraryRoots } from './detection/providers'
 import { scopedLogger } from '../lib/logger'
-import { isWindows } from '../lib/platform'
+import { isMac, isWindows } from '../lib/platform'
 
 const log = scopedLogger('runners')
 
@@ -176,7 +177,11 @@ async function findOnPath(
   kind: 'wine' | 'umu' | 'steam',
   executableName: string,
 ): Promise<DetectedRunner> {
-  const dirs = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean)
+  const pathDirs = (process.env['PATH'] ?? '').split(delimiter).filter(Boolean)
+  // GUI Electron apps launched from Finder on macOS inherit a minimal PATH without Homebrew dirs.
+  const dirs = isMac()
+    ? [...new Set([...pathDirs, '/opt/homebrew/bin', '/usr/local/bin'])]
+    : pathDirs
   for (const dir of dirs) {
     if (await looksExecutable(dir, executableName)) {
       return { kind, id: kind, path: join(dir, executableName), available: true }
@@ -191,13 +196,26 @@ async function findOnPath(
  *
  *  - harness override (`Q2L_UI_STEAM_EXECUTABLE`, only behind `UiHarness.enabled`) on any
  *    platform - still required to be a real file;
- *  - off Windows: `steam` on `PATH`;
+ *  - on macOS: `Steam.app/Contents/MacOS/steam_osx` under `/Applications` or `~/Applications`,
+ *    falling back to `steam` on `PATH`;
+ *  - on Linux: `steam` on `PATH`;
  *  - on Windows: `steam.exe` in the Steam root the registry names (`findSteamRoot`) - no `PATH`
  *    walk, no library scan.
  */
 async function findSteam(): Promise<DetectedRunner> {
   const override = uiHarnessSteamExecutable(resolveUiHarness(process.env))
   if (override !== undefined) return steamRunner((await isFile(override)) ? override : undefined)
+
+  if (isMac()) {
+    const appCandidates = [
+      ['/Applications/Steam.app/Contents/MacOS', 'steam_osx'],
+      [join(homedir(), 'Applications', 'Steam.app', 'Contents', 'MacOS'), 'steam_osx'],
+    ] as const
+    for (const [dir, name] of appCandidates) {
+      if (await looksExecutable(dir, name)) return steamRunner(join(dir, name))
+    }
+    return findOnPath('steam', 'steam')
+  }
 
   if (!isWindows()) return findOnPath('steam', 'steam')
 

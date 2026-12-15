@@ -2993,6 +2993,7 @@
         "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "noH264": "This system has no H.264 video encoder.",
         "onLinux": "Not available on Linux: {{reason}}",
+        "onMac": "Not available on macOS: {{reason}}",
         "preset": "Your encoder does not accept this quality."
       }
     },
@@ -3966,6 +3967,7 @@
     "engineUnknown": "The Quake II engine could not be identified.",
     "executableMissing": "The selected executable is gone: {{path}}",
     "executableRunnable": "{{executable}} is a Windows program and needs a runner to play on Linux.",
+    "executableRunnableMac": "{{executable}} is a Windows program and needs a runner to play on macOS.",
     "fix": {
       "choose-engine": "Choose engine…",
       "choose-runner": "Choose a runner",

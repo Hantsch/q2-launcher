@@ -26,7 +26,7 @@ import {
   resolveRelaxed,
 } from '../lib/fs-utils'
 import { readSteamAppId } from './steam'
-import { isWindows } from '../lib/platform'
+import { isMac, isWindows } from '../lib/platform'
 
 /**
  * Decides whether a folder is a usable Quake II installation, what engine it
@@ -198,12 +198,12 @@ async function rankExecutables(
   for (const name of executables) {
     kinds.set(name, await readBinaryKind(join(rootPath, name)))
   }
-  // Two groups only: what this machine can run natively, and everything else (a `pe`, or a file
-  // whose first bytes say nothing - which off Windows is still more likely to be runnable than a
-  // Windows binary, but not something to promote over a real ELF).
+  // Two groups only: what this machine can run natively (`macho` on macOS, `elf` on Linux, plus
+  // shebang scripts on both), and everything else (a `pe`, or an unknown file).
+  const nativeBinaryKind: BinaryKind = isMac() ? 'macho' : 'elf'
   const nativeFirst = (name: string): number => {
     const kind = kinds.get(name)
-    return kind === 'elf' || kind === 'script' ? 0 : 1
+    return kind === nativeBinaryKind || kind === 'script' ? 0 : 1
   }
 
   return executables.sort((a, b) => nativeFirst(a) - nativeFirst(b) || byName(a, b))
@@ -233,7 +233,8 @@ async function isGameDir(rootPath: string, dirName: string): Promise<boolean> {
       lower === 'game.dll' ||
       lower === 'gamex86.dll' ||
       lower === 'gamex86_64.dll' ||
-      lower.endsWith('.so')
+      lower.endsWith('.so') ||
+      lower.endsWith('.dylib')
     )
   })
 }
@@ -371,10 +372,15 @@ export async function inspectInstallation(
   // front, in visible text - which `warn` does, while leaving the installation startable.
   if (executablePath && !isWindows() && executableKind === 'pe') {
     checks.push(
-      check('executable-runnable', 'warn', 'validation.executableRunnable', {
-        params: { executable: basename(executablePath) },
-        fix: 'choose-runner',
-      }),
+      check(
+        'executable-runnable',
+        'warn',
+        isMac() ? 'validation.executableRunnableMac' : 'validation.executableRunnable',
+        {
+          params: { executable: basename(executablePath) },
+          fix: 'choose-runner',
+        },
+      ),
     )
   }
 

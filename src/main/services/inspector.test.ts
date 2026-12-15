@@ -141,6 +141,7 @@ const HOST_REPORTS_EXECUTE_BITS = process.platform !== 'win32'
 /** Just enough of a header for `readBinaryKind` to identify each file by its first bytes. */
 const PE_HEADER = Buffer.from([0x4d, 0x5a, 0x90, 0x00])
 const ELF_HEADER = Buffer.from([0x7f, 0x45, 0x4c, 0x46])
+const MACHO_HEADER = Buffer.from([0xcf, 0xfa, 0xed, 0xfe])
 
 describe('inspectInstallation executable ranking', () => {
   // Own bare root, like the classification suite above: the outer fixture's `q2pro.exe` would be a
@@ -187,6 +188,23 @@ describe('inspectInstallation executable ranking', () => {
     expect(result.executables).toEqual([join(mixedRoot, 'quake2.exe')])
     expect(result.executableKind).toBeUndefined()
   })
+
+  it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
+    'on darwin a Mach-O binary outranks a Windows PE in the same folder and detects .dylib game dirs',
+    async () => {
+      await writeFile(join(mixedRoot, 'quake2'), MACHO_HEADER)
+      await chmod(join(mixedRoot, 'quake2'), 0o755)
+      await mkdir(join(mixedRoot, 'custommod'), { recursive: true })
+      await writeFile(join(mixedRoot, 'custommod', 'game.dylib'), '')
+      restorePlatform = stubPlatform('darwin')
+
+      const result = await inspectInstallation(mixedRoot)
+
+      expect(result.executables).toEqual([join(mixedRoot, 'quake2'), join(mixedRoot, 'quake2.exe')])
+      expect(result.executableKind).toBe('macho')
+      expect(result.gameDirs).toContain('custommod')
+    },
+  )
 })
 
 /**
@@ -254,6 +272,24 @@ describe('inspectInstallation executable-runnable check', () => {
       // `warning`, never `invalid`: `isPlayable` (renderer `lib/status.ts`, pinned by its own test)
       // accepts `warning`, so Play stays pressable and the user can pick a runner and launch.
       expect(result.status).toBe('warning')
+    },
+  )
+
+  it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
+    'on darwin a windows executable raises executable-runnable with the macOS message key',
+    async () => {
+      restorePlatform = stubPlatform('darwin')
+
+      const result = await inspectInstallation(peRoot)
+
+      expect(findCheck(result.checks, 'executable-runnable')).toEqual(
+        expect.objectContaining({
+          severity: 'warn',
+          messageKey: 'validation.executableRunnableMac',
+          fix: 'choose-runner',
+          params: { executable: 'quake2.exe' },
+        }),
+      )
     },
   )
 
