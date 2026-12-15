@@ -46,6 +46,7 @@ vi.mock('../lib/fs-utils', () => ({
   pathKey: (value: string) => value.toLowerCase(),
   listDir: () => Promise.resolve({ files: [], dirs: [] }),
   looksExecutable: () => Promise.resolve(false),
+  canonicalizePath: (value: string) => Promise.resolve(value),
 }))
 
 // Story 125: every log line the launch path writes is captured, so "the password never reaches a

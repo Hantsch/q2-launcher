@@ -24,7 +24,13 @@ import { canonicalizePath, isDirectory, pathKey } from '../lib/fs-utils'
 import { scopedLogger } from '../lib/logger'
 import { readEngineState, writeEngineState, type InstallationEngineState } from './engine-state'
 import { deleteInstallationFolder } from './installation-removal'
-import { inspectInstallation, looksLikeQuake2, resolveAppBundle, suggestName } from './inspector'
+import {
+  detectCompanionHomeDir,
+  inspectInstallation,
+  looksLikeQuake2,
+  resolveAppBundle,
+  suggestName,
+} from './inspector'
 import type { StateStore } from './state'
 
 const log = scopedLogger('installations')
@@ -161,6 +167,9 @@ export class InstallationsService {
     // not be badged as the folder's default engine (story 246).
     const engineKind =
       (executablePath && engineOwning(result.engines, executablePath)?.kind) || result.engineKind
+    const writeDirPath =
+      bundle.writeDirPath ??
+      (engineKind === 'q2pro' ? await detectCompanionHomeDir(rootPath, executablePath) : undefined)
     const installation: Installation = {
       id: randomUUID(),
       name: input.name?.trim() || suggestName(input.rootPath),
@@ -181,7 +190,7 @@ export class InstallationsService {
       lastValidatedAt: result.checkedAt,
       totalPlaytimeSeconds: 0,
       ...(executablePath ? { executablePath } : {}),
-      ...(bundle.writeDirPath ? { writeDirPath: bundle.writeDirPath } : {}),
+      ...(writeDirPath ? { writeDirPath } : {}),
       ...(result.detectedVersion ? { detectedVersion: result.detectedVersion } : {}),
       // Story 103: absent on Windows, where no header is read - so the key only ever appears on
       // a record whose executable was actually identified by its first bytes.
@@ -567,10 +576,17 @@ export class InstallationsService {
     const snapshot = this.find(id)
     if (!snapshot) return fail('installations.error.notFound')
 
-    const result = await inspect(snapshot)
-    const committed = this.commitVerdicts([{ inspected: snapshot, result }]).find(
-      (i) => i.id === id,
+    const adoptedWriteDirPath = await detectAdoptedWriteDir(snapshot)
+    const result = await inspect(
+      adoptedWriteDirPath ? { ...snapshot, writeDirPath: adoptedWriteDirPath } : snapshot,
     )
+    const committed = this.commitVerdicts([
+      {
+        inspected: snapshot,
+        result,
+        ...(adoptedWriteDirPath ? { adoptedWriteDirPath } : {}),
+      },
+    ]).find((i) => i.id === id)
     return committed ? ok(committed) : fail('installations.error.notFound')
   }
 
@@ -582,7 +598,15 @@ export class InstallationsService {
   async validateAll(): Promise<Installation[]> {
     const verdicts: Verdict[] = []
     for (const installation of this.state.installations()) {
-      verdicts.push({ inspected: installation, result: await inspect(installation) })
+      const adoptedWriteDirPath = await detectAdoptedWriteDir(installation)
+      const result = await inspect(
+        adoptedWriteDirPath ? { ...installation, writeDirPath: adoptedWriteDirPath } : installation,
+      )
+      verdicts.push({
+        inspected: installation,
+        result,
+        ...(adoptedWriteDirPath ? { adoptedWriteDirPath } : {}),
+      })
     }
     this.commitVerdicts(verdicts)
     return this.list()
@@ -639,7 +663,7 @@ export class InstallationsService {
         const verdict = byId.get(installation.id)
         if (!verdict || !sameInspectionTarget(installation, verdict.inspected)) return installation
         changed = true
-        return applyInspectionResult(installation, verdict.result)
+        return applyInspectionResult(installation, verdict.result, verdict.adoptedWriteDirPath)
       })
       return changed ? next : live
     })
@@ -671,6 +695,12 @@ interface Verdict {
   /** The record as it was when the inspection started. */
   inspected: Installation
   result: ValidationResult
+  adoptedWriteDirPath?: string
+}
+
+async function detectAdoptedWriteDir(installation: Installation): Promise<string | undefined> {
+  if (installation.writeDirPath || installation.engineKind !== 'q2pro') return undefined
+  return detectCompanionHomeDir(installation.rootPath, installation.executablePath)
 }
 
 function mergePatch(installation: Installation, patch: InstallationPatch): Installation {
@@ -698,9 +728,16 @@ function sameInspectionTarget(live: Installation, inspected: Installation): bool
 }
 
 /** Folds an inspection verdict into `installation`; pure apart from stamping `updatedAt`. */
-function applyInspectionResult(installation: Installation, result: ValidationResult): Installation {
+function applyInspectionResult(
+  installation: Installation,
+  result: ValidationResult,
+  adoptedWriteDirPath?: string,
+): Installation {
   const next: Installation = {
     ...installation,
+    ...(adoptedWriteDirPath && !installation.writeDirPath
+      ? { writeDirPath: adoptedWriteDirPath }
+      : {}),
     status: result.status,
     checks: result.checks,
     gameDirs: result.gameDirs,

@@ -7,7 +7,7 @@ import { fail, ok, type Installation, type LaunchState, type Outcome } from '@sh
 import { fileSize, isFile, listDir, pathExists } from '../../lib/fs-utils'
 import { BACKUP_SUFFIX, backupOnce } from './backup'
 import { gameDirBelongsToInstallation } from './import'
-import { isSafeGameDirName, LOADER_FILE_NAME } from './writer'
+import { installationConfigRoot, isSafeGameDirName, LOADER_FILE_NAME } from './writer'
 import { isInstallationRunning } from './write-plan'
 
 /**
@@ -94,7 +94,8 @@ export interface CleanupFinding {
  * reviewing).
  */
 export async function scanRedundantCopies(installation: Installation): Promise<CleanupFinding[]> {
-  const baseDir = join(installation.rootPath, BASE_GAME_DIR)
+  const configRoot = installationConfigRoot(installation)
+  const baseDir = join(configRoot, BASE_GAME_DIR)
   const baseListing = await listDir(baseDir)
 
   const findings: CleanupFinding[] = []
@@ -102,7 +103,7 @@ export async function scanRedundantCopies(installation: Installation): Promise<C
   for (const gameDir of installation.gameDirs) {
     if (gameDir.toLowerCase() === BASE_GAME_DIR) continue
 
-    const modDir = join(installation.rootPath, gameDir)
+    const modDir = join(configRoot, gameDir)
     // listDir()'s own `.files` array already excludes directories and
     // symlinks-to-directories (see its doc comment), so every name here is
     // already known to be a regular file - no need to re-confirm with
@@ -268,7 +269,7 @@ export async function removeRedundantCopies(
       continue
     }
 
-    const filePath = join(installation.rootPath, entry.gameDir, entry.fileName)
+    const filePath = join(installationConfigRoot(installation), entry.gameDir, entry.fileName)
     await backupOnce(filePath)
     await unlink(filePath)
     removed.push(refOf(entry))
@@ -309,7 +310,7 @@ export async function restoreRemovedCopies(
       continue
     }
 
-    const filePath = join(installation.rootPath, entry.gameDir, entry.fileName)
+    const filePath = join(installationConfigRoot(installation), entry.gameDir, entry.fileName)
     const backupPath = `${filePath}${BACKUP_SUFFIX}`
 
     if (!(await pathExists(backupPath))) {

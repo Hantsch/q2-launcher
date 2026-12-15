@@ -36,6 +36,7 @@ import {
   type PlaybackSessionHandle,
 } from './playback-session'
 import { detectRunners, needsCompatRunner, resolveRunner } from './runners'
+import { detectCompanionHomeDir } from './inspector'
 import type { InstallationsService } from './installations'
 import type { WriteLockReader } from './write-guard'
 
@@ -280,15 +281,8 @@ export class LaunchService {
         pathKey(installation.writeDirPath) !== pathKey(installation.rootPath)
       ) {
         q2proHomeDir = installation.writeDirPath
-      } else if (
-        isMac() &&
-        isSplitExe &&
-        basename(dirname(installation.rootPath)).toLowerCase() === 'data'
-      ) {
-        const siblingHome = join(dirname(dirname(installation.rootPath)), 'home')
-        if (await isDirectory(join(siblingHome, BASE_GAME_DIR))) {
-          q2proHomeDir = siblingHome
-        }
+      } else {
+        q2proHomeDir = await detectCompanionHomeDir(installation.rootPath, baseExecutable)
       }
 
       if (q2proHomeDir && !hasEarlyCvar('homedir')) {

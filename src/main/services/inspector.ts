@@ -1,5 +1,5 @@
 import { homedir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { BASE_GAME_DIR, KNOWN_GAME_DIRS, NON_GAME_DIRS, RETAIL_PAK_SIZES } from '@shared/constants'
 import {
   defaultEngineKind,
@@ -24,6 +24,7 @@ import {
   isWritableDir,
   listDir,
   looksExecutable,
+  pathKey,
   readBinaryKind,
   resolveRelaxed,
 } from '../lib/fs-utils'
@@ -457,6 +458,24 @@ export interface ResolvedAppBundle {
   rootPath: string
   executablePath?: string
   writeDirPath?: string
+}
+
+/**
+ * Split macOS Q2PRO installs (such as Quake II Native.app) store read-only `.pak` files under
+ * `.../data/<dir>` and user configs under a sibling `.../home/baseq2`. When an external
+ * executable sits outside `rootPath` in that layout, return the sibling `home` directory so
+ * Q2PRO and the Config module read/write the user's real `config.cfg`.
+ */
+export async function detectCompanionHomeDir(
+  rootPath: string,
+  executablePath?: string,
+): Promise<string | undefined> {
+  if (!isMac() || !executablePath) return undefined
+  if (pathKey(dirname(executablePath)) === pathKey(rootPath)) return undefined
+  if (basename(dirname(rootPath)).toLowerCase() !== 'data') return undefined
+  const siblingHome = join(dirname(dirname(rootPath)), 'home')
+  if (!(await isDirectory(join(siblingHome, BASE_GAME_DIR)))) return undefined
+  return canonicalizePath(siblingHome)
 }
 
 /**

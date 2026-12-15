@@ -7,7 +7,12 @@ import type { Installation } from '@shared/types'
 import { pathExists } from '../../lib/fs-utils'
 import { OWNERSHIP_MARKER, renderProfileFile, sentinelLine } from '@shared/config/render/render'
 import { ORIGINAL_CONFIGS_DIR_NAME } from './original-backup'
-import { BACKUP_SUFFIX, reconcileOwnedProfileFiles, writeInstallationFiles } from './writer'
+import {
+  BACKUP_SUFFIX,
+  LOADER_FILE_NAME,
+  reconcileOwnedProfileFiles,
+  writeInstallationFiles,
+} from './writer'
 import type { WriteInstallationFilesOptions } from './writer'
 
 function profile(overrides: Partial<ConfigProfile> = {}): ConfigProfile {
@@ -466,5 +471,27 @@ describe('reconcileOwnedProfileFiles', () => {
     // The installation root gained nothing: both actions stayed inside baseq2.
     expect(await readdir(dir)).toEqual(['baseq2'])
     expect(await baseq2Names()).toEqual(['Name.cfg'])
+  })
+
+  it('writes and reconciles inside writeDirPath when set, leaving rootPath untouched', async () => {
+    const writeDir = join(dir, 'home')
+    const inst = installation({ writeDirPath: writeDir })
+    await mkdir(join(dir, 'baseq2'), { recursive: true })
+
+    await writeInstallationFiles({
+      installation: inst,
+      profileFileName: 'q2l-profile-p1.cfg',
+      profileFileContent: owned('p1'),
+      loaderFileContent: '// loader\n',
+      playedMods: [],
+    })
+
+    expect(await pathExists(join(writeDir, 'baseq2', 'q2l-profile-p1.cfg'))).toBe(true)
+    expect(await pathExists(join(writeDir, 'baseq2', LOADER_FILE_NAME))).toBe(true)
+    expect(await pathExists(join(dir, 'baseq2', 'q2l-profile-p1.cfg'))).toBe(false)
+
+    await reconcileOwnedProfileFiles(inst, new Map([['p1', 'Renamed.cfg']]))
+    expect(await pathExists(join(writeDir, 'baseq2', 'Renamed.cfg'))).toBe(true)
+    expect(await pathExists(join(writeDir, 'baseq2', 'q2l-profile-p1.cfg'))).toBe(false)
   })
 })

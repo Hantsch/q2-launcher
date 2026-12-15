@@ -3,7 +3,7 @@ import { renderLoaderFile, renderProfileFile } from '@shared/config/render/rende
 import { resolveProfileFileNames } from '@shared/config/profile/profile-files'
 import type { ConfigProfile, PreviewFile } from '@shared/modules/config'
 import type { Installation, LaunchState } from '@shared/types'
-import { BASE_GAME_DIR, LOADER_FILE_NAME } from './writer'
+import { BASE_GAME_DIR, installationConfigRoot, LOADER_FILE_NAME } from './writer'
 
 /**
  * The profile that is `installationId`'s current default, across ALL profiles
@@ -56,11 +56,11 @@ export function isInstallationRunning(launchState: LaunchState, installationId: 
 export function previewProfileFiles(
   profile: ConfigProfile,
   allProfiles: ConfigProfile[],
-  installation: Pick<Installation, 'id' | 'rootPath'>,
+  installation: Pick<Installation, 'id' | 'rootPath' | 'writeDirPath'>,
   switchBindKey?: string,
 ): Omit<PreviewFile, 'onDisk'>[] {
   const defaultProfile = defaultProfileFor(allProfiles, installation.id) ?? profile
-  const baseDir = join(installation.rootPath, BASE_GAME_DIR)
+  const baseDir = join(installationConfigRoot(installation), BASE_GAME_DIR)
   const fileNames = resolveProfileFileNames(allProfiles)
   const assignedProfiles = assignedProfilesFor(allProfiles, installation.id).map((p) => ({
     ...p,
