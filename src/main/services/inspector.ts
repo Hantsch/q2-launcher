@@ -432,6 +432,16 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
 }
 
 /**
+ * On macOS, a `.app` bundle's executables (and bundled `baseq2/`) live under `Contents/MacOS/`.
+ * Unwrapping here lets a user pick `/Applications/Q2PRO.app` directly in the folder picker.
+ */
+export async function resolveAppBundleRoot(rootPath: string): Promise<string> {
+  if (!isMac() || !rootPath.toLowerCase().endsWith('.app')) return rootPath
+  const macosDir = join(rootPath, 'Contents', 'MacOS')
+  return (await isDirectory(macosDir)) ? macosDir : rootPath
+}
+
+/**
  * Human-facing default name for a freshly imported installation.
  *
  * Just the folder name. People already name these folders meaningfully
@@ -440,5 +450,16 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
  * everywhere the name appears, so it does not need to be in the name.
  */
 export function suggestName(rootPath: string): string {
-  return rootPath.split(/[\\/]/).filter(Boolean).pop() ?? 'Quake II'
+  const parts = rootPath.split(/[\\/]/).filter(Boolean)
+  const last = parts.at(-1)
+  // Unwrapped macOS `.app` bundle: `/Applications/Q2PRO.app/Contents/MacOS` -> `Q2PRO`.
+  if (
+    last?.toLowerCase() === 'macos' &&
+    parts.at(-2)?.toLowerCase() === 'contents' &&
+    parts.at(-3)?.toLowerCase().endsWith('.app')
+  ) {
+    return parts.at(-3)!.slice(0, -4)
+  }
+  if (last?.toLowerCase().endsWith('.app')) return last.slice(0, -4)
+  return last ?? 'Quake II'
 }

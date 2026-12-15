@@ -26,13 +26,13 @@ import {
   setInstallationIconInputSchema,
   updateInstallationInputSchema,
 } from '@shared/ipc-schemas'
-import { inspectInstallation } from '../services/inspector'
+import { inspectInstallation, resolveAppBundleRoot } from '../services/inspector'
 import { listMaps } from '../services/map-list'
 import { JOB_INSTALLATION_BUSY } from '../services/job-runner'
 import { resolveVendoredExtractor } from '../services/package-staging'
 import { detectRunners, steamUnavailableReason } from '../services/runners'
 import type { AppContext } from '../context'
-import { isWindows } from '../lib/platform'
+import { isMac, isWindows } from '../lib/platform'
 import { handle, handleOutcome } from './index'
 
 export function registerInstallationsIpc(app: AppContext): void {
@@ -101,7 +101,8 @@ export function registerInstallationsIpc(app: AppContext): void {
     installationsInspectPathSchema,
     async (rootPath) => {
       // Used by the add dialog to preview a folder before anything is registered.
-      return ok(await inspectInstallation(await canonicalizePath(rootPath)))
+      const resolved = await resolveAppBundleRoot(await canonicalizePath(rootPath))
+      return ok(await inspectInstallation(resolved))
     },
     'app.error.invalidPath',
   )
@@ -156,7 +157,7 @@ export function registerInstallationsIpc(app: AppContext): void {
   handle('installations:pickExecutable', pickPathInputSchema, async (options, event) => {
     return showOpenDialog(event, {
       title: options.title,
-      properties: ['openFile'],
+      properties: isMac() ? ['openFile', 'treatPackageAsDirectory'] : ['openFile'],
       filters: isWindows()
         ? [{ name: 'Executables', extensions: ['exe'] }]
         : [{ name: 'All files', extensions: ['*'] }],

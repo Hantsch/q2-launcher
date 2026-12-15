@@ -252,6 +252,28 @@ function commonPathCandidates(): CandidatePath[] {
 }
 
 /**
+ * macOS `.app` bundles under `/Applications` and `~/Applications` whose name looks like Quake II.
+ * Yields `<bundle>.app/Contents/MacOS`, where the engine executable and bundled `baseq2/` sit.
+ */
+async function macAppBundleCandidates(): Promise<CandidatePath[]> {
+  if (!isMac()) return []
+  const home = homedir()
+  const appDirs = ['/Applications', join(home, 'Applications')]
+  const found: CandidatePath[] = []
+  for (const appDir of appDirs) {
+    const listing = await listDir(appDir)
+    for (const dir of listing.dirs) {
+      if (!dir.toLowerCase().endsWith('.app')) continue
+      if (!looksLikeQuake2Folder(dir.slice(0, -4))) continue
+      const macosDir = join(appDir, dir, 'Contents', 'MacOS')
+      if (await isDirectory(macosDir)) found.push({ path: macosDir, source: 'retail' })
+    }
+  }
+  log.debug(`macos apps: ${found.length} candidate(s)`)
+  return found
+}
+
+/**
  * Every fast source: registry-backed stores plus the classic paths. Returns raw
  * candidates - validating and de-duplicating them is the caller's job.
  */
@@ -260,6 +282,7 @@ export async function collectFastCandidates(): Promise<CandidatePath[]> {
     steamCandidates().catch(() => []),
     gogCandidates().catch(() => []),
     epicCandidates().catch(() => []),
+    macAppBundleCandidates().catch(() => []),
   ])
   return [...groups.flat(), ...commonPathCandidates()]
 }

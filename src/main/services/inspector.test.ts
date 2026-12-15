@@ -5,7 +5,12 @@ import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
 import type { ValidationResult } from '@shared/types'
 import { stubPlatform } from '../../test-support/platform'
 import { installTempDir } from '../../test-support/temp-dir'
-import { inspectInstallation, looksLikeQuake2 } from './inspector'
+import {
+  inspectInstallation,
+  looksLikeQuake2,
+  resolveAppBundleRoot,
+  suggestName,
+} from './inspector'
 
 /**
  * Story 093 D1: the inspector used to report one message, `validation.retailPaksMissing`, for two
@@ -559,5 +564,30 @@ describe('engine detection in the root', () => {
       messageKey: 'validation.executableMissing',
       fix: 'choose-engine',
     })
+  })
+})
+
+describe('macOS .app bundle unwrapping', () => {
+  const bundleDir = installTempDir('q2-launcher-inspector-bundle-')
+  let restorePlatform: (() => void) | undefined
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+  })
+
+  it('unwraps a .app bundle to Contents/MacOS on darwin and suggests the bundle name', async () => {
+    const appPath = join(bundleDir(), 'Quake II Native.app')
+    const macosDir = join(appPath, 'Contents', 'MacOS')
+    await mkdir(macosDir, { recursive: true })
+    restorePlatform = stubPlatform('darwin')
+
+    expect(await resolveAppBundleRoot(appPath)).toBe(macosDir)
+    expect(suggestName(macosDir)).toBe('Quake II Native')
+    expect(suggestName(appPath)).toBe('Quake II Native')
+
+    restorePlatform()
+    restorePlatform = stubPlatform('linux')
+    expect(await resolveAppBundleRoot(appPath)).toBe(appPath)
   })
 })

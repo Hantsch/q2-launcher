@@ -24,7 +24,12 @@ import { canonicalizePath, isDirectory, pathKey } from '../lib/fs-utils'
 import { scopedLogger } from '../lib/logger'
 import { readEngineState, writeEngineState, type InstallationEngineState } from './engine-state'
 import { deleteInstallationFolder } from './installation-removal'
-import { inspectInstallation, looksLikeQuake2, suggestName } from './inspector'
+import {
+  inspectInstallation,
+  looksLikeQuake2,
+  resolveAppBundleRoot,
+  suggestName,
+} from './inspector'
 import type { StateStore } from './state'
 
 const log = scopedLogger('installations')
@@ -133,7 +138,7 @@ export class InstallationsService {
   // -------------------------------------------------------------------------
 
   async addExisting(input: AddExistingInstallationInput): Promise<Outcome<Installation>> {
-    const rootPath = await canonicalizePath(input.rootPath)
+    const rootPath = await resolveAppBundleRoot(await canonicalizePath(input.rootPath))
     const key = pathKey(rootPath)
 
     const existing = this.state.installations().find((i) => pathKey(i.rootPath) === key)
