@@ -5,6 +5,7 @@
 
 *.png binary
 *.ico binary
+*.icns binary
 *.avif binary
 *.jpg binary
 *.jpeg binary
@@ -21,6 +22,7 @@
 *.exe binary
 *.dll binary
 *.so binary
+*.dylib binary
 *.dm2 binary
 *.mvd2 binary
 *.pak binary

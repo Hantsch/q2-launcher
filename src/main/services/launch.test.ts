@@ -35,12 +35,18 @@ vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
 // out because a mocked module has only the exports its factory returns - the real runner detection
 // is never reached from here, since every test below hands `LaunchService` its own runner list.
 const readBinaryKindMock = vi.hoisted(() => vi.fn())
+const isDirectoryMock = vi.hoisted(() => vi.fn((_path: string) => Promise.resolve(false)))
+const isFileMock = vi.hoisted(() =>
+  vi.fn((path: string) => Promise.resolve(!path.endsWith('quakeonmac.cfg'))),
+)
 vi.mock('../lib/fs-utils', () => ({
   readBinaryKind: readBinaryKindMock,
-  isFile: () => Promise.resolve(true),
-  isDirectory: () => Promise.resolve(false),
+  isFile: isFileMock,
+  isDirectory: isDirectoryMock,
+  pathKey: (value: string) => value.toLowerCase(),
   listDir: () => Promise.resolve({ files: [], dirs: [] }),
   looksExecutable: () => Promise.resolve(false),
+  canonicalizePath: (value: string) => Promise.resolve(value),
 }))
 
 // Story 125: every log line the launch path writes is captured, so "the password never reaches a
@@ -450,6 +456,96 @@ describe('LaunchService steam handoff', () => {
     expect(phases).toEqual(['starting', 'handed-off'])
     expect(phases).not.toContain('running')
     expect(installations.recordPlaySession).not.toHaveBeenCalled()
+  })
+
+  it('adds +set libdir, +set homedir, and +exec quakeonmac.cfg for a split macOS Q2PRO install', async () => {
+    restorePlatform = stubPlatform('darwin')
+    const homeDir = '/Users/jd/Library/Application Support/Quakes on Mac/games/quake2-metal/home'
+    isDirectoryMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/Applications/Quake II Native.app/Contents/MacOS/baseq2' ||
+          path === `${homeDir}/baseq2`,
+      ),
+    )
+    isFileMock.mockImplementation(() => Promise.resolve(true))
+    const splitInstallation = {
+      ...peInstallation,
+      engineKind: 'q2pro',
+      rootPath: '/Users/jd/Library/Application Support/Quakes on Mac/games/quake2-metal/data/depot',
+      executablePath: '/Applications/Quake II Native.app/Contents/MacOS/q2pro',
+      executableKind: 'macho',
+    } as unknown as Installation
+    const launch = new LaunchService({
+      installations: fakeInstallations(splitInstallation),
+      onStateChange: vi.fn(),
+      detectRunners: () => Promise.resolve([NATIVE]),
+    })
+
+    try {
+      const planned = await launch.plan({ installationId: INSTALLATION })
+      if (!planned.ok) throw new Error(`expected a plan, got ${planned.error.key}`)
+      expect(planned.value.args.slice(0, 8)).toEqual([
+        '+set',
+        'libdir',
+        '/Applications/Quake II Native.app/Contents/MacOS',
+        '+set',
+        'homedir',
+        homeDir,
+        '+exec',
+        'quakeonmac.cfg',
+      ])
+      expect(planned.value.workingDirectory).toBe(splitInstallation.rootPath)
+
+      // Demo playback keeps libdir/homedir but omits quakeonmac.cfg.
+      const playbackPlan = await launch.plan(
+        { installationId: INSTALLATION },
+        { omitLaunchParams: true },
+      )
+      if (!playbackPlan.ok) throw new Error(`expected a plan, got ${playbackPlan.error.key}`)
+      expect(playbackPlan.value.args.slice(0, 6)).toEqual([
+        '+set',
+        'libdir',
+        '/Applications/Quake II Native.app/Contents/MacOS',
+        '+set',
+        'homedir',
+        homeDir,
+      ])
+      expect(playbackPlan.value.args).not.toContain('quakeonmac.cfg')
+    } finally {
+      isDirectoryMock.mockImplementation(() => Promise.resolve(false))
+      isFileMock.mockImplementation((path: string) =>
+        Promise.resolve(!path.endsWith('quakeonmac.cfg')),
+      )
+    }
+  })
+
+  it('passes +set homedir when writeDirPath is set on a Q2PRO installation and respects explicit overrides', async () => {
+    const withWriteDir = {
+      ...peInstallation,
+      engineKind: 'q2pro',
+      rootPath: '/games/q2-data',
+      writeDirPath: '/games/q2-home',
+      executablePath: '/games/q2-data/q2pro',
+      executableKind: 'elf',
+    } as unknown as Installation
+    restorePlatform = stubPlatform('linux')
+    const launch = new LaunchService({
+      installations: fakeInstallations(withWriteDir),
+      onStateChange: vi.fn(),
+      detectRunners: () => Promise.resolve([NATIVE]),
+    })
+
+    const planned = await launch.plan({ installationId: INSTALLATION })
+    if (!planned.ok) throw new Error(`expected a plan, got ${planned.error.key}`)
+    expect(planned.value.args.slice(0, 3)).toEqual(['+set', 'homedir', '/games/q2-home'])
+
+    const overridden = await launch.plan({
+      installationId: INSTALLATION,
+      extraArgs: ['+set', 'homedir', '/custom/home'],
+    })
+    if (!overridden.ok) throw new Error(`expected a plan, got ${overridden.error.key}`)
+    expect(overridden.value.args.filter((arg) => arg === 'homedir')).toHaveLength(1)
+    expect(overridden.value.args).toContain('/custom/home')
   })
 
   it('a stored steam choice with an unlisted client index falls back to the normal launch, never wrapping steam as a runner', async () => {

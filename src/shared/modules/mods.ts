@@ -164,7 +164,7 @@ export interface ModInstallRecord {
   variantId: string
   engineKind: EngineKind
   arch: 'x86' | 'x64' | 'arm64' | 'unknown'
-  platform: 'win32' | 'linux'
+  platform: 'win32' | 'linux' | 'darwin'
   /** True when the mod is content only (no native game library written). */
   contentOnly: boolean
   /** True when an r1q2-family engine got a `.pkz` file it cannot read. */

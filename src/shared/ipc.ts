@@ -76,6 +76,8 @@ export interface PickPathInput {
   title: string
   buttonLabel?: string
   defaultPath?: string
+  /** macOS only: also allow picking `.app` bundles alongside regular folders. */
+  allowAppBundles?: boolean
 }
 
 /**

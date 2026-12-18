@@ -11,6 +11,10 @@ export function isLinux(): boolean {
   return process.platform === 'linux'
 }
 
+export function isMac(): boolean {
+  return process.platform === 'darwin'
+}
+
 /** Linux filesystems are case-sensitive; Windows and macOS default to case-insensitive. */
 export function isCaseInsensitiveFs(): boolean {
   return !isLinux()

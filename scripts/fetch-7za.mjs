@@ -60,6 +60,7 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const BIN_DIR = join(REPO_ROOT, 'resources', 'bin')
 
 const IS_WINDOWS = process.platform === 'win32'
+const IS_MAC = process.platform === 'darwin'
 // Story 100 D9: matches `BINARY_NAME` in `src/main/lib/archive/7za-path.ts` - the two must
 // stay in lockstep, since that module is what resolves this file's output at runtime.
 const BINARY_NAME = IS_WINDOWS ? '7za.exe' : '7zz'
@@ -68,7 +69,7 @@ const TARGET_LICENSE = join(BIN_DIR, 'License.txt')
 
 // Pinned 7-Zip version (Decisions (Sprint): "7za.exe ... for the current pinned version"). Bump
 // deliberately, not automatically - a vendored executable is exactly the kind of dependency that
-// should not silently float. The same pin is used for both the Windows and Linux archives.
+// should not silently float. The same pin is used for Windows, Linux, and macOS archives.
 // Story 074 D8 bumped this from '2409' to '2603': 7-zip.org serves only a handful of
 // `7z<version>-extra.7z` archives at a time and had stopped serving 2409 (a plain 404), so the
 // pin was unfetchable and D8's end-to-end flow - which needs a real `7za.exe` to extract real
@@ -76,10 +77,12 @@ const TARGET_LICENSE = join(BIN_DIR, 'License.txt')
 const SEVEN_ZIP_VERSION = '2603'
 const EXTRA_ARCHIVE_URL = `https://www.7-zip.org/a/7z${SEVEN_ZIP_VERSION}-extra.7z`
 const LINUX_ARCHIVE_URL = `https://www.7-zip.org/a/7z${SEVEN_ZIP_VERSION}-linux-x64.tar.xz`
+const MAC_ARCHIVE_URL = `https://www.7-zip.org/a/7z${SEVEN_ZIP_VERSION}-mac.tar.xz`
 
 const TMP_DIR = join(BIN_DIR, '.fetch-7za-tmp')
 const TMP_WINDOWS_ARCHIVE = join(TMP_DIR, `7z${SEVEN_ZIP_VERSION}-extra.7z`)
 const TMP_LINUX_ARCHIVE = join(TMP_DIR, `7z${SEVEN_ZIP_VERSION}-linux-x64.tar.xz`)
+const TMP_MAC_ARCHIVE = join(TMP_DIR, `7z${SEVEN_ZIP_VERSION}-mac.tar.xz`)
 
 /** Local 7-Zip binaries this script tries, in order, to extract the downloaded Windows archive with. */
 const LOCAL_SEVENZIP_CANDIDATES = [
@@ -153,23 +156,23 @@ function vendorLicense(extracted) {
   writeFileSync(TARGET_LICENSE, readFileSync(extracted, 'utf8').replace(/\r\n/g, '\n'))
 }
 
-async function fetchLinux() {
-  console.log(`downloading ${LINUX_ARCHIVE_URL} ...`)
-  await downloadFile(LINUX_ARCHIVE_URL, TMP_LINUX_ARCHIVE)
-  console.log(`downloaded to ${TMP_LINUX_ARCHIVE}`)
+async function fetchTarXz(archiveUrl, tmpArchive) {
+  console.log(`downloading ${archiveUrl} ...`)
+  await downloadFile(archiveUrl, tmpArchive)
+  console.log(`downloaded to ${tmpArchive}`)
 
   console.log(`extracting with tar -xJf ...`)
   try {
-    execFileSync('tar', ['-xJf', TMP_LINUX_ARCHIVE, '-C', TMP_DIR, '7zz', 'License.txt'], {
+    execFileSync('tar', ['-xJf', tmpArchive, '-C', TMP_DIR, '7zz', 'License.txt'], {
       stdio: 'inherit',
     })
   } catch (error) {
     console.error(
       [
         '',
-        `Failed to extract ${TMP_LINUX_ARCHIVE} with "tar -xJf" (${error instanceof Error ? error.message : String(error)}).`,
+        `Failed to extract ${tmpArchive} with "tar -xJf" (${error instanceof Error ? error.message : String(error)}).`,
         'This script shells out to the system `tar` binary rather than bundling a decompressor -',
-        'it is expected to be preinstalled on every Linux host/CI runner this launcher targets.',
+        'it is expected to be preinstalled on every Linux and macOS host/CI runner.',
         `Extract "7zz" and "License.txt" from the archive by hand into ${BIN_DIR}, then re-run`,
         `this script - it will see ${TARGET_BINARY} already exists and skip re-downloading.`,
         '',
@@ -195,8 +198,10 @@ async function main() {
 
   if (IS_WINDOWS) {
     await fetchWindows()
+  } else if (IS_MAC) {
+    await fetchTarXz(MAC_ARCHIVE_URL, TMP_MAC_ARCHIVE)
   } else {
-    await fetchLinux()
+    await fetchTarXz(LINUX_ARCHIVE_URL, TMP_LINUX_ARCHIVE)
   }
 
   if (process.exitCode) return

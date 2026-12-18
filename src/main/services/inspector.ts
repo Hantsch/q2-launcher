@@ -1,4 +1,5 @@
-import { basename, join } from 'node:path'
+import { homedir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { BASE_GAME_DIR, KNOWN_GAME_DIRS, NON_GAME_DIRS, RETAIL_PAK_SIZES } from '@shared/constants'
 import {
   defaultEngineKind,
@@ -16,17 +17,19 @@ import type {
   ValidationResult,
 } from '@shared/types'
 import {
+  canonicalizePath,
   fileSize,
   isDirectory,
   isFile,
   isWritableDir,
   listDir,
   looksExecutable,
+  pathKey,
   readBinaryKind,
   resolveRelaxed,
 } from '../lib/fs-utils'
 import { readSteamAppId } from './steam'
-import { isWindows } from '../lib/platform'
+import { isMac, isWindows } from '../lib/platform'
 
 /**
  * Decides whether a folder is a usable Quake II installation, what engine it
@@ -104,6 +107,20 @@ async function classifyEngine(
   }
 
   return { kind: 'unknown' }
+}
+
+/** Classifies an engine from an external executable's file name when `rootPath` itself holds none. */
+function classifyByExecutableName(
+  executablePath: string | undefined,
+): { kind: EngineKind; definition?: EngineDefinition } | null {
+  if (!executablePath) return null
+  const name = basename(executablePath).toLowerCase()
+  const matches = ENGINE_DEFINITIONS.filter((d) =>
+    d.executables.some((exe) => exe.toLowerCase() === name),
+  )
+  // Only unambiguous names (e.g. `q2pro`, `r1q2`, `yquake2`), never shared `quake2`.
+  if (matches.length !== 1) return null
+  return { kind: matches[0].kind, definition: matches[0] }
 }
 
 /**
@@ -198,12 +215,12 @@ async function rankExecutables(
   for (const name of executables) {
     kinds.set(name, await readBinaryKind(join(rootPath, name)))
   }
-  // Two groups only: what this machine can run natively, and everything else (a `pe`, or a file
-  // whose first bytes say nothing - which off Windows is still more likely to be runnable than a
-  // Windows binary, but not something to promote over a real ELF).
+  // Two groups only: what this machine can run natively (`macho` on macOS, `elf` on Linux, plus
+  // shebang scripts on both), and everything else (a `pe`, or an unknown file).
+  const nativeBinaryKind: BinaryKind = isMac() ? 'macho' : 'elf'
   const nativeFirst = (name: string): number => {
     const kind = kinds.get(name)
-    return kind === 'elf' || kind === 'script' ? 0 : 1
+    return kind === nativeBinaryKind || kind === 'script' ? 0 : 1
   }
 
   return executables.sort((a, b) => nativeFirst(a) - nativeFirst(b) || byName(a, b))
@@ -233,7 +250,8 @@ async function isGameDir(rootPath: string, dirName: string): Promise<boolean> {
       lower === 'game.dll' ||
       lower === 'gamex86.dll' ||
       lower === 'gamex86_64.dll' ||
-      lower.endsWith('.so')
+      lower.endsWith('.so') ||
+      lower.endsWith('.dylib')
     )
   })
 }
@@ -266,7 +284,13 @@ export async function inspectInstallation(
   const rootListing = await listDir(rootPath)
   const rootFileNames = new Set(rootListing.files.map((f) => f.toLowerCase()))
 
-  const classified = await classifyEngine(rootPath, rootFileNames)
+  const rootClassified = await classifyEngine(rootPath, rootFileNames)
+  const classified =
+    rootClassified.kind === 'unknown' &&
+    options.executablePath &&
+    (await isFile(options.executablePath))
+      ? (classifyByExecutableName(options.executablePath) ?? rootClassified)
+      : rootClassified
   const engines = await detectEngines(rootPath, rootListing)
   const engineKind = defaultEngineKind(engines, classified.kind)
   const definition =
@@ -371,10 +395,15 @@ export async function inspectInstallation(
   // front, in visible text - which `warn` does, while leaving the installation startable.
   if (executablePath && !isWindows() && executableKind === 'pe') {
     checks.push(
-      check('executable-runnable', 'warn', 'validation.executableRunnable', {
-        params: { executable: basename(executablePath) },
-        fix: 'choose-runner',
-      }),
+      check(
+        'executable-runnable',
+        'warn',
+        isMac() ? 'validation.executableRunnableMac' : 'validation.executableRunnable',
+        {
+          params: { executable: basename(executablePath) },
+          fix: 'choose-runner',
+        },
+      ),
     )
   }
 
@@ -425,6 +454,101 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
   return !missingBaseDir || result.engineKind !== 'unknown'
 }
 
+export interface ResolvedAppBundle {
+  rootPath: string
+  executablePath?: string
+  writeDirPath?: string
+}
+
+/**
+ * Split macOS Q2PRO installs (such as Quake II Native.app) store read-only `.pak` files under
+ * `.../data/<dir>` and user configs under a sibling `.../home/baseq2`. When an external
+ * executable sits outside `rootPath` in that layout, return the sibling `home` directory so
+ * Q2PRO and the Config module read/write the user's real `config.cfg`.
+ */
+export async function detectCompanionHomeDir(
+  rootPath: string,
+  executablePath?: string,
+): Promise<string | undefined> {
+  if (!isMac() || !executablePath) return undefined
+  if (pathKey(dirname(executablePath)) === pathKey(rootPath)) return undefined
+  if (basename(dirname(rootPath)).toLowerCase() !== 'data') return undefined
+  const siblingHome = join(dirname(dirname(rootPath)), 'home')
+  if (!(await isDirectory(join(siblingHome, BASE_GAME_DIR)))) return undefined
+  return canonicalizePath(siblingHome)
+}
+
+/**
+ * On macOS, a `.app` bundle's executables live under `Contents/MacOS/`. Signed bundles (such as
+ * Quake II Native.app) keep `.pak` data outside the bundle under `~/Library/Application Support/`.
+ * Unwrapping here lets a user pick `/Applications/Quake II Native.app` directly and still get a
+ * playable installation with both the bundle's engine binary and its external game data folder.
+ */
+export async function resolveAppBundle(
+  rootPath: string,
+  home: string = homedir(),
+): Promise<ResolvedAppBundle> {
+  if (!isMac() || !rootPath.toLowerCase().endsWith('.app')) return { rootPath }
+  const macosDir = join(rootPath, 'Contents', 'MacOS')
+  if (!(await isDirectory(macosDir))) return { rootPath }
+
+  const macosBase = await resolveRelaxed(macosDir, BASE_GAME_DIR)
+  if (macosBase) {
+    const baseListing = await listDir(macosBase)
+    const hasPaks = baseListing.files.some((f) =>
+      PAK_EXTENSIONS.some((ext) => f.toLowerCase().endsWith(ext)),
+    )
+    if (hasPaks) return { rootPath: macosDir }
+  }
+
+  // Bundle holds no paks of its own: pair its engine executable with a macOS companion data dir
+  // when one holds `baseq2/pak0.pak`.
+  const macosListing = await listDir(macosDir)
+  const classified = await classifyEngine(
+    macosDir,
+    new Set(macosListing.files.map((f) => f.toLowerCase())),
+  )
+  const executables = await rankExecutables(macosDir, macosListing.files, classified.definition)
+  const bundleExe = executables[0] ? join(macosDir, executables[0]) : undefined
+
+  if (bundleExe) {
+    const qomRoot = join(
+      home,
+      'Library',
+      'Application Support',
+      'Quakes on Mac',
+      'games',
+      'quake2-metal',
+    )
+    const dataCandidates: Array<{ dataDir: string; homeDir?: string }> = [
+      { dataDir: join(qomRoot, 'data', 'current'), homeDir: join(qomRoot, 'home') },
+      { dataDir: join(home, 'Library', 'Application Support', 'q2pro') },
+      { dataDir: join(home, 'Library', 'Application Support', 'yquake2') },
+      { dataDir: join(home, 'Library', 'Application Support', 'Quake2') },
+    ]
+    for (const candidate of dataCandidates) {
+      if (await resolveRelaxed(candidate.dataDir, `${BASE_GAME_DIR}/pak0.pak`)) {
+        const writeDirPath =
+          candidate.homeDir && (await isDirectory(candidate.homeDir))
+            ? await canonicalizePath(candidate.homeDir)
+            : undefined
+        return {
+          rootPath: await canonicalizePath(candidate.dataDir),
+          executablePath: bundleExe,
+          ...(writeDirPath ? { writeDirPath } : {}),
+        }
+      }
+    }
+  }
+
+  return { rootPath: macosDir }
+}
+
+/** Backwards-compatible wrapper returning only the unwrapped root path. */
+export async function resolveAppBundleRoot(rootPath: string): Promise<string> {
+  return (await resolveAppBundle(rootPath)).rootPath
+}
+
 /**
  * Human-facing default name for a freshly imported installation.
  *
@@ -434,5 +558,16 @@ export function looksLikeQuake2(result: ValidationResult): boolean {
  * everywhere the name appears, so it does not need to be in the name.
  */
 export function suggestName(rootPath: string): string {
-  return rootPath.split(/[\\/]/).filter(Boolean).pop() ?? 'Quake II'
+  const parts = rootPath.split(/[\\/]/).filter(Boolean)
+  const last = parts.at(-1)
+  // Unwrapped macOS `.app` bundle: `/Applications/Q2PRO.app/Contents/MacOS` -> `Q2PRO`.
+  if (
+    last?.toLowerCase() === 'macos' &&
+    parts.at(-2)?.toLowerCase() === 'contents' &&
+    parts.at(-3)?.toLowerCase().endsWith('.app')
+  ) {
+    return parts.at(-3)!.slice(0, -4)
+  }
+  if (last?.toLowerCase().endsWith('.app')) return last.slice(0, -4)
+  return last ?? 'Quake II'
 }

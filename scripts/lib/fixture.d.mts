@@ -2,6 +2,7 @@
 // the bootstrap archive-layout test) are typed without pulling `scripts/` into either TS project.
 // Deliberately narrow: only what those tests use.
 export declare const BOOTSTRAP_FIXTURE_LAYOUT: Record<string, string[]>
+export declare function bootstrapFixtureLayout(platform?: string): Record<string, string[]>
 export declare const FIXTURE_VARIANTS: readonly string[]
 export declare const LEGACY_SEED_VARIANTS: readonly string[]
 export declare const LEGACY_SEED_SCHEMA_VERSION: number

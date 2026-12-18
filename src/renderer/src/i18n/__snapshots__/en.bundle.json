@@ -1923,9 +1923,12 @@
   "dialog": {
     "addExisting": {
       "body": "Choose the folder that contains baseq2 – not baseq2 itself.",
+      "bodyMac": "Choose a Quake II app or the folder that contains baseq2 – not baseq2 itself.",
       "detected": "Detected",
       "executableHint": "Several engine executables were found. Pick the one you want to launch.",
       "folderPlaceholder": "C:\\Quake2",
+      "folderPlaceholderLinux": "~/games/quake2",
+      "folderPlaceholderMac": "/Applications/Quake II.app",
       "nameLabel": "Name in the launcher",
       "pickTitle": "Select your Quake II folder",
       "submit": "Add installation",
@@ -2993,6 +2996,7 @@
         "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "noH264": "This system has no H.264 video encoder.",
         "onLinux": "Not available on Linux: {{reason}}",
+        "onMac": "Not available on macOS: {{reason}}",
         "preset": "Your encoder does not accept this quality."
       }
     },
@@ -3966,6 +3970,7 @@
     "engineUnknown": "The Quake II engine could not be identified.",
     "executableMissing": "The selected executable is gone: {{path}}",
     "executableRunnable": "{{executable}} is a Windows program and needs a runner to play on Linux.",
+    "executableRunnableMac": "{{executable}} is a Windows program and needs a runner to play on macOS.",
     "fix": {
       "choose-engine": "Choose engine…",
       "choose-runner": "Choose a runner",

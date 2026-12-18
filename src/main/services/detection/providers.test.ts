@@ -77,3 +77,19 @@ describe('findSteamRoot on Linux', () => {
     await expect(findSteamRoot(home)).resolves.toBe(nativeRoot)
   })
 })
+
+describe('findSteamRoot on macOS', () => {
+  it('finds the Steam root under ~/Library/Application Support/Steam', async () => {
+    restorePlatform = stubPlatform('darwin')
+    const steamRoot = join(home, 'Library', 'Application Support', 'Steam')
+    await mkdir(steamRoot, { recursive: true })
+
+    await expect(findSteamRoot(home)).resolves.toBe(steamRoot)
+  })
+
+  it('returns null when no macOS Steam root is present', async () => {
+    restorePlatform = stubPlatform('darwin')
+
+    await expect(findSteamRoot(home)).resolves.toBeNull()
+  })
+})

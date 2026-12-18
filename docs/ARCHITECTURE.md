@@ -47,6 +47,7 @@ file to `ALLOWED_MAIN_SPAWN_NETWORK_FILES` requires a row here.
 | --------------------------------------------- | ------------------------------------------------------------------- |
 | `src/main/services/launch.ts`                 | spawns the game executable                                          |
 | `src/main/lib/win-registry.ts`                | runs `reg.exe` to read the Windows registry                         |
+| `src/main/lib/mac-hardware-id.ts`             | runs `ioreg` to read the macOS hardware UUID                        |
 | `src/main/lib/renderer-source.ts`             | only mentions `net.fetch` in a comment                              |
 | `src/main/modules/home/news/feed-fetcher.ts`  | only mentions `net.fetch` in a comment; fetches with global `fetch` |
 | `src/main/modules/home/images/fetch-image.ts` | only mentions `net.fetch` in a comment; fetches with global `fetch` |

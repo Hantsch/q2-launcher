@@ -32,7 +32,12 @@ import { runConfigStartup } from './startup'
 import { CONFIG_HANDLER_SCHEMAS } from '@shared/modules/config-schemas'
 import { defineModule } from '../define-module'
 import { previewProfileFiles, validatePlayedMods } from './write-plan'
-import { BASE_GAME_DIR, ownedProfileIdFromContent, readExisting } from './writer'
+import {
+  BASE_GAME_DIR,
+  installationConfigRoot,
+  ownedProfileIdFromContent,
+  readExisting,
+} from './writer'
 import { configState } from './persisted'
 import { createProfileWrites, profileWritesFileIo } from './profile-writes'
 
@@ -57,7 +62,7 @@ function importPickerStartFolder(app: AppContext): { defaultPath?: string } {
     (activeId ? list.find((installation) => installation.id === activeId) : undefined) ??
     list[list.length - 1]
 
-  return selected ? { defaultPath: join(selected.rootPath, BASE_GAME_DIR) } : {}
+  return selected ? { defaultPath: join(installationConfigRoot(selected), BASE_GAME_DIR) } : {}
 }
 
 /**
@@ -308,7 +313,7 @@ export const configModule: MainModule = {
         // "no such installation" and "that installation is not a target of this
         // profile" are the same answer - not a valid target for this profile.
         if (!installation || !isAssigned) return fail('installations.error.notFound')
-        path = join(installation.rootPath, BASE_GAME_DIR, fileName)
+        path = join(installationConfigRoot(installation), BASE_GAME_DIR, fileName)
       }
 
       // Defence in depth, not a live check: `resolveProfileFileNames` only ever

@@ -34,6 +34,17 @@ export const LOADER_FILE_NAME = 'autoexec.cfg'
 export const BASE_GAME_DIR = 'baseq2'
 
 /**
+ * Root directory holding this installation's writable `baseq2/` (and mod) `.cfg` files.
+ * Uses `writeDirPath` when set (e.g. a split macOS `.app` install whose Q2PRO `homedir` is
+ * separate from its read-only `rootPath`), otherwise `rootPath`.
+ */
+export function installationConfigRoot(
+  installation: Pick<Installation, 'rootPath' | 'writeDirPath'>,
+): string {
+  return installation.writeDirPath ?? installation.rootPath
+}
+
+/**
  * Quake II configs are read and written as latin1: the engine is byte-oriented
  * and predates UTF-8, so a cfg is whatever bytes are in it. Reading with the
  * same encoding we write with is what makes the diff check below a true
@@ -202,7 +213,8 @@ export async function writeInstallationFiles(
     throw new Error(`invalid profile file name: ${profileFileName}`)
   }
 
-  const baseDir = join(installation.rootPath, BASE_GAME_DIR)
+  const configRoot = installationConfigRoot(installation)
+  const baseDir = join(configRoot, BASE_GAME_DIR)
   const targets: WriteTarget[] = [
     { path: join(baseDir, profileFileName), content: profileFileContent },
     { path: join(baseDir, LOADER_FILE_NAME), content: loaderFileContent },
@@ -220,7 +232,7 @@ export async function writeInstallationFiles(
       rejectedMods.push(mod)
       continue
     }
-    const path = join(installation.rootPath, mod, LOADER_FILE_NAME)
+    const path = join(configRoot, mod, LOADER_FILE_NAME)
     const key = pathKey(path)
     if (claimed.has(key)) continue
     claimed.add(key)
@@ -230,7 +242,7 @@ export async function writeInstallationFiles(
   // Every original lands before the first target is written; a backup failure
   // throws here, with nothing in the installation written yet.
   await backupOriginals(
-    installation.rootPath,
+    configRoot,
     targets.map((target) => target.path),
   )
 
@@ -308,7 +320,7 @@ export function ownedProfileIdFromContent(content: string): string | null {
  *   `isBareFileName`; the sentinel-parsed id never reaches a path at all.
  */
 export async function reconcileOwnedProfileFiles(
-  installation: Pick<Installation, 'rootPath'>,
+  installation: Pick<Installation, 'rootPath' | 'writeDirPath'>,
   expected: Map<string, string>,
 ): Promise<void> {
   // Pre-flight, before any I/O: an expected name is caller-supplied and is the
@@ -322,7 +334,8 @@ export async function reconcileOwnedProfileFiles(
     }
   }
 
-  const baseDir = join(installation.rootPath, BASE_GAME_DIR)
+  const configRoot = installationConfigRoot(installation)
+  const baseDir = join(configRoot, BASE_GAME_DIR)
 
   let entries
   try {
@@ -391,7 +404,7 @@ export async function reconcileOwnedProfileFiles(
     // Record an existing destination's original first, same as a plain write
     // would; a missing one is recorded by the write pass that creates it.
     if ((await readExisting(targetPath)) !== null) {
-      await backupOriginals(installation.rootPath, [targetPath])
+      await backupOriginals(configRoot, [targetPath])
     }
 
     try {

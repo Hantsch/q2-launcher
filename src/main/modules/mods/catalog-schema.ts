@@ -36,7 +36,7 @@ function packageSchemaWith(urlSchema: z.ZodType<string>) {
 function entrySchemaWith(urlSchema: z.ZodType<string>) {
   const pkg = packageSchemaWith(urlSchema)
   const variant = z.object({
-    platform: z.enum(['win32', 'linux']),
+    platform: z.enum(['win32', 'linux', 'darwin']),
     arch: z.enum(['x86', 'x64', 'arm64']),
     packages: z.array(pkg),
   })

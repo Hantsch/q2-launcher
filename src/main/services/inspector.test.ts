@@ -5,7 +5,13 @@ import { BASE_GAME_DIR, RETAIL_PAK_SIZES } from '@shared/constants'
 import type { ValidationResult } from '@shared/types'
 import { stubPlatform } from '../../test-support/platform'
 import { installTempDir } from '../../test-support/temp-dir'
-import { inspectInstallation, looksLikeQuake2 } from './inspector'
+import {
+  inspectInstallation,
+  looksLikeQuake2,
+  resolveAppBundle,
+  resolveAppBundleRoot,
+  suggestName,
+} from './inspector'
 
 /**
  * Story 093 D1: the inspector used to report one message, `validation.retailPaksMissing`, for two
@@ -141,6 +147,7 @@ const HOST_REPORTS_EXECUTE_BITS = process.platform !== 'win32'
 /** Just enough of a header for `readBinaryKind` to identify each file by its first bytes. */
 const PE_HEADER = Buffer.from([0x4d, 0x5a, 0x90, 0x00])
 const ELF_HEADER = Buffer.from([0x7f, 0x45, 0x4c, 0x46])
+const MACHO_HEADER = Buffer.from([0xcf, 0xfa, 0xed, 0xfe])
 
 describe('inspectInstallation executable ranking', () => {
   // Own bare root, like the classification suite above: the outer fixture's `q2pro.exe` would be a
@@ -187,6 +194,23 @@ describe('inspectInstallation executable ranking', () => {
     expect(result.executables).toEqual([join(mixedRoot, 'quake2.exe')])
     expect(result.executableKind).toBeUndefined()
   })
+
+  it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
+    'on darwin a Mach-O binary outranks a Windows PE in the same folder and detects .dylib game dirs',
+    async () => {
+      await writeFile(join(mixedRoot, 'quake2'), MACHO_HEADER)
+      await chmod(join(mixedRoot, 'quake2'), 0o755)
+      await mkdir(join(mixedRoot, 'custommod'), { recursive: true })
+      await writeFile(join(mixedRoot, 'custommod', 'game.dylib'), '')
+      restorePlatform = stubPlatform('darwin')
+
+      const result = await inspectInstallation(mixedRoot)
+
+      expect(result.executables).toEqual([join(mixedRoot, 'quake2'), join(mixedRoot, 'quake2.exe')])
+      expect(result.executableKind).toBe('macho')
+      expect(result.gameDirs).toContain('custommod')
+    },
+  )
 })
 
 /**
@@ -254,6 +278,24 @@ describe('inspectInstallation executable-runnable check', () => {
       // `warning`, never `invalid`: `isPlayable` (renderer `lib/status.ts`, pinned by its own test)
       // accepts `warning`, so Play stays pressable and the user can pick a runner and launch.
       expect(result.status).toBe('warning')
+    },
+  )
+
+  it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
+    'on darwin a windows executable raises executable-runnable with the macOS message key',
+    async () => {
+      restorePlatform = stubPlatform('darwin')
+
+      const result = await inspectInstallation(peRoot)
+
+      expect(findCheck(result.checks, 'executable-runnable')).toEqual(
+        expect.objectContaining({
+          severity: 'warn',
+          messageKey: 'validation.executableRunnableMac',
+          fix: 'choose-runner',
+          params: { executable: 'quake2.exe' },
+        }),
+      )
     },
   )
 
@@ -524,4 +566,71 @@ describe('engine detection in the root', () => {
       fix: 'choose-engine',
     })
   })
+})
+
+describe('macOS .app bundle unwrapping', () => {
+  const bundleDir = installTempDir('q2-launcher-inspector-bundle-')
+  let restorePlatform: (() => void) | undefined
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+  })
+
+  it('unwraps a .app bundle to Contents/MacOS on darwin and suggests the bundle name', async () => {
+    const appPath = join(bundleDir(), 'Quake II Native.app')
+    const macosDir = join(appPath, 'Contents', 'MacOS')
+    await mkdir(macosDir, { recursive: true })
+    restorePlatform = stubPlatform('darwin')
+
+    expect(await resolveAppBundleRoot(appPath)).toBe(macosDir)
+    expect(suggestName(macosDir)).toBe('Quake II Native')
+    expect(suggestName(appPath)).toBe('Quake II Native')
+
+    restorePlatform()
+    restorePlatform = stubPlatform('linux')
+    expect(await resolveAppBundleRoot(appPath)).toBe(appPath)
+  })
+
+  it.skipIf(!HOST_REPORTS_EXECUTE_BITS)(
+    'pairs a split .app bundle without paks with its macOS companion data folder and classifies external q2pro',
+    async () => {
+      const fakeHome = join(bundleDir(), 'home')
+      const appPath = join(bundleDir(), 'Quake II Native.app')
+      const macosDir = join(appPath, 'Contents', 'MacOS')
+      await mkdir(join(macosDir, BASE_GAME_DIR), { recursive: true })
+      const exePath = join(macosDir, 'q2pro')
+      await writeFile(exePath, MACHO_HEADER)
+      await chmod(exePath, 0o755)
+
+      const qomRoot = join(
+        fakeHome,
+        'Library',
+        'Application Support',
+        'Quakes on Mac',
+        'games',
+        'quake2-metal',
+      )
+      const dataDir = join(qomRoot, 'data', 'current')
+      const qomHomeDir = join(qomRoot, 'home')
+      await mkdir(join(dataDir, BASE_GAME_DIR), { recursive: true })
+      await mkdir(join(qomHomeDir, BASE_GAME_DIR), { recursive: true })
+      await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak0.pak', RETAIL_PAK_SIZES['pak0.pak'])
+      await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak1.pak', RETAIL_PAK_SIZES['pak1.pak'])
+      await writePakOfSizeIn(join(dataDir, BASE_GAME_DIR), 'pak2.pak', RETAIL_PAK_SIZES['pak2.pak'])
+
+      restorePlatform = stubPlatform('darwin')
+      const resolved = await resolveAppBundle(appPath, fakeHome)
+      expect(resolved.executablePath).toBe(exePath)
+      expect(resolved.writeDirPath).toBe(qomHomeDir)
+
+      const result = await inspectInstallation(resolved.rootPath, {
+        executablePath: resolved.executablePath,
+        writeDirPath: resolved.writeDirPath,
+      })
+      expect(result.engineKind).toBe('q2pro')
+      expect(result.status).toBe('ok')
+      expect(result.checks).toEqual([])
+    },
+  )
 })

@@ -209,6 +209,7 @@ export {
   BOOTSTRAP_ENGINE_FIXTURE_ID,
   BOOTSTRAP_ENGINE_FIXTURE_VERSION,
   BOOTSTRAP_FIXTURE_LAYOUT,
+  bootstrapFixtureLayout,
   writeBootstrapTargetDir,
   bootstrapFailureRetryTargetDir,
   resetBootstrapFailureRetryTargetDir,

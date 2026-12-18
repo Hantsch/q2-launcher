@@ -438,6 +438,7 @@
     "noExecutable": "No engine executable found in this folder.",
     "executableMissing": "The selected executable is gone: {{path}}",
     "executableRunnable": "{{executable}} is a Windows program and needs a runner to play on Linux.",
+    "executableRunnableMac": "{{executable}} is a Windows program and needs a runner to play on macOS.",
     "notWritable": "{{path}} is not writable. Configs and save games cannot be stored there.",
     "engineUnknown": "The Quake II engine could not be identified.",
     "fix": {
@@ -515,7 +516,10 @@
     "addExisting": {
       "title": "Add existing installation",
       "body": "Choose the folder that contains baseq2 – not baseq2 itself.",
+      "bodyMac": "Choose a Quake II app or the folder that contains baseq2 – not baseq2 itself.",
       "folderPlaceholder": "C:\\Quake2",
+      "folderPlaceholderMac": "/Applications/Quake II.app",
+      "folderPlaceholderLinux": "~/games/quake2",
       "pickTitle": "Select your Quake II folder",
       "detected": "Detected",
       "nameLabel": "Name in the launcher",

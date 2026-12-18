@@ -1,4 +1,4 @@
-// Generates the launcher's app icon: build/icon.png and build/icon.ico.
+// Generates the launcher's app icon: build/icon.png, build/icon.ico and build/icon.icns.
 //
 // The shape comes from the concept artwork in assets/ — a clipped graphite
 // command window with an amber status rail, the classic Quake II horned
@@ -19,6 +19,16 @@ import { fileURLToPath } from 'node:url'
 const SOURCE = 'assets/q2-launcher-icon-concept-04-command-window.png'
 const PNG_SIZE = 256
 const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
+const ICNS_TYPES = [
+  { type: 'ic11', size: 32 },
+  { type: 'ic12', size: 64 },
+  { type: 'ic07', size: 128 },
+  { type: 'ic13', size: 256 },
+  { type: 'ic08', size: 256 },
+  { type: 'ic14', size: 512 },
+  { type: 'ic09', size: 512 },
+  { type: 'ic10', size: 1024 },
+]
 
 /** Launcher palette (see src/renderer/src/styles/) — not the artwork's own. */
 const PALETTE = {
@@ -374,19 +384,44 @@ function toIco(entries) {
   return Buffer.concat([directory, ...entries.map(({ png }) => png)])
 }
 
+// --- ICNS encode ----------------------------------------------------------
+
+/** PNG-payload ICNS entries are supported by macOS since 10.7 and cover Retina (@2x) slots. */
+function toIcns(entriesBySize) {
+  const chunks = ICNS_TYPES.map(({ type, size }) => {
+    const png = entriesBySize.get(size)
+    const header = Buffer.alloc(8)
+    header.write(type, 0, 4, 'ascii')
+    header.writeUInt32BE(8 + png.length, 4)
+    return Buffer.concat([header, png])
+  })
+  const totalLength = 8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0)
+  const fileHeader = Buffer.alloc(8)
+  fileHeader.write('icns', 0, 4, 'ascii')
+  fileHeader.writeUInt32BE(totalLength, 4)
+  return Buffer.concat([fileHeader, ...chunks])
+}
+
 // --- write ----------------------------------------------------------------
 
 const buildDir = join(repoRoot, 'build')
 mkdirSync(buildDir, { recursive: true })
 
 const stencil = buildStencil()
-const entries = ICO_SIZES.map((size) => ({ size, png: toPng(render(stencil, size), size) }))
-const png = entries.find(({ size }) => size === PNG_SIZE).png
+const allSizes = [...new Set([...ICO_SIZES, ...ICNS_TYPES.map(({ size }) => size)])]
+const pngBySize = new Map(allSizes.map((size) => [size, toPng(render(stencil, size), size)]))
+const entries = ICO_SIZES.map((size) => ({ size, png: pngBySize.get(size) }))
+const png = pngBySize.get(PNG_SIZE)
 const ico = toIco(entries)
+const icns = toIcns(pngBySize)
 
 writeFileSync(join(buildDir, 'icon.png'), png)
 writeFileSync(join(buildDir, 'icon.ico'), ico)
+writeFileSync(join(buildDir, 'icon.icns'), icns)
 
-console.log(`source          ${SOURCE} (${stencil.width}x${stencil.height})`)
-console.log(`build/icon.png  ${png.length} bytes (${PNG_SIZE}x${PNG_SIZE})`)
-console.log(`build/icon.ico  ${ico.length} bytes (${ICO_SIZES.join(', ')} px)`)
+console.log(`source           ${SOURCE} (${stencil.width}x${stencil.height})`)
+console.log(`build/icon.png   ${png.length} bytes (${PNG_SIZE}x${PNG_SIZE})`)
+console.log(`build/icon.ico   ${ico.length} bytes (${ICO_SIZES.join(', ')} px)`)
+console.log(
+  `build/icon.icns  ${icns.length} bytes (${ICNS_TYPES.map(({ size }) => size).join(', ')} px)`,
+)

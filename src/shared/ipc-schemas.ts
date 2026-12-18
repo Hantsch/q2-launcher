@@ -183,6 +183,7 @@ export const pickPathInputSchema: z.ZodType<IpcInvokeMap['installations:pickFold
     title: z.string().max(200),
     buttonLabel: z.string().max(80).optional(),
     defaultPath: z.string().optional(),
+    allowAppBundles: z.boolean().optional(),
   })
 
 /** These are import paths, hence built on `absolutePathSchema`. */

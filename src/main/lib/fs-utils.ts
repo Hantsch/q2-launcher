@@ -290,11 +290,52 @@ export function fileName(target: string): string {
   return basename(target)
 }
 
+const MACHO_THIN_LE_32 = 0xcefaedfe
+const MACHO_THIN_BE_32 = 0xfeedface
+const MACHO_THIN_LE_64 = 0xcffaedfe
+const MACHO_THIN_BE_64 = 0xfeedfacf
+const MACHO_FAT_BE_32 = 0xcafebabe
+const MACHO_FAT_LE_32 = 0xbebafeca
+const MACHO_FAT_BE_64 = 0xcafebabf
+const MACHO_FAT_LE_64 = 0xbfbafeca
+
+/** Max slices in a Mach-O universal binary; distinguishes fat headers from Java .class files (`0xcafebabe`, whose bytes 4..7 hold minor/major version >= 45). */
+const MAX_MACHO_FAT_ARCHES = 32
+
+function isThinMachoMagic(magic: number): boolean {
+  return (
+    magic === MACHO_THIN_LE_32 ||
+    magic === MACHO_THIN_BE_32 ||
+    magic === MACHO_THIN_LE_64 ||
+    magic === MACHO_THIN_BE_64
+  )
+}
+
+function isFatMachoHeader(header: Buffer, bytesRead: number): boolean {
+  if (bytesRead < 8) return false
+  const magic = header.readUInt32BE(0)
+  if (magic === MACHO_FAT_BE_32 || magic === MACHO_FAT_BE_64) {
+    const nfat = header.readUInt32BE(4)
+    return nfat >= 1 && nfat <= MAX_MACHO_FAT_ARCHES
+  }
+  if (magic === MACHO_FAT_LE_32 || magic === MACHO_FAT_LE_64) {
+    const nfat = header.readUInt32LE(4)
+    return nfat >= 1 && nfat <= MAX_MACHO_FAT_ARCHES
+  }
+  return false
+}
+
+function machoCpuTypeToArch(cpuType: number): BinaryArch {
+  if (cpuType === 0x0100000c) return 'arm64'
+  if (cpuType === 0x01000007) return 'x86_64'
+  if (cpuType === 0x00000007) return 'x86'
+  return 'unknown'
+}
+
 /**
- * Identifies a file by its first 4 bytes rather than its extension or execute
- * bit: `MZ` (PE), `\x7fELF`, or `#!` (a shebang script). Reads only that much
- * of the file and never throws - a missing, unreadable or too-short file is
- * `'unknown'`, same as the rest of this module's read helpers.
+ * Identifies a file by its magic bytes rather than its extension or execute bit: `MZ` (PE),
+ * `\x7fELF`, Mach-O (thin or universal/fat), or `#!` (a shebang script). Reads only the header
+ * and never throws - a missing, unreadable or too-short file is `'unknown'`.
  */
 export async function readBinaryKind(path: string): Promise<BinaryKind> {
   let handle
@@ -306,8 +347,8 @@ export async function readBinaryKind(path: string): Promise<BinaryKind> {
   }
 
   try {
-    const header = Buffer.alloc(4)
-    const { bytesRead } = await handle.read(header, 0, 4, 0)
+    const header = Buffer.alloc(8)
+    const { bytesRead } = await handle.read(header, 0, 8, 0)
     if (
       bytesRead >= 4 &&
       header[0] === 0x7f &&
@@ -316,6 +357,12 @@ export async function readBinaryKind(path: string): Promise<BinaryKind> {
       header[3] === 0x46
     ) {
       return 'elf'
+    }
+    if (
+      (bytesRead >= 4 && isThinMachoMagic(header.readUInt32BE(0))) ||
+      isFatMachoHeader(header, bytesRead)
+    ) {
+      return 'macho'
     }
     if (bytesRead >= 2 && header[0] === 0x4d && header[1] === 0x5a) return 'pe'
     if (bytesRead >= 2 && header[0] === 0x23 && header[1] === 0x21) return 'script'
@@ -328,11 +375,12 @@ export async function readBinaryKind(path: string): Promise<BinaryKind> {
   }
 }
 
-export type BinaryArch = 'x86' | 'x86_64' | 'unknown'
+export type BinaryArch = 'x86' | 'x86_64' | 'arm64' | 'unknown'
 
 /**
- * Reads the CPU architecture out of a PE (`Machine`, via `e_lfanew`) or ELF (`EI_CLASS`/`e_machine`)
- * header. Never throws - a missing, truncated, unrecognised or other-architecture file is `'unknown'`.
+ * Reads the CPU architecture out of a PE (`Machine`, via `e_lfanew`), ELF (`e_machine`), or
+ * Mach-O (`cputype`, thin or universal/fat) header. Never throws - a missing, truncated,
+ * unrecognised or other-architecture file is `'unknown'`.
  */
 export async function readBinaryArch(path: string): Promise<BinaryArch> {
   let handle
@@ -357,7 +405,35 @@ export async function readBinaryArch(path: string): Promise<BinaryArch> {
       const machine = littleEndian ? head.readUInt16LE(18) : head.readUInt16BE(18)
       if (machine === 3) return 'x86'
       if (machine === 62) return 'x86_64'
+      if (machine === 183) return 'arm64'
       return 'unknown'
+    }
+    if (bytesRead >= 8) {
+      const magic = head.readUInt32BE(0)
+      if (magic === MACHO_THIN_LE_32 || magic === MACHO_THIN_LE_64) {
+        return machoCpuTypeToArch(head.readUInt32LE(4))
+      }
+      if (magic === MACHO_THIN_BE_32 || magic === MACHO_THIN_BE_64) {
+        return machoCpuTypeToArch(head.readUInt32BE(4))
+      }
+      if (isFatMachoHeader(head, bytesRead)) {
+        const is64 = magic === MACHO_FAT_BE_64 || magic === MACHO_FAT_LE_64
+        const bigEndian = magic === MACHO_FAT_BE_32 || magic === MACHO_FAT_BE_64
+        const nfat = bigEndian ? head.readUInt32BE(4) : head.readUInt32LE(4)
+        const entrySize = is64 ? 32 : 20
+        const table = Buffer.alloc(nfat * entrySize)
+        const tableRead = await handle.read(table, 0, table.length, 8)
+        const slices: BinaryArch[] = []
+        for (let i = 0; i < nfat && (i + 1) * entrySize <= tableRead.bytesRead; i++) {
+          const offset = i * entrySize
+          const cpuType = bigEndian ? table.readUInt32BE(offset) : table.readUInt32LE(offset)
+          const arch = machoCpuTypeToArch(cpuType)
+          if (arch !== 'unknown') slices.push(arch)
+        }
+        const preferred: BinaryArch = process.arch === 'arm64' ? 'arm64' : 'x86_64'
+        if (slices.includes(preferred)) return preferred
+        return slices[0] ?? 'unknown'
+      }
     }
     if (bytesRead >= 64 && head[0] === 0x4d && head[1] === 0x5a) {
       const peOffset = head.readUInt32LE(0x3c)

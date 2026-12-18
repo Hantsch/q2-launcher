@@ -5,7 +5,7 @@ import type { InstallationSource } from '@shared/types'
 import { isDirectory, listDir } from '../../lib/fs-utils'
 import { regQuery, regReadValue } from '../../lib/win-registry'
 import { scopedLogger } from '../../lib/logger'
-import { isWindows } from '../../lib/platform'
+import { isMac, isWindows } from '../../lib/platform'
 
 const log = scopedLogger('detect')
 
@@ -30,6 +30,11 @@ function looksLikeQuake2Folder(name: string): boolean {
  * directory instead of stubbing `node:os`.
  */
 export async function findSteamRoot(home: string = homedir()): Promise<string | null> {
+  if (isMac()) {
+    const candidate = join(home, 'Library', 'Application Support', 'Steam')
+    return (await isDirectory(candidate)) ? candidate : null
+  }
+
   if (!isWindows()) {
     // Native Linux install, native Linux install (older layout), and Flatpak's sandboxed data dir.
     const candidates = [
@@ -174,6 +179,45 @@ async function epicCandidates(): Promise<CandidatePath[]> {
  * follow, so hand-made folders directly on the system drive are the norm.
  */
 function commonPathCandidates(): CandidatePath[] {
+  if (isMac()) {
+    const home = process.env['HOME'] ?? ''
+    return [
+      { path: '/Applications/Quake2', source: 'retail' },
+      { path: '/Applications/Quake II', source: 'retail' },
+      ...(home
+        ? [
+            {
+              path: join(
+                home,
+                'Library',
+                'Application Support',
+                'Quakes on Mac',
+                'games',
+                'quake2-metal',
+                'data',
+                'current',
+              ),
+              source: 'retail' as InstallationSource,
+            },
+            {
+              path: join(home, 'Library', 'Application Support', 'Quake2'),
+              source: 'retail' as InstallationSource,
+            },
+            {
+              path: join(home, 'Library', 'Application Support', 'yquake2'),
+              source: 'retail' as InstallationSource,
+            },
+            {
+              path: join(home, 'Library', 'Application Support', 'q2pro'),
+              source: 'retail' as InstallationSource,
+            },
+            { path: join(home, 'quake2'), source: 'retail' as InstallationSource },
+            { path: join(home, '.yq2'), source: 'retail' as InstallationSource },
+          ]
+        : []),
+    ]
+  }
+
   if (!isWindows()) {
     const home = process.env['HOME'] ?? ''
     return [
@@ -221,6 +265,28 @@ function commonPathCandidates(): CandidatePath[] {
 }
 
 /**
+ * macOS `.app` bundles under `/Applications` and `~/Applications` whose name looks like Quake II.
+ * Yields `<bundle>.app/Contents/MacOS`, where the engine executable and bundled `baseq2/` sit.
+ */
+async function macAppBundleCandidates(): Promise<CandidatePath[]> {
+  if (!isMac()) return []
+  const home = homedir()
+  const appDirs = ['/Applications', join(home, 'Applications')]
+  const found: CandidatePath[] = []
+  for (const appDir of appDirs) {
+    const listing = await listDir(appDir)
+    for (const dir of listing.dirs) {
+      if (!dir.toLowerCase().endsWith('.app')) continue
+      if (!looksLikeQuake2Folder(dir.slice(0, -4))) continue
+      const macosDir = join(appDir, dir, 'Contents', 'MacOS')
+      if (await isDirectory(macosDir)) found.push({ path: macosDir, source: 'retail' })
+    }
+  }
+  log.debug(`macos apps: ${found.length} candidate(s)`)
+  return found
+}
+
+/**
  * Every fast source: registry-backed stores plus the classic paths. Returns raw
  * candidates - validating and de-duplicating them is the caller's job.
  */
@@ -229,6 +295,7 @@ export async function collectFastCandidates(): Promise<CandidatePath[]> {
     steamCandidates().catch(() => []),
     gogCandidates().catch(() => []),
     epicCandidates().catch(() => []),
+    macAppBundleCandidates().catch(() => []),
   ])
   return [...groups.flat(), ...commonPathCandidates()]
 }

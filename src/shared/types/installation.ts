@@ -71,13 +71,13 @@ export interface ValidationCheck {
 }
 
 /**
- * What a file's first bytes say it is: a Windows PE (`MZ`), a native ELF, a shebang script, or
- * anything else (including a file that could not be read). Produced by `readBinaryKind`
- * (`src/main/lib/fs-utils.ts`), which is where the bytes are actually looked at; the type lives
- * here because both `ValidationResult` and `Installation` carry it and the shared layer must not
- * depend on main.
+ * What a file's first bytes say it is: a Windows PE (`MZ`), a native ELF, a macOS Mach-O, a
+ * shebang script, or anything else (including a file that could not be read). Produced by
+ * `readBinaryKind` (`src/main/lib/fs-utils.ts`), which is where the bytes are actually looked at;
+ * the type lives here because both `ValidationResult` and `Installation` carry it and the shared
+ * layer must not depend on main.
  */
-export type BinaryKind = 'pe' | 'elf' | 'script' | 'unknown'
+export type BinaryKind = 'pe' | 'elf' | 'macho' | 'script' | 'unknown'
 
 export interface ValidationResult {
   status: InstallationStatus

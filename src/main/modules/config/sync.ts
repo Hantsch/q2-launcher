@@ -20,6 +20,7 @@ import { hashCanonicalFileContent } from './file-source'
 import { assignedProfilesFor, defaultProfileFor } from './write-plan'
 import {
   BASE_GAME_DIR,
+  installationConfigRoot,
   reconcileOwnedProfileFiles,
   writeInstallationFiles,
   type writeTargetFile,
@@ -411,7 +412,7 @@ async function syncOneProfile(
     if (deps.targetInstallationId && installation.id !== deps.targetInstallationId) continue
 
     const failureKey = `${profile.id}|${installation.id}`
-    const expectedPath = join(installation.rootPath, BASE_GAME_DIR, ownFileName)
+    const expectedPath = join(installationConfigRoot(installation), BASE_GAME_DIR, ownFileName)
 
     // Story 079: a running game defers nothing - every assigned profile's copy and the loader
     // are written for this installation whether or not it is currently running. The engine only

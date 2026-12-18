@@ -54,6 +54,7 @@ import { mergeWriteFailureChanges } from './write-failures'
 import { assignedProfilesFor, defaultProfileFor, isInstallationRunning } from './write-plan'
 import {
   BASE_GAME_DIR,
+  installationConfigRoot,
   isForeignFile,
   ownedProfileIdFromContent,
   readExisting,
@@ -1117,13 +1118,14 @@ async function assign(
     ?.assignments.some((a) => a.installationId === input.installationId)
   const fileName = resolveProfileFileNames(deps.profiles.list()).get(input.profileId)
   if (!alreadyAssigned && fileName !== undefined) {
-    const path = join(installation.rootPath, BASE_GAME_DIR, fileName)
+    const configRoot = installationConfigRoot(installation)
+    const path = join(configRoot, BASE_GAME_DIR, fileName)
     try {
       if (await isForeignFile(path)) {
         if (input.overwriteForeign !== true) {
           return ok({ status: 'foreignFile', fileName, installationId: input.installationId })
         }
-        await backupOriginals(installation.rootPath, [path])
+        await backupOriginals(configRoot, [path])
       }
     } catch (error) {
       deps.log.error(
@@ -1188,7 +1190,9 @@ async function listOriginalConfigs(deps: ProfileWritesDeps): Promise<Outcome<str
   const withBackup: string[] = []
   for (const installation of deps.installations.list()) {
     try {
-      if (await hasOriginalBackup(installation.rootPath)) withBackup.push(installation.id)
+      if (await hasOriginalBackup(installationConfigRoot(installation))) {
+        withBackup.push(installation.id)
+      }
     } catch (error) {
       deps.log.error(`failed to read the original-config backup of ${installation.id}`, error)
     }
@@ -1214,9 +1218,10 @@ async function restoreOriginalConfigs(
     return fail('config.error.installationRunning')
   }
 
+  const configRoot = installationConfigRoot(installation)
   let manifest: Awaited<ReturnType<typeof readManifest>>
   try {
-    manifest = await readManifest(installation.rootPath)
+    manifest = await readManifest(configRoot)
   } catch (error) {
     log.error(`failed to read the original-config backup of ${installation.id}`, error)
     return fail('config.error.restoreOriginalsFailed')
@@ -1238,7 +1243,7 @@ async function restoreOriginalConfigs(
     )
   }
 
-  const restored = await restoreOriginals(installation.rootPath)
+  const restored = await restoreOriginals(configRoot)
   if (restored.status === 'invalid') return fail('config.error.originalBackupInvalid')
   if (restored.status === 'missing') return fail('config.error.noOriginalBackup')
   if (restored.status === 'failed') {
@@ -1512,7 +1517,7 @@ async function syncState(
     // An assignment pointing at an installation that no longer exists is
     // reconciled away elsewhere, not reported as a sync problem here.
     if (!installation) continue
-    const path = join(installation.rootPath, BASE_GAME_DIR, fileName)
+    const path = join(installationConfigRoot(installation), BASE_GAME_DIR, fileName)
     const result = await readSyncFileStatus(
       deps,
       path,
@@ -1574,7 +1579,7 @@ async function rawFiles(
     // reconciled away elsewhere, not reported here - same as `syncState`.
     if (!installation) continue
 
-    const path = join(installation.rootPath, BASE_GAME_DIR, fileName)
+    const path = join(installationConfigRoot(installation), BASE_GAME_DIR, fileName)
     const content = await readExisting(path)
     installationTargets.push({
       installationId: installation.id,

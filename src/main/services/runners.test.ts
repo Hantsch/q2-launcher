@@ -93,6 +93,11 @@ describe('resolveRunner', () => {
     // ...and neither does an executable whose kind was never recorded (a pre-103 installation):
     // "not known" is never read as "foreign".
     expect(resolveRunner({}, detected)).toEqual(NATIVE)
+    // A Mach-O executable on macOS also resolves natively without wrapping.
+    restorePlatform()
+    restorePlatform = stubPlatform('darwin')
+    expect(resolveRunner({ executableKind: 'macho' }, detected)).toEqual(NATIVE)
+    expect(resolveRunner({ executableKind: 'pe' }, detected)).toEqual(WINE)
     // On Windows the question does not arise at all, even for a `.exe` (AC8).
     restorePlatform()
     restorePlatform = stubPlatform('win32')
@@ -205,6 +210,25 @@ describe('steam is detected on PATH off windows and under the steam root on win3
       kind: 'steam',
       id: 'steam',
       path: stub,
+      available: true,
+    })
+  })
+})
+
+describe('detectRunners on darwin', () => {
+  it('finds Steam under ~/Applications/Steam.app when PATH has no steam', async () => {
+    restorePlatform = stubPlatform('darwin')
+    process.env['PATH'] = ''
+    const macosDir = join(homeBox.current, 'Applications', 'Steam.app', 'Contents', 'MacOS')
+    await mkdir(macosDir, { recursive: true })
+    const steamBin = join(macosDir, 'steam_osx')
+    await writeExecutable(steamBin)
+
+    const detected = await detectRunners()
+    expect(detected).toContainEqual({
+      kind: 'steam',
+      id: 'steam',
+      path: steamBin,
       available: true,
     })
   })

@@ -68,6 +68,7 @@
       "timelineLocked": "Timeline locked while exporting",
       "unavailable": {
         "onLinux": "Not available on Linux: {{reason}}",
+        "onMac": "Not available on macOS: {{reason}}",
         "noH264": "This system has no H.264 video encoder.",
         "noFfmpeg": "ffmpeg is not installed. Run npm run fetch:ffmpeg.",
         "preset": "Your encoder does not accept this quality."

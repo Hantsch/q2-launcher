@@ -124,6 +124,18 @@ linux:
   artifactName: Q2-Launcher-${version}-linux-${arch}.${ext}
 
 mac:
+  # Same convention as win:/linux: above - universal `7zz` (x64 + arm64) from `fetch:7za`.
+  extraResources:
+    - from: resources/bin
+      to: bin
+      filter:
+        - '7zz'
+        - 'License.txt'
+  icon: icon.icns
   target:
     - dmg
+    - zip
   category: public.app-category.games
+  # Same reasoning as win.artifactName's comment above (no space, hyphen up front so disk,
+  # latest-mac.yml and the GitHub asset all agree).
+  artifactName: Q2-Launcher-${version}-mac-${arch}.${ext}

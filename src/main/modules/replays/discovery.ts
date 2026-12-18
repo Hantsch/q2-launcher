@@ -95,7 +95,7 @@ export function effectiveWriteDirs(
     installation.engineKind === 'q2pro' ||
     installation.recordedEngineKind === 'q2pro' ||
     (installation.detectedEngines ?? []).some((e) => e.kind === 'q2pro' && e.supported)
-  if (platform === 'linux' && isQ2pro) return [join(homeDir, '.q2pro')]
+  if ((platform === 'linux' || platform === 'darwin') && isQ2pro) return [join(homeDir, '.q2pro')]
   return []
 }
 

@@ -70,15 +70,40 @@ describe('resolveLauncherInstallId', () => {
     expect(id).toBe(deriveLauncherInstallId('dbus-machine-id-value'))
   })
 
-  it('an unsupported platform returns null', async () => {
+  it('darwin: reads the hardware UUID via readMacHardwareUuid', async () => {
+    const readMacHardwareUuid = vi.fn().mockResolvedValue(SAMPLE_GUID)
     const readRegistry = vi.fn()
     const readFile = vi.fn()
 
-    const id = await resolveLauncherInstallId({ platform: 'darwin', readRegistry, readFile })
+    const id = await resolveLauncherInstallId({
+      platform: 'darwin',
+      readRegistry,
+      readFile,
+      readMacHardwareUuid,
+    })
+
+    expect(readMacHardwareUuid).toHaveBeenCalledTimes(1)
+    expect(readRegistry).not.toHaveBeenCalled()
+    expect(readFile).not.toHaveBeenCalled()
+    expect(id).toBe(deriveLauncherInstallId(SAMPLE_GUID))
+  })
+
+  it('an unsupported platform returns null', async () => {
+    const readRegistry = vi.fn()
+    const readFile = vi.fn()
+    const readMacHardwareUuid = vi.fn()
+
+    const id = await resolveLauncherInstallId({
+      platform: 'freebsd',
+      readRegistry,
+      readFile,
+      readMacHardwareUuid,
+    })
 
     expect(id).toBeNull()
     expect(readRegistry).not.toHaveBeenCalled()
     expect(readFile).not.toHaveBeenCalled()
+    expect(readMacHardwareUuid).not.toHaveBeenCalled()
   })
 
   it('an empty MachineGuid returns null', async () => {
